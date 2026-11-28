@@ -87,6 +87,11 @@ const SettingsPage = lazy(() =>
     default: module.SettingsPage,
   })),
 );
+const AppointmentNoticesSettings = lazy(() =>
+  import("./AppointmentNoticesSettings").then((module) => ({
+    default: module.AppointmentNoticesSettings,
+  })),
+);
 const CatalogsPage = lazy(() =>
   import("./CatalogsPage").then((module) => ({
     default: module.CatalogsPage,
@@ -133,6 +138,21 @@ function RequirePermission({ anyOf }: { anyOf: Permission[] }) {
     <Outlet context={layoutContext} />
   ) : (
     <HomeRedirect />
+  );
+}
+
+/** Configuración con la sección de avisos de cita, que arma app/ porque sus
+ *  tarjetas son de una feature de capa superior a la de la página. */
+function SettingsRoute({ section }: { section?: "avisos" }) {
+  return (
+    <SettingsPage
+      section={section}
+      notices={(
+        <Suspense fallback={null}>
+          <AppointmentNoticesSettings />
+        </Suspense>
+      )}
+    />
   );
 }
 
@@ -277,9 +297,14 @@ const crmRoutes = createRoutesFromElements(
       <Route element={<RequirePermission anyOf={["settings.manage"]} />}>
         <Route path="integraciones" element={<IntegrationsPage />} />
       </Route>
+      {/* Avisos y recordatorios de cita: ajuste del negocio, el mismo permiso
+          que tenían cuando vivían en Integraciones. */}
+      <Route element={<RequirePermission anyOf={["settings.manage"]} />}>
+        <Route path="configuracion/avisos" element={<SettingsRoute section="avisos" />} />
+      </Route>
       <Route element={<RequirePermission anyOf={["settings.manage", "users.manage"]} />}>
-        <Route path="configuracion" element={<SettingsPage />} />
-        <Route path="configuracion/:section" element={<SettingsPage />} />
+        <Route path="configuracion" element={<SettingsRoute />} />
+        <Route path="configuracion/:section" element={<SettingsRoute />} />
       </Route>
       <Route element={<RequirePermission anyOf={["ai.configure"]} />}>
         <Route path="ai-assistant" element={<AiAssistantPage />} />
