@@ -23,6 +23,7 @@ from app.modules.conversations.domain.errors import PinLimitReached
 from app.modules.conversations.domain.reactions import MAX_PINNED_MESSAGES, merge_reactions
 from app.modules.conversations.domain.service_window import (
     AD_REFERRAL_MISSING, AD_REPLY_WINDOW, ad_message_without_referral, free_entry_point_expiry,
+    opens_conversation,
 )
 from app.modules.conversations.message_serialization import serialize_message
 
@@ -83,7 +84,7 @@ async def flag_ad_message_without_referral(chat_id: str, reply_wa_message_id: st
         .scalar_subquery()
     )
     rows = (await session.execute(
-        select(WspMessage.id, WspMessage.payload, WspMessage.provider_payload)
+        select(WspMessage.id, WspMessage.sent_at, WspMessage.payload, WspMessage.provider_payload)
         .where(
             WspMessage.chat_id == chat_id,
             WspMessage.sender == "cliente",
@@ -98,6 +99,14 @@ async def flag_ad_message_without_referral(chat_id: str, reply_wa_message_id: st
         for row in rows
     ])
     if target is None:
+        return None
+    target_at = next(row.sent_at for row in rows if row.id == target)
+    previous_message_at = await session.scalar(
+        select(func.max(WspMessage.sent_at)).where(
+            WspMessage.chat_id == chat_id, WspMessage.sent_at < target_at,
+        )
+    )
+    if not opens_conversation(target_at, previous_message_at):
         return None
     payload = next(row.payload for row in rows if row.id == target) or {}
     if payload.get(AD_REFERRAL_MISSING) is True:
