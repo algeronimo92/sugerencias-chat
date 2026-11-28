@@ -73,7 +73,7 @@ async def test_the_ad_status_flags_the_greeting_that_came_without_referral(tenan
         await _message(lead_id, "vendedor", "Respuesta vieja", now - timedelta(hours=19))
         await _message(lead_id, "cliente", "¡Hola! Quiero más información", now - timedelta(minutes=10))
         await _message(lead_id, "cliente", "Buen día", now - timedelta(minutes=9))
-        await _message(lead_id, "bot", "Bienvenida", now - timedelta(minutes=8), wa_message_id="wamid.reply")
+        await _message(lead_id, "vendedor", "Bienvenida", now - timedelta(minutes=8), wa_message_id="wamid.reply")
 
         async with unit_of_work():
             await SqlMessageStore().record_status_event(
@@ -97,7 +97,7 @@ async def test_a_greeting_with_its_referral_is_left_alone(tenant):
             lead_id, "cliente", "¡Hola! Quiero más información", now - timedelta(minutes=10),
             provider_payload={"referral": {"source_type": "ad", "headline": "HIFU"}},
         )
-        await _message(lead_id, "bot", "Bienvenida", now - timedelta(minutes=8), wa_message_id="wamid.ok")
+        await _message(lead_id, "vendedor", "Bienvenida", now - timedelta(minutes=8), wa_message_id="wamid.ok")
 
         async with unit_of_work():
             await SqlMessageStore().record_status_event(
@@ -117,7 +117,7 @@ async def test_later_statuses_of_the_same_ad_conversation_do_not_flag_again(tena
     with tenant_context(tenant):
         await ensure_lead_stub(lead_id, now - timedelta(minutes=30), None)
         await _message(lead_id, "cliente", "¡Hola! Quiero más información", now - timedelta(minutes=30))
-        await _message(lead_id, "bot", "Bienvenida", now - timedelta(minutes=29), wa_message_id="wamid.first")
+        await _message(lead_id, "vendedor", "Bienvenida", now - timedelta(minutes=29), wa_message_id="wamid.first")
         await _message(lead_id, "cliente", "¿Precio?", now - timedelta(minutes=20))
         await _message(lead_id, "vendedor", "S/ 300", now - timedelta(minutes=19), wa_message_id="wamid.second")
 
