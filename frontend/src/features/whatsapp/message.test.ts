@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  formatDayLabel, formatMoney, groupByDay, isKnownMessageType, messageAdReferral, messageContacts,
+  formatDayLabel, formatMoney, groupByDay, isKnownMessageType, messageAdReferral, messageContacts, messageFromUnidentifiedAd,
   messageCoords, messageFlowReply, messageOrder, messageProducts, messageReply, messageSystemNotice,
   highlightSegments, isAlbumNotice, messageUnsupported, metaErrors, parseContent, quotePreview, resolveMediaUrl, searchSnippet, searchTerms, splitOnMatch,
   TEMPLATE_FALLBACK_TEXT,
@@ -341,6 +341,29 @@ describe('messageAdReferral', () => {
 
   it('devuelve null si el mensaje no vino de un anuncio', () => {
     expect(messageAdReferral(parseContent('hola'))).toBeNull()
+  })
+})
+
+describe('messageFromUnidentifiedAd', () => {
+  it('reconoce el saludo que Meta contó como de anuncio sin decir cuál', () => {
+    const parsed = parseContent({
+      content: '¡Hola! Quiero más información',
+      message_type: 'text',
+      payload: { ad_referral_missing: true },
+      provider_payload: { text: { body: '¡Hola! Quiero más información' } },
+    })
+    expect(messageFromUnidentifiedAd(parsed)).toBe(true)
+  })
+
+  it('no aplica si el mensaje trae su anuncio o no está marcado', () => {
+    const withAd = parseContent({
+      content: 'Hola',
+      message_type: 'text',
+      payload: { ad_referral_missing: true },
+      provider_payload: { referral: { headline: 'Promo HIFU' } },
+    })
+    expect(messageFromUnidentifiedAd(withAd)).toBe(false)
+    expect(messageFromUnidentifiedAd(parseContent('hola'))).toBe(false)
   })
 })
 

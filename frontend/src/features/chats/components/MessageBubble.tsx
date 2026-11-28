@@ -4,9 +4,9 @@ import type { JsonObject } from '../../../shared/types'
 import type { Chat } from '../../leads/types'
 import type { Message, MetaStatus, OutboxStatus } from '../../whatsapp/types'
 import { displayName } from '../../leads/public/chat'
-import { messageAdReferral, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
+import { messageAdReferral, messageFromUnidentifiedAd, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
 import { useSwipeToReply } from '../hooks/useSwipeToReply'
-import { AdReferralCard } from './AdReferralCard'
+import { AdReferralCard, UnidentifiedAdCard } from './AdReferralCard'
 import { MessageActionsMenu, type MessageMenuAction } from './MessageActionsMenu'
 import { MessageAnalysis, MessageBody } from './MessageBody'
 import { MessageFooter } from './MessageFooter'
@@ -524,7 +524,7 @@ export function MessageBubble({
                     Reenviado
                   </p>
                 )}
-                {adReferral && <AdReferralCard ad={adReferral} />}
+                {adReferral ? <AdReferralCard ad={adReferral} /> : messageFromUnidentifiedAd(parsed) && <UnidentifiedAdCard />}
                 {m.quoted_message_id != null && (
                   <QuotedMessage
                     sender={m.quoted_sender ?? "cliente"}

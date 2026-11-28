@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models.conversations import WhatsAppEntryPointWindow, WhatsAppMessageEvent, WspMessage
@@ -21,7 +21,9 @@ from app.db.uow import current_session
 from app.modules.conversations.domain.delivery import strongest_meta_status
 from app.modules.conversations.domain.errors import PinLimitReached
 from app.modules.conversations.domain.reactions import MAX_PINNED_MESSAGES, merge_reactions
-from app.modules.conversations.domain.service_window import free_entry_point_expiry
+from app.modules.conversations.domain.service_window import (
+    AD_REFERRAL_MISSING, AD_REPLY_WINDOW, ad_message_without_referral, free_entry_point_expiry,
+)
 from app.modules.conversations.message_serialization import serialize_message
 
 
@@ -32,17 +34,18 @@ async def _message(chat_id: str, message_id: int) -> WspMessage | None:
 
 
 
-async def _record_entry_point_window(chat_id: str, wa_message_id: str, status: dict) -> None:
+async def _record_entry_point_window(chat_id: str, wa_message_id: str, status: dict) -> bool:
     """Guarda el vencimiento de la ventana gratis por anuncio si este estado lo
     trae. Se queda con el más lejano: los estados llegan fuera de orden y uno
-    viejo no puede acortar una ventana que Meta ya extendió."""
+    viejo no puede acortar una ventana que Meta ya extendió. Devuelve True si
+    la ventana es nueva o más larga: una conversación de anuncio distinta."""
     expires_at = free_entry_point_expiry(status)
     if expires_at is None:
-        return
+        return False
     stmt = pg_insert(WhatsAppEntryPointWindow).values(
         chat_id=chat_id, expires_at=expires_at, wa_message_id=wa_message_id,
     )
-    await current_session().execute(
+    recorded = (await current_session().execute(
         stmt.on_conflict_do_update(
             index_elements=[WhatsAppEntryPointWindow.chat_id],
             set_={
@@ -51,8 +54,59 @@ async def _record_entry_point_window(chat_id: str, wa_message_id: str, status: d
                 "updated_at": func.now(),
             },
             where=WhatsAppEntryPointWindow.expires_at < stmt.excluded.expires_at,
+        ).returning(WhatsAppEntryPointWindow.chat_id)
+    )).scalar_one_or_none()
+    return recorded is not None
+
+
+async def flag_ad_message_without_referral(chat_id: str, reply_wa_message_id: str) -> int | None:
+    """Marca el mensaje del cliente que abrió una conversación de anuncio
+    cuando Meta no mandó su ``referral`` (ver ``AD_REFERRAL_MISSING``).
+
+    ``reply_wa_message_id`` es la respuesta del negocio que Meta informó como
+    ``referral_conversion``. Lo que contestó son los mensajes del cliente
+    posteriores a la respuesta anterior del negocio y de las últimas 24 h
+    (Meta solo abre la ventana si se responde dentro de ese plazo). Devuelve
+    el id del mensaje marcado, o None si no había nada que marcar."""
+    session = current_session()
+    reply_at = await session.scalar(
+        select(WspMessage.sent_at).where(
+            WspMessage.chat_id == chat_id, WspMessage.wa_message_id == reply_wa_message_id,
         )
     )
+    if reply_at is None:
+        return None
+    previous_reply_at = (
+        select(func.max(WspMessage.sent_at))
+        .where(WspMessage.chat_id == chat_id, WspMessage.direction == "outbound",
+               WspMessage.sent_at < reply_at)
+        .scalar_subquery()
+    )
+    rows = (await session.execute(
+        select(WspMessage.id, WspMessage.payload, WspMessage.provider_payload)
+        .where(
+            WspMessage.chat_id == chat_id,
+            WspMessage.sender == "cliente",
+            WspMessage.sent_at <= reply_at,
+            WspMessage.sent_at >= reply_at - AD_REPLY_WINDOW,
+            or_(previous_reply_at.is_(None), WspMessage.sent_at > previous_reply_at),
+        )
+        .order_by(WspMessage.sent_at, WspMessage.id)
+    )).all()
+    target = ad_message_without_referral([
+        (row.id, isinstance(row.provider_payload, dict) and "referral" in row.provider_payload)
+        for row in rows
+    ])
+    if target is None:
+        return None
+    payload = next(row.payload for row in rows if row.id == target) or {}
+    if payload.get(AD_REFERRAL_MISSING) is True:
+        return None
+    await session.execute(
+        update(WspMessage).where(WspMessage.id == target)
+        .values(payload={**payload, AD_REFERRAL_MISSING: True})
+    )
+    return target
 
 class SqlMessageStore:
     async def insert_provider_message(
@@ -174,7 +228,8 @@ class SqlMessageStore:
         )).scalar_one_or_none()
         if inserted is None or message is None:
             return None
-        await _record_entry_point_window(message.chat_id, wa_message_id, status)
+        if await _record_entry_point_window(message.chat_id, wa_message_id, status):
+            await flag_ad_message_without_referral(message.chat_id, wa_message_id)
         events = (await session.execute(
             select(WhatsAppMessageEvent.value, WhatsAppMessageEvent.provider_payload)
             .where(WhatsAppMessageEvent.kind == "status", WhatsAppMessageEvent.wa_message_id == wa_message_id)

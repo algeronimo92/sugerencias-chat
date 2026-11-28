@@ -3,6 +3,7 @@
 
 from app.modules.conversations.chat_queries import get_customer_service_window
 from app.modules.conversations.domain.service_window import (
+    AD_REFERRAL_MISSING,
     SERVICE_WINDOW_CLOSED_DETAIL,
     SERVICE_WINDOW_CLOSED_ERROR,
     SERVICE_WINDOW_ERROR_CODE,
@@ -10,6 +11,7 @@ from app.modules.conversations.domain.service_window import (
 )
 
 __all__ = [
+    "AD_REFERRAL_MISSING",
     "SERVICE_WINDOW_CLOSED_DETAIL",
     "SERVICE_WINDOW_CLOSED_ERROR",
     "SERVICE_WINDOW_ERROR_CODE",

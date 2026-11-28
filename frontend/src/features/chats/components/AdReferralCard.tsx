@@ -69,6 +69,23 @@ export function AdReferralCard({ ad }: { ad: AdReferral }) {
   )
 }
 
+/** El mismo rótulo para un mensaje que Meta contó como de anuncio sin decir
+ * cuál (llegó sin `referral`). Sin miniatura ni modal: no hay anuncio que
+ * abrir. Evita que la vendedora lo tome por un contacto orgánico. */
+export function UnidentifiedAdCard() {
+  return (
+    <span className="mb-1 block overflow-hidden rounded-md border-l-4 border-wa-primary bg-black/5 px-2 py-1.5 dark:bg-white/10">
+      <span className="flex items-center gap-1 text-[11px] font-semibold text-wa-primary-strong dark:text-wa-primary">
+        <Megaphone aria-hidden="true" className="h-3 w-3" />
+        Del anuncio
+      </span>
+      <span className="block text-[11px] text-wa-muted dark:text-wa-text-dark/70">
+        Meta no informó de qué anuncio vino.
+      </span>
+    </span>
+  )
+}
+
 function stopPropagation(event: SyntheticEvent) {
   event.stopPropagation()
 }
