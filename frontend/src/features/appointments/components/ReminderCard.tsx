@@ -13,7 +13,7 @@ import { ReminderHistoryModal } from './ReminderHistoryModal'
 import { ReminderHoursField } from './ReminderHoursField'
 import { ReminderRow } from './ReminderRow'
 
-/** Tarjeta de Integraciones para los recordatorios de cita: se leen de
+/** Tarjeta de Avisos y recordatorios (Configuración) para los recordatorios de cita: se leen de
  *  Google Calendar y salen desde el número de avisos. */
 export function ReminderCard() {
   const { data, isLoading, isError } = useReminders()

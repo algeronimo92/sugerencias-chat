@@ -31,7 +31,7 @@ const COPY = {
   },
 } as const
 
-/** Tarjeta de Integraciones para configurar un aviso de cita por WhatsApp. */
+/** Tarjeta de Avisos y recordatorios (Configuración) para configurar un aviso de cita por WhatsApp. */
 export function NoticeCard({ audience }: { audience: NoticeAudience }) {
   const copy = COPY[audience]
   const { data, isLoading, isError } = useNotice(audience)

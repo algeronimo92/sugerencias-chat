@@ -4,9 +4,6 @@ import { expectFullyOnScreen, expectNoPageOverflow } from '../../fixtures/screen
 import { expect, test } from '../../fixtures/test'
 
 type Users = ApiResponse<'/api/users', 'get'>
-type NoticeRoute = '/api/appointments/notices/{audience}'
-
-const NOTICIAS = { enabled: false, template_id: null, parameters: [], fields: [], templates: [], preview: null }
 
 const EQUIPO: Users = [
   { id: ADMIN.id, email: ADMIN.email, name: ADMIN.name, role: 'admin', is_active: true, invitation_pending: false, phone: null, can_handle_calls: false },
@@ -27,15 +24,8 @@ test('con el número en la app de WhatsApp Business, la admin ve que hay que mud
       oauth_available: false, connected: false, account_email: null, calendar_id: null, enabled: false, business_timezone: 'America/Lima',
     })
     .on('get', '/api/services/erp-sync', { configured: false, url: null, synced_at: null, last_error: null, last_summary: null })
-    // Las tarjetas de abajo no se prueban acá: responden vacías.
-    .on('get', '/api/appointments/notice-sender', { phone_number_id: null, numbers: [], account: null, templates: [] })
-    // Literales: el simulador solo reemplaza parámetros numéricos de la ruta.
-    .on('get', '/api/appointments/notices/client' as NoticeRoute, NOTICIAS)
-    .on('get', '/api/appointments/notices/staff' as NoticeRoute, NOTICIAS)
-    .on('get', '/api/appointments/reminders', {
-      include_manual_events: false, hours: null, reminders: [], fields: [], templates: [], preview: null,
-      calendar_ready: false, sender_ready: false,
-    })
+    // Las tarjetas de abajo no se prueban acá: responden vacías. Avisos y
+    // recordatorios ya no están en Integraciones (Configuración → Avisos).
     .on('get', '/api/settings/email', {
       configured: false, mode: null, oauth_provider: null, oauth_account_email: null, oauth_available: [], platform_available: false,
       host: '', port: 587, security: 'starttls', username: '', password_configured: false, from_address: '', from_name: '',

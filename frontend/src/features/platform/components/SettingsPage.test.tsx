@@ -61,3 +61,27 @@ it('permite activar, guardar y desactivar que cada vendedor vea solo sus leads',
   await waitFor(() => expect(stored).toBe('false'))
   expect(checkbox).not.toBeChecked()
 })
+
+it('ofrece «Avisos y recordatorios» como sección cuando app/ la arma', async () => {
+  api.current.on('get', '/api/settings', { data: [] })
+  render(
+    <Routes>
+      <Route path="/configuracion" element={<SettingsPage notices={<p>Tarjetas de avisos</p>} />} />
+      <Route path="/configuracion/avisos" element={<SettingsPage section="avisos" notices={<p>Tarjetas de avisos</p>} />} />
+    </Routes>,
+    { wrapper: queryWrapper(createTestQueryClient(), { route: '/configuracion/avisos' }) },
+  )
+
+  const nav = screen.getByRole('navigation', { name: 'Secciones de configuración' })
+  expect(await within(nav).findByRole('link', { name: 'Avisos y recordatorios' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByText('Tarjetas de avisos')).toBeInTheDocument()
+})
+
+it('sin la sección armada no ofrece «Avisos y recordatorios»', async () => {
+  api.current.on('get', '/api/settings', { data: [] })
+  renderAt('/configuracion')
+
+  const nav = screen.getByRole('navigation', { name: 'Secciones de configuración' })
+  await within(nav).findByRole('link', { name: 'General' })
+  expect(within(nav).queryByRole('link', { name: 'Avisos y recordatorios' })).not.toBeInTheDocument()
+})

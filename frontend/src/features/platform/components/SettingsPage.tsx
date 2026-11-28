@@ -1,5 +1,5 @@
-import { Check, Database, KeyRound, Plug, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { BellRing, Check, Database, KeyRound, Plug, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom'
 import { useCan, type Permission } from '../../../shared/permissions'
 import { Button } from '../../../shared/ui/Button'
@@ -11,12 +11,15 @@ import { DbPrivilegesPanel } from './DbPrivilegesPanel'
 import { RolesPanel } from './RolesPanel'
 import { UsersPanel } from './UsersPanel'
 
-export type SettingsSection = 'general' | 'usuarios' | 'roles' | 'base'
+export type SettingsSection = 'general' | 'avisos' | 'usuarios' | 'roles' | 'base'
 
 // Usuarios, permisos y privilegios van juntos: quien gestiona personas decide
-// qué puede hacer cada rol (`users.manage`, solo del admin).
+// qué puede hacer cada rol (`users.manage`, solo del admin). Avisos y
+// recordatorios de cita van junto a General: son ajustes del negocio, con el
+// mismo permiso que tenían en Integraciones (`settings.manage`).
 const SECTIONS: { key: SettingsSection; label: string; path: string; icon: LucideIcon; permission: Permission }[] = [
   { key: 'general', label: 'General', path: '/configuracion', icon: SlidersHorizontal, permission: 'settings.manage' },
+  { key: 'avisos', label: 'Avisos y recordatorios', path: '/configuracion/avisos', icon: BellRing, permission: 'settings.manage' },
   { key: 'usuarios', label: 'Usuarios', path: '/configuracion/usuarios', icon: Users, permission: 'users.manage' },
   { key: 'roles', label: 'Roles y permisos', path: '/configuracion/roles', icon: KeyRound, permission: 'users.manage' },
   { key: 'base', label: 'Privilegios en la base', path: '/configuracion/base', icon: Database, permission: 'users.manage' },
@@ -94,18 +97,26 @@ function GeneralSettings() {
 
 /**
  * Configuración del CRM como página propia (antes un diálogo): una sección
- * por URL (/configuracion, /configuracion/usuarios, /configuracion/roles,
- * /configuracion/base), así recargar o volver
+ * por URL (/configuracion, /configuracion/avisos, /configuracion/usuarios,
+ * /configuracion/roles, /configuracion/base), así recargar o volver
  * atrás deja a la persona donde estaba y se puede enlazar a una sección.
  *
  * Las secciones van en una columna a la izquierda, como las bandejas de la
  * lista de chats y las etapas del embudo; en el celular esa columna pasa a
  * ser una fila arriba que se desliza de costado.
  */
-export function SettingsPage() {
-  const { section: param } = useParams<{ section?: string }>()
+export function SettingsPage({ section: fixed, notices }: {
+  /** Sección fija de una ruta propia (`/configuracion/avisos` lleva su permiso
+   *  en el router); sin ella, la del parámetro de la URL. */
+  section?: SettingsSection
+  /** Sección «Avisos y recordatorios»: sus tarjetas son de citas, una feature
+   *  de capa superior, y las arma app/. Sin ella la sección no se ofrece. */
+  notices?: ReactNode
+} = {}) {
+  const { section: urlSection } = useParams<{ section?: string }>()
+  const param = fixed ?? urlSection
   const allowed = useCan()
-  const sections = SECTIONS.filter((item) => allowed(item.permission))
+  const sections = SECTIONS.filter((item) => allowed(item.permission) && (item.key !== 'avisos' || notices !== undefined))
   const requested = SECTIONS.find((item) => item.key === (param ?? 'general'))
   // Una sección que no existe o que el rol no puede ver lleva a la primera que sí.
   if (!requested || !sections.includes(requested)) {
@@ -119,7 +130,7 @@ export function SettingsPage() {
       <aside className="flex shrink-0 flex-col border-b border-line bg-surface px-2 pt-4 md:w-60 md:border-b-0 md:border-r md:py-4 lg:w-64">
         <div className="px-3 pb-3">
           <h1 className="text-xl font-semibold text-fg">Configuración</h1>
-          <p className="mt-1 hidden text-sm text-fg-muted md:block">Ajustes del CRM, personas que lo usan y qué puede hacer cada rol.</p>
+          <p className="mt-1 hidden text-sm text-fg-muted md:block">Ajustes del CRM, avisos de cita, personas que lo usan y qué puede hacer cada rol.</p>
         </div>
         <nav aria-label="Secciones de configuración" className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:gap-0.5 md:overflow-visible md:pb-0">
           {sections.map(({ key, label, path, icon: Icon }) => (
@@ -133,6 +144,8 @@ export function SettingsPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {section === 'general' ? (
           <GeneralSettings />
+        ) : section === 'avisos' ? (
+          notices
         ) : section === 'roles' ? (
           <RolesPanel />
         ) : section === 'base' ? (

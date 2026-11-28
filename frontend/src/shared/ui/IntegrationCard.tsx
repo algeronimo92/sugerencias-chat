@@ -1,16 +1,16 @@
-import { AlertTriangle, CheckCircle2, Circle, Loader2 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { ComponentType, ReactNode } from 'react'
+import { ChevronDown, type LucideIcon } from 'lucide-react'
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Badge } from './Badge'
+import { Button } from './Button'
+import { INTEGRATION_STATES as STATES, type IntegrationState } from './integrationState'
 
-/** Vocabulario único de estado de una integración: el color nunca viaja solo. */
-export type IntegrationState = 'connected' | 'unconfigured' | 'error' | 'syncing'
+export type { IntegrationState } from './integrationState'
 
-const STATES: Record<IntegrationState, { label: string; variant: 'success' | 'neutral' | 'danger' | 'info'; icon: LucideIcon; spin?: boolean }> = {
-  connected: { label: 'Conectado', variant: 'success', icon: CheckCircle2 },
-  unconfigured: { label: 'Sin configurar', variant: 'neutral', icon: Circle },
-  error: { label: 'Con error', variant: 'danger', icon: AlertTriangle },
-  syncing: { label: 'Sincronizando…', variant: 'info', icon: Loader2, spin: true },
+/** El icono del estado con su color: la forma ya distingue cada estado sin el color. */
+export function IntegrationStateIcon({ state, className = 'h-3.5 w-3.5' }: { state: IntegrationState; className?: string }) {
+  const meta = STATES[state]
+  const Icon = meta.icon
+  return <Icon className={`${className} shrink-0 ${meta.tone} ${meta.spin ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={1.75} aria-hidden="true" />
 }
 
 export function IntegrationStatusBadge({ state, label }: { state: IntegrationState; label?: string }) {
@@ -22,6 +22,30 @@ export function IntegrationStatusBadge({ state, label }: { state: IntegrationSta
       {label ?? meta.label}
     </Badge>
   )
+}
+
+interface CardsContext {
+  /** Las conectadas se muestran plegadas: solo cabecera y "Gestionar". */
+  collapseConnected: boolean
+  /** Ancla con la que se llegó (`#erp`): esa tarjeta se abre aunque esté conectada. */
+  target: string | null
+  /** Cambia en cada navegación: volver a elegir la misma ancla la abre de nuevo. */
+  targetKey?: string
+  /** Para que la página repita el estado de cada tarjeta (índice) sin recalcularlo. */
+  onState?: (id: string, state: IntegrationState) => void
+  /** h3 cuando la página agrupa las tarjetas bajo un h2 de grupo; h2 por defecto. */
+  headingLevel?: 2 | 3
+}
+
+const IntegrationCardsContext = createContext<CardsContext | null>(null)
+
+/**
+ * Lo que una página de tarjetas (Integraciones) le pide a todas a la vez. Sin
+ * este proveedor la tarjeta se comporta como siempre: abierta. Así Catálogos,
+ * el panel de plataforma y Avisos y recordatorios no cambian.
+ */
+export function IntegrationCardsProvider({ value, children }: { value: CardsContext; children: ReactNode }) {
+  return <IntegrationCardsContext.Provider value={value}>{children}</IntegrationCardsContext.Provider>
 }
 
 interface Props {
@@ -47,33 +71,78 @@ interface Props {
  */
 export function IntegrationCard({ id, icon: Icon, title, description, state, stateLabel, actions, highlight = false, children }: Props) {
   const headingId = `${id}-title`
+  const contentId = `${id}-content`
+  const cards = useContext(IntegrationCardsContext)
+  const onState = cards?.onState
+  const Heading = cards?.headingLevel === 3 ? 'h3' : 'h2'
+  useEffect(() => { onState?.(id, state) }, [onState, id, state])
+
+  // Una conectada ya no pide nada: plegada, la página se recorre de un vistazo.
+  // Lo que falta configurar o falló queda abierto, que es lo que hay que hacer.
+  const collapsible = Boolean(cards?.collapseConnected) && state === 'connected' && Boolean(children)
+  const [expanded, setExpanded] = useState(false)
+  // Entrar con ancla a una plegada la abre (ajuste durante el render, no en un
+  // efecto: así no se dibuja un cuadro plegado antes de abrirse).
+  const marker = cards?.target === id ? (cards.targetKey ?? id) : null
+  const [seenMarker, setSeenMarker] = useState<string | null>(null)
+  if (marker !== seenMarker) {
+    setSeenMarker(marker)
+    if (marker) setExpanded(true)
+  }
+  const open = !collapsible || expanded
+
   const border = highlight
-    ? 'border-wa-primary/40'
+    ? 'border-accent'
     : state === 'unconfigured'
-      ? 'border-dashed border-wa-border dark:border-wa-border-dark'
-      : 'border-wa-border dark:border-wa-border-dark'
+      ? 'border-dashed border-line'
+      : 'border-line'
   return (
     <section
       id={id}
       aria-labelledby={headingId}
-      className={`scroll-mt-20 rounded-xl border bg-white p-4 sm:p-5 dark:bg-wa-panel-dark ${border}`}
+      className={`scroll-mt-20 rounded-xl border bg-surface p-4 sm:p-5 ${border}`}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className={`flex gap-3 ${collapsible && !open ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-start sm:justify-between'}`}>
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-wa-field dark:bg-wa-field-dark">
-            <Icon className="h-6 w-6 text-wa-text dark:text-wa-text-dark" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-subtle">
+            <Icon className="h-6 w-6 text-fg" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id={headingId} tabIndex={-1} className="text-base font-semibold text-wa-text outline-none dark:text-wa-text-dark">{title}</h2>
+              <Heading id={headingId} tabIndex={-1} className="text-base font-semibold text-fg outline-none">{title}</Heading>
               <IntegrationStatusBadge state={state} label={stateLabel} />
             </div>
-             {description && <p className="mt-0.5 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">{description}</p>}
+            {open && description && <p className="mt-0.5 text-sm leading-6 text-fg-muted">{description}</p>}
           </div>
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {(collapsible || (open && actions)) && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {open && actions}
+            {collapsible && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-11 sm:h-9"
+                aria-expanded={open}
+                aria-controls={contentId}
+                aria-label={`${open ? 'Ocultar' : 'Gestionar'} ${title}`}
+                onClick={() => setExpanded(value => !value)}
+              >
+                {open ? 'Ocultar' : 'Gestionar'}
+                <ChevronDown className={`h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
-      {children && <div className="mt-4">{children}</div>}
+      {/* Plegada sigue montada (`hidden`): lo que se estaba escribiendo y los
+          diálogos de las acciones no se pierden. Tocar algo adentro la deja
+          abierta: si se conecta mientras se configura, no se cierra en la cara. */}
+      {children && (
+        <div id={contentId} hidden={!open} className="mt-4" onFocusCapture={() => { if (!expanded) setExpanded(true) }}>
+          {children}
+        </div>
+      )}
     </section>
   )
 }
@@ -81,18 +150,18 @@ export function IntegrationCard({ id, icon: Icon, title, description, state, sta
 /** Sección plegable dentro de una tarjeta (ajustes que se tocan una vez). */
 export function IntegrationDisclosure({ id, title, open, onToggle, children }: { id: string; title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-wa-border/70 dark:border-wa-border-dark/70">
+    <div className="rounded-lg border border-line">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={id}
-        className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm font-medium text-wa-text outline-none hover:bg-wa-hover focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:text-wa-text-dark dark:hover:bg-wa-head-dark sm:min-h-9"
+        className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm font-medium text-fg outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
       >
         {title}
-        <span aria-hidden="true" className={`text-wa-muted transition-transform dark:text-wa-muted-dark ${open ? 'rotate-180' : ''}`}>⌄</span>
+        <ChevronDown className={`h-4 w-4 text-fg-muted transition-transform duration-150 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
       </button>
-      {open && <div id={id} className="border-t border-wa-border/70 p-3 dark:border-wa-border-dark/70">{children}</div>}
+      {open && <div id={id} className="border-t border-line p-3">{children}</div>}
     </div>
   )
 }
