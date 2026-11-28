@@ -329,7 +329,15 @@ class ReminderSettings(BaseModel):
     preview: NoticePreview | None = None
     calendar_ready: bool
     sender_ready: bool
-    recent: list[ReminderLogItem]
+
+
+class ReminderHistoryPage(BaseModel):
+    """Una página del historial de recordatorios, el más nuevo primero."""
+
+    items: list[ReminderLogItem]
+    total: int
+    page: int
+    page_size: int
 
 
 class ReminderSettingsUpdate(BaseModel):

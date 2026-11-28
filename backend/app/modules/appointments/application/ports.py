@@ -201,8 +201,9 @@ class ReminderLog(Protocol):
         ``skipped``), ``reason``, ``recipient_name``, ``phone``,
         ``template_id`` y ``provider_message_id``."""
 
-    async def recent(self, limit: int) -> list[dict]:
-        """Los últimos recordatorios, el más nuevo primero."""
+    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
+        """Una página de los recordatorios, el más nuevo primero, y cuántos
+        hay en total. ``page`` empieza en 1."""
 
     async def record_delivery(self, *, provider_message_id: str, status: str, at: datetime | None) -> int:
         """Como ``NoticeLog.record_delivery``, para los recordatorios."""

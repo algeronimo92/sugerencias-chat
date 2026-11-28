@@ -397,3 +397,20 @@ async def test_the_builder_offers_the_reminder_fields_with_a_sample(stored, in_m
     assert [item["key"] for item in result["fields"] if item["group"] == "recordatorio"] == ["cuando", "tiempo_faltante"]
     assert result["preview"]["values"]["cuando"] == "mañana"
     assert result["preview"]["values"]["tiempo_faltante"] == "1 día"
+
+
+async def test_the_history_comes_one_page_at_a_time(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored)
+    world.calendar.events = [_event(appointment_id=await _appointment(world))]
+    for now in (_at(9, 15), _at(10, 10), _at(10, 14)):
+        await reminders.send_due_reminders(now)
+    first = await reminders.history(page=1, page_size=2)
+    assert (first["total"], first["page"], first["page_size"]) == (3, 1, 2)
+    # El más nuevo primero: el de una hora antes salió último.
+    assert [item["offset_minutes"] for item in first["items"]] == [60, 300]
+    second = await reminders.history(page=2, page_size=2)
+    assert [item["offset_minutes"] for item in second["items"]] == [1440]
+    # Una página fuera de rango o un tamaño exagerado no rompen nada.
+    assert (await reminders.history(page=0, page_size=500))["page_size"] == reminders.MAX_HISTORY_PAGE_SIZE
+

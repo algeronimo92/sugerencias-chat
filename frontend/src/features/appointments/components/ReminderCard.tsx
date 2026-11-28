@@ -1,16 +1,15 @@
-import { AlarmClock, Check, Loader2, Plus } from 'lucide-react'
+import { AlarmClock, Check, History, Loader2, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Checkbox } from '../../../shared/ui/Checkbox'
 import { IntegrationCard, IntegrationDisclosure, type IntegrationState } from '../../../shared/ui/IntegrationCard'
 import { extractErrorMessage } from '../../../shared/utils/errors'
-import { cn } from '../../../shared/utils/cn'
 import { pieceLabels } from '../domain/notice'
-import { MAX_REMINDERS, describeOffset, nextOffset, offsetError, reminderState, splitOffset } from '../domain/reminders'
-import type { NoticeTone } from '../domain/noticeStatus'
+import { MAX_REMINDERS, nextOffset, offsetError, splitOffset } from '../domain/reminders'
 import { useReminders, useSaveReminders } from '../queries'
 import type { ReminderHours, ReminderSettings } from '../types'
 import { draftOf, offsetOf, parametersOf, slotsOf, startingParameters, type ReminderDraft } from './noticeBuilder'
+import { ReminderHistoryModal } from './ReminderHistoryModal'
 import { ReminderHoursField } from './ReminderHoursField'
 import { ReminderRow } from './ReminderRow'
 
@@ -76,6 +75,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
   const hoursInvalid = hours !== null && hours.start >= hours.end
   const [baseline, setBaseline] = useState(() => serialize(initialRows))
   const [open, setOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const errors = rows.map((row, index) => offsetError(offsetOf(row), rows.filter((_, other) => other !== index).map(offsetOf)))
   const incomplete = rows.some(row => {
@@ -177,6 +177,9 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
+        <Button variant="ghost" size="sm" className="mr-auto" onClick={() => setHistoryOpen(true)}>
+          <History className="h-3.5 w-3.5" aria-hidden="true" /> Ver historial
+        </Button>
         {save.isError && <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>}
         {save.isSuccess && !dirty && (
           <p role="status" className="inline-flex items-center gap-1 text-xs text-wa-muted dark:text-wa-muted-dark">
@@ -188,7 +191,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
         </Button>
       </div>
 
-      <RecentReminders items={settings.recent} />
+      {historyOpen && <ReminderHistoryModal onClose={() => setHistoryOpen(false)} />}
     </div>
   )
 }
@@ -204,38 +207,5 @@ function Readiness({ settings }: { settings: ReminderSettings }) {
     <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
       {missing.map(text => <li key={text}>{text}</li>)}
     </ul>
-  )
-}
-
-const TONES: Record<NoticeTone, string> = {
-  success: 'text-green-700 dark:text-green-300',
-  neutral: 'text-wa-text dark:text-wa-text-dark',
-  danger: 'text-red-600 dark:text-red-400',
-  warning: 'text-amber-700 dark:text-amber-300',
-}
-
-const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-
-function RecentReminders({ items }: { items: ReminderSettings['recent'] }) {
-  if (items.length === 0) return null
-  return (
-    <section aria-label="Últimos recordatorios">
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">Últimos recordatorios</p>
-      <ul className="divide-y divide-wa-border/60 text-xs dark:divide-wa-border-dark/60">
-        {items.map(item => {
-          const state = reminderState(item)
-          return (
-            <li key={item.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5">
-              <span className="font-medium text-wa-text dark:text-wa-text-dark">{item.recipient_name || item.event_summary || 'Evento'}</span>
-              <span className="text-wa-muted dark:text-wa-muted-dark">
-                {describeOffset(item.offset_minutes)} antes de la cita del {DATE.format(new Date(item.starts_at))}
-              </span>
-              <span className={cn('ml-auto font-semibold', TONES[state.tone])}>{state.label}</span>
-              {item.reason && <span className="w-full text-wa-muted dark:text-wa-muted-dark">{item.reason}</span>}
-            </li>
-          )
-        })}
-      </ul>
-    </section>
   )
 }

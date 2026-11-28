@@ -365,9 +365,13 @@ class SqlAppointmentReminders:
                 )
             )
 
-    async def recent(self, limit: int) -> list[dict]:
-        stmt = select(AppointmentReminder).order_by(AppointmentReminder.id.desc()).limit(limit)
+    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
+        stmt = (
+            select(AppointmentReminder).order_by(AppointmentReminder.id.desc())
+            .offset((page - 1) * page_size).limit(page_size)
+        )
         async with session_scope() as session:
+            total = await session.scalar(select(func.count()).select_from(AppointmentReminder))
             rows = (await session.execute(stmt)).scalars().all()
         return [
             {
@@ -377,7 +381,7 @@ class SqlAppointmentReminders:
                 "delivery_status": row.delivery_status, "created_at": row.created_at.isoformat(),
             }
             for row in rows
-        ]
+        ], int(total or 0)
 
     async def record_delivery(self, *, provider_message_id: str, status: str, at: datetime | None) -> int:
         when = at or datetime.now(timezone.utc)

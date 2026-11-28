@@ -3,7 +3,7 @@ application/commands.py y los errores de dominio los traduce bootstrap."""
 
 import base64
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.modules.appointments.application import calendar_changes, calendar_template, commands, notice, reminders
 from app.modules.appointments.domain.notice import Audience
@@ -25,6 +25,7 @@ from app.modules.appointments.schemas import (
     NoticeSenderUpdate,
     NoticeSettings,
     NoticeSettingsUpdate,
+    ReminderHistoryPage,
     ReminderSettings,
     ReminderSettingsUpdate,
 )
@@ -105,6 +106,15 @@ async def put_notice(audience: Audience, body: NoticeSettingsUpdate, user: User 
 @router.get("/reminders", response_model=ReminderSettings)
 async def get_reminders(user: User = Depends(require_appointments_configure)):
     return await reminders.get_settings(user.id)
+
+
+@router.get("/reminders/history", response_model=ReminderHistoryPage)
+async def get_reminder_history(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=reminders.MAX_HISTORY_PAGE_SIZE),
+    _user: User = Depends(require_appointments_configure),
+):
+    return await reminders.history(page=page, page_size=page_size)
 
 
 @router.put("/reminders", response_model=ReminderSettings)

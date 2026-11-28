@@ -57,7 +57,9 @@ from app.modules.platform.public import effective_country_code
 
 logger = logging.getLogger(__name__)
 
-RECENT_LIMIT = 20
+# El historial crece con cada cita: se pide de a una página (antes venían
+# los últimos 20 dentro de la configuración y los demás no se podían ver).
+MAX_HISTORY_PAGE_SIZE = 50
 CHANGE_LOOKAHEAD = timedelta(days=2)
 _CALENDAR_KEYS = ("google_calendar_enabled", "google_calendar_id", "google_calendar_refresh_token")
 # Quien pide la lista de plantillas solo cambia cuáles personales ve; un
@@ -110,8 +112,15 @@ async def get_settings(user_id: int) -> dict:
         "preview": await _reminder_preview(),
         "calendar_ready": await _calendar_ready(),
         "sender_ready": await _sender() is not None,
-        "recent": await appointment_ports().reminders.recent(RECENT_LIMIT),
     }
+
+
+async def history(*, page: int = 1, page_size: int = 10) -> dict:
+    """Una página del historial de recordatorios, el más nuevo primero."""
+    page = max(page, 1)
+    page_size = min(max(page_size, 1), MAX_HISTORY_PAGE_SIZE)
+    items, total = await appointment_ports().reminders.history(page=page, page_size=page_size)
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
 async def save_settings(
