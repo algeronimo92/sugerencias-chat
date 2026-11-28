@@ -48,6 +48,7 @@ from app.modules.appointments.domain.reminders import (
     parse_hours,
     parse_reminders,
     reminder_values,
+    service_from_summary,
     validate_hours,
     validate_offsets,
 )
@@ -253,7 +254,10 @@ async def _target(event: CalendarEvent) -> dict | None:
         return {"appointment": scheduled(base, event), "skip": f"El teléfono {raw} no es válido"}
     lead = await ports.leads.snapshot(match.lead_id) if match.lead_id else None
     name = str((lead or {}).get("nombre") or "").strip()
-    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name}, event)
+    # El título lo escribe el equipo a mano y suele traer el nombre y la
+    # fecha: como servicio va solo lo que queda sin eso.
+    service = service_from_summary(event.summary, name)
+    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name, "tratamiento": service}, event)
     return {"appointment": appointment, "lead_id": match.lead_id, "lead": lead, "phone": match.e164}
 
 

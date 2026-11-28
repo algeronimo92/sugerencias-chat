@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 
@@ -179,6 +180,80 @@ def extract_phone(*texts: str) -> str | None:
             candidates.extend(match.group(0).strip() for match in _PHONE.finditer(line))
     phones = [value for value in candidates if 8 <= len(re.sub(r"\D", "", value)) <= 15]
     return phones[0] if phones else None
+
+
+# Fechas sueltas que el equipo escribe en el título: "30/10", "30/10/2026",
+# "30-10-2026". "2-3 zonas" no es una fecha y se queda.
+_DATE = re.compile(r"(?<![\w/])\d{1,2}/\d{1,2}(?:/\d{2,4})?(?![\w/])|(?<![\w-])\d{1,2}-\d{1,2}-\d{2,4}(?![\w-])")
+_LABELLED_PHONE = re.compile(rf"(?:{_PHONE_LABEL.pattern})?\s*(?P<phone>{_PHONE.pattern})", re.IGNORECASE)
+# El guion que separa partes del título; el pegado de "Anti-age" o
+# "30-10-2026" no lo es. Uno espaciado de un solo lado ("Rosa -Botox") sí.
+_DASH = re.compile(r"\s+[-–—]+\s*|\s*[-–—]+\s+")
+# Otros separadores dentro de una parte.
+_SEPARATOR = re.compile(r"\s+[|·•/]+\s+|[|·•]")
+_EDGES = " -–—|·•,;:/"
+# Quién atiende, entre paréntesis y en mayúsculas: "(DIEGO)", "(DRA. ANA)".
+# "(2 zonas)" o "(retoque)" dicen algo del servicio y se quedan.
+_STAFF_TAG = re.compile(r"\(\s*[^\W\d_a-z]{2,}\.?(?:\s+[^\W\d_a-z]{2,}\.?){0,2}\s*\)")
+# Lo que une dos tratamientos ("CONTROL HIFU 30/10 Y BOTOX"): al quitar la
+# fecha o el nombre de un extremo no puede quedar colgando "HIFU Y".
+_LOOSE_JOINER = re.compile(r"^(?:(?:y|e|\+|&|,)(?:\s+|$))+|(?:(?:^|\s+)(?:y|e|\+|&|,))+$", re.IGNORECASE)
+DEFAULT_SERVICE = "Cita"
+
+
+def _fold(text: str) -> str:
+    """Minúsculas y sin tildes, letra por letra: cada posición sigue siendo
+    la misma que en el original, así lo que se encuentra se corta allá."""
+    return "".join(
+        (unicodedata.normalize("NFD", char)[0] if char.isalpha() else char).lower() for char in text
+    )
+
+
+def _without(text: str, name: str) -> str:
+    words = name.split()
+    if not words:
+        return text
+    pattern = re.compile(r"(?<!\w)" + r"\s+".join(re.escape(_fold(word)) for word in words) + r"(?!\w)")
+    while match := pattern.search(_fold(text)):
+        text = text[:match.start()] + " " + text[match.end():]
+    return text
+
+
+def _tidy(piece: str) -> str:
+    piece = re.sub(r"\s+,", ",", " ".join(piece.split())).strip(_EDGES)
+    return _LOOSE_JOINER.sub("", piece).strip(_EDGES)
+
+
+def service_from_summary(summary: str, *names: str) -> str:
+    """El servicio de un evento cargado a mano, sacado de su título.
+
+    El equipo escribía títulos como "CONTROL Hifu12D 30/10 - Lucía Ramos
+    Vega" y el recordatorio decía "tu procedimiento CONTROL Hifu12D 30/10 -
+    Lucía Ramos Vega para mañana" (2026-11-28). Desde entonces el acuerdo
+    con la clínica es que el tratamiento va al final, después del último
+    guion: se toma esa parte. Antes se quitan el nombre de la paciente, las
+    fechas, los teléfonos y quien atiende entre paréntesis ("(DIEGO)"); si la
+    última parte queda vacía (un título del formato viejo, con el nombre al
+    final), vale la anterior. Sin nada que quede, ``DEFAULT_SERVICE``: una
+    variable vacía no sale en una plantilla de Meta."""
+    text = " ".join((summary or "").split())
+    for name in sorted({" ".join((name or "").split()) for name in names}, key=len, reverse=True):
+        text = _without(text, name)
+    # Las fechas antes que los teléfonos: "987654321 01-12-2026" se leería
+    # como un solo número demasiado largo y no se quitaría ninguno.
+    text = _DATE.sub(" ", text)
+    text = _LABELLED_PHONE.sub(
+        lambda match: " " if 8 <= len(re.sub(r"\D", "", match.group("phone"))) <= 15 else match.group(0),
+        text,
+    )
+    text = _STAFF_TAG.sub(" ", text)
+    text = re.sub(r"\(\s*\)|\[\s*\]", " ", text)
+    for part in reversed(_DASH.split(text)):
+        pieces = [_tidy(piece) for piece in _SEPARATOR.split(part)]
+        service = " - ".join(piece for piece in pieces if piece)
+        if service:
+            return service
+    return DEFAULT_SERVICE
 
 
 _HOURS = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")

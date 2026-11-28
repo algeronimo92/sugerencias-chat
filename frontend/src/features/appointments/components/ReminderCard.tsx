@@ -165,7 +165,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
               <span>
                 Recordar también los eventos cargados a mano en el calendario
                 <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
-                  Solo si el evento trae el teléfono del paciente (por ejemplo, &quot;Teléfono: 987 654 321&quot;). Sin lead, los datos de la cita salen como &quot;-&quot;.
+                  Solo si el evento trae el teléfono del paciente (por ejemplo, &quot;Teléfono: 987 654 321&quot;). Sin lead, los datos de la cita salen como &quot;-&quot;. El tratamiento es lo que va después del último guion del título (por ejemplo, &quot;Rosa Díaz - Botox&quot;); el nombre, las fechas y quien atiende entre paréntesis no se le mandan.
                 </span>
               </span>
             </label>
