@@ -64,22 +64,22 @@ interface Props {
   children?: ReactNode
 }
 
+function borderFor(state: IntegrationState, highlight: boolean) {
+  if (highlight) return 'border-accent'
+  return state === 'unconfigured' ? 'border-dashed border-line' : 'border-line'
+}
+
 /**
- * Tarjeta de una conexión con un servicio externo. Es tonta: el estado y las
- * acciones los decide quien la usa. Misma superficie que CatalogPanel para
- * que Integraciones y Catálogos se lean como la misma familia de pantallas.
+ * Si la tarjeta se pliega y si está abierta. Una conectada ya no pide nada:
+ * plegada, la página se recorre de un vistazo. Lo que falta configurar o
+ * falló queda abierto, que es lo que hay que hacer.
  */
-export function IntegrationCard({ id, icon: Icon, title, description, state, stateLabel, actions, highlight = false, children }: Props) {
-  const headingId = `${id}-title`
-  const contentId = `${id}-content`
+function useCardDisclosure(id: string, state: IntegrationState, hasChildren: boolean) {
   const cards = useContext(IntegrationCardsContext)
   const onState = cards?.onState
-  const Heading = cards?.headingLevel === 3 ? 'h3' : 'h2'
   useEffect(() => { onState?.(id, state) }, [onState, id, state])
 
-  // Una conectada ya no pide nada: plegada, la página se recorre de un vistazo.
-  // Lo que falta configurar o falló queda abierto, que es lo que hay que hacer.
-  const collapsible = Boolean(cards?.collapseConnected) && state === 'connected' && Boolean(children)
+  const collapsible = Boolean(cards?.collapseConnected) && state === 'connected' && hasChildren
   const [expanded, setExpanded] = useState(false)
   // Entrar con ancla a una plegada la abre (ajuste durante el render, no en un
   // efecto: así no se dibuja un cuadro plegado antes de abrirse).
@@ -89,20 +89,51 @@ export function IntegrationCard({ id, icon: Icon, title, description, state, sta
     setSeenMarker(marker)
     if (marker) setExpanded(true)
   }
-  const open = !collapsible || expanded
+  return {
+    collapsible,
+    open: !collapsible || expanded,
+    expanded,
+    setExpanded,
+    Heading: cards?.headingLevel === 3 ? 'h3' as const : 'h2' as const,
+  }
+}
 
-  const border = highlight
-    ? 'border-accent'
-    : state === 'unconfigured'
-      ? 'border-dashed border-line'
-      : 'border-line'
+function CardToggle({ open, contentId, title, onToggle }: { open: boolean; contentId: string; title: string; onToggle: () => void }) {
+  const verb = open ? 'Ocultar' : 'Gestionar'
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="h-11 sm:h-9"
+      aria-expanded={open}
+      aria-controls={contentId}
+      aria-label={`${verb} ${title}`}
+      onClick={onToggle}
+    >
+      {verb}
+      <ChevronDown className={`h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+    </Button>
+  )
+}
+
+/**
+ * Tarjeta de una conexión con un servicio externo. Es tonta: el estado y las
+ * acciones los decide quien la usa. Misma superficie que CatalogPanel para
+ * que Integraciones y Catálogos se lean como la misma familia de pantallas.
+ */
+export function IntegrationCard({ id, icon: Icon, title, description, state, stateLabel, actions, highlight = false, children }: Props) {
+  const headingId = `${id}-title`
+  const contentId = `${id}-content`
+  const { collapsible, open, expanded, setExpanded, Heading } = useCardDisclosure(id, state, Boolean(children))
+  const folded = collapsible && !open
+  const showActions = open && Boolean(actions)
   return (
     <section
       id={id}
       aria-labelledby={headingId}
-      className={`scroll-mt-20 rounded-xl border bg-surface p-4 sm:p-5 ${border}`}
+      className={`scroll-mt-20 rounded-xl border bg-surface p-4 sm:p-5 ${borderFor(state, highlight)}`}
     >
-      <div className={`flex gap-3 ${collapsible && !open ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-start sm:justify-between'}`}>
+      <div className={`flex gap-3 ${folded ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-start sm:justify-between'}`}>
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-subtle">
             <Icon className="h-6 w-6 text-fg" />
@@ -115,23 +146,10 @@ export function IntegrationCard({ id, icon: Icon, title, description, state, sta
             {open && description && <p className="mt-0.5 text-sm leading-6 text-fg-muted">{description}</p>}
           </div>
         </div>
-        {(collapsible || (open && actions)) && (
+        {(collapsible || showActions) && (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {open && actions}
-            {collapsible && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-11 sm:h-9"
-                aria-expanded={open}
-                aria-controls={contentId}
-                aria-label={`${open ? 'Ocultar' : 'Gestionar'} ${title}`}
-                onClick={() => setExpanded(value => !value)}
-              >
-                {open ? 'Ocultar' : 'Gestionar'}
-                <ChevronDown className={`h-4 w-4 transition-transform duration-150 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden="true" />
-              </Button>
-            )}
+            {showActions && actions}
+            {collapsible && <CardToggle open={open} contentId={contentId} title={title} onToggle={() => setExpanded(value => !value)} />}
           </div>
         )}
       </div>

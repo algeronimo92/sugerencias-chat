@@ -114,16 +114,8 @@ export function SettingsPage({ section: fixed, notices }: {
   notices?: ReactNode
 } = {}) {
   const { section: urlSection } = useParams<{ section?: string }>()
-  const param = fixed ?? urlSection
-  const allowed = useCan()
-  const sections = SECTIONS.filter((item) => allowed(item.permission) && (item.key !== 'avisos' || notices !== undefined))
-  const requested = SECTIONS.find((item) => item.key === (param ?? 'general'))
-  // Una sección que no existe o que el rol no puede ver lleva a la primera que sí.
-  if (!requested || !sections.includes(requested)) {
-    const fallback = sections[0]
-    if (fallback && fallback.key !== requested?.key) return <Navigate to={fallback.path} replace />
-  }
-  const section: SettingsSection = requested && sections.includes(requested) ? requested.key : 'general'
+  const { sections, section, redirect } = useResolvedSection(fixed ?? urlSection, notices !== undefined)
+  if (redirect) return <Navigate to={redirect} replace />
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-canvas md:flex-row">
@@ -142,22 +134,40 @@ export function SettingsPage({ section: fixed, notices }: {
         </nav>
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {section === 'general' ? (
-          <GeneralSettings />
-        ) : section === 'avisos' ? (
-          notices
-        ) : section === 'roles' ? (
-          <RolesPanel />
-        ) : section === 'base' ? (
-          <DbPrivilegesPanel />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="w-full max-w-3xl px-4 py-6 md:px-8">
-              <UsersPanel />
-            </div>
-          </div>
-        )}
+        <SectionContent section={section} notices={notices} />
       </div>
     </div>
   )
+}
+
+/**
+ * Qué secciones ve esta persona y cuál mostrar. Una sección que no existe o
+ * que el rol no puede ver lleva a la primera que sí (`redirect`).
+ */
+function useResolvedSection(param: string | undefined, hasNotices: boolean) {
+  const allowed = useCan()
+  const sections = SECTIONS.filter((item) => allowed(item.permission) && (item.key !== 'avisos' || hasNotices))
+  const requested = SECTIONS.find((item) => item.key === (param ?? 'general'))
+  const visible = requested !== undefined && sections.includes(requested)
+  const fallback = sections[0]
+  const redirect = !visible && fallback && fallback.key !== requested?.key ? fallback.path : null
+  const section: SettingsSection = visible ? requested.key : 'general'
+  return { sections, section, redirect }
+}
+
+function SectionContent({ section, notices }: { section: SettingsSection; notices?: ReactNode }) {
+  switch (section) {
+    case 'general': return <GeneralSettings />
+    case 'avisos': return notices
+    case 'roles': return <RolesPanel />
+    case 'base': return <DbPrivilegesPanel />
+    default:
+      return (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="w-full max-w-3xl px-4 py-6 md:px-8">
+            <UsersPanel />
+          </div>
+        </div>
+      )
+  }
 }
