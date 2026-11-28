@@ -17,6 +17,7 @@ from app.integrations.meta.text import message_text
 from app.core.serialization import json_safe_row as _json_safe_row
 from app.core.time_format import iso_utc_micros as _fmt_ts
 from app.db.uow import session_scope
+from app.modules.conversations.ports.service_window import AD_REFERRAL_MISSING
 
 # Raíces de Meta que no son mensajes del cliente ni del negocio.
 NON_CONVERSATIONAL_TYPES = frozenset({"system"})
@@ -67,6 +68,11 @@ def ad_description(referral: dict) -> str:
     return f"Escribió desde un {kind}: {described}" if described else f"Escribió desde un {kind}"
 
 
+# Meta contó la conversación como de anuncio pero no mandó cuál (ver
+# ``AD_REFERRAL_MISSING``): la IA no debe tratarlo como un contacto orgánico.
+UNIDENTIFIED_AD = "Escribió desde un anuncio (Meta no informó cuál)"
+
+
 async def fetch_analysis_context(chat_id: str, limit: int = 500) -> dict | None:
     """Return the allowlisted analyst snapshot in legacy descending order."""
 
@@ -102,6 +108,7 @@ async def fetch_analysis_context(chat_id: str, limit: int = 500) -> dict | None:
         WspMessage.message_type,
         WspMessage.message_subtype,
         WspMessage.provider_payload,
+        WspMessage.payload,
         WspMessage.content,
         WspMessage.analysis,
         WspMessage.wa_message_id,
@@ -145,9 +152,12 @@ async def fetch_analysis_context(chat_id: str, limit: int = 500) -> dict | None:
         if summary:
             parts.append(f"[Analisis IA] {str(summary).strip()}")
         item["content"] = "\n".join(part for part in parts if part) or None
+        payload = item.pop("payload", None)
         referral = (row["provider_payload"] or {}).get("referral") if isinstance(row["provider_payload"], dict) else None
         if isinstance(referral, dict):
             item["anuncio"] = ad_description(referral)
+        elif isinstance(payload, dict) and payload.get(AD_REFERRAL_MISSING) is True:
+            item["anuncio"] = UNIDENTIFIED_AD
         messages.append(item)
 
     latest = message_rows[0] if message_rows else None

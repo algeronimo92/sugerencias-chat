@@ -305,6 +305,13 @@ export function messageAdReferral(parsed: Pick<ParsedContent, "meta" | "payload"
   };
 }
 
+/** Meta contó la conversación como de anuncio (`referral_conversion`) pero
+ * el mensaje llegó sin `referral`: el backend lo marca en
+ * `payload.ad_referral_missing`. Se sabe que vino de un anuncio, no de cuál. */
+export function messageFromUnidentifiedAd(parsed: Pick<ParsedContent, "meta" | "payload">): boolean {
+  return parsed.payload?.ad_referral_missing === true && messageAdReferral(parsed) === null;
+}
+
 /** Un contacto compartido, ya desarmado para pintarlo y para poder abrirle
  * (o crearle) su lead. */
 export interface SharedContact {
