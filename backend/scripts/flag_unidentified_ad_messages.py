@@ -43,6 +43,10 @@ async def _first_replies() -> list[tuple[str, str]]:
     conversación de anuncio. Cada una se resuelve por separado: el orden no
     importa."""
     conversation = WhatsAppMessageEvent.provider_payload["conversation"]
+    # Una sola expresión para DISTINCT ON y ORDER BY: construida dos veces,
+    # cada una lleva su propio parámetro ("id" como $2 y como $7) y
+    # PostgreSQL las da por distintas y rechaza la consulta.
+    conversation_id = conversation["id"].astext
     stmt = (
         select(
             WhatsAppMessageEvent.chat_id,
@@ -55,11 +59,11 @@ async def _first_replies() -> list[tuple[str, str]]:
         )
         .order_by(
             WhatsAppMessageEvent.chat_id,
-            conversation["id"].astext,
+            conversation_id,
             WhatsAppMessageEvent.occurred_at,
             WhatsAppMessageEvent.id,
         )
-        .distinct(WhatsAppMessageEvent.chat_id, conversation["id"].astext)
+        .distinct(WhatsAppMessageEvent.chat_id, conversation_id)
     )
     rows = (await current_session().execute(stmt)).all()
     return [(row.chat_id, row.wa_message_id) for row in rows]

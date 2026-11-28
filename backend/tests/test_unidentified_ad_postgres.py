@@ -69,8 +69,8 @@ async def test_the_ad_status_flags_the_greeting_that_came_without_referral(tenan
     with tenant_context(tenant):
         await ensure_lead_stub(lead_id, now - timedelta(days=3), None)
         # Una conversación anterior ya contestada no es parte de esta.
-        await _message(lead_id, "cliente", "Consulta vieja", now - timedelta(hours=20))
-        await _message(lead_id, "vendedor", "Respuesta vieja", now - timedelta(hours=19))
+        await _message(lead_id, "cliente", "Consulta vieja", now - timedelta(days=3))
+        await _message(lead_id, "vendedor", "Respuesta vieja", now - timedelta(days=3, minutes=-5))
         await _message(lead_id, "cliente", "¡Hola! Quiero más información", now - timedelta(minutes=10))
         await _message(lead_id, "cliente", "Buen día", now - timedelta(minutes=9))
         await _message(lead_id, "vendedor", "Bienvenida", now - timedelta(minutes=8), wa_message_id="wamid.reply")
@@ -129,3 +129,27 @@ async def test_later_statuses_of_the_same_ad_conversation_do_not_flag_again(tena
         flagged = await _flagged(lead_id)
 
     assert flagged == ["¡Hola! Quiero más información"]
+
+
+async def test_a_message_in_the_middle_of_a_conversation_is_not_taken_for_the_ad(tenant):
+    """En la coexistencia lo contestado desde el celular no dejaba estado: el
+    primer ``referral_conversion`` guardado podía ser de una respuesta
+    posterior, y el relleno del 2026-11-28 marcaba un "ok" a mitad de
+    conversación. Un anuncio abre la conversación; si el chat venía activo,
+    no se marca nada."""
+    lead_id = str(uuid4())
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    with tenant_context(tenant):
+        await ensure_lead_stub(lead_id, now - timedelta(hours=3), None)
+        await _message(lead_id, "cliente", "¿Tienen cita mañana?", now - timedelta(hours=3))
+        await _message(lead_id, "vendedor", "Sí, a las 2 pm", now - timedelta(hours=2), wa_message_id="wamid.phone")
+        await _message(lead_id, "cliente", "ok", now - timedelta(minutes=10))
+        await _message(lead_id, "vendedor", "Listo", now - timedelta(minutes=8), wa_message_id="wamid.later")
+
+        async with unit_of_work():
+            await SqlMessageStore().record_status_event(
+                _ad_status("wamid.later", now=now), occurred_at=now, webhook_event_id=None,
+            )
+        flagged = await _flagged(lead_id)
+
+    assert flagged == []

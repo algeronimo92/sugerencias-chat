@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models.conversations import WhatsAppEntryPointWindow, WhatsAppMessageEvent, WspMessage
@@ -22,7 +22,8 @@ from app.modules.conversations.domain.delivery import strongest_meta_status
 from app.modules.conversations.domain.errors import PinLimitReached
 from app.modules.conversations.domain.reactions import MAX_PINNED_MESSAGES, merge_reactions
 from app.modules.conversations.domain.service_window import (
-    AD_REFERRAL_MISSING, AD_REPLY_WINDOW, ad_message_without_referral, free_entry_point_expiry,
+    AD_REFERRAL_MISSING, AD_REPLY_WINDOW, CUSTOMER_SERVICE_WINDOW, ad_message_without_referral,
+    free_entry_point_expiry,
 )
 from app.modules.conversations.message_serialization import serialize_message
 
@@ -83,7 +84,7 @@ async def flag_ad_message_without_referral(chat_id: str, reply_wa_message_id: st
         .scalar_subquery()
     )
     rows = (await session.execute(
-        select(WspMessage.id, WspMessage.payload, WspMessage.provider_payload)
+        select(WspMessage.id, WspMessage.sent_at, WspMessage.payload, WspMessage.provider_payload)
         .where(
             WspMessage.chat_id == chat_id,
             WspMessage.sender == "cliente",
@@ -98,6 +99,18 @@ async def flag_ad_message_without_referral(chat_id: str, reply_wa_message_id: st
         for row in rows
     ])
     if target is None:
+        return None
+    # Un clic en un anuncio abre la conversación: si el chat ya tenía
+    # mensajes en las 24 h anteriores, el estado no es de la primera
+    # respuesta (en la coexistencia lo contestado desde el celular no dejaba
+    # estado) y lo que quedaría marcado es un "ok" a mitad de conversación.
+    # El relleno del 2026-11-28 iba a marcar 49 así de 182.
+    target_at = next(row.sent_at for row in rows if row.id == target)
+    if await session.scalar(select(exists().where(
+        WspMessage.chat_id == chat_id,
+        WspMessage.sent_at < target_at,
+        WspMessage.sent_at >= target_at - CUSTOMER_SERVICE_WINDOW,
+    ))):
         return None
     payload = next(row.payload for row in rows if row.id == target) or {}
     if payload.get(AD_REFERRAL_MISSING) is True:
