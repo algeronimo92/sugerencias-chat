@@ -71,6 +71,18 @@ def ad_message_without_referral(customer_messages: Sequence[tuple[int, bool]]) -
     return customer_messages[0][0]
 
 
+def opens_conversation(message_at: datetime, previous_message_at: datetime | None) -> bool:
+    """Si el mensaje abrió la conversación: el chat no tenía ningún mensaje
+    en las 24 h anteriores.
+
+    Un clic en un anuncio abre la conversación. Si el chat venía activo, el
+    ``referral_conversion`` guardado no es de la primera respuesta (en la
+    coexistencia lo contestado desde el celular no dejaba estado) y lo que
+    quedaría marcado es un "ok" a mitad de conversación: el relleno del
+    2026-11-28 iba a marcar 49 así de 182."""
+    return previous_message_at is None or message_at - previous_message_at > CUSTOMER_SERVICE_WINDOW
+
+
 def free_entry_point_expiry(status: dict) -> datetime | None:
     """Vencimiento de la ventana gratis por anuncio que trae un ``statuses[]``
     de Meta, o None si el mensaje no se mandó dentro de una."""

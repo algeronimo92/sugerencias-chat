@@ -16,7 +16,9 @@ from sqlalchemy import insert, select
 from app.db.models.conversations import WspMessage
 from app.db.uow import session_scope, unit_of_work
 from app.modules.ai.ai_context import UNIDENTIFIED_AD, fetch_analysis_context
-from app.modules.conversations.domain.service_window import AD_REFERRAL_MISSING, ad_message_without_referral
+from app.modules.conversations.domain.service_window import (
+    AD_REFERRAL_MISSING, ad_message_without_referral, opens_conversation,
+)
 from app.modules.conversations.infrastructure.sql_messages import SqlMessageStore
 from app.modules.leads.infrastructure.repository import ensure_lead_stub
 from app.tenancy.context import tenant_context
@@ -31,6 +33,13 @@ def test_nothing_to_flag_when_the_ad_is_known_or_there_is_no_message():
     assert ad_message_without_referral([(10, True), (11, False)]) is None
     assert ad_message_without_referral([(10, False), (11, True)]) is None
     assert ad_message_without_referral([]) is None
+
+
+def test_a_message_opens_the_conversation_only_after_a_quiet_day():
+    at = datetime(2026, 11, 28, 12, tzinfo=timezone.utc)
+    assert opens_conversation(at, None)
+    assert opens_conversation(at, at - timedelta(hours=25))
+    assert not opens_conversation(at, at - timedelta(hours=3))
 
 
 def _ad_status(reply_wamid: str, *, now: datetime, conversation_id: str = "conv-1") -> dict:
