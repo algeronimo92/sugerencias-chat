@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../shared/queryClient'
-import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminders, linkNoticeSender, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar } from './api'
+import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar } from './api'
 import { appointmentKeys } from './keys'
 import type { NoticeAudience, NoticeUpdate, ReminderUpdate } from './types'
 import { leadKeys } from '../leads/public/keys'
@@ -151,6 +151,15 @@ export function useCopyNoticeTemplates() {
 
 export function useReminders() {
   return useQuery({ queryKey: appointmentKeys.reminders, queryFn: fetchReminders })
+}
+
+/** Una página del historial de recordatorios; se pide solo con el modal abierto. */
+export function useReminderHistory(page: number, pageSize: number) {
+  return useQuery({
+    queryKey: appointmentKeys.reminderHistory(page, pageSize),
+    queryFn: () => fetchReminderHistory(page, pageSize),
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useSaveReminders() {

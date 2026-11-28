@@ -19,6 +19,7 @@ from app.modules.appointments.domain.reminders import (
     extract_phone,
     parse_hours,
     parse_reminders,
+    service_from_summary,
     when_text,
 )
 from tests.appointment_fakes import in_memory_appointments  # noqa: F401
@@ -397,3 +398,75 @@ async def test_the_builder_offers_the_reminder_fields_with_a_sample(stored, in_m
     assert [item["key"] for item in result["fields"] if item["group"] == "recordatorio"] == ["cuando", "tiempo_faltante"]
     assert result["preview"]["values"]["cuando"] == "mañana"
     assert result["preview"]["values"]["tiempo_faltante"] == "1 día"
+
+
+async def test_the_history_comes_one_page_at_a_time(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored)
+    world.calendar.events = [_event(appointment_id=await _appointment(world))]
+    for now in (_at(9, 15), _at(10, 10), _at(10, 14)):
+        await reminders.send_due_reminders(now)
+    first = await reminders.history(page=1, page_size=2)
+    assert (first["total"], first["page"], first["page_size"]) == (3, 1, 2)
+    # El más nuevo primero: el de una hora antes salió último.
+    assert [item["offset_minutes"] for item in first["items"]] == [60, 300]
+    second = await reminders.history(page=2, page_size=2)
+    assert [item["offset_minutes"] for item in second["items"]] == [1440]
+    # Una página fuera de rango o un tamaño exagerado no rompen nada.
+    assert (await reminders.history(page=0, page_size=500))["page_size"] == reminders.MAX_HISTORY_PAGE_SIZE
+
+
+@pytest.mark.parametrize(("summary", "names", "service"), [
+    # El caso que llegó a una paciente (2026-11-28).
+    ("CONTROL Hifu12D 30/10 - Lucía Ramos Vega", ("Lucía Ramos Vega",), "CONTROL Hifu12D"),
+    # Sin tildes ni mayúsculas en el lead, igual se reconoce.
+    ("CONTROL Hifu12D 30/10 - Lucía Ramos Vega", ("lucia ramos vega",), "CONTROL Hifu12D"),
+    ("Botox 2-3 zonas | Ana Pérez | Cel: 987 654 321", ("Ana Pérez",), "Botox 2-3 zonas"),
+    ("Anti-age (987654321) 01-12-2026", (), "Anti-age"),
+    ("Peeling · ROSA", ("Rosa",), "Peeling"),
+    ("Limpieza facial", (), "Limpieza facial"),
+    # Quién atiende, entre paréntesis y en mayúsculas.
+    ("Hifu12D (DIEGO) 30/10 - Rosa", ("Rosa",), "Hifu12D"),
+    ("(DRA. ANA) Botox", (), "Botox"),
+    ("Botox (2 zonas) (retoque)", (), "Botox (2 zonas) (retoque)"),
+    # El formato acordado: el tratamiento después del último guion.
+    ("Rosa Díaz - 30/10 - Botox full face", ("Rosa Díaz",), "Botox full face"),
+    ("ROSA (DIEGO) - Hifu12D", (), "Hifu12D"),
+    ("Rosa -Botox", (), "Botox"),
+    # Del formato viejo, con el nombre al final, vale la parte anterior.
+    ("Botox - Hifu 12D - Rosa", ("Rosa",), "Hifu 12D"),
+    # Varios tratamientos en una parte, con fechas en medio.
+    ("CONTROL HIFU Y BOTOX", (), "CONTROL HIFU Y BOTOX"),
+    ("Rosa - CONTROL HIFU 30/10 Y BOTOX 15/11", ("Rosa",), "CONTROL HIFU Y BOTOX"),
+    ("CONTROL HIFU 30/10 + BOTOX 15/11", (), "CONTROL HIFU + BOTOX"),
+    ("CONTROL HIFU 30/10, BOTOX 15/11", (), "CONTROL HIFU, BOTOX"),
+    # Al quitar la fecha o el nombre no queda una "Y" colgando.
+    ("CONTROL HIFU Y 30/10", (), "CONTROL HIFU"),
+    ("Lucía Ramos y Botox", ("Lucía Ramos",), "Botox"),
+    # El guion pegado no separa.
+    ("Anti-age 30-10-2026", (), "Anti-age"),
+    # Un nombre no se confunde con parte de otra palabra.
+    ("Hifu Anaplus", ("Ana",), "Hifu Anaplus"),
+    # Si solo había el nombre y la fecha, algo tiene que decir.
+    ("Lucía Ramos 30/10", ("Lucía Ramos",), "Cita"),
+    ("", (), "Cita"),
+])
+def test_a_manual_event_title_keeps_only_the_service(summary, names, service):
+    assert service_from_summary(summary, *names) == service
+
+
+async def test_a_manual_event_is_reminded_without_the_name_and_date_of_its_title(stored, in_memory_appointments):
+    world = in_memory_appointments
+    world.leads.identities["51987654321"] = "lead-9"
+    world.leads.snapshots["lead-9"] = {"nombre": "Lucía Ramos Vega"}
+    await reminders.save_settings(
+        include_manual_events=True,
+        hours=None,
+        reminders=[{"offset_minutes": 60, "enabled": True, "template_id": 21, "parameters": ["{nombre_completo}", "{tratamiento}", "{hora_12h}"]}],
+        user_id=1,
+    )
+    world.calendar.events = [_event(summary="CONTROL Hifu12D 30/10 - Lucía Ramos Vega", description="Cel: 987654321")]
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"sent": 1}
+    assert world.messenger.from_sender[0]["parameters"][:2] == ["Lucía Ramos Vega", "CONTROL Hifu12D"]
+    # El historial guarda el título tal como estaba en el calendario.
+    assert world.reminders.rows[0]["event_summary"] == "CONTROL Hifu12D 30/10 - Lucía Ramos Vega"

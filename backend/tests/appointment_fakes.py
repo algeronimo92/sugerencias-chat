@@ -315,8 +315,9 @@ class FakeReminders:
     async def finish(self, reminder_id: int, result: dict) -> None:
         self.rows[reminder_id - 1].update(result)
 
-    async def recent(self, limit: int) -> list[dict]:
-        return []
+    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
+        rows = list(reversed(self.rows))
+        return rows[(page - 1) * page_size:page * page_size], len(rows)
 
     async def record_delivery(self, **values) -> int:
         self.deliveries.append(values)

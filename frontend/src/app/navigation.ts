@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Bug, CalendarClock, CalendarPlus, Columns3, FileText, FolderOpen, MessagesSquare, Plug, Send, Sparkles, Users, Workflow } from 'lucide-react'
+import { BarChart3, BookOpen, Bug, CalendarClock, CalendarDays, Columns3, FileText, FolderOpen, MessagesSquare, Plug, Send, Sparkles, Users, Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { can, type Permission, type Viewer } from '../shared/permissions'
 
@@ -29,7 +29,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/contacts', label: 'Contactos', icon: Users, permissions: ['contacts.view'], group: 'main' },
   { path: '/tasks', label: 'Tareas', icon: CalendarClock, permissions: ['tasks.use'], group: 'main' },
   { path: '/dashboard', label: 'Dashboard', icon: BarChart3, permissions: ['dashboard.view'], group: 'main' },
-  { path: '/citas/nueva', label: 'Nueva Cita', icon: CalendarPlus, permissions: ['appointments.edit'], group: 'main' },
+  { path: '/citas/nueva', label: 'Citas', icon: CalendarDays, permissions: ['appointments.edit'], group: 'main' },
   { path: '/mis-flujos', label: 'Historial de envíos', icon: Send, permissions: ['automations.run'], group: 'tools' },
   { path: '/automations', label: 'Automatizaciones', icon: Workflow, permissions: ['automations.manage'], group: 'tools' },
   { path: '/templates', label: 'Plantillas', icon: FileText, permissions: ['templates.manage'], group: 'tools' },

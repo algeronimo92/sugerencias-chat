@@ -51,6 +51,7 @@ export type NoticeSenderSignup = ApiSchemas['NoticeSenderSignup']
 export type ReminderSettings = Delivered<ApiSchemas['ReminderSettings']>
 export type ReminderUpdate = ApiSchemas['ReminderSettingsUpdate']
 export type ReminderLogItem = Delivered<ApiSchemas['ReminderLogItem']>
+export type ReminderHistoryPage = Delivered<ApiSchemas['ReminderHistoryPage']>
 export type ReminderHours = ApiSchemas['ReminderHoursItem']
 
 /** Una cita con el cambio del calendario por confirmar, si lo hay. */

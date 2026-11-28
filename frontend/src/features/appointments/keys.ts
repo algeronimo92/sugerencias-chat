@@ -21,6 +21,8 @@ export const appointmentKeys = {
   // Dentro de `notices`: elegir otro número de avisos cambia qué plantillas
   // ofrecen y si pueden salir.
   reminders: ['appointment-notice', 'reminders'] as const,
+  // Aparte de `reminders`: guardar la configuración no cambia lo que ya salió.
+  reminderHistory: (page: number, pageSize: number) => ['appointment-reminder-history', page, pageSize] as const,
   // Moneda del negocio para el símbolo del adelanto: cambia casi nunca.
   businessCurrency: ['appointment-business-currency'] as const,
 }

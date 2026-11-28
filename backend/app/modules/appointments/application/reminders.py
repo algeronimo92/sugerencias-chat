@@ -48,6 +48,7 @@ from app.modules.appointments.domain.reminders import (
     parse_hours,
     parse_reminders,
     reminder_values,
+    service_from_summary,
     validate_hours,
     validate_offsets,
 )
@@ -57,7 +58,9 @@ from app.modules.platform.public import effective_country_code
 
 logger = logging.getLogger(__name__)
 
-RECENT_LIMIT = 20
+# El historial crece con cada cita: se pide de a una página (antes venían
+# los últimos 20 dentro de la configuración y los demás no se podían ver).
+MAX_HISTORY_PAGE_SIZE = 50
 CHANGE_LOOKAHEAD = timedelta(days=2)
 _CALENDAR_KEYS = ("google_calendar_enabled", "google_calendar_id", "google_calendar_refresh_token")
 # Quien pide la lista de plantillas solo cambia cuáles personales ve; un
@@ -110,8 +113,15 @@ async def get_settings(user_id: int) -> dict:
         "preview": await _reminder_preview(),
         "calendar_ready": await _calendar_ready(),
         "sender_ready": await _sender() is not None,
-        "recent": await appointment_ports().reminders.recent(RECENT_LIMIT),
     }
+
+
+async def history(*, page: int = 1, page_size: int = 10) -> dict:
+    """Una página del historial de recordatorios, el más nuevo primero."""
+    page = max(page, 1)
+    page_size = min(max(page_size, 1), MAX_HISTORY_PAGE_SIZE)
+    items, total = await appointment_ports().reminders.history(page=page, page_size=page_size)
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
 
 
 async def save_settings(
@@ -244,7 +254,10 @@ async def _target(event: CalendarEvent) -> dict | None:
         return {"appointment": scheduled(base, event), "skip": f"El teléfono {raw} no es válido"}
     lead = await ports.leads.snapshot(match.lead_id) if match.lead_id else None
     name = str((lead or {}).get("nombre") or "").strip()
-    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name}, event)
+    # El título lo escribe el equipo a mano y suele traer el nombre y la
+    # fecha: como servicio va solo lo que queda sin eso.
+    service = service_from_summary(event.summary, name)
+    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name, "tratamiento": service}, event)
     return {"appointment": appointment, "lead_id": match.lead_id, "lead": lead, "phone": match.e164}
 
 

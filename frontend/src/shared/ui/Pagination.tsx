@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PAGE_SIZES, type PageSize } from '../hooks/usePageSize'
+import { cn } from '../utils/cn'
 import { Select } from './Input'
 
 interface PaginationProps {
@@ -11,6 +12,8 @@ interface PaginationProps {
   onPageSizeChange: (size: PageSize) => void
   /** Qué se pagina, en singular y plural: "lead"/"leads", "tarea"/"tareas". */
   noun?: { one: string; many: string }
+  /** Para ponerla en un contenedor que ya trae su borde y relleno (el pie de un modal). */
+  className?: string
 }
 
 /** Números alrededor de la página actual (`size` como máximo): con listas de
@@ -39,7 +42,7 @@ function PageButton({ label, disabled, current, onClick, children, className = '
   )
 }
 
-export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChange, noun = { one: 'lead', many: 'leads' } }: PaginationProps) {
+export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChange, noun = { one: 'lead', many: 'leads' }, className }: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const first = total === 0 ? 0 : page * pageSize + 1
   const last = Math.min(total, (page + 1) * pageSize)
@@ -50,7 +53,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
   return (
     // En el celular todo va en una fila (resumen, números, filas por página):
     // en dos filas se comía alto de la lista. Ahí se ven 3 números en vez de 5.
-    <nav aria-label={`Paginación de ${noun.many}`} className="flex shrink-0 items-center gap-x-2 border-t border-wa-border bg-wa-panel px-4 py-2 sm:gap-x-4 sm:px-6 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <nav aria-label={`Paginación de ${noun.many}`} className={cn('flex shrink-0 items-center gap-x-2 border-t border-wa-border bg-wa-panel px-4 py-2 sm:gap-x-4 sm:px-6 dark:border-wa-border-dark dark:bg-wa-panel-dark', className)}>
       <p className="shrink-0 text-sm tabular-nums text-wa-muted dark:text-wa-muted-dark" aria-live="polite">
         {first}–{last} de {total}<span className="hidden sm:inline"> {total === 1 ? noun.one : noun.many}</span>
       </p>

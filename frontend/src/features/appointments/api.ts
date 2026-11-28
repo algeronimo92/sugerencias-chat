@@ -1,6 +1,6 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
-import type { AppointmentDetail, AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, NoticeAudience, NoticeRetryResult, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate, ReminderSettings, ReminderUpdate } from './types';
+import type { AppointmentDetail, AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, NoticeAudience, NoticeRetryResult, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate, ReminderHistoryPage, ReminderSettings, ReminderUpdate } from './types';
 
 export async function fetchAppointments(): Promise<AppointmentListItem[]> {
   return (await client.get<ApiResponse<'/api/appointments', 'get'>>('/api/appointments')).data
@@ -136,6 +136,14 @@ export async function copyNoticeTemplates(): Promise<NoticeSender> {
 
 export async function fetchReminders(): Promise<ReminderSettings> {
   return (await client.get<ApiResponse<'/api/appointments/reminders', 'get'>>('/api/appointments/reminders')).data
+}
+
+export async function fetchReminderHistory(page: number, pageSize: number): Promise<ReminderHistoryPage> {
+  return (
+    await client.get<ApiResponse<'/api/appointments/reminders/history', 'get'>>(
+      '/api/appointments/reminders/history', { params: { page, page_size: pageSize } },
+    )
+  ).data
 }
 
 export async function saveReminders(values: ReminderUpdate): Promise<ReminderSettings> {
