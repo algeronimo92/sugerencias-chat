@@ -7,7 +7,7 @@ from sqlalchemy import and_, case, exists, false, func, or_, select, true
 from app.db.models.leads import Lead, LeadTagAssignment, WhatsAppIdentity
 from app.db.models.catalogs import LeadTag
 from app.db.models.auth import User
-from app.db.models.conversations import WhatsAppCall, WhatsAppEntryPointWindow, WspMessage
+from app.db.models.conversations import WhatsAppCall, WhatsAppEntryPointWindow, WhatsAppThreadControl, WspMessage
 from app.db.uow import session_scope
 from app.integrations.whatsapp.connection import connection_scope
 from app.modules.conversations.chat_rows import CHATS_PAGE_SIZE, _row_to_chat, _tags_by_lead
@@ -710,6 +710,10 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
       mandar texto libre o solo plantillas.
     - Gratis por anuncio (Free Entry Point, hasta 7 días): decide si Meta
       cobra. No habilita texto libre pasadas las 24 h.
+
+    Si el número está conectado a otra aplicación y Meta le dio a ella esta
+    conversación, el texto libre tampoco sale aunque las 24 h sigan corriendo:
+    ``is_open`` queda en falso y ``other_app_in_control`` dice por qué.
     """
     customer = and_(WspMessage.chat_id == Lead.id, WspMessage.sender == "cliente")
     last_customer_message = (
@@ -740,6 +744,9 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         .correlate(Lead)
         .scalar_subquery()
     )
+    other_app_in_control = (
+        exists().where(WhatsAppThreadControl.chat_id == Lead.id).correlate(Lead)
+    )
     async with session_scope() as session:
         row = (await session.execute(
             select(
@@ -748,6 +755,7 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
                 last_ad_message.label("last_ad_message_at"),
                 last_connected_call.label("last_connected_call_at"),
                 entry_point_expires.label("free_entry_point_expires_at"),
+                other_app_in_control.label("other_app_in_control"),
             )
             .where(Lead.id == chat_id)
         )).mappings().one_or_none()
@@ -784,8 +792,10 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         and not replied_after_ad
         and not entry_point_open
     )
+    other_app = bool(row["other_app_in_control"])
     return {
-        "is_open": seconds_remaining > 0,
+        "is_open": seconds_remaining > 0 and not other_app,
+        "other_app_in_control": other_app,
         "last_customer_message_at": _fmt_ts(last_customer_message_at),
         "expires_at": _fmt_ts(expires_at),
         "seconds_remaining": seconds_remaining,

@@ -30,6 +30,7 @@ from app.modules.conversations.domain.events import (
     ProviderMessageStored,
     ReactionChanged,
     ScheduledMessageChanged,
+    ThreadControlChanged,
 )
 from app.modules.conversations.infrastructure.outbox_worker import notify_new_work
 from app.modules.conversations.message_queries import fetch_message_by_wa_id
@@ -94,6 +95,17 @@ async def provider_message_stored(event: ProviderMessageStored) -> None:
         "chat_id": event.chat_id,
         "reason": reason,
         **({"latest_message": latest} if latest is not None else {}),
+    }, sellers=await lead_audience(event.chat_id))
+
+
+@subscribe(ThreadControlChanged, phase=Phase.AFTER_COMMIT)
+async def thread_control_changed(event: ThreadControlChanged) -> None:
+    # El chat abierto tiene que dejar (o volver a dejar) escribir texto libre
+    # sin esperar a que alguien recargue.
+    await manager.broadcast({
+        "type": "chats_updated",
+        "chat_id": event.chat_id,
+        "reason": "thread_control",
     }, sellers=await lead_audience(event.chat_id))
 
 

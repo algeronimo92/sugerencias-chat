@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 
 from app.modules.conversations.chat_queries import lead_exists
-from app.modules.conversations.domain.errors import ChatNotFound, ServiceWindowClosed
-from app.modules.conversations.service_window import service_window_is_open
+from app.modules.conversations.domain.errors import ChatNotFound, ServiceWindowClosed, ThreadControlledByOtherApp
+from app.modules.conversations.service_window import free_text_window, window_is_open
 from app.modules.leads.ports.visibility import require_visible_lead
 
 
@@ -31,5 +31,11 @@ async def _require_open_service_window(chat_id: str) -> None:
     Meta lo rechaza: al vendedor le queda un "no enviado" con un botón de
     reintento que no puede funcionar nunca hasta que el cliente escriba.
     """
-    if not await service_window_is_open(chat_id):
-        raise ServiceWindowClosed()
+    window = await free_text_window(chat_id)
+    if window_is_open(window):
+        return
+    if window and window.get("other_app_in_control"):
+        # No es un vencimiento: esperar al cliente no lo arregla, y decirle
+        # al vendedor que "venció el plazo" con el contador en verde confunde.
+        raise ThreadControlledByOtherApp()
+    raise ServiceWindowClosed()

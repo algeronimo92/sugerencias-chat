@@ -55,6 +55,14 @@ class ProviderMessageStored(ConversationEvent):
 
 
 @dataclass(frozen=True, kw_only=True)
+class ThreadControlChanged(ConversationEvent):
+    """Meta avisó que la conversación pasó a otra aplicación conectada al
+    número, o que volvió al CRM. Cambia si se puede mandar texto libre."""
+
+    other_app: bool
+
+
+@dataclass(frozen=True, kw_only=True)
 class ExternalMessageDetected(ConversationEvent):
     """Un mensaje que no entró por el webhook ni por la app (lo insertó otro
     sistema) y que el vigilante de chats descubrió."""

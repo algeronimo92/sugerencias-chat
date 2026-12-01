@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import secrets
+import time
 
 import pytest
 import pytest_asyncio
@@ -18,12 +19,13 @@ from sqlalchemy import delete, select, text
 from app.core.config import settings
 from app.db.models.control import WebhookInbox
 from app.db.models.leads import WhatsAppIdentity
-from app.db.models.conversations import WhatsAppMessageEvent, WspMessage
+from app.db.models.conversations import WhatsAppMessageEvent, WhatsAppThreadControl, WspMessage
 from app.db.session import close_engine, control_session, get_engine, get_sessionmaker
 from app.integrations.meta_webhook import metrics
 from app.integrations.meta_webhook import processor
 from app.integrations.meta_webhook.inbox import claim_events, split_changes, store_changes
 from app.integrations.meta_webhook.worker import run_event
+from app.modules.conversations.chat_queries import get_customer_service_window
 from app.tenancy.context import tenant_context, validate_schema_name
 from app.tenancy.provisioning import provision_tenant, sync_whatsapp_connection
 from tests.meta_fixtures import (
@@ -105,7 +107,10 @@ def _with_phone_number_id(body: dict, phone_number_id: str) -> dict:
     body = copy.deepcopy(body)
     for entry in body["entry"]:
         for change in entry["changes"]:
-            change["value"]["metadata"]["phone_number_id"] = phone_number_id
+            # ``messaging_handovers`` no trae ``metadata``: su número viaja
+            # como destinatario y lo pone el propio test.
+            if "metadata" in change["value"]:
+                change["value"]["metadata"]["phone_number_id"] = phone_number_id
     return body
 
 
@@ -376,3 +381,163 @@ async def test_outbound_records_the_exact_body_sent_and_the_meta_status(tenant, 
 
 async def _noop(*_args, **_kwargs):
     return None
+
+
+# --- Número compartido con otra aplicación (Conversation Routing) ------------
+
+def _standby_webhook(**standby) -> dict:
+    value = messages_value([], contacts=[])
+    value.pop("messages")
+    value.pop("contacts")
+    value["standby"] = standby
+    return webhook_body(value, field="standby")
+
+
+def _handover_webhook(kind: str, phone_number_id: str, *, phone: str = "51987654321") -> dict:
+    return {
+        "object": "whatsapp_business_account",
+        "entry": [{"id": "200000000000001", "changes": [{"field": "messaging_handovers", "value": {
+            "messaging_product": "whatsapp",
+            "sender": {"phone_number": phone},
+            "recipient": {"display_phone_number": "51999000111", "phone_number_id": phone_number_id},
+            "type": kind,
+            "timestamp": str(int(time.time())),
+            kind: {"previous_owner_role": "customer_service", "new_owner_role": "escalation"},
+        }}]}],
+    }
+
+
+def _fresh(message: dict, wa_message_id: str) -> dict:
+    """El mismo mensaje con hora de ahora: la ventana de 24 h tiene que estar
+    corriendo para ver que quien la cierra es el control y no el plazo."""
+    return {**message, "id": wa_message_id, "timestamp": str(int(time.time()))}
+
+
+async def _window(context) -> dict:
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            chat_id = await session.scalar(
+                select(WhatsAppIdentity.lead_id).where(WhatsAppIdentity.identifier == "51987654321")
+            )
+        return await get_customer_service_window(chat_id)
+
+
+@pytest.mark.asyncio
+async def test_standby_copies_keep_the_thread_and_close_free_text(tenant) -> None:
+    """El negocio conectó el número a otra aplicación y Meta le dio a ella la
+    conversación: el CRM sigue viendo todo, pero deja de ofrecer texto libre
+    hasta que el cliente vuelva a entrar por el CRM."""
+    context, _phone, _ids = tenant
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS1")])))
+    window = await _window(context)
+    assert window["is_open"] is True
+    assert window["other_app_in_control"] is False
+
+    # El cliente vuelve a escribir, pero ahora la conversación es de la otra.
+    await _deliver(tenant, _standby_webhook(
+        contacts=[{"profile": {"name": "Ana Cliente"}, "wa_id": "51987654321"}],
+        messages=[_fresh(inbound_message("text"), "wamid.STANDBY_IN")],
+    ))
+    window = await _window(context)
+    assert window["other_app_in_control"] is True
+    assert window["is_open"] is False
+    assert window["seconds_remaining"] > 0
+
+    # Lo que le contesta la otra aplicación: texto libre y una plantilla.
+    await _deliver(tenant, _standby_webhook(message_echoes=[{
+        "id": "wamid.STANDBY_OUT",
+        "timestamp": str(int(time.time())),
+        "message": {
+            "messaging_product": "whatsapp", "to": "+51 987 654 321", "recipient_type": "individual",
+            "type": "text", "text": {"body": "Hola, soy el asistente"},
+        },
+    }]))
+    await _deliver(tenant, _standby_webhook(message_echoes=[{
+        "id": "wamid.STANDBY_TEMPLATE",
+        "timestamp": str(int(time.time())),
+        "message": {
+            "messaging_product": "whatsapp", "to": "51987654321", "recipient_type": "individual",
+            "type": "template",
+            "template": {"name": "promo", "language": {"code": "es"}, "components": [
+                {"type": "body", "parameters": [{"type": "text", "text": "Ana"}]},
+            ]},
+        },
+        "template": {"name": "promo", "language": "es", "components": [
+            {"type": "BODY", "text": "Hola {{1}}, hay promo."},
+        ]},
+    }]))
+    await _deliver(tenant, _standby_webhook(statuses=[{
+        "id": "wamid.STANDBY_OUT", "status": "delivered", "timestamp": str(int(time.time())),
+        "recipient_id": "51987654321",
+    }]))
+
+    with tenant_context(context):
+        inbound = await _message("wamid.STANDBY_IN")
+        text_echo = await _message("wamid.STANDBY_OUT")
+        template_echo = await _message("wamid.STANDBY_TEMPLATE")
+        async with get_sessionmaker()() as session:
+            leads = (await session.execute(select(WhatsAppIdentity.lead_id).distinct())).scalars().all()
+    # Un solo contacto: el teléfono con "+" y espacios no abrió otro.
+    assert leads == [inbound.chat_id]
+    assert inbound.direction == "inbound"
+    assert (text_echo.chat_id, text_echo.direction, text_echo.content) == (
+        inbound.chat_id, "outbound", "Hola, soy el asistente",
+    )
+    assert text_echo.meta_status == "delivered"
+    assert template_echo.message_type == "template"
+    assert template_echo.content == "Hola Ana, hay promo."
+
+    # El cliente entra de nuevo por el CRM: el control volvió.
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS2")])))
+    window = await _window(context)
+    assert window["other_app_in_control"] is False
+    assert window["is_open"] is True
+
+
+@pytest.mark.asyncio
+async def test_what_the_other_app_sends_to_strangers_opens_no_lead(tenant) -> None:
+    """Una campaña de la otra aplicación a contactos que el CRM no conoce no
+    puede llenar el embudo de leads que nadie pidió."""
+    context, _phone, _ids = tenant
+    before = metrics.unmatched_messages.labels(kind="standby_echo")._value.get()
+
+    await _deliver(tenant, _standby_webhook(message_echoes=[{
+        "id": "wamid.STANDBY_STRANGER",
+        "timestamp": str(int(time.time())),
+        "message": {
+            "messaging_product": "whatsapp", "to": "51911122233", "recipient_type": "individual",
+            "type": "text", "text": {"body": "Oferta"},
+        },
+    }]))
+
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            assert (await session.execute(select(WhatsAppIdentity.id))).first() is None
+            assert (await session.execute(select(WspMessage.id))).first() is None
+    assert metrics.unmatched_messages.labels(kind="standby_echo")._value.get() == before + 1
+
+
+@pytest.mark.asyncio
+async def test_a_handover_moves_the_control_of_the_conversation(tenant) -> None:
+    """``control_taken``: otra aplicación le quitó la conversación al CRM.
+    ``control_passed``: se la devolvieron."""
+    context, phone_number_id, _ids = tenant
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS3")])))
+
+    await _deliver(tenant, _handover_webhook("control_taken", phone_number_id))
+    window = await _window(context)
+    assert (window["other_app_in_control"], window["is_open"]) == (True, False)
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            control = (await session.execute(select(WhatsAppThreadControl))).scalar_one()
+    assert control.owner_role == "escalation"
+
+    await _deliver(tenant, _handover_webhook("control_passed", phone_number_id))
+    window = await _window(context)
+    assert (window["other_app_in_control"], window["is_open"]) == (False, True)
+
+    # De una conversación que el CRM nunca vio no hay chat que marcar.
+    await _deliver(tenant, _handover_webhook("control_taken", phone_number_id, phone="51900000009"))
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            assert (await session.execute(select(WhatsAppThreadControl))).first() is None

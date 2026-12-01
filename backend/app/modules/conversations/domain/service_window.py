@@ -24,6 +24,24 @@ SERVICE_WINDOW_CLOSED_DETAIL = (
 )
 
 
+# El número está conectado a más de una aplicación y Meta le dio esta
+# conversación a otra (Conversation Routing): rechaza el texto libre del CRM
+# con el código 131070 aunque las 24 h sigan corriendo. Las plantillas sí salen.
+THREAD_CONTROL_ERROR_CODE = "thread_controlled_by_other_app"
+THREAD_CONTROL_DETAIL = (
+    "No se envió porque esta conversación la está atendiendo otra aplicación "
+    "conectada al mismo número de WhatsApp. Usa una plantilla oficial, o espera "
+    "a que la conversación vuelva al CRM."
+)
+
+
+def closed_window_detail(window: dict | None) -> str:
+    """El motivo, en palabras para una persona, de que no salga texto libre."""
+    if window and window.get("other_app_in_control"):
+        return THREAD_CONTROL_DETAIL
+    return SERVICE_WINDOW_CLOSED_DETAIL
+
+
 def window_is_open(window: dict | None) -> bool:
     """Decide sobre una ventana ya consultada (las automatizaciones la reciben
     por inyección y no la buscan ellas mismas)."""
