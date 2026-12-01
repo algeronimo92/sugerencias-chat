@@ -7,6 +7,8 @@ from app.modules.conversations.domain.service_window import (
     SERVICE_WINDOW_CLOSED_DETAIL,
     SERVICE_WINDOW_CLOSED_ERROR,
     SERVICE_WINDOW_ERROR_CODE,
+    THREAD_CONTROL_ERROR,
+    other_app_in_control,
     window_is_open,
 )
 
@@ -15,7 +17,9 @@ __all__ = [
     "SERVICE_WINDOW_CLOSED_DETAIL",
     "SERVICE_WINDOW_CLOSED_ERROR",
     "SERVICE_WINDOW_ERROR_CODE",
+    "THREAD_CONTROL_ERROR",
     "free_text_window",
+    "other_app_in_control",
     "window_is_open",
 ]
 

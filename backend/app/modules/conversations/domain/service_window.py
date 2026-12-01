@@ -35,9 +35,21 @@ THREAD_CONTROL_DETAIL = (
 )
 
 
+# El mismo motivo, como queda registrado en la ejecución de una automatización.
+THREAD_CONTROL_ERROR = (
+    "No se envió WhatsApp porque la conversación la atiende otra aplicación "
+    "conectada al mismo número"
+)
+
+
+def other_app_in_control(window: dict | None) -> bool:
+    """Si la conversación la tiene otra aplicación conectada al número."""
+    return bool(window and window.get("other_app_in_control"))
+
+
 def closed_window_detail(window: dict | None) -> str:
     """El motivo, en palabras para una persona, de que no salga texto libre."""
-    if window and window.get("other_app_in_control"):
+    if other_app_in_control(window):
         return THREAD_CONTROL_DETAIL
     return SERVICE_WINDOW_CLOSED_DETAIL
 

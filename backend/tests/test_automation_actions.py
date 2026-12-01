@@ -351,6 +351,23 @@ class TestSendTemplate:
             await execute_action(action, make_chat(), make_execution(), make_rule(), closed)
         assert outbox.enqueued == []
 
+    async def test_a_manual_permit_does_not_send_what_another_app_handles(self, deps, outbox):
+        """El permiso de "enviar igual" es para una ventana vencida. Con la
+        conversación en manos de otra aplicación Meta rechaza el texto libre
+        (131070) lo autorice quien lo autorice."""
+        async def other_app(chat_id):
+            return {"is_open": False, "other_app_in_control": True, "seconds_remaining": 3600}
+
+        action = {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 5}
+        handled_elsewhere = dataclasses.replace(deps_with_template(deps, template()), get_customer_service_window=other_app)
+        with pytest.raises(ValueError, match="otra aplicación") as exc:
+            await execute_action(
+                action, make_chat(), make_execution(window_override_by_user_id=3), make_rule(), handled_elsewhere,
+            )
+        # Sin el código de "ventana cerrada": la alerta no ofrece autorizarlo.
+        assert exc.value.execution_error is None
+        assert outbox.enqueued == []
+
     async def test_sends_text_as_caption_of_first_compatible_attachment(self, deps, outbox):
         action = {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 5}
         with_media = deps_with_template(
@@ -424,6 +441,20 @@ class TestSendOfficialTemplate:
         return dataclasses.replace(
             deps_with_template(deps, template(**official_template())), get_customer_service_window=closed_window,
         )
+
+    async def test_does_not_send_while_another_app_handles_the_conversation(self, deps, outbox):
+        """Meta aceptaría la plantilla, pero la conversación la atiende otra
+        aplicación conectada al número: el cliente recibiría dos sistemas."""
+        async def other_app(chat_id):
+            return {"is_open": False, "other_app_in_control": True, "seconds_remaining": 3600}
+
+        action = {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 5}
+        handled_elsewhere = dataclasses.replace(
+            deps_with_template(deps, template(**official_template())), get_customer_service_window=other_app,
+        )
+        with pytest.raises(ValueError, match="otra aplicación"):
+            await execute_action(action, make_chat(), make_execution(), make_rule(), handled_elsewhere)
+        assert outbox.enqueued == []
 
     async def test_sends_with_the_window_closed_and_lead_values(self, deps, outbox, recorder):
         action = {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 5}

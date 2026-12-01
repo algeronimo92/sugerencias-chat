@@ -102,3 +102,23 @@ def test_message_timestamp_is_normalized_to_utc():
     parsed = message_sent_at("2026-08-05T13:00:00-05:00", fallback=datetime.now(timezone.utc))
 
     assert parsed == datetime(2026, 8, 5, 18, 0, tzinfo=timezone.utc)
+
+
+async def test_a_message_the_other_app_handles_cancels_the_deadline_but_starts_nothing(in_memory_automations, monkeypatch):
+    """Número conectado a otra aplicación: el cliente contestó (así que el
+    "no respondió" ya no corre), pero la que le responde es la otra. Una
+    bienvenida o una respuesta automática del CRM se sumaría a la suya."""
+    in_memory_automations.scheduling.cancel_customer_deadlines = AsyncMock(return_value=1)
+    open_conversation = AsyncMock(return_value={"version": 1, "opened_at": "2026-12-01T10:00:00Z"})
+    monkeypatch.setattr(triggers, "open_conversation_from_inbound", open_conversation)
+
+    await triggers.trigger_inbound_message(
+        {"chat_id": "lead-1", "message_id": "standby-12", "sender": "cliente", "content": "Hola"},
+        handled_by_other_app=True,
+    )
+
+    in_memory_automations.scheduling.cancel_customer_deadlines.assert_awaited_once()
+    # La conversación sí se abre en la bandeja: el cliente escribió.
+    open_conversation.assert_awaited_once()
+    assert in_memory_automations.scheduling.scheduled == []
+

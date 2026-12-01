@@ -108,6 +108,7 @@ async def receive_provider_message(
                 chat_id=chat_id, message_id=stored["id"], wa_message_id=wa_message_id,
                 inbound=sender == "cliente",
                 conversational=message_type not in NON_CONVERSATIONAL_TYPES,
+                standby=standby,
             ))
     return stored, created
 
