@@ -17,7 +17,9 @@ from app.modules.appointments.domain.reminders import (
     describe_offset,
     due_reminders,
     extract_phone,
+    ParsedSummary,
     parse_hours,
+    parse_manual_summary,
     parse_reminders,
     service_from_summary,
     when_text,
@@ -33,6 +35,13 @@ REMINDER = {
 }
 PERSONAL = {**REMINDER, "id": 22, "visibility": "personal"}
 FIELDS = ["{nombre_completo}", "{fecha_larga}", "{hora_12h}"]
+# Una muestra del catálogo real de DermicaPro (2026-12-02): la mayoría de los
+# nombres lleva un guion dentro.
+CATALOG = (
+    "HIFU 12D", "HIFU 12D - Abdomen", "HIFU 12D - Rostro + Papada", "HIFU 12D - Rostro + Papada + Cuello",
+    "Botox - 2 Zonas", "BOTOX", "Limpieza Facial Premium - 1 Persona", "Depilación Láser Tridiodo - Axilas",
+    "Depilación Láser Tridiodo - Medio Brazo", "Amber Glow",
+)
 
 
 @pytest.fixture
@@ -56,6 +65,7 @@ def stored(monkeypatch, in_memory_appointments):
     monkeypatch.setattr(calendar_changes, "business_timezone", AsyncMock(return_value=LIMA))
     for module in (commands, reminders):
         monkeypatch.setattr(module, "effective_country_code", AsyncMock(return_value="51"))
+    monkeypatch.setattr(reminders, "list_lead_services", AsyncMock(return_value=[{"name": name} for name in CATALOG]))
     return values
 
 
@@ -470,3 +480,98 @@ async def test_a_manual_event_is_reminded_without_the_name_and_date_of_its_title
     assert world.messenger.from_sender[0]["parameters"][:2] == ["Lucía Ramos Vega", "CONTROL Hifu12D"]
     # El historial guarda el título tal como estaba en el calendario.
     assert world.reminders.rows[0]["event_summary"] == "CONTROL Hifu12D 30/10 - Lucía Ramos Vega"
+
+
+@pytest.mark.parametrize(("summary", "names", "services", "patient", "service"), [
+    # Un caso real (2026-12-02, datos cambiados): el lead es "Lili", la paciente otra.
+    ("HIFU 12D (x 390 soles) - Marta Quispe Ríos", ("Lili",), CATALOG, "Marta Quispe Ríos", "HIFU 12D"),
+    ("HIFU 12D (x 390 soles) - Marta Quispe Ríos", (), (), "Marta Quispe Ríos", "HIFU 12D"),
+    ("Marta Quispe Ríos - CONTROL HIFU 12D", ("Lili",), CATALOG, "Marta Quispe Ríos", "CONTROL HIFU 12D"),
+    # Servicios del catálogo con guion dentro: se toman enteros.
+    ("Marta Quispe - HIFU 12D - Abdomen", (), CATALOG, "Marta Quispe", "HIFU 12D - Abdomen"),
+    ("HIFU 12D - Abdomen - Rosa", (), CATALOG, "Rosa", "HIFU 12D - Abdomen"),
+    ("Rosa - HIFU 12D - Rostro + Papada + Cuello", (), CATALOG, "Rosa", "HIFU 12D - Rostro + Papada + Cuello"),
+    ("HIFU 12D-Abdomen - Rosa", (), CATALOG, "Rosa", "HIFU 12D-Abdomen"),
+    ("HIFU 12D – Abdomen - Rosa", (), CATALOG, "Rosa", "HIFU 12D – Abdomen"),
+    ("Rosa - Botox - 2 Zonas (x 300 soles)", (), CATALOG, "Rosa", "Botox - 2 Zonas"),
+    ("Rosa - depilacion laser tridiodo - axilas", (), CATALOG, "Rosa", "depilacion laser tridiodo - axilas"),
+    # Una variante que no está cargada se lee con las palabras del catálogo.
+    ("Rosa - HIFU 12D - Cuello", (), CATALOG, "Rosa", "HIFU 12D - Cuello"),
+    # Dos servicios seguidos van juntos; sin catálogo vale el último, como antes.
+    ("Botox - Hifu 12D - Rosa", ("Rosa",), CATALOG, "Rosa", "Botox - Hifu 12D"),
+    ("Botox - Hifu 12D - Rosa", ("Rosa",), (), "Rosa", "Hifu 12D"),
+    # El nombre del lead no le borra una palabra a un servicio.
+    ("Amber Glow - Ana Torres", ("Amber",), CATALOG, "Ana Torres", "Amber Glow"),
+    # Los precios se van; lo que describe al servicio se queda.
+    ("Ana - Botox (S/ 300)", (), (), "Ana", "Botox"),
+    ("Ana - Botox (390 soles)", (), (), "Ana", "Botox"),
+    ("Ana - Botox ($ 150)", (), (), "Ana", "Botox"),
+    ("Ana - Botox (x 850 soles)", (), (), "Ana", "Botox"),
+    ("Ana - Botox (2 zonas) (3 sesiones)", (), (), "Ana", "Botox (2 zonas) (3 sesiones)"),
+    ("Ana - HIFU (12D)", (), (), "Ana", "HIFU (12D)"),
+    # Separado por "|", el nombre tampoco se cuela en el servicio.
+    ("Botox 2-3 zonas | Ana Pérez", (), (), "Ana Pérez", "Botox 2-3 zonas"),
+    # Una etiqueta de estado no es nombre ni servicio.
+    ("REAGENDADO - Botox", (), CATALOG, "", "Botox"),
+    # Sin nombre en el título, la paciente queda vacía (se usa la del lead).
+    ("Limpieza facial", ("Ana Pérez",), CATALOG, "", "Limpieza facial"),
+    ("Rosa Díaz - Botox", ("Rosa Díaz",), CATALOG, "Rosa Díaz", "Botox"),
+    # Limitación conocida: un tratamiento sin pistas en el formato viejo se
+    # lee al revés, hasta que se carga en el catálogo.
+    ("Carboxiterapia - Rosa", ("Lili",), (), "Carboxiterapia", "Rosa"),
+    ("Carboxiterapia - Rosa", ("Lili",), ("Carboxiterapia",), "Rosa", "Carboxiterapia"),
+    ("", (), CATALOG, "", "Cita"),
+])
+def test_a_manual_event_title_gives_the_patient_and_the_service(summary, names, services, patient, service):
+    assert parse_manual_summary(summary, *names, services=services) == ParsedSummary(patient, service)
+
+
+async def test_a_manual_event_greets_the_patient_of_its_title_and_leaves_the_lead_alone(stored, in_memory_appointments):
+    world = in_memory_appointments
+    world.leads.identities["51987111222"] = "lead-lili"
+    world.leads.snapshots["lead-lili"] = {"nombre": "Lili"}
+    await reminders.save_settings(
+        include_manual_events=True,
+        hours=None,
+        reminders=[{"offset_minutes": 60, "enabled": True, "template_id": 21, "parameters": ["{nombre_completo}", "{tratamiento}", "{hora_12h}"]}],
+        user_id=1,
+    )
+    world.calendar.events = [
+        _event(id="viejo", summary="HIFU 12D (x 390 soles) - Marta Quispe Ríos", description="987 111 222"),
+        _event(id="nuevo", summary="Marta Quispe Ríos - CONTROL HIFU 12D", description="987 111 222"),
+        _event(id="zona", summary="Marta Quispe Ríos - HIFU 12D - Abdomen", description="987 111 222"),
+    ]
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"sent": 3}
+    sent = [item["parameters"][:2] for item in world.messenger.from_sender]
+    assert sent == [
+        ["Marta Quispe Ríos", "HIFU 12D"],
+        ["Marta Quispe Ríos", "CONTROL HIFU 12D"],
+        ["Marta Quispe Ríos", "HIFU 12D - Abdomen"],
+    ]
+    assert {item["chat_id"] for item in world.messenger.from_sender} == {"lead-lili"}
+    assert world.leads.snapshots["lead-lili"]["nombre"] == "Lili"
+    # El catálogo se lee una vez por pasada, con los servicios inactivos.
+    reminders.list_lead_services.assert_awaited_once_with(include_inactive=True)
+
+
+async def test_without_the_catalog_the_manual_reminder_still_goes_out(stored, monkeypatch, in_memory_appointments):
+    world = in_memory_appointments
+    monkeypatch.setattr(reminders, "list_lead_services", AsyncMock(side_effect=RuntimeError("sin base")))
+    await reminders.save_settings(
+        include_manual_events=True,
+        hours=None,
+        reminders=[{"offset_minutes": 60, "enabled": True, "template_id": 21, "parameters": ["{nombre_completo}", "{tratamiento}", "{hora_12h}"]}],
+        user_id=1,
+    )
+    world.calendar.events = [_event(summary="HIFU 12D (x 390 soles) - Marta Quispe Ríos", description="987654321")]
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"sent": 1}
+    assert world.messenger.to_phones[0]["parameters"][:2] == ["Marta Quispe Ríos", "HIFU 12D"]
+
+
+async def test_crm_appointments_alone_do_not_read_the_catalog(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, manual=True, offsets=(60,))
+    appointment_id = await _appointment(world)
+    world.calendar.events = [_event(appointment_id=appointment_id)]
+    await reminders.send_due_reminders(_at(10, 14))
+    reminders.list_lead_services.assert_not_awaited()

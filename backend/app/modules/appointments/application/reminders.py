@@ -46,13 +46,14 @@ from app.modules.appointments.domain.reminders import (
     dump_reminders,
     extract_phone,
     parse_hours,
+    parse_manual_summary,
     parse_reminders,
     reminder_values,
-    service_from_summary,
     validate_hours,
     validate_offsets,
 )
 from app.modules.catalogs.ports.template_service import list_templates
+from app.modules.catalogs.public import list_lead_services
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
 from app.modules.platform.public import effective_country_code
 
@@ -193,6 +194,7 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
     templates = {
         item["id"]: item for item in await list_templates(_NO_USER) if _sendable(item, Audience.CLIENT, sender)
     }
+    services = await _catalog() if manual and any(event.appointment_id is None for event in events) else ()
     outcome: dict[str, int] = {}
     for event in events:
         if event.starts_at <= now or (event.appointment_id is None and not manual):
@@ -204,7 +206,7 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
         due = due_reminders(active, event, now)
         if not due:
             continue
-        target = await _target(event)
+        target = await _target(event, services=services)
         if target is None:
             continue
         if event.appointment_id in pending:
@@ -222,7 +224,19 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
     return outcome
 
 
-async def _target(event: CalendarEvent) -> dict | None:
+async def _catalog() -> tuple[str, ...]:
+    """Los nombres del catálogo de servicios, también los inactivos: sirven
+    para leer títulos, no para vender, y un evento pudo escribirse antes de
+    que el servicio se desactivara. Si no se pueden leer, los títulos se leen
+    sin catálogo y el recordatorio igual sale."""
+    try:
+        return tuple(item["name"] for item in await list_lead_services(include_inactive=True))
+    except Exception:
+        logger.warning("No se leyó el catálogo de servicios para los recordatorios de cita", exc_info=True)
+        return ()
+
+
+async def _target(event: CalendarEvent, *, services: tuple[str, ...] = ()) -> dict | None:
     """A quién y con qué datos va el recordatorio del evento: ``{appointment,
     lead_id, lead, phone, skip}``. ``None`` si el evento no debe avisar (una
     cita de prueba o desestimada)."""
@@ -254,10 +268,14 @@ async def _target(event: CalendarEvent) -> dict | None:
         return {"appointment": scheduled(base, event), "skip": f"El teléfono {raw} no es válido"}
     lead = await ports.leads.snapshot(match.lead_id) if match.lead_id else None
     name = str((lead or {}).get("nombre") or "").strip()
-    # El título lo escribe el equipo a mano y suele traer el nombre y la
-    # fecha: como servicio va solo lo que queda sin eso.
-    service = service_from_summary(event.summary, name)
-    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name, "tratamiento": service}, event)
+    # El título lo escribe el equipo a mano y suele traer el nombre, la fecha
+    # y el precio. La paciente puede no ser el lead (un familiar agendó por
+    # ella): el saludo usa el nombre del título y el lead no se toca.
+    parsed = parse_manual_summary(event.summary, name, services=services)
+    appointment = scheduled(
+        {**base, "telefono": match.e164, "nombre_completo": parsed.patient_name or name, "tratamiento": parsed.service},
+        event,
+    )
     return {"appointment": appointment, "lead_id": match.lead_id, "lead": lead, "phone": match.e164}
 
 
