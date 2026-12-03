@@ -60,6 +60,7 @@ from app.modules.appointments.domain.reminders import (
     validate_hours,
     validate_offsets,
 )
+from app.modules.auth.ports.users import list_seller_names
 from app.modules.catalogs.ports.template_service import list_templates
 from app.modules.catalogs.public import list_lead_services
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
@@ -256,7 +257,10 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
     templates = {
         item["id"]: item for item in await list_templates(_NO_USER) if _sendable(item, Audience.CLIENT, sender)
     }
-    services = await _catalog() if manual and any(event.appointment_id is None for event in events) else ()
+    services, seller_names = (), ()
+    if manual and any(event.appointment_id is None for event in events):
+        services = await _catalog()
+        seller_names = await _seller_names()
     outcome: dict[str, int] = {}
     for event in events:
         if event.starts_at <= now or (event.appointment_id is None and not manual):
@@ -269,7 +273,7 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
         if not due:
             continue
         try:
-            await _remind(event, due, pending, templates, sender, services, now, outcome)
+            await _remind(event, due, pending, templates, sender, services, now, outcome, seller_names=seller_names)
         except Exception:
             # Un evento que falla (la base, el lead) no puede dejar sin
             # recordatorio a los que vienen después en la misma pasada.
@@ -281,10 +285,10 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
 
 async def _remind(
     event: CalendarEvent, due: list[Reminder], pending: set[int], templates: dict[int, dict],
-    sender: str, services: tuple[str, ...], now: datetime, outcome: dict[str, int],
+    sender: str, services: tuple[str, ...], now: datetime, outcome: dict[str, int], *, seller_names: tuple[str, ...],
 ) -> None:
     ports = appointment_ports()
-    target = await _target(event, services=services)
+    target = await _target(event, services=services, seller_names=seller_names)
     if target is None:
         return
     if event.appointment_id in pending:
@@ -321,7 +325,17 @@ async def _catalog() -> tuple[str, ...]:
         return ()
 
 
-async def _target(event: CalendarEvent, *, services: tuple[str, ...] = ()) -> dict | None:
+async def _seller_names() -> tuple[str, ...]:
+    try:
+        return await list_seller_names()
+    except Exception:
+        logger.warning("No se leyeron los nombres de vendedores para los recordatorios de cita", exc_info=True)
+        return ()
+
+
+async def _target(
+    event: CalendarEvent, *, services: tuple[str, ...] = (), seller_names: tuple[str, ...] = (),
+) -> dict | None:
     """A quién y con qué datos va el recordatorio del evento: ``{appointment,
     lead_id, lead, phone, skip}``. ``None`` si el evento no debe avisar (una
     cita de prueba o desestimada)."""
@@ -356,7 +370,7 @@ async def _target(event: CalendarEvent, *, services: tuple[str, ...] = ()) -> di
     # El título lo escribe el equipo a mano y suele traer el nombre, la fecha
     # y el precio. La paciente puede no ser el lead (un familiar agendó por
     # ella): el saludo usa el nombre del título y el lead no se toca.
-    parsed = parse_manual_summary(event.summary, name, services=services)
+    parsed = parse_manual_summary(event.summary, name, services=services, seller_names=seller_names)
     appointment = scheduled(
         {**base, "telefono": match.e164, "nombre_completo": parsed.patient_name or name, "tratamiento": parsed.service},
         event,

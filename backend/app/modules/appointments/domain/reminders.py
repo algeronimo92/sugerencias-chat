@@ -196,6 +196,8 @@ _LABELLED_PHONE = re.compile(rf"(?:{_PHONE_LABEL.pattern})?\s*(?P<phone>{_PHONE.
 # El guion que separa partes del título; el pegado de "Anti-age" o
 # "30-10-2026" no lo es. Uno espaciado de un solo lado ("Rosa -Botox") sí.
 _DASH = re.compile(r"\s+[-–—]+\s*|\s*[-–—]+\s+")
+# Formato antiguo: tratamiento - DNI de ocho dígitos - paciente - vendedor.
+_LEGACY_DNI = re.compile(r"[-–—]\s*[0-9]{8}\s*[-–—]")
 # Otros separadores dentro de una parte.
 _SEPARATOR = re.compile(r"\s+[|·•/]+\s+|[|·•]")
 _EDGES = " -–—|·•,;:/"
@@ -350,7 +352,9 @@ def _cuts(text: str, protected: list[tuple[int, int]]) -> list[tuple[int, int, b
     return cuts
 
 
-def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()) -> ParsedSummary:
+def parse_manual_summary(
+    summary: str, *names: str, services: Iterable[str] = (), seller_names: Iterable[str] = (),
+) -> ParsedSummary:
     """La paciente y el servicio de un evento cargado a mano, sacados de su
     título.
 
@@ -361,6 +365,8 @@ def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()
     siempre la paciente (2026-12-02).
 
     ``names`` son los nombres del lead: se quitan donde aparezcan.
+    ``seller_names`` reconoce al vendedor en el último bloque de los títulos
+    que incluyen un paciente y un tratamiento.
     ``services`` es el catálogo del negocio: un servicio que aparece se toma
     entero aunque lleve guion ("HIFU 12D - Abdomen"), y antes de partir el
     título. El resto se parte por guiones y separadores y cada parte se lee
@@ -371,6 +377,7 @@ def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()
     Meta."""
     services = tuple(services)
     text = " ".join((summary or "").split())
+    legacy_dni = _LEGACY_DNI.search(text)
     # Las fechas antes que los teléfonos: "987654321 01-12-2026" se leería
     # como un solo número demasiado largo y no se quitaría ninguno.
     text, _ = _blank_all(text, _DATE)
@@ -383,6 +390,22 @@ def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()
 
     folded = _fold(text)
     protected = _catalog_spans(folded, services)
+    vocabulary = _catalog_words(services)
+
+    # El vendedor se reconoce antes de quitar el nombre del lead: en una
+    # cita antigua el contacto de WhatsApp puede figurar con ese mismo nombre.
+    if seller_names:
+        blocks = _summary_blocks(text, protected, prices, vocabulary)
+        seller = _trailing_seller(blocks, seller_names)
+        if seller is not None:
+            if legacy_dni and legacy_dni.end() <= seller.start:
+                service = _tidy(text[:legacy_dni.start()])
+                patient = _tidy(text[legacy_dni.end():seller.start])
+                if service and _PERSON.fullmatch(_fold(patient)):
+                    return ParsedSummary(patient, service)
+            if any(block.person for block in blocks[:-1]):
+                text = _blank(text, seller.start, seller.end)
+                folded = _blank(folded, seller.start, seller.end)
 
     # El nombre del lead se quita fuera de los servicios: un lead "Amber" no
     # le borra la palabra a "Amber Glow".
@@ -399,7 +422,28 @@ def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()
             folded = _blank(folded, match.start(), match.end())
             matched_name = matched_name or name
 
-    vocabulary = _catalog_words(services)
+    return _resolve(_summary_blocks(text, protected, prices, vocabulary), matched_name)
+
+
+def _trailing_seller(blocks: list[_Block], seller_names: Iterable[str]) -> _Block | None:
+    # Con solo dos bloques, el nombre puede ser del paciente aunque coincida
+    # con el de alguien del equipo. Tampoco se descarta un servicio del catálogo.
+    if len(blocks) < 3:
+        return None
+    last = blocks[-1]
+    if not last.after_dash or last.catalog:
+        return None
+    candidate = _fold(last.text)
+    for name in seller_names:
+        words = _fold(name).split()
+        if words and candidate in (words[0], " ".join(words)):
+            return last
+    return None
+
+
+def _summary_blocks(
+    text: str, protected: list[tuple[int, int]], prices: list[tuple[int, int]], vocabulary: frozenset[str],
+) -> list[_Block]:
     blocks: list[_Block] = []
     previous_end, after_dash = 0, False
     for start, end, dash in [*_cuts(text, protected), (len(text), len(text), False)]:
@@ -407,7 +451,7 @@ def parse_manual_summary(summary: str, *names: str, services: Iterable[str] = ()
         if piece and not _ADMIN.fullmatch(" ".join(_fold(piece).split())):
             blocks.append(_classify(piece, previous_end, start, after_dash, protected, prices, vocabulary))
         previous_end, after_dash = end, dash
-    return _resolve(blocks, matched_name)
+    return blocks
 
 
 def _classify(
