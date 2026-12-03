@@ -4,7 +4,7 @@ import {
   formatDayLabel, formatMoney, groupByDay, isKnownMessageType, messageAdReferral, messageContacts, messageFromUnidentifiedAd,
   messageCoords, messageFlowReply, messageOrder, messageProducts, messageReply, messageSystemNotice,
   highlightSegments, isAlbumNotice, messageUnsupported, metaErrors, parseContent, quotePreview, resolveMediaUrl, searchSnippet, searchTerms, splitOnMatch,
-  TEMPLATE_FALLBACK_TEXT,
+  recipientCountryBlocked, TEMPLATE_FALLBACK_TEXT,
 } from './message'
 
 describe('parseContent', () => {
@@ -547,5 +547,30 @@ describe('búsqueda por palabras', () => {
     const snippet = searchSnippet(text, 'facial limpieza')
     expect(snippet.startsWith('… ')).toBe(true)
     expect(snippet.indexOf('limpieza')).toBeLessThan(30)
+  })
+})
+
+describe('recipientCountryBlocked', () => {
+  const rejected = { sender: 'vendedor', meta_status: 'failed', status_payload: { errors: [{ code: 130497 }] } }
+
+  it('el último acuse de Meta rechaza por el país del cliente', () => {
+    expect(recipientCountryBlocked([{ sender: 'cliente', meta_status: null }, rejected])).toBe(true)
+  })
+
+  it('lo que escribe el cliente después no lo desmiente: a él le sigue sin llegar nada', () => {
+    expect(recipientCountryBlocked([rejected, { sender: 'cliente', meta_status: null }])).toBe(true)
+  })
+
+  it('un mensaje que todavía no tiene acuse no decide', () => {
+    expect(recipientCountryBlocked([rejected, { sender: 'vendedor', meta_status: null }])).toBe(true)
+  })
+
+  it('si Meta levanta la restricción, la siguiente entrega quita el aviso', () => {
+    expect(recipientCountryBlocked([rejected, { sender: 'vendedor', meta_status: 'delivered' }])).toBe(false)
+  })
+
+  it('otros rechazos no son un bloqueo por país', () => {
+    expect(recipientCountryBlocked([{ ...rejected, status_payload: { errors: [{ code: 131047 }] } }])).toBe(false)
+    expect(recipientCountryBlocked([])).toBe(false)
   })
 })

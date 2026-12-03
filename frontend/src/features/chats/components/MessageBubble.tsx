@@ -4,7 +4,7 @@ import type { JsonObject } from '../../../shared/types'
 import type { Chat } from '../../leads/types'
 import type { Message, MetaStatus, OutboxStatus } from '../../whatsapp/types'
 import { displayName } from '../../leads/public/chat'
-import { messageAdReferral, messageFromUnidentifiedAd, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
+import { COUNTRY_RESTRICTED_REASON, isCountryRestricted, messageAdReferral, messageFromUnidentifiedAd, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
 import { useSwipeToReply } from '../hooks/useSwipeToReply'
 import { AdReferralCard, UnidentifiedAdCard } from './AdReferralCard'
 import { MessageActionsMenu, type MessageMenuAction } from './MessageActionsMenu'
@@ -119,7 +119,10 @@ export function MessageStatusTicks({
   // entregarlo. No hay reintento: sería mandar un mensaje nuevo.
   if (metaStatus === "failed") {
     const [error] = metaErrors(statusPayload);
-    const reason = error ? [error.title, error.details].filter(Boolean).join(": ") : "";
+    // El texto de Meta para este rechazo es inglés y no dice qué hacer.
+    const reason = isCountryRestricted(statusPayload)
+      ? COUNTRY_RESTRICTED_REASON
+      : error ? [error.title, error.details].filter(Boolean).join(": ") : "";
     return (
       <span
         className="inline-flex items-center gap-1 text-red-500"

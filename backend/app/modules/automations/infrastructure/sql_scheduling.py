@@ -26,6 +26,7 @@ from app.modules.automations.domain.rules import message_sent_at
 from app.modules.automations.infrastructure.sql_executions import _has_started
 
 TEAM_REPLIED = "Alguien del equipo le escribió al cliente"
+UNREACHABLE_COUNTRY = "WhatsApp no permite escribirle a números de su país"
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +185,23 @@ class SqlSchedulingStore:
             ).values(
                 status=AutomationExecutionStatus.CANCELLED,
                 error=TEAM_REPLIED,
+                finished_at=now,
+            ))
+        return result.rowcount or 0
+
+    async def stop_for_unreachable_lead(self, lead_id: str, now: datetime) -> int:
+        """Meta rechaza todo mensaje a este cliente: los seguimientos que
+        quedaban solo iban a sumar rechazos. Sin importar la regla, porque
+        ninguno le llega. Lo que lanzó una persona a mano se respeta, igual
+        que con la pausa del bot: ella lo ve fallar en el chat."""
+        async with session_scope() as session:
+            result = await session.execute(update(AutomationExecution).where(
+                AutomationExecution.lead_id == lead_id,
+                AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
+                AutomationExecution.start_source == "system",
+            ).values(
+                status=AutomationExecutionStatus.CANCELLED,
+                error=UNREACHABLE_COUNTRY,
                 finished_at=now,
             ))
         return result.rowcount or 0

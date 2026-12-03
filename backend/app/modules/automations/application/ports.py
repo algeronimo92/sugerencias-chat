@@ -174,6 +174,10 @@ class SchedulingStore(Protocol):
         automatizaciones marcadas «detener si alguien del equipo escribe».
         Devuelve cuántas cortó."""
 
+    async def stop_for_unreachable_lead(self, lead_id: str, now: datetime) -> int:
+        """Corta todo lo que el sistema tenía pendiente con un lead al que
+        WhatsApp no deja escribirle. Devuelve cuántas cortó."""
+
     async def schedule_customer_deadlines(self, message: dict, *, rule_id: int | None = None) -> int: ...
 
     async def recent_seller_silences(self, rule_id: int) -> list[dict]:
