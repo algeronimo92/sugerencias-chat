@@ -20,7 +20,7 @@ def empty_settings_cache():
 async def test_effective_settings_are_loaded_once_and_reused(monkeypatch):
     load_values = AsyncMock(return_value={
         "elevenlabs_voice_id": "voice-1",
-        "n8n_citas_webhook_url": "https://n8n.test/citas",
+        "google_calendar_id": "agenda@group.calendar.google.com",
     })
     monkeypatch.setattr(settings_service, "_db_values", load_values)
     monkeypatch.setattr(
@@ -30,14 +30,14 @@ async def test_effective_settings_are_loaded_once_and_reused(monkeypatch):
     )
 
     first = await settings_service.get_effective_many((
-        "elevenlabs_voice_id", "elevenlabs_api_key", "n8n_citas_webhook_url",
+        "elevenlabs_voice_id", "elevenlabs_api_key", "google_calendar_id",
     ))
     second = await settings_service.get_effective("elevenlabs_voice_id")
 
     assert first == {
         "elevenlabs_voice_id": "voice-1",
         "elevenlabs_api_key": "secret-from-env",
-        "n8n_citas_webhook_url": "https://n8n.test/citas",
+        "google_calendar_id": "agenda@group.calendar.google.com",
     }
     assert second == "voice-1"
     load_values.assert_awaited_once_with()
@@ -46,14 +46,14 @@ async def test_effective_settings_are_loaded_once_and_reused(monkeypatch):
 @pytest.mark.asyncio
 async def test_invalidating_cache_forces_a_reload(monkeypatch):
     load_values = AsyncMock(side_effect=[
-        {"n8n_citas_webhook_url": "first"},
-        {"n8n_citas_webhook_url": "second"},
+        {"google_calendar_id": "first"},
+        {"google_calendar_id": "second"},
     ])
     monkeypatch.setattr(settings_service, "_db_values", load_values)
 
-    assert await settings_service.get_effective("n8n_citas_webhook_url") == "first"
+    assert await settings_service.get_effective("google_calendar_id") == "first"
     settings_service.invalidate_settings_cache()
-    assert await settings_service.get_effective("n8n_citas_webhook_url") == "second"
+    assert await settings_service.get_effective("google_calendar_id") == "second"
     assert load_values.await_count == 2
 
 
@@ -108,8 +108,8 @@ async def test_updating_public_setting_persists_usable_plaintext(monkeypatch):
 
     patch_session_scope(monkeypatch, settings_service.settings_repository, lambda: FakeSession)
 
-    public_url = "https://n8n.example.test/citas"
-    await settings_service.update_settings({"n8n_citas_webhook_url": public_url})
+    public_url = "agenda@group.calendar.google.com"
+    await settings_service.update_settings({"google_calendar_id": public_url})
 
     params = statements[0].compile().params
     serialized_params = " ".join(str(value) for value in params.values())
@@ -140,15 +140,15 @@ async def test_migration_encrypts_secrets_and_restores_public_plaintext(monkeypa
         "settings_encryption_key",
         base64.urlsafe_b64encode(b"s" * 32).decode("ascii"),
     )
-    public_url = "https://n8n.example.test/citas"
+    public_url = "agenda@group.calendar.google.com"
     encrypted_public_url = secret_cipher.encrypt_secret(
-        "n8n_citas_webhook_url", public_url
+        "google_calendar_id", public_url
     )
     monkeypatch.setattr(
         settings_service,
         "_raw_db_values",
         AsyncMock(return_value={
-            "n8n_citas_webhook_url": encrypted_public_url,
+            "google_calendar_id": encrypted_public_url,
             "elevenlabs_api_key": "legacy-plaintext-token",
             "an_old_removed_key": "already-plain",
         }),
@@ -199,19 +199,6 @@ async def test_tenant_settings_exclude_platform_credentials(monkeypatch):
         "n8n_webhook_token",
     }.isdisjoint(keys)
 
-
-@pytest.mark.asyncio
-async def test_platform_managed_integrations_are_hidden_from_the_tenant(monkeypatch):
-    monkeypatch.setattr(settings_service, "_db_values", AsyncMock(return_value={
-        "n8n_citas_webhook_url": "https://n8n.test/citas",
-    }))
-    monkeypatch.setattr(settings_service, "_env_default", lambda _key: "")
-
-    keys = {item["key"] for item in await settings_service.list_settings()}
-
-    assert keys.isdisjoint(settings_service.PLATFORM_MANAGED_TENANT_KEYS)
-    # Siguen resolviéndose para el negocio: lo oculto es la configuración.
-    assert await settings_service.get_effective("n8n_citas_webhook_url") == "https://n8n.test/citas"
 
 
 def test_ai_workflow_settings_belong_to_the_platform():

@@ -24,7 +24,6 @@ from app.modules.appointments.application.ports import AppointmentPorts, provide
 from app.modules.appointments.infrastructure.integrations import (
     MetaNoticeSenders,
     GoogleCalendar,
-    N8nAppointmentSync,
     TeamDirectory,
     WhatsAppNoticeMessenger,
 )
@@ -128,7 +127,6 @@ def register_adapters() -> None:
     provide_appointment_ports(AppointmentPorts(
         repository=SqlAppointmentRepository(),
         calendar=GoogleCalendar(),
-        sync=N8nAppointmentSync(),
         leads=SqlAppointmentLeads(),
         messenger=WhatsAppNoticeMessenger(),
         staff=TeamDirectory(),

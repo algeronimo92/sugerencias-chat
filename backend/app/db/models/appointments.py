@@ -37,6 +37,9 @@ class Appointment(Base):
     comprobante_filename: Mapped[str | None] = mapped_column(Text)
     test_mode: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     status: Mapped[str] = mapped_column(Text)
+    # Ya no se escribe ni se lee: las citas dejaron de pasar por n8n. Se borra
+    # en el despliegue siguiente, cuando ningún color en servicio la use
+    # (scripts/deploy-bluegreen.sh: expandir ahora, contraer después).
     n8n_status: Mapped[str | None] = mapped_column(Text)
     message: Mapped[str | None] = mapped_column(Text)
     event_link: Mapped[str | None] = mapped_column(Text)

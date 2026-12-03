@@ -16,7 +16,7 @@ const ana: AppointmentDetail = {
   id: 41, created_by_user_id: 7, created_by_name: 'Rosa', lead_id: 'lead-1', lead_owner_name: 'Rosa',
   nombre_completo: 'Ana Pérez Torres', dni: '45678912', telefono: '51987654321', tratamiento: 'HIFU 12D',
   detalle: '', fecha: '2026-11-19', hora: '16:00', vendedor: 'Rosa Vendedora', adelanto: 350, duration_minutes: 60,
-  custom_fields: {}, comprobante_filename: null, test_mode: false, status: 'created', n8n_status: null, message: null,
+  custom_fields: {}, comprobante_filename: null, test_mode: false, status: 'created', message: null,
   event_link: null, calendar_event_id: 'evt-1', calendar_sync_status: 'synced', calendar_sync_error: null,
   created_at: '2026-11-19T15:06:20Z', dismissed_at: null, dismissed_by_name: null, dismissed_reason: null, notices: [],
   calendar_change: {

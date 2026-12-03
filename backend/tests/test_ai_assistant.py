@@ -11,7 +11,6 @@ from pydantic import ValidationError
 
 from app.modules.catalogs.schemas import LeadServiceUpdate, ServicePackageCreate
 from app.modules.platform import api as platform
-from app.modules.platform import settings_api as settings_router
 from app.modules.platform import platform_organizations
 from app.modules.ai.ai_access import AIEntitlement
 from app.modules.ai.ai_assistant_service import build_tenant_config, normalize_profile_values, split_rules
@@ -83,21 +82,6 @@ def test_chunks_ignore_blank_documents():
     assert chunk_text("\n\n  \n") == []
 
 
-async def test_tenant_cannot_write_platform_managed_settings(monkeypatch):
-    update = AsyncMock()
-    monkeypatch.setattr(settings_router, "update_settings", update)
-
-    with pytest.raises(HTTPException) as exc:
-        await settings_router.put_settings(
-            settings_router.UpdateSettingsRequest(
-                values={"n8n_citas_webhook_url": "https://otro.n8n/citas"}
-            )
-        )
-
-    assert exc.value.status_code == 403
-    update.assert_not_awaited()
-
-
 def test_service_texts_for_the_ai_live_in_its_fichas():
     """Qué resuelve un servicio y sus condiciones van en sus fichas de
     conocimiento: el catálogo ya no los recibe."""
@@ -160,21 +144,6 @@ async def test_platform_sets_ai_entitlement(monkeypatch):
 
     assert result["enabled"] is False
     update.assert_awaited_once_with(ORG_ID, AIEntitlement(enabled=False, monthly_quota=0))
-
-
-async def test_platform_integrations_only_accept_managed_keys(monkeypatch):
-    monkeypatch.setattr(
-        platform_organizations,
-        "organization_context",
-        AsyncMock(side_effect=AssertionError("no debería abrir el schema")),
-    )
-
-    with pytest.raises(HTTPException) as exc:
-        await platform.put_organization_integrations(
-            ORG_ID, platform.UpdatePlatformSettingsBody(values={"meta_access_token": "x"})
-        )
-
-    assert exc.value.status_code == 400
 
 
 async def test_platform_reports_missing_organization_as_404(monkeypatch):

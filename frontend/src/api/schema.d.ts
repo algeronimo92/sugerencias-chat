@@ -706,24 +706,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/organizations/{organization_id}/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Organization Integrations */
-        get: operations["get_organization_integrations_api_platform_organizations__organization_id__integrations_get"];
-        /** Put Organization Integrations */
-        put: operations["put_organization_integrations_api_platform_organizations__organization_id__integrations_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/platform/organizations/{organization_id}/branding": {
         parameters: {
             query?: never;
@@ -4966,8 +4948,7 @@ export interface components {
         };
         /**
          * AppointmentCreated
-         * @description Resultado de registrar una cita. Lleva además lo que devolvió el
-         *     workflow de n8n (por ejemplo ``citaDuplicada``), que viaja tal cual.
+         * @description Resultado de registrar una cita.
          */
         AppointmentCreated: {
             /** Success */
@@ -4986,8 +4967,6 @@ export interface components {
              * @default false
              */
             alreadyRegistered: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** AppointmentDismiss */
         AppointmentDismiss: {
@@ -5042,8 +5021,6 @@ export interface components {
              * @enum {string}
              */
             status: "created" | "duplicate" | "created_with_errors" | "error";
-            /** N8N Status */
-            n8n_status?: string | null;
             /** Message */
             message?: string | null;
             /** Event Link */
@@ -8516,17 +8493,6 @@ export interface components {
             /** Is Primary */
             is_primary: boolean;
         };
-        /** OrganizationIntegrationItem */
-        OrganizationIntegrationItem: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Configured */
-            configured: boolean;
-            /** Value */
-            value?: string | null;
-        };
         /** OrganizationItem */
         OrganizationItem: {
             /** Id */
@@ -11330,72 +11296,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterPackResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_organization_integrations_api_platform_organizations__organization_id__integrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_organization_integrations_api_platform_organizations__organization_id__integrations_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePlatformSettingsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
                 };
             };
             /** @description Validation Error */

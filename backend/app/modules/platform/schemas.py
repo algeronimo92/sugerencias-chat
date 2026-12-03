@@ -65,12 +65,6 @@ class PlanItem(BaseModel):
     ai_enabled: bool
     ai_monthly_quota: int | None = None
 
-class OrganizationIntegrationItem(BaseModel):
-    key: str
-    label: str
-    configured: bool
-    value: str | None = None
-
 class BrandingBody(BaseModel):
     # Vacío vuelve a los valores de la plataforma (nombre de la organización
     # y color por defecto).

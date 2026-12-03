@@ -27,7 +27,7 @@ NEW_LEAD_ORIGIN = "Cita"
 CHAT_MENTION_WINDOW = timedelta(days=7)
 
 _INTEGRATION_FIELDS = (
-    "status", "n8n_status", "message", "event_link",
+    "status", "message", "event_link",
     "calendar_event_id", "calendar_sync_status", "calendar_sync_error",
 )
 

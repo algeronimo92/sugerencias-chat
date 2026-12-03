@@ -219,25 +219,6 @@ SETTING_DEFS: list[SettingDef] = [
         "Leads (CRM)",
         secret=False,
     ),
-    # El workflow de citas sí es propio de cada negocio (agenda en su
-    # calendario, con sus campos), pero la URL la carga el operador desde el
-    # panel de plataforma: el negocio usa la función, no la configura.
-    SettingDef(
-        "n8n_citas_webhook_url",
-        "URL del webhook",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
-    ),
-    SettingDef(
-        "n8n_citas_webhook_test_url",
-        "URL del webhook de prueba (modo test, solo admins)",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
-    ),
     SettingDef(
         "google_calendar_enabled",
         "Sincronizar citas con Google Calendar",
@@ -325,9 +306,6 @@ SETTING_DEFS: list[SettingDef] = [
     # su propia ruta, que lo valida (app/modules/platform/business_hours.py).
     SettingDef("business_hours", "Horario de atención", "general", "General", secret=False, hidden=True),
 ]
-# Ajustes por negocio que administra el operador de la plataforma y no el
-# propio negocio (ver app/modules/platform/api.py).
-PLATFORM_MANAGED_TENANT_KEYS = ("n8n_citas_webhook_url", "n8n_citas_webhook_test_url")
 _DEFS_BY_KEY = {d.key: d for d in SETTING_DEFS}
 SETTINGS_CACHE_TTL_SECONDS = 30.0
 _effective_cache: dict[str | None, tuple[float, dict[str, str]]] = {}

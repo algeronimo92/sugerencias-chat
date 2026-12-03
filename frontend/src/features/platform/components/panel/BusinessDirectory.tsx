@@ -144,7 +144,7 @@ export function BusinessDirectory() {
         <div>
           <h1 className="text-3xl font-bold tracking-[-0.03em] text-wa-text dark:text-white">Negocios</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
-            Elige un negocio para administrar su acceso, su asistente, sus integraciones y su marca.
+            Elige un negocio para administrar su acceso, su asistente y su marca.
           </p>
         </div>
         <NewBusinessDialog />

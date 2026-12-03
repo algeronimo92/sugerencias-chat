@@ -84,12 +84,6 @@ class Settings(BaseSettings):
     # en callbacks de jobs IA. Debe ser distinto de los tokens HTTP en
     # despliegues multitenant; nunca contiene ni acepta nombres de schema.
     ai_job_signing_secret: str = ""
-    # Webhook del workflow FORM-NUEVAS-CITAS (registro de citas/ventas desde
-    # el CRM). Distinto de n8n_analyst_webhook_url (analista IA).
-    n8n_citas_webhook_url: str = ""
-    # URL de prueba ("Listen for test event" en el editor de n8n). Solo la
-    # usan los admins desde el toggle "modo prueba" del formulario.
-    n8n_citas_webhook_test_url: str = ""
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"
     elevenlabs_model_id: str = "eleven_multilingual_v2"

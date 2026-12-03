@@ -17,12 +17,6 @@ from app.modules.auth.public import business_db_access, reset_business_login, te
 from app.modules.platform.entitlements import invalidate_plan_cache
 from app.modules.platform.onboarding import onboarding_status
 from app.modules.platform.plans import PlanId, plan_spec
-from app.modules.platform.settings_service import (
-    PLATFORM_MANAGED_TENANT_KEYS,
-    SETTING_DEFS,
-    get_effective_many,
-    update_settings,
-)
 from app.modules.platform.starter_pack import apply_starter_pack
 from app.tenancy.context import TenantContext, tenant_context
 from app.tenancy.provisioning import tenant_migration_head
@@ -189,38 +183,6 @@ async def update_organization_plan(organization_id: UUID, plan: PlanId) -> dict:
         organization.ai_monthly_quota = spec.ai_monthly_quota
     invalidate_plan_cache(organization_id)
     return {"plan": spec.id.value}
-
-
-_MANAGED_DEFS = [d for d in SETTING_DEFS if d.key in PLATFORM_MANAGED_TENANT_KEYS]
-
-
-async def organization_integrations(organization_id: UUID) -> list[dict]:
-    """Ajustes del negocio que carga el operador (hoy, el workflow de citas)."""
-
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        values = await get_effective_many(PLATFORM_MANAGED_TENANT_KEYS)
-    return [
-        {
-            "key": definition.key,
-            "label": f"{definition.group_label}: {definition.label}",
-            "configured": bool(values[definition.key]),
-            "value": values[definition.key],
-        }
-        for definition in _MANAGED_DEFS
-    ]
-
-
-async def update_organization_integrations(
-    organization_id: UUID, values: dict[str, str]
-) -> list[dict]:
-    unknown = set(values) - set(PLATFORM_MANAGED_TENANT_KEYS)
-    if unknown:
-        raise ValueError(f"Integración desconocida: {', '.join(sorted(unknown))}")
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        await update_settings({key: value.strip() for key, value in values.items()})
-    return await organization_integrations(organization_id)
 
 
 async def apply_organization_starter_pack(organization_id: UUID) -> dict[str, int]:

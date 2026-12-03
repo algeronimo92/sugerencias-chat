@@ -8,7 +8,7 @@ CRM comprometido no pueda alcanzarlas (ver app/tenancy/middleware.py).
 from __future__ import annotations
 
 import logging
-from app.modules.platform.schemas import (DbAccessCredentials, DbAccessStatus, NewOrganizationResult, LoginBody, DomainBody, NewOrganizationBody, StarterPackResult, PlatformSettingItem, UpdatePlatformSettingsBody, OrganizationAIBody, OrganizationAIItem, OrganizationPlanBody, OrganizationPlanItem, PlanItem, OrganizationIntegrationItem, BrandingBody, BrandingLogoBody, BrandingItem, OperatorItem, OrganizationList, KnowledgeTemplateBody, KnowledgeTemplateItem, KnowledgeTemplateUpdate, EmailTestResult, OrganizationOverview, PlatformEmailStatus, PlatformEmailUpdate)
+from app.modules.platform.schemas import (DbAccessCredentials, DbAccessStatus, NewOrganizationResult, LoginBody, DomainBody, NewOrganizationBody, StarterPackResult, PlatformSettingItem, UpdatePlatformSettingsBody, OrganizationAIBody, OrganizationAIItem, OrganizationPlanBody, OrganizationPlanItem, PlanItem, BrandingBody, BrandingLogoBody, BrandingItem, OperatorItem, OrganizationList, KnowledgeTemplateBody, KnowledgeTemplateItem, KnowledgeTemplateUpdate, EmailTestResult, OrganizationOverview, PlatformEmailStatus, PlatformEmailUpdate)
 
 import base64
 import binascii
@@ -27,11 +27,9 @@ from app.modules.platform.platform_organizations import (
     apply_organization_starter_pack,
     organization_ai,
     organization_db_access,
-    organization_integrations,
     organization_overview,
     reset_organization_db_access,
     update_organization_ai,
-    update_organization_integrations,
 )
 from app.modules.platform.platform_organizations import list_organizations as listar_organizaciones
 from app.modules.platform.platform_organizations import organization_plan, update_organization_plan
@@ -387,32 +385,6 @@ async def post_organization_starter_pack(organization_id: UUID):
         return await apply_organization_starter_pack(organization_id)
     except OrganizationNotFoundError as exc:
         raise _organization_not_found() from exc
-
-
-@router.get(
-    "/organizations/{organization_id}/integrations",
-    dependencies=protected,
-    response_model=list[OrganizationIntegrationItem],
-)
-async def get_organization_integrations(organization_id: UUID):
-    try:
-        return await organization_integrations(organization_id)
-    except OrganizationNotFoundError as exc:
-        raise _organization_not_found() from exc
-
-
-@router.put(
-    "/organizations/{organization_id}/integrations",
-    dependencies=protected,
-    response_model=list[OrganizationIntegrationItem],
-)
-async def put_organization_integrations(organization_id: UUID, body: UpdatePlatformSettingsBody):
-    try:
-        return await update_organization_integrations(organization_id, body.values)
-    except OrganizationNotFoundError as exc:
-        raise _organization_not_found() from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get(
