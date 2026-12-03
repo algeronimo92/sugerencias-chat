@@ -1,11 +1,13 @@
 import { ArchiveX, CalendarClock, ExternalLink, FlaskConical, Loader2, RefreshCw, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { can } from '../../../shared/permissions'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { IntegrationNotice } from '../../../shared/ui/IntegrationNotice'
 import { useMe } from '../../../shared/auth'
+import { useListPagination } from '../../../shared/hooks/useListPagination'
+import { Pagination } from '../../../shared/ui/Pagination'
 import { useGoogleCalendarStatus } from '../../platform/public/useGoogleCalendar'
 import { APPOINTMENT_STATUS_COLORS, APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from '../constants'
 import { useAppointments, useRetryAppointmentNotices, useSyncAppointmentCalendar, type AppointmentListItem } from '../queries'
@@ -69,6 +71,18 @@ export function AppointmentHistoryList() {
       return true
     })
   }, [data, search, activeStatuses, hideTestMode, hideDismissed])
+
+  // Las tarjetas son altas: con cientos de citas la lista se volvía un scroll
+  // sin fin. Cambiar la búsqueda o un filtro vuelve a la primera página.
+  const filterKey = `${search.trim()}|${[...activeStatuses].sort().join(',')}|${hideTestMode}|${hideDismissed}`
+  const pagination = useListPagination(visible, 'citas:filas', filterKey)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  function changePage(next: number) {
+    pagination.setPage(next)
+    // La paginación queda al pie: sin esto la página nueva se abría por el final.
+    listRef.current?.scrollIntoView?.({ block: 'start' })
+  }
 
   const { data: calendar } = useGoogleCalendarStatus()
   const { data: me } = useMe()
@@ -166,8 +180,9 @@ export function AppointmentHistoryList() {
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {visible.map(item => (
+        <>
+        <div ref={listRef} className="scroll-mt-4 space-y-3">
+          {pagination.pageItems.map(item => (
             <article key={item.id} className={`rounded-xl border border-wa-border bg-white p-4 shadow-sm dark:border-wa-border-dark dark:bg-wa-panel-dark ${item.dismissed_at ? 'opacity-75' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -258,6 +273,17 @@ export function AppointmentHistoryList() {
             </article>
           ))}
         </div>
+        <div className="mt-4 overflow-hidden rounded-xl border border-wa-border dark:border-wa-border-dark">
+          <Pagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            noun={{ one: 'cita', many: 'citas' }}
+            onPageChange={changePage}
+            onPageSizeChange={pagination.setPageSize}
+          />
+        </div>
+        </>
       )}
     </div>
   )
