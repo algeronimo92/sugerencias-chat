@@ -615,6 +615,30 @@ async def test_a_team_reply_stops_only_the_system_follow_ups_that_asked_for_it(t
             assert (await _row(untouched)).status == AutomationExecutionStatus.SCHEDULED
 
 
+async def test_an_unreachable_country_stops_every_system_follow_up_of_that_lead(tenant):
+    """Meta no deja escribirle al país del cliente: ningún seguimiento le
+    llega, de la regla que sea. Lo que una persona lanzó a mano se respeta."""
+    with tenant_context(tenant):
+        lead_id = await _lead()
+        waiting = await _execution(await _rule(), lead_id, flow_state=WAITING, start_source="system")
+        deadline = await _execution(
+            await _rule(trigger_type="customer_response_overdue"), lead_id,
+            trigger_type="customer_response_overdue", start_source="system",
+        )
+        by_hand = await _execution(await _rule(), lead_id, flow_state=WAITING, start_source="manual")
+        other_lead = await _execution(await _rule(), await _lead(), flow_state=WAITING, start_source="system")
+
+        assert await SqlSchedulingStore().stop_for_unreachable_lead(lead_id, NOW) == 2
+
+        stopped = await _row(waiting)
+        assert (stopped.status, stopped.error) == (
+            AutomationExecutionStatus.CANCELLED, "WhatsApp no permite escribirle a números de su país",
+        )
+        assert (await _row(deadline)).status == AutomationExecutionStatus.CANCELLED
+        for untouched in (by_hand, other_lead):
+            assert (await _row(untouched)).status == AutomationExecutionStatus.SCHEDULED
+
+
 async def test_counts_the_automated_messages_a_lead_got_in_the_window(tenant):
     """La base del tope diario: lo que las automatizaciones le encolaron a un
     cliente, de cualquier flujo, desde un momento dado."""

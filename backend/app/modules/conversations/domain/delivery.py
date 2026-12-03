@@ -58,6 +58,24 @@ def strongest_meta_status(statuses: list[tuple[str, dict]]) -> tuple[str, dict] 
     return value, payload
 
 
+# Meta rechaza con 130497 todo mensaje a un usuario de un país que la cuenta
+# no puede alcanzar: a Brasil e Indonesia solo les escribe una empresa
+# registrada allá. Lo que el cliente manda sí entra, así que el chat parece
+# vivo. En noviembre de 2026 una vendedora y tres seguimientos automáticos le
+# escribieron nueve veces en vano a un lead de São Paulo.
+COUNTRY_RESTRICTED_ERROR_CODE = "130497"
+
+
+def blocks_recipient_country(status: dict) -> bool:
+    """Si un ``statuses[]`` de Meta dice que el país del cliente no se puede
+    alcanzar: ningún mensaje posterior le va a llegar."""
+    errors = status.get("errors")
+    return isinstance(errors, list) and any(
+        isinstance(error, dict) and str(error.get("code")) == COUNTRY_RESTRICTED_ERROR_CODE
+        for error in errors
+    )
+
+
 _UNSENT_OUTBOX = frozenset({"queued", "sending", "retryable_failed"})
 _LOST_OUTBOX = frozenset({"failed", "discarded"})
 

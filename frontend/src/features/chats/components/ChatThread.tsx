@@ -21,7 +21,7 @@ import type { MessageTemplate } from '../../templates/types'
 import type { Message } from '../../whatsapp/types'
 import { displayName } from '../../leads/public/chat'
 import { albumMemberIds, groupAlbumMessages } from '../utils/mediaGroups'
-import { formatDayLabel, formatMessageTime, parseContent } from '../../whatsapp/public/message'
+import { formatDayLabel, formatMessageTime, parseContent, recipientCountryBlocked } from '../../whatsapp/public/message'
 import { messageMediaFilename } from '../utils/messageMedia'
 import { AlbumBubble } from './AlbumBubble'
 import { ChatComposer } from './ChatComposer'
@@ -31,6 +31,7 @@ import { InternalNoteCard } from './InternalNoteCard'
 import { InternalNoteComposer } from './InternalNoteComposer'
 import { MessageBubble, type OpenMedia } from './MessageBubble'
 import { PinnedMessagesBar } from './PinnedMessagesBar'
+import { UnreachableCountryNotice } from './UnreachableCountryNotice'
 import { CallCard } from '../../calls/public/CallCard'
 import { FlowEventCard } from './FlowEventCard'
 import { StageChangeCard } from './StageChangeCard'
@@ -206,6 +207,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
   // (álbum de WhatsApp): se pintan como una sola grilla en vez de burbujas
   // separadas. Ver utils/mediaGroups para el heurístico.
   const albumGroups = useMemo(() => groupAlbumMessages(messages), [messages])
+  const countryBlocked = useMemo(() => recipientCountryBlocked(messages), [messages])
   const albumMembers = useMemo(() => albumMemberIds(albumGroups), [albumGroups])
 
   // Fijado nativo del CRM: Meta no expone forma de fijar un mensaje del lado
@@ -550,7 +552,9 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
 
       {/* Compose */}
       <LeadAutomationPanel chatId={chat.chat_id} botDisabled={chat.automatizacion_pausada} />
-      {!isNoteMode && <CustomerServiceWindowNotice data={customerWindow} />}
+      {!isNoteMode && (countryBlocked
+        ? <UnreachableCountryNotice botPaused={chat.automatizacion_pausada} />
+        : <CustomerServiceWindowNotice data={customerWindow} />)}
       {isNoteMode ? (
         <InternalNoteComposer
           chatId={chat.chat_id}

@@ -45,7 +45,7 @@ from app.modules.conversations.ports.service_window import SERVICE_WINDOW_ERROR_
 from app.modules.conversations.public import (
     ExternalMessageDetected, MessageDiscarded, MessageFailed, MessageSent, MessageStatusChanged, ProviderMessageStored,
 )
-from app.modules.leads.public import LeadCreated, LeadStageChanged, LeadUpdated
+from app.modules.leads.public import Actor, LeadCreated, LeadStageChanged, LeadUpdated, update_lead
 from app.modules.notifications.ports.push_service import send_push_to_user
 from app.modules.notifications.ports.service import create_system_notification
 from app.realtime.ws_manager import manager
@@ -248,6 +248,27 @@ async def note_message_status(event: MessageStatusChanged) -> None:
     # que ya figuraba como enviado.
     if is_delivery_state(event.meta_status):
         await _note_delivery(event.message_id, event.meta_status)
+
+
+@subscribe(MessageStatusChanged, phase=Phase.AFTER_COMMIT)
+async def stop_writing_to_an_unreachable_country(event: MessageStatusChanged) -> None:
+    """Meta no deja escribirle al país del cliente (Brasil, por ejemplo): se
+    pausa el bot del chat para que no lance nada nuevo y se corta lo que
+    estaba pendiente. Cada rechazo vuelve a pasar por acá y no cambia nada:
+    la pausa solo se audita si cambia. Reactivar el bot queda en manos del
+    equipo, por si Meta levanta la restricción."""
+    if not event.country_restricted:
+        return
+    try:
+        stopped = await automation_ports().scheduling.stop_for_unreachable_lead(
+            event.chat_id, datetime.now(timezone.utc),
+        )
+        await update_lead(event.chat_id, {"automatizacion_pausada": True}, actor=Actor.system())
+    except Exception:
+        logger.exception("No se pudieron frenar las automatizaciones del chat %s", event.chat_id)
+        return
+    if stopped:
+        await announce_automations_changed(AutomationsChanged())
 
 
 @subscribe(MessageSent, phase=Phase.AFTER_COMMIT)

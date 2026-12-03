@@ -243,6 +243,15 @@ describe('MessageBubble', () => {
     expect(screen.queryByLabelText(/Reintentar/)).not.toBeInTheDocument()
   })
 
+  it('el rechazo por el país del cliente se explica en español', () => {
+    renderBubble({
+      meta_status: 'failed',
+      status_payload: { errors: [{ code: 130497, title: 'Business account is restricted from messaging users in this country.' }] },
+    })
+
+    expect(screen.getByLabelText('Meta no pudo entregar este mensaje: WhatsApp no permite escribir a números del país de este cliente')).toBeInTheDocument()
+  })
+
   it('no ofrece editar ni eliminar: WhatsApp Cloud API no lo permite', async () => {
     const user = userEvent.setup()
     renderBubble()

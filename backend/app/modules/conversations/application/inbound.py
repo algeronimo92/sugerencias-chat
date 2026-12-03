@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from app.db.uow import collect, unit_of_work
 from app.modules.conversations.application.ports import conversation_ports
+from app.modules.conversations.domain.delivery import blocks_recipient_country
 from app.modules.conversations.domain.events import (
     MessageMediaReady,
     MessageStatusChanged,
@@ -116,6 +117,7 @@ async def record_provider_status(
         if update is not None:
             collect(MessageStatusChanged(
                 chat_id=update["chat_id"], message_id=update["id"], meta_status=update["meta_status"],
+                country_restricted=update["meta_status"] == "failed" and blocks_recipient_country(status),
             ))
     return update
 

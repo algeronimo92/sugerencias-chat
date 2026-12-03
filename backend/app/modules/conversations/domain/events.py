@@ -73,6 +73,9 @@ class ExternalMessagesSynced(ConversationEvent):
 class MessageStatusChanged(ConversationEvent):
     message_id: int
     meta_status: str
+    # Meta rechazó el mensaje porque no deja escribir al país del cliente:
+    # tampoco le va a llegar ninguno de los que sigan.
+    country_restricted: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
