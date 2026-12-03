@@ -73,6 +73,7 @@ def stored(monkeypatch, in_memory_appointments):
     for module in (commands, reminders):
         monkeypatch.setattr(module, "effective_country_code", AsyncMock(return_value="51"))
     monkeypatch.setattr(reminders, "list_lead_services", AsyncMock(return_value=[{"name": name} for name in CATALOG]))
+    monkeypatch.setattr(reminders, "list_seller_names", AsyncMock(return_value=()))
     return values
 
 
@@ -571,6 +572,48 @@ def test_a_manual_event_title_gives_the_patient_and_the_service(summary, names, 
     assert parse_manual_summary(summary, *names, services=services) == ParsedSummary(patient, service)
 
 
+@pytest.mark.parametrize(("summary", "lead_name", "patient", "service"), [
+    ("Tatuaje - 12345678 - Tirza Ramos Vega - ANTÓNELLA", "Antonella", "Tirza Ramos Vega", "Tatuaje"),
+    ("HIFU 12D - Abdomen - 12345678 - Tirza Ramos - Antonella Ruiz", "", "Tirza Ramos", "HIFU 12D - Abdomen"),
+    ("Botox - Tirza Ramos - Antonella", "", "Tirza Ramos", "Botox"),
+    ("Botox - Antonella", "", "Antonella", "Botox"),
+    ("Botox - HIFU 12D - Antonella", "", "Antonella", "Botox - HIFU 12D"),
+    ("Tatuaje - 12345678 - Antonella Ruiz - Antonella", "", "Antonella Ruiz", "Tatuaje"),
+    ("Rosa - Amber Glow", "", "Rosa", "Amber Glow"),
+])
+def test_a_manual_event_title_distinguishes_a_trailing_seller(summary, lead_name, patient, service):
+    assert parse_manual_summary(
+        summary, lead_name, services=CATALOG, seller_names=("Antonella Ruiz", "Amber Glow"),
+    ) == ParsedSummary(patient, service)
+
+
+async def test_old_manual_events_greet_the_patient_and_use_the_phone_in_the_description(stored, in_memory_appointments):
+    world = in_memory_appointments
+    world.leads.identities["51902111222"] = "lead-old"
+    world.leads.snapshots["lead-old"] = {"nombre": "Antonella"}
+    reminders.list_seller_names.return_value = ("Antonella Ruiz",)
+    await reminders.save_settings(
+        include_manual_events=True,
+        hours=None,
+        reminders=[{"offset_minutes": 60, "enabled": True, "template_id": 21, "parameters": ["{nombre_completo}", "{tratamiento}", "{hora_12h}"]}],
+        user_id=1,
+    )
+    world.calendar.events = [
+        _event(id="old-known", summary="Tatuaje - 12345678 - Tirza Ramos Vega - Antonella", description="902 111 222"),
+        _event(id="old-direct", summary="Tatuaje - 23456789 - Tirza Soto - Antonella Ruiz", description="903 111 222"),
+    ]
+
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"sent": 2}
+    (known,) = world.messenger.from_sender
+    (direct,) = world.messenger.to_phones
+    assert known["chat_id"] == "lead-old"
+    assert known["parameters"][:2] == ["Tirza Ramos Vega", "Tatuaje"]
+    assert direct["phone"] == "51903111222"
+    assert direct["parameters"][:2] == ["Tirza Soto", "Tatuaje"]
+    assert [row["recipient_name"] for row in world.reminders.rows] == ["Tirza Ramos Vega", "Tirza Soto"]
+    reminders.list_seller_names.assert_awaited_once()
+
+
 async def test_a_manual_event_greets_the_patient_of_its_title_and_leaves_the_lead_alone(stored, in_memory_appointments):
     world = in_memory_appointments
     world.leads.identities["51987111222"] = "lead-lili"
@@ -620,6 +663,7 @@ async def test_crm_appointments_alone_do_not_read_the_catalog(stored, in_memory_
     world.calendar.events = [_event(appointment_id=appointment_id)]
     await reminders.send_due_reminders(_at(10, 14))
     reminders.list_lead_services.assert_not_awaited()
+    reminders.list_seller_names.assert_not_awaited()
 
 
 # --- Reintentar uno fallido (auditoría 19, B1) ------------------------------

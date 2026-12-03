@@ -13,6 +13,8 @@ from app.modules.auth.errors import (
 )
 from app.db.uow import session_scope
 
+_SELLER_ROLES = (UserRole.ADMIN, UserRole.SELLER)
+
 
 def _row_to_user(user: User) -> dict:
     return {
@@ -67,12 +69,19 @@ async def list_active_sellers() -> list[dict]:
     dejaría sin atención."""
     stmt = (
         select(User.id, User.name, User.role)
-        .where(User.is_active == true(), User.role.in_(("admin", "vendedor")))
+        .where(User.is_active == true(), User.role.in_(_SELLER_ROLES))
         .order_by(User.name.asc())
     )
     async with session_scope() as session:
         rows = (await session.execute(stmt)).mappings().all()
     return [dict(row) for row in rows]
+
+
+async def list_seller_names() -> tuple[str, ...]:
+    """Nombres del equipo de ventas, también de cuentas desactivadas."""
+    stmt = select(User.name).where(User.role.in_(_SELLER_ROLES)).distinct()
+    async with session_scope() as session:
+        return tuple((await session.scalars(stmt)).all())
 
 
 async def list_call_agents(roles: Iterable[str]) -> list[dict]:
