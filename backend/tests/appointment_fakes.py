@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 
 import pytest
 
+from app.modules.appointments.domain.calendar_change import PENDING_REASON
+from app.modules.appointments.domain.reminders import STALE_REASON
 from app.db import uow
 from app.modules.appointments.application import ports
 from app.modules.appointments.application.ports import AppointmentPorts
@@ -88,7 +90,29 @@ class FakeAppointments:
         row.update({key: value for key, value in values.items() if value is not None})
         if clear_calendar_sync_error:
             row["calendar_sync_error"] = None
+            row["calendar_event_missing_at"] = None
         return dict(row)
+
+    async def reschedule(self, appointment_id: int, *, fecha, hora: str) -> None:
+        self.rows[appointment_id].update(fecha=fecha.isoformat(), hora=hora)
+
+    async def synced_between(self, first, last) -> list[dict]:
+        return [
+            dict(row) for row in self.rows.values()
+            if not row.get("test_mode") and not row.get("dismissed_at") and row.get("calendar_event_id")
+            and row.get("status") in ("created", "created_with_errors") and not row.get("calendar_event_missing_at")
+            and first.isoformat() <= row["fecha"] <= last.isoformat()
+        ]
+
+    async def flag_event_missing(self, appointment_id: int, *, at) -> bool:
+        row = self.rows[appointment_id]
+        if row.get("calendar_event_missing_at"):
+            return False
+        row["calendar_event_missing_at"] = at
+        return True
+
+    async def clear_event_missing(self, appointment_id: int) -> None:
+        self.rows[appointment_id]["calendar_event_missing_at"] = None
 
 
 @dataclass
@@ -105,13 +129,25 @@ class FakeCalendar:
     events_error: Exception | None = None
     reads: list[tuple] = field(default_factory=list)
 
+    reused: list[bool] = field(default_factory=list)
+    # Lo que responde Google al pedir un evento por id (falta: se borró).
+    by_id: dict = field(default_factory=dict)
+    lookups: list[str] = field(default_factory=list)
+
+    async def find_event(self, event_id: str):
+        self.lookups.append(event_id)
+        if self.events_error is not None:
+            raise self.events_error
+        return self.by_id.get(event_id)
+
     async def upcoming_events(self, time_min, time_max):
         self.reads.append((time_min, time_max))
         if self.events_error is not None:
             raise self.events_error
         return None if self.events is None else list(self.events)
 
-    async def create_event(self, appointment: dict, content) -> dict:
+    async def create_event(self, appointment: dict, content, *, reuse_existing: bool = False) -> dict:
+        self.reused.append(reuse_existing)
         self.calls.append(appointment)
         self.contents.append(content)
         if self.order is not None:
@@ -161,6 +197,15 @@ class FakeLeads:
     async def register(self, lead_id: str, **values) -> None:
         self.registered.append({"lead_id": lead_id, **values})
 
+    moved: list[dict] = field(default_factory=list)
+    withdrawn: list[tuple[str, int]] = field(default_factory=list)
+
+    async def move_next_appointment(self, lead_id: str, **values) -> None:
+        self.moved.append({"lead_id": lead_id, **values})
+
+    async def withdraw_conversion(self, lead_id: str, appointment_id: int) -> None:
+        self.withdrawn.append((lead_id, appointment_id))
+
 
 @dataclass
 class FakeMessenger:
@@ -201,7 +246,7 @@ class FakeStaff:
     team: list[dict] = field(default_factory=list)
     asked: list[str] = field(default_factory=list)
 
-    async def recipients(self, seller_name: str) -> list[dict]:
+    async def recipients(self, seller_name: str, seller_user_id: int | None = None) -> list[dict]:
         self.asked.append(seller_name)
         return list(self.team)
 
@@ -290,7 +335,11 @@ class FakeReminders:
 
     async def claim(self, event, offset_minutes: int) -> int | None:
         key = (event.id, offset_minutes, event.starts_at)
-        if any(row["key"] == key for row in self.rows):
+        existing = next((row for row in self.rows if row["key"] == key), None)
+        if existing is not None:
+            if existing["status"] == "skipped" and existing.get("reason") == PENDING_REASON:
+                existing.update(status="pending", reason=None)
+                return existing["id"]
             return None
         self.rows.append({
             "id": len(self.rows) + 1, "key": key, "offset_minutes": offset_minutes,
@@ -301,8 +350,28 @@ class FakeReminders:
     async def finish(self, reminder_id: int, result: dict) -> None:
         self.rows[reminder_id - 1].update(result)
 
-    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
-        rows = list(reversed(self.rows))
+    async def expire_stale(self, cutoff) -> int:
+        stale = [row for row in self.rows if row["status"] == "pending" and row.get("created_at", cutoff) < cutoff]
+        for row in stale:
+            row.update(status="failed", reason=STALE_REASON)
+        return len(stale)
+
+    async def get(self, reminder_id: int) -> dict | None:
+        if not 0 < reminder_id <= len(self.rows):
+            return None
+        row = self.rows[reminder_id - 1]
+        event_id, _offset, starts_at = row["key"]
+        return {**row, "calendar_event_id": event_id, "starts_at": starts_at}
+
+    async def reclaim_failed(self, reminder_id: int) -> bool:
+        row = self.rows[reminder_id - 1]
+        if row["status"] != "failed":
+            return False
+        row.update(status="pending", reason=None)
+        return True
+
+    async def history(self, *, page: int, page_size: int, status: str | None = None) -> tuple[list[dict], int]:
+        rows = [row for row in reversed(self.rows) if status is None or row["status"] == status]
         return rows[(page - 1) * page_size:page * page_size], len(rows)
 
     async def record_delivery(self, **values) -> int:

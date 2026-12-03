@@ -264,9 +264,11 @@ export const NotificationType = {
   IssueReport: 'issue_report',
   Appointment: 'appointment',
   AppointmentChange: 'appointment_change',
+  AppointmentEventMissing: 'appointment_event_missing',
   ServiceWindowClosed: 'service_window_closed',
   MissedCall: 'missed_call',
   CallsPaused: 'calls_paused',
+  AppointmentRemindersBlocked: 'appointment_reminders_blocked',
 } as const
 export type NotificationTypeValue = ValueOf<typeof NotificationType>
 

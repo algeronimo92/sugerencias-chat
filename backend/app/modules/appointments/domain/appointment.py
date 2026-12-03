@@ -31,6 +31,8 @@ class AppointmentRequest:
     duration_minutes: int = 60
     custom_fields: dict[str, Any] = field(default_factory=dict)
     comprobante_filename: str | None = None
+    # Dónde quedó guardado el archivo (``/media/...``); None si no trajo.
+    comprobante_url: str | None = None
     test_mode: bool = False
     # El mismo en cada reintento de guardar esta cita (ver ``Appointment``).
     client_request_id: str | None = None
@@ -84,6 +86,7 @@ class AppointmentRequest:
             "duration_minutes": self.duration_minutes,
             "custom_fields": self.custom_fields,
             "comprobante_filename": self.comprobante_filename,
+            "comprobante_url": self.comprobante_url,
             "test_mode": self.test_mode,
             "status": "created",
             "message": "Cita guardada en la app",

@@ -253,3 +253,45 @@ async def test_dismissed_appointment_is_not_sent_to_the_calendar(dependencies):
         await appointments.sync_appointment_calendar(appointment_id, SELLER)
 
     assert dependencies.calendar.calls == []
+
+
+async def test_dismissing_clears_the_lead_next_appointment_and_its_pending_sale(dependencies):
+    """La cita 374 se desestimó y su compra igual llegó a Meta; el lead
+    seguía mostrando la cita (auditoría 19, M5)."""
+    appointment_id = await _stored(dependencies, lead_id="lead-1", calendar_sync_status="not_configured")
+
+    await appointments.dismiss_appointment(appointment_id, AppointmentDismiss(), ADMIN)
+
+    [moved] = dependencies.leads.moved
+    assert (moved["lead_id"], moved["starts_at"]) == ("lead-1", None)
+    assert moved["previous"].isoformat() == "2026-10-01T10:00:00-05:00"
+    assert dependencies.leads.withdrawn == [("lead-1", appointment_id)]
+
+
+async def test_a_seller_cannot_dismiss_an_appointment_of_a_lead_they_do_not_see(dependencies, monkeypatch):
+    appointment_id = await _stored(dependencies, lead_id="ajeno", calendar_sync_status="not_configured")
+    monkeypatch.setattr(appointments, "seller_scope", AsyncMock(return_value=SELLER.id))
+    monkeypatch.setattr(appointments, "get_appointment", dependencies.repository.get)
+    monkeypatch.setattr(appointments, "ensure_lead_visible", AsyncMock(side_effect=HTTPException(404, "Lead no encontrado")))
+
+    for action in (
+        lambda: appointments.dismiss_appointment(appointment_id, AppointmentDismiss(), SELLER),
+        lambda: appointments.restore_appointment(appointment_id, SELLER),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            await action()
+        assert exc.value.status_code == 404
+    assert (await dependencies.repository.get(appointment_id)).get("dismissed_at") is None
+
+
+async def test_an_appointment_whose_event_was_deleted_can_be_synced_again(dependencies):
+    appointment_id = await _stored(
+        dependencies, calendar_sync_status="synced", calendar_event_id="borrado",
+        calendar_event_missing_at="2026-12-03T15:00:00Z",
+    )
+    dependencies.calendar.result = {"status": "synced", "event_id": "nuevo", "event_link": "https://cal/nuevo", "error": None}
+
+    result = await appointments.sync_appointment_calendar(appointment_id, SELLER)
+
+    assert (result["calendar_event_id"], result["calendar_event_missing_at"]) == ("nuevo", None)
+    assert dependencies.calendar.reused == [True]

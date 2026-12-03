@@ -32,6 +32,12 @@ DEFAULT_OFFSETS = (24 * 60, 5 * 60, 60)
 _MIN_GRACE = timedelta(minutes=10)
 _MAX_GRACE = timedelta(hours=6)
 
+# Una reserva ``pending`` más vieja que esto es de una pasada que se cortó
+# (un deploy, un reinicio) entre reservar y anotar el resultado. Sin barrerla
+# bloqueaba el recordatorio para siempre y el historial decía "pendiente".
+STALE_CLAIM = timedelta(minutes=15)
+STALE_REASON = "La pasada se cortó antes de anotar el resultado: no se sabe si salió"
+
 
 @dataclass(frozen=True)
 class Reminder:

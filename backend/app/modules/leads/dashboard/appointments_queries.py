@@ -513,6 +513,7 @@ def _appointment_export_stmt(condition):
             Appointment.tratamiento.label("treatment"),
             DEPOSIT.label("amount"),
             Appointment.comprobante_filename.label("receipt"),
+            Appointment.comprobante_url.label("receipt_url"),
             Appointment.status.label("status"),
             Appointment.dismissed_at.label("dismissed_at"),
             func.coalesce(User.name, "Sin asignar").label("registered_by"),

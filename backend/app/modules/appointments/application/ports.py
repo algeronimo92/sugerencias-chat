@@ -49,12 +49,31 @@ class AppointmentRepository(Protocol):
         """Guarda el resultado de las integraciones. ``clear_calendar_sync_error``
         borra un error anterior del calendario."""
 
+    async def reschedule(self, appointment_id: int, *, fecha: date, hora: str) -> None:
+        """La cita con la fecha y hora que tiene hoy su evento."""
+
+    async def synced_between(self, first: date, last: date) -> list[dict]:
+        """Las citas reales y vigentes con evento en el calendario entre esas
+        fechas (ambas incluidas) cuyo evento no está marcado como borrado."""
+
+    async def flag_event_missing(self, appointment_id: int, *, at: datetime) -> bool:
+        """Anota que el evento de la cita ya no está en el calendario. True si
+        no estaba anotado: solo entonces se avisa."""
+
+    async def clear_event_missing(self, appointment_id: int) -> None:
+        """El evento volvió a aparecer (o se creó otro)."""
+
 
 class CalendarProvider(Protocol):
-    async def create_event(self, appointment: dict, content: EventContent) -> dict:
+    async def create_event(self, appointment: dict, content: EventContent, *, reuse_existing: bool = False) -> dict:
         """El evento de la cita con el título y la descripción ya armados.
+        Con ``reuse_existing`` devuelve el que ya exista para esa cita.
         ``{status, event_id, event_link, error}``; ``status`` es
         ``synced``, ``not_configured`` o ``error``. Nunca levanta."""
+
+    async def find_event(self, event_id: str) -> CalendarEvent | None:
+        """El evento por su id, o None si se borró o se canceló. Levanta
+        ``CalendarUnavailable`` si Google no respondió o no está conectado."""
 
     async def upcoming_events(self, time_min: datetime, time_max: datetime) -> list[CalendarEvent] | None:
         """Los eventos con hora del calendario del negocio entre las dos
@@ -93,6 +112,15 @@ class AppointmentLeads(Protocol):
         """Le cuenta al lead que se le agendó la cita, dentro de la
         transacción en curso (ver ``leads.register_appointment``), y le deja
         ``note`` como nota interna a nombre de quien agendó."""
+
+    async def move_next_appointment(
+        self, lead_id: str, *, appointment_id: int, previous: datetime | None, starts_at: datetime | None,
+    ) -> None:
+        """La próxima cita del lead pasa a ``starts_at`` (None: ya no tiene)
+        si todavía era la de esta cita (``previous``)."""
+
+    async def withdraw_conversion(self, lead_id: str, appointment_id: int) -> None:
+        """La venta de la cita no se manda a Meta si todavía no salió."""
 
 
 class NoticeMessenger(Protocol):
@@ -155,9 +183,9 @@ class NoticeSenders(Protocol):
 
 
 class StaffDirectory(Protocol):
-    async def recipients(self, seller_name: str) -> list[dict]:
-        """``{id, name, phone}`` del responsable de la cita (por nombre) y de
-        los admins activos, sin repetir. ``phone`` es None si no lo cargaron:
+    async def recipients(self, seller_name: str, seller_user_id: int | None = None) -> list[dict]:
+        """``{id, name, phone}`` del responsable de la cita (por su id si la
+        cita lo guardó, si no por nombre) y de los admins activos, sin repetir. ``phone`` es None si no lo cargaron:
         el aviso queda registrado como no enviado por eso."""
 
 
@@ -188,14 +216,28 @@ class ReminderLog(Protocol):
     async def claim(self, event: CalendarEvent, offset_minutes: int) -> int | None:
         """Reserva el recordatorio de ese evento, anticipación e inicio
         (``pending``) y devuelve su id, o None si ya estaba reservado: así
-        nunca sale dos veces."""
+        nunca sale dos veces. Una reserva que terminó retenida por un cambio
+        de calendario sin confirmar (``PENDING_REASON``) se puede volver a
+        reservar: ese recordatorio todavía no salió."""
+
+    async def expire_stale(self, cutoff: datetime) -> int:
+        """Pasa a ``failed`` (``STALE_REASON``) las reservas ``pending``
+        anteriores a ``cutoff``: son de una pasada que se cortó. Devuelve
+        cuántas."""
 
     async def finish(self, reminder_id: int, result: dict) -> None:
         """Deja en la reserva cómo salió: ``status`` (``sent``, ``failed``,
         ``skipped``), ``reason``, ``recipient_name``, ``phone``,
         ``template_id`` y ``provider_message_id``."""
 
-    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
+    async def get(self, reminder_id: int) -> dict | None:
+        """El registro con ``calendar_event_id``, o None si no existe."""
+
+    async def reclaim_failed(self, reminder_id: int) -> bool:
+        """Vuelve a poner en cola uno fallido. False si ya no estaba fallido
+        (otro lo reintentó a la vez)."""
+
+    async def history(self, *, page: int, page_size: int, status: str | None = None) -> tuple[list[dict], int]:
         """Una página de los recordatorios, el más nuevo primero, y cuántos
         hay en total. ``page`` empieza en 1."""
 

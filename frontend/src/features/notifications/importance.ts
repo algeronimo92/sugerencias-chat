@@ -3,6 +3,8 @@ import {
   Bug,
   CalendarClock,
   CalendarSync,
+  CalendarOff,
+  CalendarX,
   MessageSquareLock,
   PhoneMissed,
   PhoneOff,
@@ -46,6 +48,8 @@ export function notificationImportance(notification: UserNotification): Notifica
   switch (notification.notification_type) {
     case NotificationType.ServiceWindowClosed:
     case NotificationType.CallsPaused:
+    // Mientras dure, ninguna paciente recibe su recordatorio.
+    case NotificationType.AppointmentRemindersBlocked:
       return 'error'
     case NotificationType.Automation:
       return isAutomationFailure(notification) ? 'error' : 'info'
@@ -54,6 +58,8 @@ export function notificationImportance(notification: UserNotification): Notifica
     case NotificationType.IssueReport:
     // Sus recordatorios no salen hasta que alguien confirme el cambio.
     case NotificationType.AppointmentChange:
+    // Sigue en la agenda pero sin recordatorios hasta que alguien decida.
+    case NotificationType.AppointmentEventMissing:
       return 'attention'
     case NotificationType.Appointment:
       return 'info'
@@ -70,10 +76,14 @@ export function notificationIcon(notification: UserNotification): LucideIcon {
       return CalendarClock
     case NotificationType.AppointmentChange:
       return CalendarSync
+    case NotificationType.AppointmentEventMissing:
+      return CalendarOff
     case NotificationType.MissedCall:
       return PhoneMissed
     case NotificationType.CallsPaused:
       return PhoneOff
+    case NotificationType.AppointmentRemindersBlocked:
+      return CalendarX
     case NotificationType.IssueReport:
       return Bug
     case NotificationType.ServiceWindowClosed:

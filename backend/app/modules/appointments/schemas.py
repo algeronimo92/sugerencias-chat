@@ -73,10 +73,14 @@ class AppointmentItem(BaseModel):
     fecha: str
     hora: str
     vendedor: str
+    vendedor_user_id: int | None = None
     adelanto: float
     duration_minutes: int = 60
     custom_fields: dict[str, Any] = Field(default_factory=dict)
     comprobante_filename: str | None = None
+    # Para abrir o descargar el comprobante; None en citas sin comprobante o
+    # anteriores a que se guardara el archivo (solo tienen el nombre).
+    comprobante_url: str | None = None
     test_mode: bool
     status: Literal["created", "duplicate", "created_with_errors", "error"]
     message: str | None = None
@@ -84,6 +88,9 @@ class AppointmentItem(BaseModel):
     calendar_event_id: str | None = None
     calendar_sync_status: Literal["not_configured", "pending", "synced", "error", "skipped"] = "not_configured"
     calendar_sync_error: str | None = None
+    # Su evento se borró de Google Calendar: no tendrá recordatorios hasta
+    # que se vuelva a sincronizar (o se desestime si se canceló).
+    calendar_event_missing_at: str | None = None
     created_at: str
     # Desestimada: no cuenta en el panel ni en las exportaciones de ventas.
     dismissed_at: str | None = None
@@ -334,6 +341,13 @@ class ReminderHistoryPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class ReminderRetryResult(BaseModel):
+    """Cómo terminó el reintento: ``sent``, o ``failed``/``skipped`` con su
+    motivo en el historial."""
+
+    status: Literal["sent", "failed", "skipped"]
 
 
 class ReminderSettingsUpdate(BaseModel):

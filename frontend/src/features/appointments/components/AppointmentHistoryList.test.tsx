@@ -48,3 +48,17 @@ describe('AppointmentHistoryList: paginación', () => {
     expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Paciente 1')
   })
 })
+
+describe('AppointmentHistoryList: comprobante', () => {
+  it('abre el comprobante guardado y no ofrece nada si solo quedó el nombre', () => {
+    mocks.items = [
+      { ...appointment(1, 'Con archivo'), comprobante_filename: 'yape.png', comprobante_url: '/media/abc.png' },
+      { ...appointment(2, 'Solo nombre'), comprobante_filename: 'yape.png' },
+    ]
+    render(<AppointmentHistoryList />)
+
+    const [link] = screen.getAllByRole('link', { name: 'Ver comprobante' })
+    expect(link.getAttribute('href')).toMatch(/\/media\/abc\.png$/)
+    expect(screen.getAllByRole('link', { name: 'Ver comprobante' })).toHaveLength(1)
+  })
+})

@@ -37,6 +37,8 @@ RETRY_DELAYS = (
 
 SKIP_NO_CURRENCY = "sin moneda configurada"
 SKIP_TOO_OLD = "más de 7 días"
+# La cita se desestimó antes de que su Purchase saliera.
+SKIP_DISMISSED = "cita desestimada"
 
 # Subcódigos del código 100 que son un bug nuestro y no se arreglan reintentando.
 _DEFINITIVE_SUBCODES = {

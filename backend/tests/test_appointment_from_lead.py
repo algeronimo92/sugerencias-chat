@@ -104,7 +104,10 @@ async def test_without_a_lead_it_still_matches_by_phone(world):
     result = await appointments.post_appointment(_body(lead_id=None), SELLER)
 
     assert result["appointment"]["lead_id"] == "por-telefono"
-    assert world.leads.registered == []
+    # El lead encontrado también se entera: próxima cita, actividad, etapa y
+    # la conversión a Meta. Sin correcciones: nadie las pidió.
+    [registered] = world.leads.registered
+    assert (registered["lead_id"], registered["updates"], registered["custom_fields"]) == ("por-telefono", {}, {})
 
 
 def test_the_lead_id_must_be_a_uuid():

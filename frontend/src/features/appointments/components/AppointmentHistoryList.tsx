@@ -1,9 +1,10 @@
-import { ArchiveX, CalendarClock, ExternalLink, FlaskConical, Loader2, RefreshCw, Search } from 'lucide-react'
+import { ArchiveX, CalendarClock, ExternalLink, FlaskConical, Loader2, ReceiptText, RefreshCw, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { can } from '../../../shared/permissions'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
+import { resolveMediaUrl } from '../../../shared/utils/mediaUrl'
 import { IntegrationNotice } from '../../../shared/ui/IntegrationNotice'
 import { useMe } from '../../../shared/auth'
 import { useListPagination } from '../../../shared/hooks/useListPagination'
@@ -250,9 +251,15 @@ export function AppointmentHistoryList() {
                 <span className="font-medium text-wa-text dark:text-wa-text-dark">{item.vendedor}</span>
                 <span>{item.duration_minutes} min</span>
                 {item.adelanto > 0 && <span>Pago: S/{item.adelanto.toFixed(2)}</span>}
+                {item.comprobante_url && (
+                  <a href={resolveMediaUrl(item.comprobante_url) ?? undefined} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-wa-primary-strong hover:bg-green-50 dark:text-wa-primary dark:hover:bg-green-950/30">
+                    <ReceiptText className="h-3.5 w-3.5" /> Ver comprobante
+                  </a>
+                )}
                 {item.calendar_sync_status === 'error' && <span className="text-amber-700 dark:text-amber-300">Google Calendar pendiente</span>}
+                {item.calendar_event_missing_at && !item.dismissed_at && <span className="font-medium text-amber-700 dark:text-amber-300">Borrada del calendario: sin recordatorios</span>}
                 <span>Registrado por {item.created_by_name} · {formatDateTime(item.created_at)}</span>
-                {!item.test_mode && !item.dismissed_at && item.calendar_sync_status !== 'synced' && calendarConnected && (
+                {!item.test_mode && !item.dismissed_at && (item.calendar_sync_status !== 'synced' || item.calendar_event_missing_at) && calendarConnected && (
                   <button
                     type="button"
                     onClick={() => syncCalendar.mutate(item.id)}

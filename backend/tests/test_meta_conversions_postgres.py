@@ -216,3 +216,27 @@ async def test_the_event_history_comes_in_pages_newest_first(tenant):
     assert len(first["items"]) == 2 and len(second["items"]) == 1
     ids = [item["id"] for item in first["items"] + second["items"]]
     assert ids == sorted(ids, reverse=True)
+
+
+async def test_a_dismissed_appointment_withdraws_its_pending_purchase(tenant, monkeypatch):
+    """La cita 374 se desestimó y su compra llegó igual a Meta (auditoría 19,
+    M5). La que todavía espera en cola no sale; QualifiedLead queda."""
+    monkeypatch.setattr(commands, "business_currency", lambda: _currency())
+    with tenant_context(tenant):
+        await _enable()
+        lead_id = await _lead()
+        await commands.record_ad_click(lead_id, _referral("clic"), phone=None, occurred_at=NOW - timedelta(days=1))
+        assert await commands.queue_appointment_conversions(lead_id, appointment_id=9, adelanto=80, now=NOW) == [
+            "QualifiedLead", "Purchase",
+        ]
+
+        assert await commands.withdraw_appointment_conversion(lead_id, 9) is True
+        assert await commands.withdraw_appointment_conversion(lead_id, 9) is False
+
+        statuses = {event.event_name: (event.status, event.skip_reason) for event in await _events()}
+    assert statuses["Purchase"] == ("skipped", "cita desestimada")
+    assert statuses["QualifiedLead"][0] == "pending"
+
+
+async def _currency() -> str:
+    return "PEN"

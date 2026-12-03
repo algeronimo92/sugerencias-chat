@@ -1039,3 +1039,16 @@ async def test_a_template_event_of_the_notice_account_refreshes_its_card(stored,
     assert await notice.notice_account_template_changed("WABA_ID") is False
     assert await notice.notice_account_template_changed("WABA_AVISOS") is True
     assert collected == [NoticeTemplatesChanged()]
+
+
+async def test_a_client_notice_the_outbox_gave_up_on_ends_failed(in_memory_appointments, monkeypatch):
+    """Sin número de avisos el aviso va por el chat: si el outbox agota los
+    intentos Meta nunca manda un estado (auditoría 19, M4)."""
+    from app.modules.appointments import subscribers
+    from app.modules.conversations.public import MessageFailed
+
+    await subscribers.mark_the_client_notice_failed(MessageFailed(chat_id="lead-1", message_id=9001))
+
+    assert in_memory_appointments.notices.deliveries[-1] == {
+        "provider_message_id": None, "wsp_message_id": 9001, "status": "failed", "at": None,
+    }
