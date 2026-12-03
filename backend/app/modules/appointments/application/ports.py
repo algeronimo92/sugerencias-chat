@@ -1,6 +1,5 @@
-"""Puertos de las citas: dónde se guardan, el calendario externo, el
-sincronizador de n8n, cómo se encuentra el lead de un teléfono y cómo se le
-escribe al cliente."""
+"""Puertos de las citas: dónde se guardan, el calendario externo, cómo se
+encuentra el lead de un teléfono y cómo se le escribe al cliente."""
 
 from __future__ import annotations
 
@@ -8,7 +7,6 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Protocol
 
-from app.modules.appointments.domain.appointment import SyncResult
 from app.modules.appointments.domain.calendar_event import EventContent
 from app.modules.appointments.domain.reminders import CalendarEvent
 
@@ -62,10 +60,6 @@ class CalendarProvider(Protocol):
         """Los eventos con hora del calendario del negocio entre las dos
         fechas, sin los cancelados. ``None`` si el calendario no está
         conectado. Levanta ``CalendarUnavailable`` si Google no respondió."""
-
-
-class AppointmentSync(Protocol):
-    async def submit(self, *, test_mode: bool, form: dict, files: dict | None) -> SyncResult: ...
 
 
 class AppointmentLeads(Protocol):
@@ -213,7 +207,6 @@ class ReminderLog(Protocol):
 class AppointmentPorts:
     repository: AppointmentRepository
     calendar: CalendarProvider
-    sync: AppointmentSync
     leads: AppointmentLeads
     messenger: NoticeMessenger
     staff: StaffDirectory

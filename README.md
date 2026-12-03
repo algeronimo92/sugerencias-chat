@@ -27,13 +27,13 @@ la creación de invitaciones y omite de forma segura recuperaciones y avisos
 operativos. Los enlaces de invitación y recuperación expiran y solo pueden
 usarse una vez.
 
-**Citas y Google Calendar:** las citas se guardan primero en PostgreSQL y no
-dependen de n8n. La sincronización con Google es opcional: el admin del negocio
+**Citas y Google Calendar:** las citas se guardan primero en PostgreSQL y ya
+no pasan por n8n. La sincronización con Google es opcional: el admin del negocio
 entra a "Configuración → Calendario", hace clic en **Conectar con Google** y
 elige el calendario. Usa un único cliente OAuth de la plataforma (Client ID,
 Client Secret y Redirect URI `…/api/integrations/google/callback`, cargados en
 el panel de plataforma o por `GOOGLE_OAUTH_*`); el refresh token de cada negocio
-se guarda cifrado. Si Google o n8n fallan, la cita local se conserva y el
+se guarda cifrado. Si Google falla, la cita local se conserva y el
 historial muestra el estado de la integración. Detalles y configuración de
 Google Cloud en `docs/plan-google-calendar-oauth.md`.
 

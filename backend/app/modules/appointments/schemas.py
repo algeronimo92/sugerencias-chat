@@ -1,7 +1,7 @@
 """Contratos HTTP de appointments."""
 
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class AppointmentAttachment(BaseModel):
@@ -79,7 +79,6 @@ class AppointmentItem(BaseModel):
     comprobante_filename: str | None = None
     test_mode: bool
     status: Literal["created", "duplicate", "created_with_errors", "error"]
-    n8n_status: str | None = None
     message: str | None = None
     event_link: str | None = None
     calendar_event_id: str | None = None
@@ -141,10 +140,7 @@ class NoticeRetryResult(BaseModel):
 
 
 class AppointmentCreated(BaseModel):
-    """Resultado de registrar una cita. Lleva además lo que devolvió el
-    workflow de n8n (por ejemplo ``citaDuplicada``), que viaja tal cual."""
-
-    model_config = ConfigDict(extra="allow")
+    """Resultado de registrar una cita."""
 
     success: bool
     message: str | None = None

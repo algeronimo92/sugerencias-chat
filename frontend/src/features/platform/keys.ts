@@ -53,6 +53,5 @@ export const platformKeys = {
   ai: (organizationId: string) => ['platform', 'organizations', organizationId, 'ai'] as const,
   plan: (organizationId: string) => ['platform', 'organizations', organizationId, 'plan'] as const,
   plans: ['platform', 'plans'] as const,
-  integrations: (organizationId: string) => ['platform', 'organizations', organizationId, 'integrations'] as const,
   knowledgeTemplates: ['platform', 'knowledge-templates'] as const,
 }

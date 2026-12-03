@@ -20,7 +20,6 @@ from app.modules.platform.business_hours import (
     serialize_days,
 )
 from app.modules.platform.settings_service import (
-    PLATFORM_MANAGED_TENANT_KEYS,
     get_effective_many,
     list_business_timezones,
     list_settings,
@@ -99,12 +98,6 @@ async def put_business_hours(body: UpdateBusinessHoursRequest):
 
 @router.put("", response_model=list[SettingItem])
 async def put_settings(body: UpdateSettingsRequest):
-    managed = sorted(set(body.values) & set(PLATFORM_MANAGED_TENANT_KEYS))
-    if managed:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Estos ajustes los administra la plataforma: {', '.join(managed)}",
-        )
     email_keys = sorted(set(body.values) & set(EMAIL_KEYS))
     if email_keys:
         # Se guardan juntos y validados desde la pestaña Correo.

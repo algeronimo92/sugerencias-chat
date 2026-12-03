@@ -190,9 +190,11 @@ async def restore_appointment(appointment_id: int, _user: User = Depends(require
     return await commands.restore(appointment_id)
 
 
-def _attachment(body: AppointmentCreate):
+def _validate_comprobante(body: AppointmentCreate) -> None:
+    """El comprobante se valida pero todavía no se guarda: solo viajaba al
+    workflow de citas de n8n, que se retiró. Queda su nombre en la cita."""
     if body.comprobante is None:
-        return None
+        return
     content_type = normalize_media_content_type(body.comprobante.content_type, body.comprobante.filename)
     if content_type not in ALLOWED_COMPROBANTE_TYPES:
         raise HTTPException(400, "El comprobante debe ser una imagen JPG/PNG o un PDF")
@@ -204,7 +206,7 @@ def _attachment(body: AppointmentCreate):
         raise HTTPException(400, "El comprobante está vacío")
     if len(raw) > MAX_COMPROBANTE_BYTES:
         raise HTTPException(413, "El comprobante supera el máximo de 10 MB")
-    return {"Comprobante": (body.comprobante.filename, raw, content_type)}
+
 
 
 @router.post("", response_model=AppointmentCreated)
@@ -236,7 +238,7 @@ async def post_appointment(body: AppointmentCreate, user: User = Depends(require
         raise HTTPException(422, "Adelanto: no puede ser negativo")
 
     lead = await _lead_link(body)
-    files = _attachment(body)
+    _validate_comprobante(body)
     request = AppointmentRequest(
         nombre_completo=body.nombre_completo, telefono=body.telefono, tratamiento=body.tratamiento,
         fecha=body.fecha, hora=body.hora, vendedor=body.vendedor, dni=body.dni, detalle=body.detalle,
@@ -244,7 +246,7 @@ async def post_appointment(body: AppointmentCreate, user: User = Depends(require
         comprobante_filename=body.comprobante.filename if body.comprobante else None,
         test_mode=body.test_mode, client_request_id=body.client_request_id,
     )
-    return await commands.create_appointment(request, created_by_user_id=user.id, files=files, lead=lead)
+    return await commands.create_appointment(request, created_by_user_id=user.id, lead=lead)
 
 
 async def _lead_link(body: AppointmentCreate) -> LeadLink | None:

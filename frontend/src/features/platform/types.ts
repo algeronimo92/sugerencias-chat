@@ -126,13 +126,6 @@ export type AsistenteNegocio = {
   used_this_month: number;
 };
 
-export type IntegracionNegocio = {
-  key: string;
-  label: string;
-  configured: boolean;
-  value: string | null;
-};
-
 export type OperadorActual = Delivered<ApiSchemas['OperatorItem']>;
 
 export type PlatformSetting = Delivered<ApiSchemas['PlatformSettingItem']>;

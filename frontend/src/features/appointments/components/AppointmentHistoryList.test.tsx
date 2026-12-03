@@ -22,7 +22,7 @@ function appointment(id: number, nombre: string): AppointmentListItem {
     id, created_by_user_id: 1, created_by_name: 'Asesor', lead_id: null, lead_owner_name: null,
     nombre_completo: nombre, dni: '', telefono: '987654321', tratamiento: 'Consulta', detalle: '',
     fecha: '2026-12-03', hora: '10:00', vendedor: 'Asesor', adelanto: 0, duration_minutes: 30,
-    custom_fields: {}, comprobante_filename: null, test_mode: false, status: 'created', n8n_status: null,
+    custom_fields: {}, comprobante_filename: null, test_mode: false, status: 'created',
     message: null, event_link: null, calendar_event_id: null, calendar_sync_status: 'synced',
     calendar_sync_error: null, created_at: '2026-12-01T15:00:00Z',
   }

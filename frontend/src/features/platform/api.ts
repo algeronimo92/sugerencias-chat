@@ -1,7 +1,7 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
 import type { AccesoBase, CredencialesBase, DbPrivileges, RolesMatrix } from './types'
-import type { AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, IntegracionNegocio, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
+import type { AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
 
 export async function fetchUsers(): Promise<AppUser[]> {
   const { data } = await client.get<ApiResponse<'/api/users', 'get'>>('/api/users')
@@ -246,20 +246,10 @@ export async function saveOrganizationPlan(organizacion: Organization, plan: Paq
   return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/plan', 'put'>>(`/api/platform/organizations/${organizacion.id}/plan`, { plan })).data
 }
 
-export async function fetchOrganizationIntegrations(organizacion: Organization): Promise<IntegracionNegocio[]> {
-  return (await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/integrations', 'get'>>(`/api/platform/organizations/${organizacion.id}/integrations`)).data
-}
-
 export async function saveOrganizationAi(organizacion: Organization, habilitado: boolean, monthlyQuota: number | null): Promise<AsistenteNegocio> {
   return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/ai', 'put'>>(`/api/platform/organizations/${organizacion.id}/ai`, {
           enabled: habilitado,
           monthly_quota: monthlyQuota,
-        })).data
-}
-
-export async function saveOrganizationIntegrations(organizacion: Organization, integraciones: Record<string, string>): Promise<IntegracionNegocio[]> {
-  return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/integrations', 'put'>>(`/api/platform/organizations/${organizacion.id}/integrations`, {
-          values: integraciones,
         })).data
 }
 

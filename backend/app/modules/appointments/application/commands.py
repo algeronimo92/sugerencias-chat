@@ -1,5 +1,5 @@
-"""Casos de uso de citas. La fila local se confirma antes de tocar los
-conectores: un Google o un n8n caídos nunca hacen perder una cita."""
+"""Casos de uso de citas. La fila local se confirma antes de tocar el
+calendario: un Google caído nunca hace perder una cita."""
 
 from __future__ import annotations
 
@@ -99,7 +99,6 @@ async def create_appointment(
     request: AppointmentRequest,
     *,
     created_by_user_id: int,
-    files: dict | None,
     lead: LeadLink | None = None,
 ) -> dict:
     """Con ``lead`` la cita se agendó desde la ficha: va atada a ese lead y,
@@ -111,7 +110,7 @@ async def create_appointment(
 
     Un ``client_request_id`` ya visto es un reintento de la misma cita (la
     respuesta anterior se perdió): se devuelve la guardada sin repetir el
-    calendario, n8n ni los avisos."""
+    calendario ni los avisos."""
     ports = appointment_ports()
     if request.client_request_id is not None:
         existing = await ports.repository.by_client_request(request.client_request_id)
@@ -154,13 +153,11 @@ async def create_appointment(
         calendar_sync_status=calendar["status"],
         calendar_sync_error=calendar["error"],
     )
-    sync = await ports.sync.submit(test_mode=request.test_mode, form=request.n8n_form(), files=files)
-    result = outcome(calendar, sync, appointment.get("event_link"))
+    result = outcome(calendar, appointment.get("event_link"))
 
     async with unit_of_work():
         appointment = await ports.repository.record_integrations(
-            appointment["id"], status=result.status, n8n_status=result.n8n_status,
-            message=result.message, event_link=result.event_link,
+            appointment["id"], status=result.status, message=result.message,
         )
         if not request.test_mode:
             title, text = announcement(appointment)
@@ -170,7 +167,7 @@ async def create_appointment(
                 lead_id=appointment["lead_id"],
             ))
     return {
-        **result.payload, "success": True, "message": result.message,
+        "success": True, "message": result.message,
         "appointment": appointment, "eventLink": result.event_link,
         "calendarSyncStatus": appointment["calendar_sync_status"],
         "integrationErrors": result.integration_errors,

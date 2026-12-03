@@ -31,8 +31,7 @@ export interface CreateAppointmentInput {
   clientRequestId?: string | null
 }
 
-/** Resultado de registrar una cita; trae además lo que devolvió el workflow
- * de n8n (por ejemplo `citaDuplicada`). */
+/** Resultado de registrar una cita. */
 export type AppointmentResult = Delivered<ApiSchemas['AppointmentCreated']>
 
 /** Plantilla del título y la descripción del evento de Google Calendar. */
@@ -81,7 +80,6 @@ export interface AppointmentListItem {
   comprobante_filename: string | null
   test_mode: boolean
   status: AppointmentStatus
-  n8n_status: string | null
   message: string | null
   event_link: string | null
   calendar_event_id: string | null

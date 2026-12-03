@@ -1,5 +1,5 @@
 """Puertos de las citas en memoria, para probar los casos de uso sin base,
-sin Google y sin n8n."""
+sin Google."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ import pytest
 from app.db import uow
 from app.modules.appointments.application import ports
 from app.modules.appointments.application.ports import AppointmentPorts
-from app.modules.appointments.domain.appointment import SyncResult
 from tests.permission_fakes import use_role_matrix
 
 
@@ -118,19 +117,6 @@ class FakeCalendar:
         if self.order is not None:
             self.order.append("calendar")
         return dict(self.result)
-
-
-@dataclass
-class FakeSync:
-    result: SyncResult = field(default_factory=lambda: SyncResult(configured=False))
-    submitted: list[dict] = field(default_factory=list)
-    order: list[str] | None = None
-
-    async def submit(self, *, test_mode: bool, form: dict, files: dict | None) -> SyncResult:
-        self.submitted.append({"test_mode": test_mode, "form": form, "files": files})
-        if self.order is not None:
-            self.order.append("n8n")
-        return self.result
 
 
 @dataclass
@@ -328,7 +314,6 @@ class FakeReminders:
 class AppointmentWorld:
     repository: FakeAppointments
     calendar: FakeCalendar
-    sync: FakeSync
     leads: FakeLeads
     published: list
     messenger: FakeMessenger = field(default_factory=FakeMessenger)
@@ -361,12 +346,11 @@ def in_memory_appointments(monkeypatch) -> AppointmentWorld:
     world = AppointmentWorld(
         repository=repository,
         calendar=FakeCalendar(order=repository.order),
-        sync=FakeSync(order=repository.order),
         leads=FakeLeads(),
         published=[],
     )
     monkeypatch.setattr(ports, "_ports", AppointmentPorts(
-        repository=world.repository, calendar=world.calendar, sync=world.sync, leads=world.leads,
+        repository=world.repository, calendar=world.calendar, leads=world.leads,
         messenger=world.messenger, staff=world.staff, notices=world.notices, senders=world.senders,
         reminders=world.reminders,
     ))
