@@ -58,6 +58,17 @@ def _yes_no(value: Any) -> str:
     return "Sí" if value else "No"
 
 
+# El formulario pide el comprobante del adelanto pero el CRM solo guarda su
+# nombre: el archivo viajaba al workflow de citas de n8n, que se retiró el
+# 2026-12-03. Decir "Sí" hacía creer al que cuadra caja que el comprobante
+# estaba en el sistema.
+RECEIPT_ATTACHED = "Adjuntado, sin archivo en el CRM"
+
+
+def _receipt(filename: str | None) -> str:
+    return RECEIPT_ATTACHED if filename else "No"
+
+
 def _money_header(label: str, currency: str | None) -> str:
     return f"{label} ({currency})" if currency else label
 
@@ -74,7 +85,7 @@ def _appointment_columns(currency: str | None) -> list[Column]:
         Column("Teléfono", "text", 16),
         Column("Tratamiento", "text", 24),
         Column(_money_header("Adelanto", currency), "money", 14),
-        Column("Comprobante", "text", 12),
+        Column("Comprobante", "text", 30),
         Column("Estado", "text", 12),
         Column("Registró", "text", 20),
         Column("Vendedora del lead", "text", 20),
@@ -85,7 +96,7 @@ def _appointment_columns(currency: str | None) -> list[Column]:
 def _appointment_row(row: dict) -> list[Any]:
     return [
         row["created_at"], row["date"], row["time"], row["name"], row["dni"], row["phone"], row["treatment"],
-        row["amount"], _yes_no(row["receipt"]), row["status"], row["registered_by"], row["owner"], row["origin"],
+        row["amount"], _receipt(row["receipt"]), row["status"], row["registered_by"], row["owner"], row["origin"],
     ]
 
 

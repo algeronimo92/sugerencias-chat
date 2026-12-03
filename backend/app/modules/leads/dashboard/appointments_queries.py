@@ -30,7 +30,8 @@ from app.modules.leads.dashboard.scope import (
 )
 
 
-# Los estados que devuelve n8n al registrar la cita (ck_appointments_status).
+# Los estados de una cita (ck_appointments_status). ``duplicate`` y ``error``
+# solo los tienen citas viejas: los devolvía el workflow de n8n, ya retirado.
 STATUS_LABELS = {
     "created": "Registrada",
     "duplicate": "Duplicada",
@@ -72,7 +73,10 @@ async def _upcoming(scope: DashboardScope) -> list[dict]:
                 Appointment.tratamiento.label("treatment"),
             )
             .where(
-                Appointment.status == "created",
+                # Con las mismas que cuentan como venta: una cita cuyo evento
+                # de Google falló (``created_with_errors``) también está
+                # agendada, y es la que más necesita que alguien la vea.
+                Appointment.status.in_(BOOKED_STATUSES),
                 Appointment.test_mode.is_(False),
                 Appointment.fecha >= today,
                 Appointment.fecha < today + timedelta(days=UPCOMING_DAYS),

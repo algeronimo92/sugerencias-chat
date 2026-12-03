@@ -124,6 +124,7 @@ async def test_an_analyst_gets_the_separations_without_phone_or_dni(monkeypatch,
         rows_read = read_sheet(exported.content)
         assert rows_read[0] == expected_headers
         assert "12345678" not in str(rows_read) or personal_data
+        assert rows_read[1][expected_headers.index("Comprobante")] == export.RECEIPT_ATTACHED
         assert rows_read[2][expected_headers.index("Comprobante")] == "No"
         assert exported.filename.startswith("separaciones-30-dias-") and exported.filename.endswith(".xlsx")
 
