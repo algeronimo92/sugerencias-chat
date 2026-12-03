@@ -316,7 +316,7 @@ async def send_staff_notice(appointment_id: int) -> dict[int, str]:
     sender = await _sender()
     results: dict[int, str] = {}
     notices: list[dict] = []
-    for recipient in await ports.staff.recipients(appointment.get("vendedor") or ""):
+    for recipient in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id")):
         result = await _staff_attempt(appointment_id, recipient, template, parameters, sender)
         notices.append(result)
         results[recipient["id"]] = result["status"]
@@ -397,7 +397,7 @@ async def _staff_retry_context(
     lead = await ports.leads.snapshot(appointment["lead_id"]) if appointment.get("lead_id") else None
     phones = {
         member["id"]: member["phone"]
-        for member in await ports.staff.recipients(appointment.get("vendedor") or "")
+        for member in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id"))
     }
     return template, parameter_values(appointment, config.parameters, lead), await _sender(), phones
 

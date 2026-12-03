@@ -3816,6 +3816,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/reminders/{reminder_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Reminder
+         * @description Vuelve a mandar ahora un recordatorio que falló. Lo puede hacer quien
+         *     configura los recordatorios: es quien ve el historial.
+         */
+        post: operations["retry_reminder_api_appointments_reminders__reminder_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{appointment_id}/sync-calendar": {
         parameters: {
             query?: never;
@@ -5001,6 +5022,8 @@ export interface components {
             hora: string;
             /** Vendedor */
             vendedor: string;
+            /** Vendedor User Id */
+            vendedor_user_id?: number | null;
             /** Adelanto */
             adelanto: number;
             /**
@@ -5014,6 +5037,8 @@ export interface components {
             };
             /** Comprobante Filename */
             comprobante_filename?: string | null;
+            /** Comprobante Url */
+            comprobante_url?: string | null;
             /** Test Mode */
             test_mode: boolean;
             /**
@@ -5035,6 +5060,8 @@ export interface components {
             calendar_sync_status: "not_configured" | "pending" | "synced" | "error" | "skipped";
             /** Calendar Sync Error */
             calendar_sync_error?: string | null;
+            /** Calendar Event Missing At */
+            calendar_event_missing_at?: string | null;
             /** Created At */
             created_at: string;
             /** Dismissed At */
@@ -8433,7 +8460,7 @@ export interface components {
          * NotificationType
          * @enum {string}
          */
-        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "service_window_closed" | "missed_call" | "calls_paused";
+        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "appointment_event_missing" | "service_window_closed" | "missed_call" | "calls_paused" | "appointment_reminders_blocked";
         /** OnboardingStatus */
         OnboardingStatus: {
             /** Steps */
@@ -8819,6 +8846,18 @@ export interface components {
             delivery_status?: ("sent" | "delivered" | "read" | "failed") | null;
             /** Created At */
             created_at: string;
+        };
+        /**
+         * ReminderRetryResult
+         * @description Cómo terminó el reintento: ``sent``, o ``failed``/``skipped`` con su
+         *     motivo en el historial.
+         */
+        ReminderRetryResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "failed" | "skipped";
         };
         /**
          * ReminderSettings
@@ -17630,6 +17669,7 @@ export interface operations {
             query?: {
                 page?: number;
                 page_size?: number;
+                status?: ("pending" | "sent" | "failed" | "skipped") | null;
             };
             header?: never;
             path?: never;
@@ -17644,6 +17684,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReminderHistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_reminder_api_appointments_reminders__reminder_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderRetryResult"];
                 };
             };
             /** @description Validation Error */

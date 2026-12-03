@@ -142,3 +142,37 @@ async def test_an_unreadable_time_does_not_touch_the_next_appointment(in_memory_
 async def test_an_unknown_lead_fails(in_memory_leads):
     with pytest.raises(LeadNotFound):
         await _register("no-existe")
+
+
+# --- La cita se movió o se desestimó (auditoría 19, M2 y M5) -----------------
+
+
+async def test_the_next_appointment_follows_its_appointment(in_memory_leads):
+    repo = in_memory_leads.repository
+    lead_id = repo.seed()
+    await _register(lead_id)
+    moved_to = datetime(2026, 11, 14, 16, 0, tzinfo=timezone.utc)
+
+    assert await commands.move_next_appointment(
+        lead_id, appointment_id=41, previous=STARTS_AT, starts_at=moved_to, actor=Actor.system(),
+    )
+    assert repo.column(lead_id, "proxima_cita") == moved_to
+
+    # Desestimada: el lead se queda sin próxima cita.
+    assert await commands.move_next_appointment(
+        lead_id, appointment_id=41, previous=moved_to, starts_at=None, actor=Actor.system(),
+    )
+    assert repo.column(lead_id, "proxima_cita") is None
+
+
+async def test_a_later_appointment_is_not_touched(in_memory_leads):
+    repo = in_memory_leads.repository
+    lead_id = repo.seed()
+    await _register(lead_id)
+
+    # La próxima cita del lead ya es otra: mover o desestimar la vieja no la pisa.
+    other = datetime(2026, 12, 1, 15, 0, tzinfo=timezone.utc)
+    assert not await commands.move_next_appointment(
+        lead_id, appointment_id=40, previous=other, starts_at=None, actor=Actor.system(),
+    )
+    assert repo.column(lead_id, "proxima_cita") == STARTS_AT

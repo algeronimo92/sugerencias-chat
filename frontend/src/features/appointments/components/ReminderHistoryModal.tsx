@@ -1,12 +1,14 @@
-import { History, Loader2 } from 'lucide-react'
+import { History, Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { usePageSize } from '../../../shared/hooks/usePageSize'
 import { Modal } from '../../../shared/ui/Modal'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { cn } from '../../../shared/utils/cn'
+import { extractErrorMessage } from '../../../shared/utils/errors'
 import { describeOffset, reminderState } from '../domain/reminders'
 import type { NoticeTone } from '../domain/noticeStatus'
-import { useReminderHistory } from '../queries'
+import { useReminderHistory, useRetryReminder } from '../queries'
+import type { ReminderStatusFilter } from '../types'
 
 const TONES: Record<NoticeTone, string> = {
   success: 'text-green-700 dark:text-green-300',
@@ -23,7 +25,9 @@ const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hou
 export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = usePageSize('recordatorios:filas')
-  const { data, isLoading, isError } = useReminderHistory(page + 1, pageSize)
+  const [status, setStatus] = useState<ReminderStatusFilter>(null)
+  const { data, isLoading, isError } = useReminderHistory(page + 1, pageSize, status)
+  const retry = useRetryReminder()
   const total = data?.total ?? 0
 
   return (
@@ -45,12 +49,33 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
         />
       )}
     >
+      <div role="group" aria-label="Qué recordatorios mostrar" className="mb-2 flex gap-1 text-xs">
+        {([[null, 'Todos'], ['failed', 'Solo fallidos']] as const).map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={status === value}
+            onClick={() => { setStatus(value); setPage(0) }}
+            className={cn(
+              'rounded-full px-3 py-1 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary-strong',
+              status === value ? 'bg-fg text-surface' : 'text-wa-muted hover:bg-wa-field dark:text-wa-muted-dark dark:hover:bg-wa-head-dark',
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {retry.isError && (
+        <p role="alert" className="mb-2 text-xs text-red-600 dark:text-red-400">{extractErrorMessage(retry.error)}</p>
+      )}
       {isLoading ? (
         <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-wa-muted" aria-label="Cargando historial" />
       ) : isError || !data ? (
         <p role="alert" className="py-6 text-center text-sm text-red-500 dark:text-red-400">No se pudo cargar el historial.</p>
       ) : data.items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-wa-muted dark:text-wa-muted-dark">Todavía no salió ningún recordatorio.</p>
+        <p className="py-6 text-center text-sm text-wa-muted dark:text-wa-muted-dark">
+          {status === 'failed' ? 'No hay recordatorios fallidos.' : 'Todavía no salió ningún recordatorio.'}
+        </p>
       ) : (
         <ul className="divide-y divide-wa-border/60 text-sm dark:divide-wa-border-dark/60">
           {data.items.map(item => {
@@ -63,6 +88,17 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
                 </span>
                 <span className={cn('ml-auto text-xs font-semibold', TONES[state.tone])}>{state.label}</span>
                 {item.reason && <span className="w-full text-xs text-wa-muted dark:text-wa-muted-dark">{item.reason}</span>}
+                {item.status === 'failed' && (
+                  <button
+                    type="button"
+                    onClick={() => retry.mutate(item.id)}
+                    disabled={retry.isPending}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-wa-primary-strong hover:bg-green-50 disabled:opacity-50 dark:text-wa-primary dark:hover:bg-green-950/30"
+                  >
+                    <RefreshCw className={cn('h-3.5 w-3.5', retry.isPending && retry.variables === item.id && 'animate-spin')} />
+                    Reintentar ahora
+                  </button>
+                )}
               </li>
             )
           })}

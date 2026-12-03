@@ -9,9 +9,16 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.modules.appointments.application import calendar_changes, calendar_template, commands, notice, reminders
-from app.modules.appointments.domain.errors import CalendarUnavailable, NoticeNotSent
+from app.modules.appointments.domain.errors import (
+    CalendarUnavailable,
+    NoticeNotSent,
+    ReminderNotFound,
+    ReminderNotRetryable,
+)
+from app.modules.appointments.domain.events import AppointmentRemindersBlocked
 from app.modules.appointments.domain.notice import InvalidNotice
 from app.modules.appointments.domain.reminders import (
+    STALE_REASON,
     CalendarEvent,
     Reminder,
     describe_offset,
@@ -292,6 +299,44 @@ async def test_without_the_notice_number_or_the_calendar_nothing_goes_out(stored
     world.calendar.events_error = CalendarUnavailable("Google respondió 401")
     assert await reminders.send_due_reminders(_at(10, 14)) == {}
     assert world.reminders.rows == []
+    # Antes solo quedaba en el log: ahora los admins se enteran de cada causa.
+    assert [event.cause for event in world.of(AppointmentRemindersBlocked)] == ["sender", "calendar"]
+
+    world.calendar.events_error = None
+    world.calendar.events = None
+    assert await reminders.send_due_reminders(_at(10, 14)) == {}
+    assert "no está conectado" in world.of(AppointmentRemindersBlocked)[-1].text
+
+
+async def test_a_reminder_cut_in_the_middle_ends_failed_not_pending_forever(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, offsets=(60,))
+    world.reminders.rows.append({
+        "id": 1, "key": ("viejo", 60, _at(9, 10)), "offset_minutes": 60, "status": "pending",
+        "created_at": _at(10, 13, 30),
+    })
+    world.calendar.events = []
+    await reminders.send_due_reminders(_at(10, 14))
+    [row] = world.reminders.rows
+    assert (row["status"], row["reason"]) == ("failed", STALE_REASON)
+
+
+async def test_one_broken_event_does_not_stop_the_others(stored, monkeypatch, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, offsets=(60,))
+    world.calendar.events = [
+        _event(id="roto", appointment_id=await _appointment(world)),
+        _event(id="bien", appointment_id=await _appointment(world, lead_id=None)),
+    ]
+    original = reminders._target
+
+    async def target(event, **values):
+        if event.id == "roto":
+            raise RuntimeError("la base se cayó")
+        return await original(event, **values)
+
+    monkeypatch.setattr(reminders, "_target", target)
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"sent": 1}
 
 
 async def test_a_failed_send_is_recorded_and_the_pass_goes_on(stored, in_memory_appointments):
@@ -575,3 +620,56 @@ async def test_crm_appointments_alone_do_not_read_the_catalog(stored, in_memory_
     world.calendar.events = [_event(appointment_id=appointment_id)]
     await reminders.send_due_reminders(_at(10, 14))
     reminders.list_lead_services.assert_not_awaited()
+
+
+# --- Reintentar uno fallido (auditoría 19, B1) ------------------------------
+
+
+async def test_a_failed_reminder_can_be_retried_once(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, offsets=(60,))
+    event = _event(appointment_id=await _appointment(world))
+    world.calendar.events = [event]
+    world.messenger.error = NoticeNotSent("Meta caída")
+    assert await reminders.send_due_reminders(_at(10, 14)) == {"failed": 1}
+
+    world.messenger.error = None
+    world.calendar.by_id[event.id] = event
+    assert await reminders.retry_reminder(1, _at(10, 14, 20)) == "sent"
+    assert world.reminders.rows[0]["status"] == "sent"
+
+    with pytest.raises(ReminderNotRetryable):
+        await reminders.retry_reminder(1, _at(10, 14, 21))
+    with pytest.raises(ReminderNotFound):
+        await reminders.retry_reminder(99, _at(10, 14, 21))
+
+
+async def test_a_reminder_of_a_past_or_deleted_appointment_is_not_retried(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, offsets=(60,))
+    event = _event(appointment_id=await _appointment(world))
+    world.calendar.events = [event]
+    world.messenger.error = NoticeNotSent("Meta caída")
+    await reminders.send_due_reminders(_at(10, 14))
+
+    # Sin el evento en el calendario (se borró) no hay a qué hora citarla.
+    with pytest.raises(ReminderNotRetryable):
+        await reminders.retry_reminder(1, _at(10, 14, 20))
+    world.calendar.by_id[event.id] = event
+    with pytest.raises(ReminderNotRetryable):
+        await reminders.retry_reminder(1, _at(10, 16))
+    assert world.reminders.rows[0]["status"] == "failed"
+
+
+async def test_the_history_can_show_only_the_failed(stored, in_memory_appointments):
+    world = in_memory_appointments
+    await _configure(stored, offsets=(60,))
+    world.messenger.error = NoticeNotSent("Meta caída")
+    world.calendar.events = [
+        _event(id="a", appointment_id=await _appointment(world)),
+        _event(id="b", appointment_id=await _appointment(world, lead_id=None)),
+    ]
+    await reminders.send_due_reminders(_at(10, 14))
+
+    page = await reminders.history(status="failed")
+    assert page["total"] == 1 and page["items"][0]["status"] == "failed"

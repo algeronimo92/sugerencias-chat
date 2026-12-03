@@ -51,6 +51,9 @@ export type ReminderSettings = Delivered<ApiSchemas['ReminderSettings']>
 export type ReminderUpdate = ApiSchemas['ReminderSettingsUpdate']
 export type ReminderLogItem = Delivered<ApiSchemas['ReminderLogItem']>
 export type ReminderHistoryPage = Delivered<ApiSchemas['ReminderHistoryPage']>
+export type ReminderRetryResult = ApiSchemas['ReminderRetryResult']
+/** null: todos. Por ahora el historial solo se filtra por los fallidos. */
+export type ReminderStatusFilter = 'failed' | null
 export type ReminderHours = ApiSchemas['ReminderHoursItem']
 
 /** Una cita con el cambio del calendario por confirmar, si lo hay. */
@@ -78,6 +81,9 @@ export interface AppointmentListItem {
   duration_minutes: number
   custom_fields: Record<string, unknown>
   comprobante_filename: string | null
+  /** El archivo guardado del comprobante. Las citas anteriores al 2026-12-03
+   *  solo tienen el nombre: el archivo no se guardaba. */
+  comprobante_url?: string | null
   test_mode: boolean
   status: AppointmentStatus
   message: string | null
@@ -85,6 +91,9 @@ export interface AppointmentListItem {
   calendar_event_id: string | null
   calendar_sync_status: 'not_configured' | 'pending' | 'synced' | 'error' | 'skipped'
   calendar_sync_error: string | null
+  /** Su evento se borró de Google Calendar: no tendrá recordatorios hasta
+   *  que se vuelva a sincronizar o se desestime. */
+  calendar_event_missing_at?: string | null
   created_at: string
   /** Desestimada por un admin (una prueba hecha en modo real, por ejemplo):
    *  no cuenta en el panel ni en las exportaciones de ventas. */

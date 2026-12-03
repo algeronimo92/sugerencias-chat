@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../shared/queryClient'
-import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar } from './api'
+import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, retryReminder, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar } from './api'
 import { appointmentKeys } from './keys'
-import type { NoticeAudience, NoticeUpdate, ReminderUpdate } from './types'
+import type { NoticeAudience, NoticeUpdate, ReminderStatusFilter, ReminderUpdate } from './types'
 import { leadKeys } from '../leads/public/keys'
 
 export type { AppointmentAttachmentInput } from './types'
@@ -154,11 +154,20 @@ export function useReminders() {
 }
 
 /** Una página del historial de recordatorios; se pide solo con el modal abierto. */
-export function useReminderHistory(page: number, pageSize: number) {
+export function useReminderHistory(page: number, pageSize: number, status: ReminderStatusFilter = null) {
   return useQuery({
-    queryKey: appointmentKeys.reminderHistory(page, pageSize),
-    queryFn: () => fetchReminderHistory(page, pageSize),
+    queryKey: appointmentKeys.reminderHistory(page, pageSize, status),
+    queryFn: () => fetchReminderHistory(page, pageSize, status),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Vuelve a mandar un recordatorio fallido; el historial se relee entero
+ *  porque el reintentado cambia de estado y puede salir del filtro. */
+export function useRetryReminder() {
+  return useMutation({
+    mutationFn: retryReminder,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.reminderHistoryAll }),
   })
 }
 

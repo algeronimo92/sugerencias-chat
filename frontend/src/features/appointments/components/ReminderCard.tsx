@@ -170,7 +170,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
               </span>
             </label>
             <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
-              Si la cita se mueve en el calendario, el recordatorio sale a la hora nueva; si se borra, no sale. Uno que ya no llega a tiempo (por ejemplo, una cita agendada para dentro de tres horas) se saltea. Las citas de prueba nunca recuerdan.
+              Si la cita se mueve en el calendario, el recordatorio sale a la hora nueva y la cita y la ficha del lead la toman; si se borra, no sale y te avisamos. Una cita agendada después del momento de un recordatorio no lo recibe (agendada para dentro de tres horas, se saltea el de un día antes), pero sí los siguientes. Uno que falla se puede reintentar desde el historial. Las citas de prueba nunca recuerdan.
             </p>
           </div>
         </IntegrationDisclosure>

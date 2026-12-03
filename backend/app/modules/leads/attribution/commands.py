@@ -145,3 +145,15 @@ async def queue_appointment_conversions(
         ):
             queued.append(conversions.PURCHASE)
     return queued
+
+
+async def withdraw_appointment_conversion(lead_id: str, appointment_id: int) -> bool:
+    """La cita se desestimó: su ``Purchase`` no sale si todavía está en cola.
+    Uno ya enviado no se puede retirar (la API de Conversiones no tiene cómo
+    deshacer un evento); el worker suele mandarlo en segundos, así que esto
+    solo alcanza a los que esperaban un reintento. ``QualifiedLead`` queda:
+    el lead sí calificó aunque la cita no cuente."""
+    withdrawn = await repository.skip_pending(conversions.purchase_key(lead_id, appointment_id), conversions.SKIP_DISMISSED)
+    if withdrawn:
+        metrics.meta_conversions_skipped.labels(reason=conversions.SKIP_DISMISSED).inc()
+    return withdrawn

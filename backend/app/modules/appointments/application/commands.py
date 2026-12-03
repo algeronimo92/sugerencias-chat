@@ -27,6 +27,7 @@ from app.modules.appointments.domain.errors import (
     TestAppointmentNotSynced,
 )
 from app.modules.appointments.domain.events import AppointmentCreated
+from app.modules.appointments.application.calendar_changes import appointment_start
 from app.modules.appointments.application.calendar_template import event_content
 from app.modules.platform.public import business_timezone, effective_country_code
 
@@ -104,9 +105,9 @@ async def create_appointment(
     """Con ``lead`` la cita se agendó desde la ficha: va atada a ese lead y,
     salvo en modo prueba, el lead se entera en la misma transacción (próxima
     cita, actividad, nota interna, etapa y los datos que el vendedor corrigió). Sin él, el
-    lead se adivina por teléfono y no se toca; si ningún lead tiene ese
-    teléfono se crea uno, que se entera de la cita como si viniera de su
-    ficha. Con dos candidatos no se vincula ni se crea: sería un duplicado.
+    lead se adivina por teléfono; si ningún lead tiene ese teléfono se crea
+    uno. En ambos casos se entera de la cita como si viniera de su ficha.
+    Con dos candidatos no se vincula ni se crea: sería un duplicado.
 
     Un ``client_request_id`` ya visto es un reintento de la misma cita (la
     respuesta anterior se perdió): se devuelve la guardada sin repetir el
@@ -125,7 +126,10 @@ async def create_appointment(
         lead_id = match.lead_id
         if not match.candidates and match.e164 is not None and not request.test_mode:
             lead_id = await _new_lead(match.e164, request, created_by_user_id)
-            lead = LeadLink(lead_id) if lead_id is not None else None
+        # El lead encontrado por teléfono también se entera de la cita. Antes
+        # se vinculaba sin tocarlo: quedaba sin próxima cita, sin actividad y
+        # en su etapa, y no se mandaba la conversión a Meta (auditoría 19, A3).
+        lead = LeadLink(lead_id) if lead_id is not None else None
     async with unit_of_work():
         appointment = await ports.repository.add(request.record(
             created_by_user_id=created_by_user_id, lead_id=lead_id,
@@ -142,6 +146,17 @@ async def create_appointment(
                 updates=lead.updates, custom_fields=lead.custom_fields,
                 note=lead_note(appointment),
             )
+        if not request.test_mode:
+            # En la misma transacción que la fila: antes se emitía después de
+            # Google y, si el proceso moría mientras esperaba al calendario,
+            # la cita quedaba guardada sin aviso al cliente ni al equipo.
+            title, text = announcement(appointment)
+            collect(AppointmentCreated(
+                appointment_id=appointment["id"], created_by_user_id=created_by_user_id,
+                seller_name=appointment["vendedor"], seller_user_id=appointment.get("vendedor_user_id"),
+                title=title, text=text,
+                lead_id=appointment["lead_id"],
+            ))
 
     calendar = (
         SKIPPED_CALENDAR if request.test_mode
@@ -155,23 +170,19 @@ async def create_appointment(
     )
     result = outcome(calendar, appointment.get("event_link"))
 
-    async with unit_of_work():
-        appointment = await ports.repository.record_integrations(
-            appointment["id"], status=result.status, message=result.message,
-        )
-        if not request.test_mode:
-            title, text = announcement(appointment)
-            collect(AppointmentCreated(
-                appointment_id=appointment["id"], created_by_user_id=created_by_user_id,
-                seller_name=appointment["vendedor"], title=title, text=text,
-                lead_id=appointment["lead_id"],
-            ))
+    appointment = await ports.repository.record_integrations(
+        appointment["id"], status=result.status, message=result.message,
+    )
     return {
         "success": True, "message": result.message,
         "appointment": appointment, "eventLink": result.event_link,
         "calendarSyncStatus": appointment["calendar_sync_status"],
         "integrationErrors": result.integration_errors,
     }
+
+
+async def already_registered(client_request_id: str) -> bool:
+    return await appointment_ports().repository.by_client_request(client_request_id) is not None
 
 
 def _already_registered(appointment: dict) -> dict:
@@ -197,10 +208,15 @@ async def sync_calendar(appointment_id: int) -> dict:
         raise TestAppointmentNotSynced()
     if appointment.get("dismissed_at"):
         raise DismissedAppointmentNotSynced()
-    if appointment["calendar_sync_status"] == "synced" and appointment["calendar_event_id"]:
+    if (
+        appointment["calendar_sync_status"] == "synced" and appointment["calendar_event_id"]
+        and not appointment.get("calendar_event_missing_at")
+    ):
         return appointment
 
-    result = await ports.calendar.create_event(appointment, await event_content(appointment))
+    # Si Google ya lo había creado (la respuesta se perdió), se reusa. Uno
+    # borrado del calendario no aparece en la búsqueda: se crea otro.
+    result = await ports.calendar.create_event(appointment, await event_content(appointment), reuse_existing=True)
     updated = await ports.repository.record_integrations(
         appointment_id,
         event_link=result["event_link"],
@@ -218,15 +234,30 @@ async def sync_calendar(appointment_id: int) -> dict:
 
 async def dismiss(appointment_id: int, *, user_id: int, reason: str | None) -> dict:
     """La cita deja de contar como cita y como ingreso, sin borrarse: los
-    avisos que ya salieron y el evento del calendario quedan como estaban."""
+    avisos que ya salieron y el evento del calendario quedan como estaban.
+
+    El lead deja de tener esa próxima cita y su venta no sale a Meta si
+    todavía estaba en cola. Antes quedaban las dos: la ficha mostraba una
+    cita que no existía y la cita 374, desestimada, llegó a Meta como compra
+    (auditoría 19, M5). Una compra ya enviada no se puede retirar."""
     reason = (reason or "").strip() or None
-    appointment = await appointment_ports().repository.set_dismissed(appointment_id, user_id=user_id, reason=reason)
-    if appointment is None:
-        raise AppointmentNotFound()
+    ports = appointment_ports()
+    async with unit_of_work():
+        appointment = await ports.repository.set_dismissed(appointment_id, user_id=user_id, reason=reason)
+        if appointment is None:
+            raise AppointmentNotFound()
+        if appointment.get("lead_id") and not appointment.get("test_mode"):
+            await ports.leads.move_next_appointment(
+                appointment["lead_id"], appointment_id=appointment_id,
+                previous=appointment_start(appointment, await business_timezone()), starts_at=None,
+            )
+            await ports.leads.withdraw_conversion(appointment["lead_id"], appointment_id)
     return appointment
 
 
 async def restore(appointment_id: int) -> dict:
+    """Vuelve a contar la cita. La próxima cita del lead no se repone sola
+    (pudo agendarse otra después) ni la compra se vuelve a encolar."""
     appointment = await appointment_ports().repository.set_dismissed(appointment_id, user_id=None, reason=None)
     if appointment is None:
         raise AppointmentNotFound()

@@ -110,7 +110,7 @@ def _separation(**overrides):
 @pytest.mark.asyncio
 async def test_an_analyst_gets_the_separations_without_phone_or_dni(monkeypatch, recorded):
     async def rows(scope):
-        return [_separation(), _separation(receipt=None, amount=0.0)]
+        return [_separation(), _separation(receipt=None, amount=0.0), _separation(receipt_url="/media/v.jpg")]
 
     monkeypatch.setattr(export.appointments_queries, "separation_export_rows", rows)
 
@@ -124,10 +124,13 @@ async def test_an_analyst_gets_the_separations_without_phone_or_dni(monkeypatch,
         rows_read = read_sheet(exported.content)
         assert rows_read[0] == expected_headers
         assert "12345678" not in str(rows_read) or personal_data
+        assert rows_read[1][expected_headers.index("Comprobante")] == export.RECEIPT_ATTACHED
         assert rows_read[2][expected_headers.index("Comprobante")] == "No"
+        # Desde el 2026-12-03 el archivo se guarda: esas sí se pueden abrir.
+        assert rows_read[3][expected_headers.index("Comprobante")] == "Sí"
         assert exported.filename.startswith("separaciones-30-dias-") and exported.filename.endswith(".xlsx")
 
-    assert recorded == [(7, ExportReport.SEPARATIONS, 30, 2), (7, ExportReport.SEPARATIONS, 30, 2)]
+    assert recorded == [(7, ExportReport.SEPARATIONS, 30, 3), (7, ExportReport.SEPARATIONS, 30, 3)]
 
 
 @pytest.mark.asyncio

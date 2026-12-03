@@ -10,7 +10,7 @@ from datetime import datetime
 import httpx
 
 from app.integrations.google_calendar import CalendarUnavailable as GoogleCalendarUnavailable
-from app.integrations.google_calendar import create_google_event, list_google_events
+from app.integrations.google_calendar import create_google_event, find_google_event, list_google_events
 from app.integrations.meta.channel import MetaAccountNumbers, MetaMessageSender
 from app.integrations.storage.media_storage import read_media_bytes, stat_media
 from app.modules.appointments.domain.calendar_event import EventContent
@@ -35,8 +35,17 @@ logger = logging.getLogger(__name__)
 
 
 class GoogleCalendar:
-    async def create_event(self, appointment: dict, content: EventContent) -> dict:
-        return await create_google_event(appointment, title=content.title, description=content.description)
+    async def create_event(self, appointment: dict, content: EventContent, *, reuse_existing: bool = False) -> dict:
+        return await create_google_event(
+            appointment, title=content.title, description=content.description, reuse_existing=reuse_existing,
+        )
+
+    async def find_event(self, event_id: str) -> CalendarEvent | None:
+        try:
+            item = await find_google_event(event_id)
+        except GoogleCalendarUnavailable as exc:
+            raise CalendarUnavailable(str(exc)) from exc
+        return None if item is None else CalendarEvent(**item)
 
     async def upcoming_events(self, time_min: datetime, time_max: datetime) -> list[CalendarEvent] | None:
         try:
@@ -157,16 +166,25 @@ class MetaNoticeSenders:
 
 
 class TeamDirectory:
-    """El responsable se guarda en la cita por nombre: el formulario ofrece
-    los nombres del equipo."""
+    """El formulario ofrece los nombres del equipo y la cita guarda el nombre
+    y, desde el 2026-12-03, el id del elegido: con solo el nombre, renombrar a
+    una vendedora la dejaba sin los avisos de sus citas (auditoría 19, M6).
+    Las citas anteriores siguen encontrando al responsable por nombre.
 
-    async def recipients(self, seller_name: str) -> list[dict]:
+    Los admins van por rol a propósito: no se decide un acceso, se elige a
+    quién avisar, y ``appointments.manage`` lo tienen también roles que el
+    negocio no quiere despertar con cada cita."""
+
+    async def recipients(self, seller_name: str, seller_user_id: int | None = None) -> list[dict]:
         wanted = seller_name.strip().casefold()
         team = await list_active_sellers()
-        ids = [
-            member["id"] for member in team
-            if member["role"] == "admin" or (wanted and member["name"].strip().casefold() == wanted)
-        ]
+
+        def is_responsible(member: dict) -> bool:
+            if seller_user_id is not None:
+                return member["id"] == seller_user_id
+            return bool(wanted) and member["name"].strip().casefold() == wanted
+
+        ids = [member["id"] for member in team if member["role"] == "admin" or is_responsible(member)]
         phones = await staff_phones(ids)
         names = {member["id"]: member["name"] for member in team}
         return [{"id": user_id, "name": names[user_id], "phone": phones.get(user_id)} for user_id in ids]
