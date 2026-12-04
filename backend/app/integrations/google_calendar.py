@@ -1,3 +1,4 @@
+import contextlib
 import html
 import re
 from datetime import datetime, timedelta
@@ -21,6 +22,35 @@ GOOGLE_SCOPES = (
     "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
 )
 TIMEOUT_SECONDS = 15.0
+# Un solo cliente por proceso, como los de Meta y n8n. Antes cada llamada abría
+# el suyo: el ciclo de recordatorios consulta Google cada minuto por negocio, y
+# cada consulta pagaba DNS, TCP y TLS dos veces (token y calendario) en vez de
+# reusar la conexión (auditoría 11).
+_http_client: httpx.AsyncClient | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    global _http_client
+    if _http_client is None or _http_client.is_closed:
+        _http_client = httpx.AsyncClient(
+            timeout=TIMEOUT_SECONDS,
+            limits=httpx.Limits(max_connections=50, max_keepalive_connections=10),
+        )
+    return _http_client
+
+
+def _shared_client() -> contextlib.AbstractAsyncContextManager[httpx.AsyncClient]:
+    """El cliente compartido con la forma de ``async with``, sin cerrarlo al salir."""
+    return contextlib.nullcontext(_client())
+
+
+async def close_google_client() -> None:
+    global _http_client
+    if _http_client is not None:
+        await _http_client.aclose()
+        _http_client = None
+
+
 RECONNECT_MESSAGE = (
     "La conexión con Google expiró o fue revocada; reconecta en Configuración → Calendario"
 )
@@ -147,7 +177,7 @@ async def exchange_code(code: str, code_verifier: str) -> str:
     """Canjea el código del callback por el refresh token del negocio."""
     config = await platform_oauth_config()
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             response = await client.post(
                 GOOGLE_TOKEN_URL,
                 data={
@@ -182,7 +212,7 @@ async def list_calendars(refresh_token: str | None = None) -> list[dict]:
         await oauth_client({}) if refresh_token else await oauth_client(config)
     )
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(client, client_id, client_secret, token)
             response = await client.get(
                 f"{GOOGLE_CALENDAR_API}/users/me/calendarList",
@@ -208,7 +238,7 @@ async def list_calendars(refresh_token: str | None = None) -> list[dict]:
 async def revoke(refresh_token: str) -> bool:
     """Revoca el acceso en Google. Un fallo no debe impedir desconectar."""
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             response = await client.post(GOOGLE_REVOKE_URL, data={"token": refresh_token})
     except httpx.HTTPError:
         return False
@@ -280,7 +310,7 @@ async def create_google_event(
     }
 
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(
                 client,
                 config["google_calendar_client_id"],
@@ -375,7 +405,7 @@ async def list_google_events(time_min: datetime, time_max: datetime) -> list[dic
     }
     url = f"{GOOGLE_CALENDAR_API}/calendars/{quote(config['google_calendar_id'], safe='')}/events"
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(
                 client, config["google_calendar_client_id"], config["google_calendar_client_secret"],
                 config["google_calendar_refresh_token"],
@@ -442,7 +472,7 @@ async def find_google_event(event_id: str) -> dict | None:
         f"/events/{quote(event_id, safe='')}"
     )
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(
                 client, config["google_calendar_client_id"], config["google_calendar_client_secret"],
                 config["google_calendar_refresh_token"],
