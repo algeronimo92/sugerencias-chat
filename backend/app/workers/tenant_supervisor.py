@@ -23,6 +23,15 @@ un negocio falla se registra y el ciclo sigue con los demás.
 Una pasada que devuelve True dejó trabajo pendiente (p. ej. la outbox tomó un
 lote): ese negocio vuelve a correr enseguida. El semáforo reparte los turnos,
 así ninguno acapara al worker.
+
+Además del límite de cada ciclo, todos los ciclos del proceso comparten
+``TickSlots``: una pasada retiene una conexión del pool mientras corre, y con
+once ciclos de hasta ocho pasadas cada uno se pedían muchas más conexiones de
+las 30 que tiene el pool. Al agotarse, ``QueuePool`` esperaba 30 s y la pasada
+fallaba con TimeoutError, que solo quedaba en el log: con unos ocho negocios
+activos, las automatizaciones de algunos se saltaban rondas sin que nadie lo
+viera (auditoría 11, P2). Ahora la pasada espera su turno en vez de fallar, y
+``worker_ticks_waiting_slot`` muestra cuántas esperan.
 """
 
 from __future__ import annotations
@@ -33,6 +42,8 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from time import monotonic
+
+from prometheus_client import Gauge
 
 from app.tenancy.context import TenantContext, tenant_context
 from app.tenancy.resolver import list_active_tenants
@@ -54,6 +65,32 @@ class TenantLoop:
     idle: Idle
     forget: Forget | None = None
     concurrency: int = 8
+
+
+worker_ticks_waiting_slot = Gauge(
+    "worker_ticks_waiting_slot",
+    "Pasadas de workers esperando un turno libre (el pool de conexiones no da para más)",
+)
+
+
+class TickSlots:
+    """Turnos de pasada que comparten todos los ciclos de un proceso."""
+
+    def __init__(self, size: int) -> None:
+        self.size = max(1, size)
+        self._semaphore = asyncio.Semaphore(self.size)
+
+    @contextlib.asynccontextmanager
+    async def hold(self):
+        worker_ticks_waiting_slot.inc()
+        try:
+            await self._semaphore.acquire()
+        finally:
+            worker_ticks_waiting_slot.dec()
+        try:
+            yield
+        finally:
+            self._semaphore.release()
 
 
 def tenant_key(context: TenantContext | None) -> object:
@@ -105,7 +142,9 @@ async def run_tick(loop: TenantLoop, context: TenantContext | None) -> bool:
             return False
 
 
-async def run_tenant_loop(loop: TenantLoop, tenants: TenantSource) -> None:
+async def run_tenant_loop(
+    loop: TenantLoop, tenants: TenantSource, slots: TickSlots | None = None
+) -> None:
     semaphore = asyncio.Semaphore(max(1, loop.concurrency))
     running: dict[object, asyncio.Task] = {}
     known: set[object] = set()
@@ -115,7 +154,7 @@ async def run_tenant_loop(loop: TenantLoop, tenants: TenantSource) -> None:
     idle_task: asyncio.Task | None = None
 
     async def bounded(context: TenantContext | None) -> bool:
-        async with semaphore:
+        async with semaphore, (slots.hold() if slots else contextlib.nullcontext()):
             return await run_tick(loop, context)
 
     try:
