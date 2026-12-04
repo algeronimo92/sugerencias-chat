@@ -196,6 +196,7 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
           <button
             type="button"
             title="Eliminar paso"
+            aria-label="Eliminar paso"
             onClick={event => { event.stopPropagation(); data.onDelete?.(id) }}
             className="nodrag text-wa-muted hover:text-red-500 dark:text-wa-muted-dark"
           >

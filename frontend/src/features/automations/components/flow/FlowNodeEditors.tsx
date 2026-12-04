@@ -97,7 +97,7 @@ export function ConditionGroupsEditor({ groups, users, tags, onChange }: Conditi
               {condition.condition_type === ConditionType.SellerEquals && <Select value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona vendedor</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select>}
               {condition.condition_type === ConditionType.TagPresent && <Select value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona etiqueta</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</Select>}
             </div>
-            {(group.conditions.length > 1 || groups.length > 1) && <button type="button" title="Quitar condición" onClick={() => removeCondition(group.id, condition.id)} className="mt-1 rounded p-1 text-wa-muted hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"><X className="h-3.5 w-3.5" /></button>}
+            {(group.conditions.length > 1 || groups.length > 1) && <button type="button" title="Quitar condición" aria-label="Quitar condición" onClick={() => removeCondition(group.id, condition.id)} className="mt-1 rounded p-1 text-wa-muted hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"><X className="h-3.5 w-3.5" /></button>}
           </div>
         </div>)}
         <button type="button" disabled={group.conditions.length >= 10 || totalConditions >= 30} onClick={() => addAnd(group.id)} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-amber-300 px-2 py-1.5 text-[10px] font-semibold text-amber-700 disabled:opacity-40 dark:border-amber-800 dark:text-amber-300"><Plus className="h-3 w-3" />Agregar condición (Y)</button>
@@ -151,7 +151,7 @@ export function WaitAnyEditor({ conditions, onChange }: { conditions: WaitAnyCon
         <div key={condition.id} className="space-y-1.5">
         <div className="flex items-center justify-between rounded-lg border border-wa-border px-2.5 py-2 text-[11px] text-gray-700 dark:border-wa-border-dark dark:text-gray-300">
           <span>{WAIT_ANY_CONDITION_LABELS[condition.kind]}</span>
-          <button type="button" onClick={() => toggle(condition.kind as typeof WAIT_ANY_OPTIONAL_KINDS[number])} title="Quitar condición" className="text-wa-muted hover:text-red-500"><X className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={() => toggle(condition.kind as typeof WAIT_ANY_OPTIONAL_KINDS[number])} title="Quitar condición" aria-label={`Quitar «${WAIT_ANY_CONDITION_LABELS[condition.kind]}»`} className="text-wa-muted hover:text-red-500"><X className="h-3.5 w-3.5" /></button>
         </div>
         {/* Esta rama no espera al temporizador ni a un mensaje: si al
             terminar la pausa el negocio está cerrado, el flujo sale por acá. */}
@@ -198,7 +198,7 @@ export function QuestionEditor({ text, buttons, timeoutSeconds, updateText, upda
           onChange={event => updateButtons(withPositionalButtonIds(buttons.map((item, itemIndex) => itemIndex === index ? event.target.value : item.label)))}
           placeholder={`Botón ${index + 1}`} className={fieldClass}
         />
-        <button type="button" disabled={buttons.length === 1} onClick={() => updateButtons(withPositionalButtonIds(buttons.filter((_, itemIndex) => itemIndex !== index).map(item => item.label)), index)} className="shrink-0 rounded-lg p-2 text-red-500 disabled:opacity-30"><X className="h-3.5 w-3.5" /></button>
+        <button type="button" disabled={buttons.length === 1} aria-label={`Quitar el botón ${index + 1}`} onClick={() => updateButtons(withPositionalButtonIds(buttons.filter((_, itemIndex) => itemIndex !== index).map(item => item.label)), index)} className="shrink-0 rounded-lg p-2 text-red-500 disabled:opacity-30"><X className="h-3.5 w-3.5" /></button>
       </div>)}
       <button
         type="button" disabled={buttons.length >= 3}
@@ -230,6 +230,7 @@ export function RoundRobinEditor({ outputs, updateOutputs }: {
         />
         <button
           type="button" disabled={outputs.length <= 2} title={outputs.length <= 2 ? 'El reparto necesita al menos dos salidas' : 'Quitar salida'}
+          aria-label={`Quitar la salida ${index + 1}`}
           onClick={() => updateOutputs(withPositionalOutputIds(labels.filter((_, labelIndex) => labelIndex !== index)), index)}
           className="shrink-0 rounded-lg p-2 text-red-500 disabled:opacity-30"
         ><X className="h-3.5 w-3.5" /></button>

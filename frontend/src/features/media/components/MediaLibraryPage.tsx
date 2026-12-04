@@ -234,9 +234,9 @@ export function MediaLibraryPage() {
                     <div className="mt-4 flex items-center justify-between border-t border-wa-border pt-3 dark:border-wa-border-dark">
                       <span className="min-w-0 truncate text-[11px] text-wa-muted">{asset.uploaded_by_name ?? 'Archivo migrado'}</span>
                       <div className="flex shrink-0 items-center gap-1">
-                        <button type="button" disabled={rename.isPending || remove.isPending} onClick={() => openRename(asset)} title="Cambiar nombre" className="rounded-lg p-2 text-wa-muted hover:bg-wa-field hover:text-wa-primary-strong disabled:opacity-40 dark:hover:bg-wa-active-dark"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" disabled={rename.isPending || remove.isPending} onClick={() => openRename(asset)} title="Cambiar nombre" aria-label={`Cambiar nombre de ${asset.filename}`} className="rounded-lg p-2 text-wa-muted hover:bg-wa-field hover:text-wa-primary-strong disabled:opacity-40 dark:hover:bg-wa-active-dark"><Pencil className="h-4 w-4" /></button>
                         <ConfirmDialog title={asset.use_count ? 'Archivo en uso' : 'Eliminar archivo'} description={asset.use_count ? `${asset.filename} está asociado a ${asset.use_count} plantilla(s). Quita primero esos adjuntos para evitar romper las plantillas.` : `¿Quieres eliminar ${asset.filename} de la biblioteca? Esta acción no se puede deshacer.`} confirmLabel={asset.use_count ? 'Entendido' : 'Eliminar archivo'} confirmVariant={asset.use_count ? 'secondary' : 'danger'} cancelLabel={asset.use_count ? 'Cerrar' : 'Cancelar'} disabled={remove.isPending} onConfirm={() => { if (!asset.use_count) deleteAsset(asset) }}>
-                          <button type="button" disabled={remove.isPending} title={asset.use_count ? `Usado en ${asset.use_count} plantilla(s)` : 'Eliminar archivo'} className="rounded-lg p-2 text-wa-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button>
+                          <button type="button" disabled={remove.isPending} title={asset.use_count ? `Usado en ${asset.use_count} plantilla(s)` : 'Eliminar archivo'} aria-label={asset.use_count ? `${asset.filename}: usado en ${asset.use_count} plantilla(s)` : `Eliminar ${asset.filename}`} className="rounded-lg p-2 text-wa-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button>
                         </ConfirmDialog>
                       </div>
                     </div>
@@ -258,7 +258,7 @@ export function MediaLibraryPage() {
             <form onSubmit={submitRename}>
               <div className="flex items-center justify-between border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
                 <Dialog.Title className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Cambiar nombre</Dialog.Title>
-                <Dialog.Close asChild><button type="button" disabled={rename.isPending} title="Cerrar" className="rounded-lg p-2 text-wa-muted hover:bg-wa-field disabled:opacity-40 dark:hover:bg-wa-head-dark"><X className="h-4 w-4" /></button></Dialog.Close>
+                <Dialog.Close asChild><button type="button" disabled={rename.isPending} title="Cerrar" aria-label="Cerrar" className="rounded-lg p-2 text-wa-muted hover:bg-wa-field disabled:opacity-40 dark:hover:bg-wa-head-dark"><X className="h-4 w-4" /></button></Dialog.Close>
               </div>
               <div className="p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
