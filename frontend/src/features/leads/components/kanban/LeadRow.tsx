@@ -6,6 +6,7 @@ import { stageOptions, type LeadStageCatalog } from '../../domain/leadStageMeta'
 import type { Chat, LeadStage } from '../../types'
 import { avatarInitial, displayName, formatElapsedShort, isBotAttended } from '../../utils/chat'
 import { setLeadDragPreview } from './dragPreview'
+import { APP_LOCALE } from '../../../../shared/utils/datetime'
 
 interface LeadRowProps {
   chat: Chat
@@ -115,7 +116,7 @@ export function LeadRow({ chat, catalog, isMoving, isSelected, onToggleSelect, o
         </div>
 
         <div className="flex w-12 shrink-0 flex-col items-end gap-1">
-          {elapsed && <span className="text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark" title={chat.timestamp ? new Date(chat.timestamp).toLocaleString() : undefined}>{elapsed}</span>}
+          {elapsed && <span className="text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark" title={chat.timestamp ? new Date(chat.timestamp).toLocaleString(APP_LOCALE) : undefined}>{elapsed}</span>}
           {chat.unread_count > 0 && (
             <span
               title={botAttended ? 'Un bot ya respondió — nadie del equipo vio el mensaje del cliente todavía' : undefined}

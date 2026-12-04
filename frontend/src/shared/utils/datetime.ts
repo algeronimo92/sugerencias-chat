@@ -31,3 +31,8 @@ export const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-d
 export function formatClockTime(value: string | number | Date): string {
   return new Date(value).toLocaleTimeString(APP_LOCALE, CLOCK)
 }
+
+/** Fecha completa con hora, «4 dic. 2026, 2:05 p. m.». */
+export function formatDateTime(value: string | number | Date): string {
+  return new Date(value).toLocaleString(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', ...CLOCK })
+}

@@ -10,6 +10,7 @@ import { useLeadServices } from '../../catalogs/public/useLeadServices'
 import { matchServices } from '../domain/knowledgeTemplateMatch'
 import { useImportKnowledgeTemplate, useKnowledgeDocuments, useKnowledgeTemplates } from '../queries'
 import type { KnowledgeTemplateSummary } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TYPE_LABELS: Record<string, string> = {
   ficha: 'Ficha del servicio', faq: 'Preguntas frecuentes', guion: 'Guion de venta u objeciones', politica: 'Política del negocio', otro: 'Otro',
@@ -115,7 +116,7 @@ export function KnowledgeTemplatesDialog({ preferredServiceId, onClose, onOpenDo
                 <div className="flex min-h-0 flex-col">
                   <div className="p-5 md:min-h-0 md:flex-1 md:overflow-y-auto">
                     <h3 className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">{selected.title}</h3>
-                    <p className="mt-0.5 text-xs text-wa-muted dark:text-wa-muted-dark">Versión {selected.version} · {selected.characters.toLocaleString('es-PE')} caracteres</p>
+                    <p className="mt-0.5 text-xs text-wa-muted dark:text-wa-muted-dark">Versión {selected.version} · {selected.characters.toLocaleString(APP_LOCALE)} caracteres</p>
                     <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-wa-field p-3 font-sans text-sm leading-6 text-wa-text dark:bg-wa-field-dark dark:text-wa-text-dark">{selected.content}</pre>
                   </div>
                   <div className="flex flex-col gap-3 border-t border-wa-border p-4 md:flex-row md:items-end dark:border-wa-border-dark">

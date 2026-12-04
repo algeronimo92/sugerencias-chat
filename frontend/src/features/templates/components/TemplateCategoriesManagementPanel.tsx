@@ -11,6 +11,7 @@ useCreateTemplateCategory,
 useTemplateCategories,
 useUpdateTemplateCategory,
 } from '../hooks/useTemplateCategories'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 export function TemplateCategoriesManagementPanel() {
   const { data: categories = [], isLoading, error: loadError, refetch } = useTemplateCategories(true)
@@ -122,7 +123,7 @@ export function TemplateCategoriesManagementPanel() {
           />
           <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
             Creada por {category.created_by_name ?? 'Sistema'}
-            {category.created_at ? ` · ${new Date(category.created_at).toLocaleDateString('es-PE')}` : ''}
+            {category.created_at ? ` · ${new Date(category.created_at).toLocaleDateString(APP_LOCALE)}` : ''}
           </p>
         </div>
       )}

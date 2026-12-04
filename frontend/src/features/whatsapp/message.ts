@@ -25,7 +25,7 @@ import type { JsonObject, JsonValue } from '../../shared/types';
 import { isJsonObject } from '../../shared/utils/json';
 import { META_CONTRACT } from "./domain/metaContract";
 import type { Message, MessageAnalysis, MessageType } from './types'
-import { APP_LOCALE, formatClockTime } from '../../shared/utils/datetime'
+import { APP_LOCALE, formatClockTime } from "../../shared/utils/datetime";
 
 /** Tipo literal de Meta (`messages[].type`). Un tipo que el contrato todavía
  * no conoce llega igual, con su nombre, y se muestra con un renderer genérico. */
@@ -400,7 +400,7 @@ export function messageOrder(meta: JsonObject): MetaOrder {
 }
 
 export function formatMoney(amount: number, currency: string): string {
-  const value = amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const value = amount.toLocaleString(APP_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return currency ? `${currency} ${value}` : value;
 }
 

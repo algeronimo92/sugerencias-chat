@@ -1,4 +1,4 @@
-import { formatClockTime } from '../../../shared/utils/datetime'
+import { APP_LOCALE, formatClockTime } from '../../../shared/utils/datetime'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -19,5 +19,5 @@ export function whenLabel(moment: number, now = Date.now()): string {
   if (days === 0) return `hoy a las ${time}`
   if (days === 1) return `mañana a las ${time}`
   if (days === -1) return `ayer a las ${time}`
-  return `el ${date.toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })} a las ${time}`
+  return `el ${date.toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long' })} a las ${time}`
 }

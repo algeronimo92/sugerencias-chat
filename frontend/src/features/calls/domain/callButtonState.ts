@@ -1,4 +1,5 @@
 import type { CallPermission } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 export type CallButtonAction = 'call' | 'request' | 'retry' | 'none'
 
@@ -14,7 +15,7 @@ export function callButtonState(permission: CallPermission | undefined, failed: 
   if (!permission) return { hint: 'Consultando el permiso…', action: 'none' }
   if (permission.can_call) {
     const until = permission.status === 'temporary' && permission.expires_at
-      ? `Llamar. Con permiso hasta el ${new Date(permission.expires_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}`
+      ? `Llamar. Con permiso hasta el ${new Date(permission.expires_at).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' })}`
       : 'Llamar. Con permiso para llamar'
     const left = permission.calls_left_before_losing_permission
     // Meta quita el permiso a las cuatro llamadas seguidas sin contestar.
