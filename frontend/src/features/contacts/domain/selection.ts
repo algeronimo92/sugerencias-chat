@@ -1,4 +1,5 @@
 import type { ContactOrigin, CsvField, ImportResult, ImportSelection, ImportSummary } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /**
  * Cuántos contactos pasan de una importación a la agenda.
@@ -105,7 +106,7 @@ export const CSV_FIELD_LABELS: Record<CsvField, string> = {
 }
 
 export function contactsLabel(count: number): string {
-  return count === 1 ? '1 contacto' : `${count.toLocaleString('es-PE')} contactos`
+  return count === 1 ? '1 contacto' : `${count.toLocaleString(APP_LOCALE)} contactos`
 }
 
 /** "+51 987 654 321" para leer; el valor guardado son solo dígitos. */

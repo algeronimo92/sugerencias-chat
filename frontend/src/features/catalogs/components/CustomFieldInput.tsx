@@ -1,5 +1,6 @@
 import { Input, Select, Textarea } from '../../../shared/ui/Input'
 import type { CustomFieldDefinition } from '../hooks/useCustomFields'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 interface Props {
   field: CustomFieldDefinition
@@ -21,7 +22,7 @@ interface Props {
 function currencySymbol(currency: string | null | undefined): string | null {
   if (!currency) return null
   try {
-    return new Intl.NumberFormat('es-PE', { style: 'currency', currency }).formatToParts(0)
+    return new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency }).formatToParts(0)
       .find(part => part.type === 'currency')?.value ?? currency
   } catch {
     return currency

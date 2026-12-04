@@ -1,5 +1,6 @@
 import type { DashboardHours } from '../types'
 import { compactNumber, intensityOf } from './heat'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Qué se lee sobre la cuadrícula. Los conteos son el total del período en esa
  *  franja; `engaged` es un porcentaje. */
@@ -45,7 +46,7 @@ const UNITS: Record<Exclude<HoursReading, 'engaged'>, [string, string]> = {
 }
 
 export function formatAverage(value: number): string {
-  return value.toLocaleString('es-PE', { maximumFractionDigits: 1 })
+  return value.toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })
 }
 
 /** "4 mensajes escritos en el CRM", "1 flujo a mano". */

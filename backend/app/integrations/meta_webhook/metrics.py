@@ -5,7 +5,7 @@ una salida rechazada no rompen nada, y justamente por eso necesitan una señal
 propia: si no, se pierden hasta que alguien mira un chat puntual.
 """
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 webhook_signature_rejected = Counter(
     "meta_webhook_signature_rejected_total",
@@ -98,4 +98,25 @@ call_notice_delay_seconds = Histogram(
     "Segundos entre que el webhook guardó el aviso de una llamada y se procesó. "
     "Meta da 30 a 60 s para atender: una demora de segundos acá es una llamada que suena tarde.",
     buckets=(0.25, 0.5, 1, 2, 3, 5, 10, 30, 60),
+)
+
+# Cola de entrada (public.webhook_inbox). Es una sola para toda la plataforma,
+# así que no lleva organization_id: al llegar todavía no se sabe de quién es.
+webhook_inbox_pending = Gauge(
+    "meta_webhook_inbox_pending",
+    "Eventos de Meta en el inbox que todavía no se procesaron (incluye fallidos con reintentos)",
+)
+webhook_inbox_oldest_pending_age_seconds = Gauge(
+    "meta_webhook_inbox_oldest_pending_age_seconds",
+    "Antigüedad del evento pendiente más viejo del inbox de Meta",
+)
+webhook_inbox_exhausted = Gauge(
+    "meta_webhook_inbox_exhausted",
+    "Eventos de Meta que agotaron sus reintentos y no entraron al CRM (se purgan a los 7 días)",
+)
+# La versión con ventana es la que se vigila: el total se queda arriba hasta
+# la purga y como alerta sería ruido permanente (mismo criterio que el outbox).
+webhook_inbox_exhausted_last_hour = Gauge(
+    "meta_webhook_inbox_exhausted_last_hour",
+    "Eventos de Meta que agotaron sus reintentos en la última hora",
 )

@@ -20,6 +20,7 @@ import { SalesTab } from './SalesTab'
 import { SummaryTab } from './SummaryTab'
 import { TagsTab } from './TagsTab'
 import { formatRelativeTime } from './format'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'summary', label: 'Resumen' },
@@ -30,7 +31,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'calls', label: 'Llamadas' },
 ]
 
-const SELECT_CLASS = 'rounded-lg border border-line bg-white px-3 py-2 text-sm dark:bg-surface dark:text-fg'
+const SELECT_CLASS = 'rounded-lg border border-line bg-white px-3 py-2 text-sm dark:border-line dark:bg-surface dark:text-fg'
 
 /** El selector mezcla alcances y personas: una vendedora va como "vendedora:12". */
 function viewValue(view: DashboardView): string {
@@ -106,7 +107,7 @@ function ViewSelect({ view, sellers, sellerId, sellerName, onChange }: {
 
 function DashboardTabs({ tab, hasCalls, onChange }: { tab: TabId; hasCalls: boolean; onChange: (tab: TabId) => void }) {
   return (
-  <div role="tablist" aria-label="Secciones del dashboard" className="mb-5 flex gap-1 overflow-x-auto border-b border-line pb-px ">
+  <div role="tablist" aria-label="Secciones del dashboard" className="mb-5 flex gap-1 overflow-x-auto border-b border-line pb-px dark:border-line">
     {/* Llamadas solo aparece si el negocio tuvo alguna: a quien no las
         usa no se le suma una pestaña vacía. */}
     {TABS.filter(item => item.id !== 'calls' || hasCalls || tab === 'calls').map((item) => (
@@ -117,10 +118,10 @@ function DashboardTabs({ tab, hasCalls, onChange }: { tab: TabId; hasCalls: bool
         aria-selected={tab === item.id}
         onClick={() => onChange(item.id)}
         className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
- tab === item.id
- ? 'border-accent text-accent-strong dark:text-accent'
- : 'border-transparent text-fg-muted hover:text-fg dark:hover:text-fg'
- }`}
+          tab === item.id
+            ? 'border-accent text-accent-strong dark:text-accent'
+            : 'border-transparent text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+        }`}
       >
         {item.label}
       </button>
@@ -189,7 +190,7 @@ function useDashboardView(viewer: Viewer) {
 
 function UpdatedAt({ generatedAt }: { generatedAt: string }) {
   return (
-    <span className="text-[11px] text-fg-muted " title={new Date(generatedAt).toLocaleString('es-PE')}>
+    <span className="text-[11px] text-fg-muted dark:text-fg-muted" title={new Date(generatedAt).toLocaleString(APP_LOCALE)}>
       Actualizado {formatRelativeTime(generatedAt)}
     </span>
   )
@@ -217,7 +218,7 @@ export function DashboardPage({ viewer, onOpenTasks, onOpenFlows, onOpenChat, on
   useSectionHighlight(Boolean(data), tab)
 
   return (
-    <div className="h-full overflow-y-auto bg-canvas p-3 sm:p-6 ">
+    <div className="h-full overflow-y-auto bg-canvas p-3 sm:p-6 dark:bg-canvas">
       <div className="mx-auto max-w-7xl">
         <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>

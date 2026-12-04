@@ -9,6 +9,7 @@ import { extractErrorMessage } from '../../../shared/utils/errors'
 import { fetchKnowledgeTemplates, saveKnowledgeTemplate } from '../api'
 import { platformKeys } from '../keys'
 import type { KnowledgeTemplate } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TYPES = [
   { key: 'ficha', label: 'Ficha del servicio' },
@@ -146,7 +147,7 @@ export function KnowledgeTemplatesPanel() {
                   <p className="text-xs text-fg-muted ">
                     {typeLabel(template.document_type)}
                     {template.service_hint ? ` · ${template.service_hint}` : ''}
-                    {` · versión ${template.version} · ${template.content.length.toLocaleString('es-PE')} caracteres`}
+                    {` · versión ${template.version} · ${template.content.length.toLocaleString(APP_LOCALE)} caracteres`}
                   </p>
                 </div>
                 <Button variant="secondary" size="sm" className="h-9" onClick={() => setEditing(template.id)} aria-label={`Editar plantilla ${template.title}`}>Editar</Button>

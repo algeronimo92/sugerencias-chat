@@ -27,6 +27,7 @@ import { AlbumBubble } from './AlbumBubble'
 import { ChatComposer } from './ChatComposer'
 import { ChatThreadHeader } from './ChatThreadHeader'
 import { CustomerServiceWindowNotice } from './CustomerServiceWindowStatus'
+import { DaySection } from './DaySection'
 import { InternalNoteCard } from './InternalNoteCard'
 import { InternalNoteComposer } from './InternalNoteComposer'
 import { MessageBubble, type OpenMedia } from './MessageBubble'
@@ -67,7 +68,7 @@ interface Props {
 function DaySeparator({ sentAt }: { sentAt: string }) {
   return (
     <div className="pointer-events-none sticky top-0 z-10 flex justify-center py-2">
-      <span className="rounded-bubble bg-white px-3 py-1 text-[11px] font-medium text-wa-muted shadow-sm dark:bg-wa-head-dark dark:text-wa-muted-dark">
+      <span className="rounded-bubble bg-white px-3 py-1 text-[11px] font-medium text-fg-muted shadow-sm dark:bg-surface-raised ">
         {formatDayLabel(sentAt)}
       </span>
     </div>
@@ -312,13 +313,13 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
       {/* Barra de selección: reemplaza al header mientras hay mensajes
           tildados, igual que WhatsApp. */}
       {isSelecting ? (
-        <div className="flex h-16 shrink-0 items-center justify-between gap-1 border-b border-wa-border bg-wa-head px-1.5 py-2.5 sm:gap-2 sm:px-4 dark:border-wa-border-dark dark:bg-wa-head-dark">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-1 border-b border-line bg-surface px-1.5 py-2.5 sm:gap-2 sm:px-4 dark:bg-surface-raised">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={clearSelection}
               aria-label="Cancelar selección"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <X className="h-5 w-5" />
             </button>
@@ -332,7 +333,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               onClick={() => void copySelection()}
               aria-label="Copiar mensajes seleccionados"
               title="Copiar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Copy className="h-5 w-5" />
             </button>
@@ -342,7 +343,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               disabled={!downloadableSelection.length}
               aria-label="Descargar multimedia seleccionada"
               title={downloadableSelection.length ? 'Descargar multimedia' : 'La selección no contiene multimedia'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Download className="h-5 w-5" />
             </button>
@@ -351,7 +352,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               onClick={() => setMessageIdsToForward(selectedMessages.map(message => message.id))}
               aria-label="Reenviar mensajes seleccionados"
               title="Reenviar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Forward className="h-5 w-5" />
             </button>
@@ -399,28 +400,26 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
           contenido real, que es lo que cambia cuando la media asienta. */}
       <div ref={contentRef} className="flex flex-col">
         {isLoading && (
-          <p className="text-sm text-wa-muted dark:text-wa-muted-dark text-center py-8">Cargando mensajes...</p>
+          <p className="text-sm text-fg-muted text-center py-8">Cargando mensajes...</p>
         )}
         {error && (
           <p className="text-sm text-red-500 dark:text-red-400 text-center py-8">Error al cargar mensajes.</p>
         )}
         {!isLoading && !error && timeline.length === 0 && (
-          <p className="text-sm text-wa-muted dark:text-wa-muted-dark text-center py-8">Sin mensajes en este chat.</p>
+          <p className="text-sm text-fg-muted text-center py-8">Sin mensajes en este chat.</p>
         )}
         {!isLoading && !error && hasNextPage && (
           <button type="button"
             onClick={() => { if (!isFetchingNextPage) loadOlder(fetchNextPage) }}
             disabled={isFetchingNextPage}
-            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-wa-muted shadow-sm hover:bg-wa-hover disabled:cursor-wait dark:bg-wa-head-dark dark:text-wa-muted-dark dark:hover:bg-wa-active-dark"
+            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm hover:bg-subtle disabled:cursor-wait dark:bg-surface-raised dark:hover:bg-selected"
           >
             {isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isFetchingNextPage ? 'Cargando anteriores...' : 'Cargar mensajes anteriores'}
           </button>
         )}
         {daySections.map((section) => (
-          // La sección acota el sticky del chip: sin este contenedor todos los
-          // chips se apilarían pegados arriba en vez de reemplazarse.
-          <div key={section.key} className="flex flex-col">
+          <DaySection key={section.key}>
             {section.sentAt && <DaySeparator sentAt={section.sentAt} />}
             {section.items.map(({ item, globalIndex }, indexInSection) => {
               const isFirstOfSection = indexInSection === 0
@@ -523,7 +522,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
                 </Fragment>
               )
             })}
-          </div>
+          </DaySection>
         ))}
         <div ref={bottomRef} />
       </div>
@@ -536,15 +535,15 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
         title="Ir al último mensaje"
         aria-hidden={!showScrollToBottom}
         tabIndex={showScrollToBottom ? 0 : -1}
-        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-wa-border bg-white text-wa-muted shadow-md transition-all duration-200 ease-out hover:bg-wa-hover active:bg-wa-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark dark:hover:bg-wa-active-dark ${
-          showScrollToBottom ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
-        }`}
+        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-fg-muted shadow-md transition-all duration-200 ease-out hover:bg-subtle active:bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:bg-surface-raised dark:hover:bg-selected ${
+ showScrollToBottom ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+ }`}
       >
         <ChevronDown aria-hidden="true" className="h-5 w-5" />
         {hasNewWhileAway && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-wa-primary ring-2 ring-white dark:ring-wa-head-dark"
+            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white dark:ring-surface-raised"
           />
         )}
       </button>

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { useAppointments } from '../queries'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -24,7 +25,7 @@ export function AppointmentCalendar() {
   const firstOffset = (month.getDay() + 6) % 7
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = Array.from({ length: firstOffset + days }, (_, index) => index < firstOffset ? null : new Date(month.getFullYear(), month.getMonth(), index - firstOffset + 1))
-  const title = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(month)
+  const title = new Intl.DateTimeFormat(APP_LOCALE, { month: 'long', year: 'numeric' }).format(month)
 
   return (
     <section className="rounded-xl border border-line bg-white p-4 dark:bg-surface sm:p-6">

@@ -34,7 +34,7 @@ interface Props {
 const PANEL_POSITION = { header: 'sm:right-0 sm:top-11', rail: 'sm:bottom-0 sm:left-full sm:top-auto sm:ml-2', toolbar: 'sm:bottom-full sm:left-0 sm:top-auto sm:mb-2' }
 
 const FILTER_ACTIVE = 'bg-fg text-surface'
-const FILTER_IDLE = 'text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised'
+const FILTER_IDLE = 'text-fg-muted hover:bg-subtle dark:text-fg-muted dark:hover:bg-surface-raised'
 
 /** Adónde lleva tocar una notificación (null = a ningún lado). */
 function notificationTarget(notification: UserNotification): string | null {
@@ -115,7 +115,7 @@ export function NotificationCenter({ browserPermission, onRequestBrowserPermissi
         <div className={`fixed inset-x-3 top-[calc(env(safe-area-inset-top)+3.25rem)] z-[80] flex max-h-[min(620px,calc(100vh-5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface-raised shadow-overlay sm:absolute sm:inset-x-auto sm:w-96 sm:max-w-[calc(100vw-2rem)] ${PANEL_POSITION[placement]}`}
           style={panelRoom === null ? undefined : { maxHeight: panelRoom }}
         >
-          <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
+          <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 dark:border-line">
             <div>
               <h2 className="text-sm font-semibold text-fg dark:text-white">Notificaciones</h2>
               <p className="text-[10px] text-fg-muted">{unreadCount ? `${unreadCount} sin leer` : 'Todo al día'}</p>
@@ -126,11 +126,11 @@ export function NotificationCenter({ browserPermission, onRequestBrowserPermissi
                   {markAll.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />} Marcar todas
                 </button>
               )}
-              <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1.5 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar notificaciones" className="rounded-md p-1.5 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"><X className="h-4 w-4" /></button>
             </div>
           </header>
 
-          <div className="flex gap-1 border-b border-line px-3 py-2 ">
+          <div className="flex gap-1 border-b border-line px-3 py-2 dark:border-line">
             <button type="button" onClick={() => setUnreadOnly(false)} className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${unreadOnly ? FILTER_IDLE : FILTER_ACTIVE}`}>Todas</button>
             <button type="button" onClick={() => setUnreadOnly(true)} className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${unreadOnly ? FILTER_ACTIVE : FILTER_IDLE}`}>No leídas</button>
           </div>

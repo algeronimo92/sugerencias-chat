@@ -124,7 +124,7 @@ describe('biblioteca', () => {
     mount(<MediaLibraryPage />)
     await screen.findByText('promo.png')
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Cambiar nombre' })[0])
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar nombre de promo.png' }))
     const name = screen.getByLabelText('Nombre')
     expect(screen.getByLabelText('Extensión')).toHaveValue('.png')
     await userEvent.clear(name)
@@ -141,7 +141,7 @@ describe('biblioteca', () => {
     mount(<MediaLibraryPage />)
     await screen.findByText('precios.pdf')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Eliminar archivo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar precios.pdf' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/precios.pdf/)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar archivo' }))
@@ -153,7 +153,7 @@ describe('biblioteca', () => {
     mount(<MediaLibraryPage />)
     await screen.findByText('logo.png')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Usado en 2 plantilla(s)' }))
+    await userEvent.click(screen.getByRole('button', { name: 'logo.png: usado en 2 plantilla(s)' }))
     const dialog = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Entendido' }))
 

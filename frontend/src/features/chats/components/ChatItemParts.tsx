@@ -4,13 +4,13 @@ import type { Chat } from '../../leads/types'
 import { formatElapsedShort, isAwaitingReply, isBotAttended, waitingTier } from '../../leads/public/chat'
 import { parseContent, searchSnippet, splitOnMatch } from '../../whatsapp/public/message'
 import { useChatDraft } from '../draftStore'
+import { formatClockTime } from '../../../shared/utils/datetime'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 function formatTime(timestamp: string | null): string {
   if (!timestamp) return ''
-  const d = new Date(timestamp)
-  return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+  return formatClockTime(timestamp)
 }
 
 // La espera va con icono de reloj además del color (doc 18 §5.3): el color

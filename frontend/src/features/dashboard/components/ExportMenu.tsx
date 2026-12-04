@@ -1,5 +1,5 @@
 import { Download, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useDismissiblePopover } from '../../../shared/hooks/useDismissiblePopover'
 import { useFeature, useFeatureUpsell } from '../../../shared/plan'
@@ -53,6 +53,13 @@ export function ExportMenu({ isAdmin, days }: Props) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<DashboardExportReport | null>(null)
   const containerRef = useDismissiblePopover<HTMLDivElement>(open, () => setOpen(false))
+  const menuRef = useRef<HTMLDivElement>(null)
+  // En un celular de pantalla baja (iPhone 14: 664 px útiles) el menú se abría
+  // por debajo del borde y la última opción quedaba tapada. Se desplaza lo
+  // justo para que se vea entero; si ya entra, no se mueve nada.
+  useEffect(() => {
+    if (open) menuRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [open])
   const hasFeature = useFeature()
   const upsell = useFeatureUpsell()
   // El respaldo completo va en todos los paquetes; los reportes, desde Esencial.
@@ -92,6 +99,7 @@ export function ExportMenu({ isAdmin, days }: Props) {
       </Button>
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           aria-label="Exportar a Excel"
           className="absolute right-0 top-full z-30 mt-1 w-80 sm:top-11 sm:mt-0 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-2 shadow-xl dark:bg-surface-raised"

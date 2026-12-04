@@ -7,6 +7,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useErpSyncStatus, useRunErpSync } from '../hooks/useLeadServices'
 import type { ErpSyncSummary } from '../types'
+import { formatDateTime } from '../../../shared/utils/datetime'
 
 /**
  * Estado de la lista de precios respecto del ERP del negocio. Cuando hay un
@@ -99,7 +100,7 @@ export function ErpSyncCard() {
           </p>
           <p className="mt-1 text-sm leading-6 text-fg-muted ">
             {syncedAt
-              ? `Última sincronización: ${syncedAt.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })}`
+              ? `Última sincronización: ${formatDateTime(syncedAt)}`
               : 'Todavía no se sincronizó.'}
             {status.last_summary ? ` · ${describe(status.last_summary)}` : ''}
           </p>

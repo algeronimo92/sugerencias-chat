@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Ban, Bell, CalendarCheck, CalendarClock, CalendarDays, CheckCheck, FileText, ListTodo, MessageCircle, Phone } from 'lucide-react'
 import type { StatTone } from '../../../shared/ui/tones'
-import { isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
+import { APP_LOCALE, formatClockTime, isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
 import { TASK_TYPE_OPTIONS, TaskTypeValue } from '../domain/taskCatalog'
 import { TaskStatusValue } from '../domain/taskCatalog'
 import type { LeadTask, TaskStatusFilter, TaskType } from '../types'
@@ -96,18 +96,18 @@ function dayLabel(key: string) {
   if (key === isoDateOffset(1)) return 'Mañana'
   if (key === isoDateOffset(-1)) return 'Ayer'
   const [year, month, day] = key.split('-').map(Number)
-  const label = new Date(year, month - 1, day).toLocaleDateString('es-PE', {
+  const label = new Date(year, month - 1, day).toLocaleDateString(APP_LOCALE, {
     weekday: 'long', day: 'numeric', month: 'long',
   })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 function timeLabel(value: string) {
-  return new Date(value).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  return formatClockTime(value)
 }
 
 export function fullDateLabel(value: string | null) {
-  return value ? new Date(value).toLocaleString('es-PE', { dateStyle: 'full', timeStyle: 'short' }) : 'Sin fecha'
+  return value ? new Date(value).toLocaleString(APP_LOCALE, { dateStyle: 'full', timeStyle: 'short' }) : 'Sin fecha'
 }
 
 /** Cuánto hace que se pasó, en la unidad que el vendedor usaría al hablar. */

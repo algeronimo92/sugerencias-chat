@@ -53,6 +53,13 @@ class Lead(Base):
     # en mensajes posteriores -- ver app/modules/conversations/infrastructure/sql_messages.py --
     # así que por ahora solo sirve como fecha del primer mensaje, no del último.
     ultimo_mensaje_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # sent_at del último mensaje del chat (entrante o saliente, sin contar
+    # reacciones): lo que ordena la lista de chats. Lo mantiene un trigger
+    # sobre wsp_messages (revisión c4e1a7d93b20) y no la app: así lo respeta
+    # también el color viejo durante un deploy blue-green. Antes la lista se
+    # ordenaba por un LATERAL que PostgreSQL tenía que calcular para cada
+    # lead antes de cortar la página (auditoría 11, P1).
+    last_message_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Último momento en que se abrió el chat en el panel — se compara contra
     # wsp_messages.sent_at de los mensajes del cliente para saber cuántos
     # quedaron sin ver (ver app/modules/conversations/chat_queries.py).
@@ -105,7 +112,10 @@ class Lead(Base):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
 
-    __table_args__ = (Index("idx_leads_vendedor_id", vendedor_id),)
+    __table_args__ = (
+        Index("idx_leads_vendedor_id", vendedor_id),
+        Index("idx_leads_last_message_at", last_message_at.desc().nulls_last(), id.desc()),
+    )
 
 
 class WhatsAppIdentity(Base):

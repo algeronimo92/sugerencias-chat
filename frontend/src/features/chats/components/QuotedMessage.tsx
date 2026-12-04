@@ -27,7 +27,7 @@ export function QuotedMessage({
   const { icon: Icon, label, text } = quotePreview({ content, message_type: messageType })
   const isMine = sender === 'vendedor'
   const accent = isMine
-    ? 'border-wa-primary text-wa-primary-strong dark:text-wa-primary'
+    ? 'border-accent text-accent-strong dark:text-accent'
     : 'border-sky-500 text-sky-600 dark:text-sky-400'
   return (
     <button
@@ -36,13 +36,13 @@ export function QuotedMessage({
       disabled={!onJump}
       title={onJump ? 'Ir al mensaje original' : undefined}
       className={`flex w-full min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-md border-l-4 bg-black/5 px-2 py-1 text-left dark:bg-white/10 ${accent} ${
-        onJump ? 'hover:bg-black/10 dark:hover:bg-white/15' : 'cursor-default'
-      } ${className}`}
+ onJump ? 'hover:bg-black/10 dark:hover:bg-white/15' : 'cursor-default'
+ } ${className}`}
     >
       <span className="text-[11px] font-semibold leading-tight">
         {isMine ? 'Tú' : contactName}
       </span>
-      <span className="flex w-full min-w-0 items-center gap-1 text-xs leading-tight text-wa-muted dark:text-wa-text-dark/70">
+      <span className="flex w-full min-w-0 items-center gap-1 text-xs leading-tight text-fg-muted dark:text-fg/70">
         {Icon && <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />}
         {label && !text && <span>{label}</span>}
         {text && <span className="truncate">{text}</span>}

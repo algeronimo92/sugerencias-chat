@@ -11,6 +11,7 @@ import { BarList, MetricCard, NoData, Panel, StatGrid, TrendChart } from './prim
 import { HoursHeatmap, type HoursReadingOption } from './HoursHeatmap'
 import { MessagesByOriginPanel } from './MessagesByOriginPanel'
 import { TeamHoursPanel } from './TeamHoursPanel'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 // "Cuántas llegan" dice cuándo escribe la gente (y cuándo Meta muestra los
 // anuncios); "Siguieron conversando" es lo que responde a qué hora reaccionan
@@ -56,7 +57,7 @@ interface Props {
 /** La hora llega tal como se registró en el formulario (texto), así que no se
  *  reformatea: solo se le pone delante la fecha. */
 function formatAppointmentDate(date: string, time: string): string {
-  const label = new Date(`${date}T00:00:00`).toLocaleDateString('es-PE', {
+  const label = new Date(`${date}T00:00:00`).toLocaleDateString(APP_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

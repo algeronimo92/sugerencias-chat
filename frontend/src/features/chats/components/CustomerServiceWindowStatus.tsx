@@ -2,6 +2,7 @@ import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCir
 import { useEffect, useState, type ReactNode } from 'react'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import type { CustomerServiceWindow } from '../types'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 function useRemainingSeconds(expiresAt: string | null | undefined) {
   const [remaining, setRemaining] = useState(0)
@@ -27,11 +28,10 @@ function formatRemaining(seconds: number) {
 }
 
 function formatExpiry(expiresAt: string) {
-  return new Date(expiresAt).toLocaleString(undefined, {
+  return new Date(expiresAt).toLocaleString(APP_LOCALE, {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    ...CLOCK,
   })
 }
 
@@ -162,10 +162,10 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   if (!data || (isOpen && remaining > 2 * 3600)) return null
   if (data.last_customer_message_at == null) {
     return (
-      <div className="flex gap-2 border-t border-wa-border bg-wa-field px-3 py-2.5 text-xs text-wa-muted dark:border-wa-border-dark dark:bg-wa-field-dark dark:text-wa-muted-dark">
+      <div className="flex gap-2 border-t border-line bg-subtle px-3 py-2.5 text-xs text-fg-muted ">
         <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
-          <p className="font-semibold text-wa-text dark:text-wa-text-dark">Todavía no te escribió</p>
+          <p className="font-semibold text-fg ">Todavía no te escribió</p>
           <p className="mt-0.5 text-[11px] opacity-80">
             Inicia tú la conversación. Si el mensaje no llega, usa una plantilla aprobada de WhatsApp.
           </p>

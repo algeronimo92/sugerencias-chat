@@ -132,16 +132,16 @@ function CopilotBody(props: BodyProps) {
 function CopilotSkeleton() {
   return (
     <div className="space-y-2" aria-hidden="true">
-      <div className="h-5 w-32 animate-pulse rounded-full bg-wa-hover dark:bg-wa-hover-dark" />
-      <div className="h-20 animate-pulse rounded-xl bg-wa-hover dark:bg-wa-hover-dark" />
+      <div className="h-5 w-32 animate-pulse rounded-full bg-subtle " />
+      <div className="h-20 animate-pulse rounded-xl bg-subtle " />
     </div>
   )
 }
 
 function GeneratingNotice() {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-wa-hover/60 px-3 py-3 text-sm text-wa-muted dark:bg-wa-hover-dark/60 dark:text-wa-muted-dark">
-      <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-wa-primary border-t-transparent" />
+    <div className="flex items-center gap-3 rounded-xl bg-subtle/60 px-3 py-3 text-sm text-fg-muted ">
+      <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />
       <p>Analizando la conversación… puede tardar unos segundos.</p>
     </div>
   )
@@ -228,8 +228,8 @@ function CopilotError({ message, code, canConnect, retryable, onRetry }: {
 function EmptyCopilot({ instruction, onInstructionChange, onGenerate, windowClosed }: BodyProps) {
   if (windowClosed) return <WindowClosedNotice />
   return (
-    <div className="space-y-2.5 rounded-xl border border-wa-border px-3 py-3 dark:border-wa-border-dark">
-      <p className="text-sm text-wa-muted dark:text-wa-muted-dark">
+    <div className="space-y-2.5 rounded-xl border border-line px-3 py-3 ">
+      <p className="text-sm text-fg-muted ">
         La IA analiza la conversación y te propone respuestas para este lead.
       </p>
       <SuggestionInstructionBox value={instruction} onChange={onInstructionChange} />
@@ -245,7 +245,7 @@ function EmptyCopilot({ instruction, onInstructionChange, onGenerate, windowClos
  *  hacer en vez de ofrecer sugerencias que no se podrían enviar. */
 function WindowClosedNotice() {
   return (
-    <div role="status" className="flex gap-2 rounded-xl border border-wa-border px-3 py-2.5 text-sm text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+    <div role="status" className="flex gap-2 rounded-xl border border-line px-3 py-2.5 text-sm text-fg-muted ">
       <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <p>Sin ventana de 24 h abierta solo puedes enviar una plantilla aprobada. Las sugerencias vuelven cuando el cliente escriba.</p>
     </div>
@@ -262,8 +262,8 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
 
       {/* Regeneración con datos en pantalla: aviso sutil, sin bloquear */}
       {isGenerating && (
-        <div className="flex items-center gap-2 rounded-xl border border-wa-primary/20 bg-wa-primary/5 px-3 py-2 text-sm text-wa-primary-strong dark:bg-wa-primary/10 dark:text-wa-primary">
-          <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-wa-primary border-t-transparent" />
+        <div className="flex items-center gap-2 rounded-xl border border-accent/20 bg-accent/5 px-3 py-2 text-sm text-accent-strong dark:bg-accent/10 dark:text-accent">
+          <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />
           <p>Generando nuevas sugerencias…</p>
         </div>
       )}
@@ -284,7 +284,7 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
             <TrendingUp className="h-3 w-3" aria-hidden="true" /> Señal de compra
           </Badge>
         )}
-        {generatedLabel && <span className="ml-auto text-[11px] text-wa-muted/80 dark:text-wa-muted-dark/80">{generatedLabel}</span>}
+        {generatedLabel && <span className="ml-auto text-[11px] text-fg-muted/80 ">{generatedLabel}</span>}
       </div>
 
       {/* `tipo_objecion` ya no viene en la respuesta (el analista lo guarda en
@@ -292,16 +292,16 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
       {data.alerta && <Notice tone="red" label="Alerta" text={data.alerta} />}
 
       {/* El análisis es contexto, no acción: cerrado salvo que se pida. */}
-      <details className="group rounded-xl border border-wa-border px-3 py-2 dark:border-wa-border-dark">
-        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+      <details className="group rounded-xl border border-line px-3 py-2 ">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-semibold uppercase tracking-wide text-fg-muted ">
           <ChevronDown className="h-3.5 w-3.5 -rotate-90 transition-transform group-open:rotate-0" aria-hidden="true" />
           Análisis de la conversación
         </summary>
-        <p className="mt-2 text-sm leading-relaxed text-wa-text dark:text-wa-text-dark">{data.analisis}</p>
+        <p className="mt-2 text-sm leading-relaxed text-fg ">{data.analisis}</p>
       </details>
 
       <div>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-wa-primary-strong dark:text-wa-primary">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent-strong dark:text-accent">
           Sugerencias de respuesta ({data.sugerencias.length})
         </h3>
         <div className="space-y-2.5">
@@ -309,7 +309,7 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
             <SuggestionCard key={i} sugerencia={s} index={i} chatId={chat.chat_id} onUse={onUse} />
           ))}
           {data.sugerencias.length === 0 && (
-            <p className="py-3 text-center text-sm text-wa-muted dark:text-wa-muted-dark">
+            <p className="py-3 text-center text-sm text-fg-muted ">
               No se generaron sugerencias para este chat. Prueba pedir otras.
             </p>
           )}

@@ -6,6 +6,7 @@ import type { DashboardAmountPoint } from '../types'
 import { formatDayLabel, formatMoney, formatNumber } from './format'
 import type { Change } from './salesFormat'
 import { compareSeries, isSunday, monthStartIn } from './salesFormat'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 // El período anterior va en gris: es contexto, no una segunda serie que
 // compita con la actual. Es el mismo neutro en claro y oscuro (--color-viz-idle).
@@ -99,7 +100,7 @@ export function SalesTrendChart({ current, previous, days, currency, labels = DE
   const format = (value: number) => (metric === 'revenue' ? formatMoney(value, currency) : formatNumber(value))
   const tickFormat = (value: number) =>
     metric === 'revenue' && value >= 1000
-      ? `${(value / 1000).toLocaleString('es-PE', { maximumFractionDigits: 1 })} mil`
+      ? `${(value / 1000).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })} mil`
       : formatNumber(value)
   const rangeLabel = (start: string, end?: string) =>
     end && end !== start ? `${formatDayLabel(start)} – ${formatDayLabel(end)}` : formatDayLabel(start)

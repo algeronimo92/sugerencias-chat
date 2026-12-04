@@ -1305,9 +1305,34 @@ export interface paths {
         put?: never;
         /**
          * Send Media
-         * @description Guarda y encola un adjunto sin esperar a Meta.
+         * @description Adjunto en base64 dentro del JSON. Lo siguen usando las versiones de la
+         *     app anteriores a ``/media/upload`` (PWA sin actualizar, el color viejo
+         *     durante un deploy).
          */
         post: operations["send_media_api_chats__chat_id__media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/media/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Media
+         * @description El mismo adjunto como multipart. En base64 dentro del JSON un video de
+         *     25 MB eran ~33 MB de texto en memoria en el navegador y en el servidor,
+         *     sin forma de mostrar el avance (auditoría 11, P4); así viaja en binario,
+         *     Starlette lo vuelca a disco y la app puede mostrar el porcentaje.
+         */
+        post: operations["upload_media_api_chats__chat_id__media_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5328,6 +5353,20 @@ export interface components {
          * @enum {string}
          */
         AutomationTrigger: "lead_created" | "conversation_started" | "stage_changed" | "message_received" | "seller_response_overdue" | "customer_response_overdue" | "task_due" | "manual";
+        /** Body_upload_media_api_chats__chat_id__media_upload_post */
+        Body_upload_media_api_chats__chat_id__media_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Caption */
+            caption?: string | null;
+            /** Reply To Message Id */
+            reply_to_message_id?: number | null;
+            /** Album Id */
+            album_id?: string | null;
+        };
         /** BrandingBody */
         BrandingBody: {
             /** Display Name */
@@ -12685,6 +12724,41 @@ export interface operations {
             };
         };
     };
+    upload_media_api_chats__chat_id__media_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_media_api_chats__chat_id__media_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_sticker_api_chats__chat_id__sticker_post: {
         parameters: {
             query?: never;
@@ -19070,8 +19144,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path: {
@@ -19115,8 +19187,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path?: never;
@@ -19147,11 +19217,10 @@ export interface operations {
     upload_media_api_media_upload_post: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
+                "X-Tenant-Context": string;
             };
             path?: never;
             cookie?: never;

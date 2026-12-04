@@ -94,11 +94,11 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-2xl dark:bg-surface`}>
-          <div className="flex items-center justify-between gap-3 border-b border-line bg-[#f7faf9] px-5 py-5 dark:bg-surface-raised sm:px-6">
+        <Dialog.Content className={`${dialogContentPositionClass} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-2xl dark:border-line dark:bg-surface`}>
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-[#f7faf9] px-5 py-5 dark:border-line dark:bg-surface-raised sm:px-6">
             <div className="flex items-center gap-2">
               {selectedId != null && (
-                <button type="button" onClick={backToList} className="rounded-md p-1 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised">
+                <button type="button" onClick={backToList} aria-label="Volver a la lista de plantillas" className="rounded-md p-1 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised">
                   <ArrowLeft className="h-4 w-4" />
                 </button>
               )}
@@ -108,7 +108,7 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
                 <p className="text-xs text-fg-muted">Plantillas ya creadas en el WhatsApp Manager que aún no están vinculadas a la app</p>
               </div>
             </div>
-            <button type="button" onClick={onClose} className="rounded-md p-1.5 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-md p-1.5 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"><X className="h-5 w-5" /></button>
           </div>
 
           <div className="overflow-y-auto p-5 sm:p-6">
@@ -129,11 +129,11 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
                       key={item.id}
                       type="button"
                       onClick={() => pickTemplate(item.id, item.name)}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-[#f9fbfa] p-4 text-left transition hover:border-accent hover:bg-green-50/50 dark:bg-surface-raised dark:hover:bg-selected"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-[#f9fbfa] p-4 text-left transition hover:border-accent hover:bg-green-50/50 dark:border-line dark:bg-surface-raised dark:hover:bg-selected"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-fg dark:text-white">{item.name}</p>
-                        <p className="text-xs text-fg-muted ">{item.language} · {item.category}</p>
+                        <p className="text-xs text-fg-muted dark:text-fg-muted">{item.language} · {item.category}</p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase ${STATUS_STYLES[item.status] ?? 'bg-subtle text-gray-600 dark:bg-selected dark:text-gray-300'}`}>{item.status}</span>
                     </button>
@@ -167,18 +167,18 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
                 )}
                 {error && <div className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">{error}</div>}
                 <label className="templates-field">Nombre en la app
-                  <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:bg-subtle" />
+                  <input required maxLength={120} value={name} onChange={event => setName(event.target.value)} className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:border-line dark:bg-subtle" />
                 </label>
                 <label className="templates-field">Categoría
-                  <Select value={category} onChange={event => setCategory(event.target.value)} className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:bg-subtle">
+                  <Select value={category} onChange={event => setCategory(event.target.value)} className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:border-line dark:bg-subtle">
                     {categories.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
                   </Select>
                 </label>
                 <label className="templates-field">Atajo (opcional)
-                  <input maxLength={50} value={shortcut} onChange={event => setShortcut(event.target.value)} placeholder="ej. bienvenida" className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:bg-subtle" />
+                  <input maxLength={50} value={shortcut} onChange={event => setShortcut(event.target.value)} placeholder="ej. bienvenida" className="rounded-md border border-line bg-white px-3 py-2 text-sm dark:border-line dark:bg-subtle" />
                 </label>
                 {variableCount > 0 && (
-                  <div className="grid gap-3 rounded-2xl border border-line bg-[#f9fbfa] p-4 dark:bg-surface-raised">
+                  <div className="grid gap-3 rounded-2xl border border-line bg-[#f9fbfa] p-4 dark:border-line dark:bg-surface-raised">
                     <h3 className="text-sm font-bold text-fg dark:text-white">Variables del mensaje</h3>
                     <OfficialVariablesSection
                       variables={variableNames}
@@ -187,8 +187,8 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
                     />
                   </div>
                 )}
-                <div className="mt-1 flex flex-wrap justify-end gap-2 border-t border-line pt-4 ">
-                  <button type="button" onClick={backToList} className="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised">Volver</button>
+                <div className="mt-1 flex flex-wrap justify-end gap-2 border-t border-line pt-4 dark:border-line">
+                  <button type="button" onClick={backToList} className="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-surface-raised">Volver</button>
                   <button type="submit" disabled={importTemplate.isPending} className="flex items-center gap-2 rounded-xl bg-accent-strong px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent disabled:opacity-60">
                     {importTemplate.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Importar
                   </button>

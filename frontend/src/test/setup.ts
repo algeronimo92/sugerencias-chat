@@ -37,6 +37,15 @@ if (!Element.prototype.scrollTo) {
   Element.prototype.scrollTo = () => {}
 }
 
+// Ni URLs locales de archivos (`blob:`), que el compositor usa para mostrar
+// un adjunto antes de que termine de subir.
+if (!URL.createObjectURL) {
+  URL.createObjectURL = () => 'blob:test'
+}
+if (!URL.revokeObjectURL) {
+  URL.revokeObjectURL = () => {}
+}
+
 // Radix Select usa pointer capture para distinguir un click de un arrastre.
 // jsdom todavía no implementa esa parte de Pointer Events.
 if (!Element.prototype.hasPointerCapture) {

@@ -268,10 +268,12 @@ describe('respaldo local del borrador', () => {
 
   it('dice un momento como lo diría una persona', () => {
     const now = new Date(2026, 10, 23, 13, 17).getTime()
-    expect(whenLabel(new Date(2026, 10, 23, 13, 12).getTime(), now)).toBe('hoy a las 13:12')
-    expect(whenLabel(new Date(2026, 10, 24, 13, 12).getTime(), now)).toBe('mañana a las 13:12')
-    expect(whenLabel(new Date(2026, 10, 22, 9, 5).getTime(), now)).toBe('ayer a las 09:05')
-    expect(whenLabel(new Date(2026, 11, 2, 13, 12).getTime(), now)).toBe('el 2 de diciembre a las 13:12')
+    // Intl separa «p. m.» con espacios duros: se comparan como espacios comunes.
+    const said = (moment: Date) => whenLabel(moment.getTime(), now).replace(/\s/g, ' ')
+    expect(said(new Date(2026, 10, 23, 13, 12))).toBe('hoy a las 1:12 p. m.')
+    expect(said(new Date(2026, 10, 24, 13, 12))).toBe('mañana a las 1:12 p. m.')
+    expect(said(new Date(2026, 10, 22, 9, 5))).toBe('ayer a las 9:05 a. m.')
+    expect(said(new Date(2026, 11, 2, 13, 12))).toBe('el 2 de diciembre a las 1:12 p. m.')
   })
 
   it('dice de cuándo es', () => {

@@ -63,13 +63,13 @@ export function AttachMenu({
       </button>
 
       {isOpen && (
-        <div className="absolute bottom-full right-0 mb-2 w-52 bg-white dark:bg-wa-head-dark rounded-xl shadow-lg border border-wa-border dark:border-wa-border-dark py-1.5 z-10">
+        <div className="absolute bottom-full right-0 mb-2 w-52 bg-white dark:bg-surface-raised rounded-xl shadow-lg border border-line py-1.5 z-10">
           {ITEMS.filter(({ key }) => key !== 'interactive' || onSelectInteractive).map(({ key, label, icon: Icon, color }) => (
             <button
               key={key}
               type="button"
               onClick={() => handleSelect(key)}
-              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-wa-text-dark hover:bg-wa-hover dark:hover:bg-wa-active-dark/60 transition-colors"
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-fg hover:bg-subtle dark:hover:bg-selected/60 transition-colors"
             >
               <span className={`w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 ${color}`}>
                 <Icon className="w-4 h-4" />

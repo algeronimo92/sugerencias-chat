@@ -9,6 +9,7 @@ import { MAX_CSV_BYTES, encodeFileContent } from '../api'
 import { CSV_FIELD_LABELS } from '../domain/selection'
 import { useCreateCsvImport, usePreviewCsv } from '../hooks/useContacts'
 import type { CsvColumnMapping, CsvField, CsvPreview } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const FIELDS = Object.keys(CSV_FIELD_LABELS) as CsvField[]
 
@@ -120,8 +121,8 @@ export function CsvImportDialog({ onClose, onCreated }: Props) {
 
       {table && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-fg-muted ">
-            {table.totalRows.toLocaleString('es-PE')} filas. Revisa qué columna corresponde a cada dato; el teléfono es obligatorio.
+          <p className="text-sm text-fg-muted dark:text-fg-muted">
+            {table.totalRows.toLocaleString(APP_LOCALE)} filas. Revisa qué columna corresponde a cada dato; el teléfono es obligatorio.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {FIELDS.map(field => (
@@ -134,13 +135,13 @@ export function CsvImportDialog({ onClose, onCreated }: Props) {
               </label>
             ))}
           </div>
-          <div className="overflow-x-auto rounded-lg border border-line ">
+          <div className="overflow-x-auto rounded-lg border border-line dark:border-line">
             <table className="min-w-full text-left text-xs">
               <caption className="sr-only">Primeras filas del archivo</caption>
-              <thead className="bg-subtle text-fg-muted ">
+              <thead className="bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted">
                 <tr>{table.columns.map(column => <th key={column.id} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{column.name}</th>)}</tr>
               </thead>
-              <tbody className="divide-y divide-line text-fg ">
+              <tbody className="divide-y divide-line text-fg dark:divide-line dark:text-fg">
                 {table.rows.map(row => (
                   <tr key={row.id}>{row.cells.map(cell => <td key={cell.id} className="whitespace-nowrap px-3 py-1.5">{cell.value}</td>)}</tr>
                 ))}

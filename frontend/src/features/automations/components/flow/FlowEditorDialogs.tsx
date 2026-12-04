@@ -2,6 +2,7 @@ import { Braces, Check, Copy, History, Loader2, Save } from 'lucide-react'
 import { Button } from '../../../../shared/ui/Button'
 import { Modal } from '../../../../shared/ui/Modal'
 import type { AutomationFlowDefinition, AutomationFlowVersion } from '../../types'
+import { APP_LOCALE } from '../../../../shared/utils/datetime'
 
 /**
  * Los modales propios del editor de flujos: versiones, JSON y salir con
@@ -26,7 +27,7 @@ export function FlowVersionsDialog({ versions, loading, restoring, onRestore, on
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-fg-muted" aria-label="Cargando versiones" /></div>
       ) : versions.length === 0 ? (
-        <p className="py-8 text-center text-sm text-fg-muted ">Esta automatización todavía no se publicó.</p>
+        <p className="py-8 text-center text-sm text-fg-muted dark:text-fg-muted">Esta automatización todavía no se publicó.</p>
       ) : (
         <ul className="space-y-2">
           {versions.map(item => (
@@ -36,8 +37,8 @@ export function FlowVersionsDialog({ versions, loading, restoring, onRestore, on
                   Versión {item.version}
                   {item.is_current && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white">En uso</span>}
                 </p>
-                <p className="text-xs text-fg-muted ">
-                  {item.node_count} pasos · {item.edge_count} conexiones · {new Date(item.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
+                <p className="text-xs text-fg-muted dark:text-fg-muted">
+                  {item.node_count} pasos · {item.edge_count} conexiones · {new Date(item.created_at).toLocaleString(APP_LOCALE, { dateStyle: 'short', timeStyle: 'short' })}
                 </p>
               </div>
               <Button variant="secondary" size="sm" disabled={restoring} onClick={() => onRestore(item.version)}>Restaurar</Button>
@@ -61,8 +62,8 @@ export function FlowJsonDialog({ tab, onTabChange, draft, published, publishedVe
 }) {
   const text = JSON.stringify(tab === 'published' ? (published ?? draft) : draft, null, 2)
   const tabClass = (active: boolean) => `rounded-md px-3 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40 ${active
- ? 'bg-white text-fg shadow-sm dark:bg-selected dark:text-fg'
- : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'}`
+    ? 'bg-white text-fg shadow-sm dark:bg-selected dark:text-fg'
+    : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'}`
   return (
     <Modal
       title="JSON de la automatización"

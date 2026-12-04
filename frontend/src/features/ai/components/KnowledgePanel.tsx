@@ -21,6 +21,7 @@ import type { KnowledgeDocumentSummary, KnowledgeDocumentType } from '../types'
 import { DocumentListItem, DocumentsListStatus } from './KnowledgeDocumentsList'
 import { KnowledgeTemplatesDialog } from './KnowledgeTemplatesDialog'
 import { panelClass } from './styles'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /**
  * Lo que el copiloto consulta para responder dudas, describir servicios y
@@ -65,7 +66,7 @@ interface EditorProps {
 
 function KnowledgeEditor({ documentId, defaultServiceIds, ...rest }: EditorProps) {
   const { data, isLoading } = useKnowledgeDocument(documentId)
-  if (documentId && (isLoading || !data)) return <p className="text-sm text-fg-muted ">Cargando documento…</p>
+  if (documentId && (isLoading || !data)) return <p className="text-sm text-fg-muted dark:text-fg-muted">Cargando documento…</p>
   // El formulario arranca con los valores del documento ya puestos: si los
   // selectores se llenaran después de montarse, el de Radix los devolvía a
   // vacío y la ficha recién guardada se reabría como "General · Sin tipo".
@@ -137,7 +138,7 @@ function KnowledgeForm({ documentId, initial, dirtyRef, onSaved, onCancel, onDel
         })
       }}
     >
-      <h2 className="mb-3 text-sm font-semibold text-fg ">{documentId ? 'Editar documento' : 'Nuevo documento'}</h2>
+      <h2 className="mb-3 text-sm font-semibold text-fg dark:text-fg">{documentId ? 'Editar documento' : 'Nuevo documento'}</h2>
       <label htmlFor={`${formId}-title`} className={labelClass}>Título</label>
       <Input id={`${formId}-title`} value={title} onChange={event => setTitle(event.target.value)} maxLength={200} placeholder="Ficha: limpieza facial profunda" required />
 
@@ -173,11 +174,11 @@ function KnowledgeForm({ documentId, initial, dirtyRef, onSaved, onCancel, onDel
         placeholder={'Qué es, para quién es, cuánto dura, cuidados, objeciones frecuentes y cómo responderlas…'}
         required
       />
-      <p className="mt-1.5 text-xs text-fg-muted ">
+      <p className="mt-1.5 text-xs text-fg-muted dark:text-fg-muted">
         Separa los temas con títulos (## Tema) o con una línea en blanco: el asistente busca por sección. Un PDF escaneado no se puede leer: cópialo como texto.
       </p>
       <p className={`mt-1 text-xs ${overLimit ? 'font-semibold text-red-600 dark:text-red-300' : 'text-fg-muted dark:text-fg-muted'}`}>
-        {content.length.toLocaleString('es-PE')} / 100.000 caracteres{overLimit ? ' · acorta el texto para poder guardar' : ''}
+        {content.length.toLocaleString(APP_LOCALE)} / 100.000 caracteres{overLimit ? ' · acorta el texto para poder guardar' : ''}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {documentId && (
@@ -286,7 +287,7 @@ export function KnowledgePanel({ initialServiceId = null }: { initialServiceId?:
           </Link>
         )}
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-fg ">Documentos</h2>
+          <h2 className="text-sm font-semibold text-fg dark:text-fg">Documentos</h2>
           <div className="flex items-center gap-1.5">
             <Button variant="secondary" size="sm" onClick={() => setBrowsingTemplates(true)}>
               <Library className="h-3.5 w-3.5" aria-hidden="true" />

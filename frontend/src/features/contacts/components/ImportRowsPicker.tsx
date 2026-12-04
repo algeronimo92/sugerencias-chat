@@ -8,6 +8,7 @@ import { IMPORT_ROWS_PAGE_SIZE } from '../api'
 import { formatPhone } from '../domain/selection'
 import { useImportRows } from '../hooks/useContacts'
 import type { ImportRowStatus } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 interface Props {
   batchId: string
@@ -18,7 +19,7 @@ interface Props {
 }
 
 function lastChat(value: string | null) {
-  return value ? new Date(value).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }) : null
+  return value ? new Date(value).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' }) : null
 }
 
 /** Las filas de una importación, paginadas y con buscador. */

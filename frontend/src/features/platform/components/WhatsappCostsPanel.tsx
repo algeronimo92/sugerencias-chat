@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Select } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useSyncWhatsappCosts, useWhatsappCosts } from '../hooks/useWhatsapp'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 // Valores literales que manda Meta en pricing_analytics.
 const CATEGORY_LABELS: Record<string, string> = {
@@ -40,7 +41,7 @@ function lastMonths(count: number) {
     const date = new Date(now.getFullYear(), now.getMonth() - index, 1)
     return {
       value: monthValue(date),
-      label: date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+      label: date.toLocaleDateString(APP_LOCALE, { month: 'long', year: 'numeric' }),
     }
   })
 }
@@ -48,7 +49,7 @@ function lastMonths(count: number) {
 function formatMoney(amount: number, currency: string | null | undefined) {
   if (!currency) return amount.toFixed(2)
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 4 }).format(amount)
+    return new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency, maximumFractionDigits: 4 }).format(amount)
   } catch {
     return `${amount.toFixed(2)} ${currency}`
   }
@@ -76,16 +77,16 @@ export function WhatsappCostsPanel() {
   const bySender = (data?.accounts.length ?? 0) > 1
 
   return (
-    <section className="space-y-3 rounded-lg border border-line p-3 ">
+    <section className="space-y-3 rounded-lg border border-line p-3 dark:border-line">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-fg ">Costos de WhatsApp (Meta)</h3>
+        <h3 className="text-sm font-semibold text-fg dark:text-fg">Costos de WhatsApp (Meta)</h3>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="whatsapp-costs-month">Mes</label>
           <Select
             id="whatsapp-costs-month"
             value={month}
             onValueChange={setMonth}
-            className="w-auto rounded-lg border border-line bg-white text-xs text-fg dark:bg-surface-raised "
+            className="w-auto rounded-lg border border-line bg-white text-xs text-fg dark:border-line dark:bg-surface-raised dark:text-fg"
           >
             {months.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -99,28 +100,28 @@ export function WhatsappCostsPanel() {
       </div>
 
       {isLoading ? (
-        <p className="text-xs text-fg-muted ">Cargando costos…</p>
+        <p className="text-xs text-fg-muted dark:text-fg-muted">Cargando costos…</p>
       ) : isError ? (
         <p className="text-xs text-red-600 dark:text-red-400">No se pudieron cargar los costos.</p>
       ) : !hasData ? (
-        <p className="text-xs text-fg-muted ">
+        <p className="text-xs text-fg-muted dark:text-fg-muted">
           Todavía no hay datos de este mes.
         </p>
       ) : (
         <>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-fg ">
+            <p className="text-2xl font-semibold tabular-nums text-fg dark:text-fg">
               {formatMoney(data.total_cost, data.currency)}
             </p>
-            <p className="text-xs text-fg-muted ">
-              {data.billed_messages.toLocaleString()} mensajes cobrados · {data.free_messages.toLocaleString()} gratis
+            <p className="text-xs text-fg-muted dark:text-fg-muted">
+              {data.billed_messages.toLocaleString(APP_LOCALE)} mensajes cobrados · {data.free_messages.toLocaleString(APP_LOCALE)} gratis
             </p>
             {bySender && (
-              <ul className="mt-1 space-y-0.5 text-xs text-fg-muted ">
+              <ul className="mt-1 space-y-0.5 text-xs text-fg-muted dark:text-fg-muted">
                 {data.accounts.map((account) => (
                   <li key={account.account} className="flex justify-between gap-2">
                     <span>Número de {ACCOUNT_LABELS[account.account].toLowerCase()}</span>
-                    <span className="tabular-nums text-fg ">
+                    <span className="tabular-nums text-fg dark:text-fg">
                       {formatMoney(account.total_cost, data.currency)}
                     </span>
                   </li>
@@ -130,12 +131,12 @@ export function WhatsappCostsPanel() {
           </div>
 
           <div>
-            <div className="flex justify-between text-[11px] text-fg-muted ">
+            <div className="flex justify-between text-[11px] text-fg-muted dark:text-fg-muted">
               <span>Respuestas gratis del mes{bySender ? ' (número de chats)' : ''}</span>
-              <span className="tabular-nums">{freeUsed.toLocaleString()} de {freeLimit.toLocaleString()}</span>
+              <span className="tabular-nums">{freeUsed.toLocaleString(APP_LOCALE)} de {freeLimit.toLocaleString(APP_LOCALE)}</span>
             </div>
             <div
-              className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle "
+              className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle dark:bg-subtle"
               role="progressbar"
               aria-label="Respuestas gratis usadas"
               aria-valuenow={freeUsed}
@@ -151,7 +152,7 @@ export function WhatsappCostsPanel() {
 
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[11px] text-fg-muted ">
+              <tr className="text-left text-[11px] text-fg-muted dark:text-fg-muted">
                 {bySender && <th className="py-1 font-medium">Número</th>}
                 <th className="py-1 font-medium">Tipo de mensaje</th>
                 <th className="py-1 font-medium">Precio</th>
@@ -159,13 +160,13 @@ export function WhatsappCostsPanel() {
                 <th className="py-1 text-right font-medium">Costo</th>
               </tr>
             </thead>
-            <tbody className="text-fg ">
+            <tbody className="text-fg dark:text-fg">
               {data.breakdown.map((row) => (
-                <tr key={`${row.account}-${row.pricing_category}-${row.pricing_type}`} className="border-t border-line ">
+                <tr key={`${row.account}-${row.pricing_category}-${row.pricing_type}`} className="border-t border-line dark:border-line">
                   {bySender && <td className="py-1">{ACCOUNT_LABELS[row.account]}</td>}
                   <td className="py-1">{CATEGORY_LABELS[row.pricing_category] ?? row.pricing_category}</td>
-                  <td className="py-1 text-fg-muted ">{TYPE_LABELS[row.pricing_type] ?? row.pricing_type}</td>
-                  <td className="py-1 text-right tabular-nums">{row.volume.toLocaleString()}</td>
+                  <td className="py-1 text-fg-muted dark:text-fg-muted">{TYPE_LABELS[row.pricing_type] ?? row.pricing_type}</td>
+                  <td className="py-1 text-right tabular-nums">{row.volume.toLocaleString(APP_LOCALE)}</td>
                   <td className="py-1 text-right tabular-nums">{formatMoney(row.cost, data.currency)}</td>
                 </tr>
               ))}
@@ -174,9 +175,9 @@ export function WhatsappCostsPanel() {
         </>
       )}
 
-      <p className="text-[11px] text-fg-muted ">
+      <p className="text-[11px] text-fg-muted dark:text-fg-muted">
         Cifras aproximadas de Meta.
-        {data?.last_synced_at && ` Actualizado: ${new Date(data.last_synced_at).toLocaleString()}.`}
+        {data?.last_synced_at && ` Actualizado: ${new Date(data.last_synced_at).toLocaleString(APP_LOCALE)}.`}
       </p>
     </section>
   )

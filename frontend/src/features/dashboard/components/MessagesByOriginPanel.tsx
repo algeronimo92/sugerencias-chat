@@ -6,6 +6,7 @@ import { formatDayLabel, formatNumber } from './format'
 import { NoData } from './primitives'
 import { isSunday } from './salesFormat'
 import { MESSAGE_ORIGINS, groupByOrigin, originHeadline, originShares, segmentBox, type OriginBucket } from './messageOrigins'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Lo que recharts le pasa a `shape` por cada segmento de una barra. */
 type SegmentProps = { x: number; y: number; width: number; height: number; payload?: { bucket: OriginBucket } }
@@ -23,7 +24,7 @@ const TOOLTIP_ITEM = { color: 'var(--viz-text)', padding: '1px 0' }
 const TOOLTIP_LABEL = { color: 'var(--viz-muted)', marginBottom: 4 }
 
 function shortDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' })
 }
 
 /** Todo lo que mandó el negocio, por día y por de dónde salió: la app, los

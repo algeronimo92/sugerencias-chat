@@ -14,18 +14,19 @@ import { APPOINTMENT_STATUS_COLORS, APPOINTMENT_STATUS_LABELS, type AppointmentS
 import { useAppointments, useRetryAppointmentNotices, useSyncAppointmentCalendar, type AppointmentListItem } from '../queries'
 import { AppointmentDismissAction } from './AppointmentDismissAction'
 import { AppointmentNotices } from './AppointmentNotices'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 const ALL_STATUSES = Object.keys(APPOINTMENT_STATUS_LABELS) as AppointmentStatus[]
 const FAILED_STATUSES: AppointmentStatus[] = ['error', 'created_with_errors']
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  return new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', ...CLOCK }).format(new Date(value))
 }
 
 function formatFecha(value: string) {
   // "YYYY-MM-DD" a mediodía UTC para no correr un día al formatear en zonas
   // con offset negativo (Lima es UTC-5).
-  return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium' }).format(new Date(`${value}T12:00:00Z`))
+  return new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: 'medium' }).format(new Date(`${value}T12:00:00Z`))
 }
 
 function matches(item: AppointmentListItem, query: string): boolean {

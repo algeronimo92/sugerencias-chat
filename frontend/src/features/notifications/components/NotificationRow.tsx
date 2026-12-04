@@ -1,6 +1,7 @@
 import { IMPORTANCE_STYLE, notificationIcon, notificationImportance } from '../importance'
 import type { UserNotification } from '../types'
 import { ServiceWindowOverrideAction } from './ServiceWindowOverrideAction'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 function notificationTime(value: string) {
   const date = new Date(value)
@@ -9,7 +10,7 @@ function notificationTime(value: string) {
   if (seconds < 3600) return `Hace ${Math.floor(seconds / 60)} min`
   if (seconds < 86400) return `Hace ${Math.floor(seconds / 3600)} h`
   if (seconds < 604800) return `Hace ${Math.floor(seconds / 86400)} d`
-  return date.toLocaleDateString()
+  return date.toLocaleDateString(APP_LOCALE)
 }
 
 interface Props {

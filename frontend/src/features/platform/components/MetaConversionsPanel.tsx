@@ -10,6 +10,7 @@ import { useMetaConversions, useSaveMetaConversions } from '../hooks/useWhatsapp
 import type { MetaConversionsStatus, MetaConversionsUpdate } from '../types'
 import { eventLabel } from './metaConversionLabels'
 import { MetaConversionsHistoryDialog } from './MetaConversionsHistoryDialog'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TERMS_URL = 'https://www.facebook.com/legal/commercial_terms'
 
@@ -30,7 +31,7 @@ function EnabledControls({ data, submit, isPending }: { data: MetaConversionsSta
         Activo
         {data.accepted_by && data.accepted_at && (
           <span className={`block text-[11px] ${muted}`}>
-            Condiciones aceptadas por {data.accepted_by} el {new Date(data.accepted_at).toLocaleString()}
+            Condiciones aceptadas por {data.accepted_by} el {new Date(data.accepted_at).toLocaleString(APP_LOCALE)}
           </span>
         )}
       </p>

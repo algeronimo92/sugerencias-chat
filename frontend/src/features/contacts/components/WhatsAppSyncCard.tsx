@@ -7,6 +7,7 @@ import { extractErrorMessage } from '../../../shared/utils/errors'
 import { contactsLabel } from '../domain/selection'
 import { useImportSummary, useRetryWhatsAppSync, useSetWhatsAppAutoImport, useWhatsAppSync } from '../hooks/useContacts'
 import type { WhatsAppSyncItem } from '../types'
+import { formatDateTime } from '../../../shared/utils/datetime'
 
 const STATUS: Record<WhatsAppSyncItem['status'], { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
   requested: { label: 'Pedido a Meta', variant: 'info' },
@@ -22,7 +23,7 @@ const TYPE_LABEL: Record<WhatsAppSyncItem['sync_type'], string> = {
 }
 
 function deadline(value: string | null) {
-  return value ? new Date(value).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+  return value ? formatDateTime(value) : ''
 }
 
 /** Lo que llega de la app WhatsApp Business del celular (coexistencia).
