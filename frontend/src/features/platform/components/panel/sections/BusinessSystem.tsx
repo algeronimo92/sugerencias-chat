@@ -7,8 +7,8 @@ import { APP_LOCALE } from '../../../../../shared/utils/datetime'
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">{etiqueta}</dt>
-      <dd className="mt-0.5 break-all font-mono text-xs text-wa-text dark:text-wa-text-dark">{valor}</dd>
+      <dt className="text-xs font-semibold text-fg-muted ">{etiqueta}</dt>
+      <dd className="mt-0.5 break-all font-mono text-xs text-fg ">{valor}</dd>
     </div>
   )
 }

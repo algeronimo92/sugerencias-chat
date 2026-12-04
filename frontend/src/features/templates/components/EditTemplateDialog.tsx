@@ -137,7 +137,7 @@ export function EditTemplateDialog({ template, onClose, onSaved, leadOnlyVariabl
           <TemplateAttachmentsEditor items={attachmentDraft} onChange={setAttachmentDraft} text={content} onError={setError} disabled={pending} />
         )}
         {isMeta && (
-          <p className="flex items-center gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p className="flex items-center gap-1.5 text-xs text-fg-muted ">
             <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Encabezado, pie y botones se cambian en Plantillas.
           </p>

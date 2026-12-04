@@ -9,9 +9,9 @@ import { useBusinessCurrency } from '../hooks/useBusinessCurrency'
 import { DEPOSIT_FIELD_KEY, FIELD_IDS, customErrorKey, customFieldId, type AppointmentFormState } from '../hooks/useAppointmentForm'
 import { ServiceCombobox } from './ServiceCombobox'
 
-export const fieldClass = 'h-11 border-wa-border bg-wa-field px-3 focus:ring-wa-primary-strong dark:border-wa-border-dark dark:bg-wa-field-dark'
-const attachmentButtonClass = 'flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-wa-border bg-wa-field/40 px-3 py-3 text-sm font-medium disabled:opacity-40 dark:border-wa-border-dark dark:bg-wa-field-dark/40'
-const chipClass = 'min-h-8 rounded-full border border-wa-border px-3 text-xs font-medium text-wa-text transition-colors hover:bg-wa-hover disabled:opacity-40 dark:border-wa-border-dark dark:text-wa-text-dark dark:hover:bg-wa-hover-dark'
+export const fieldClass = 'h-11 border-line bg-subtle px-3 focus:ring-accent-strong '
+const attachmentButtonClass = 'flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-subtle/40 px-3 py-3 text-sm font-medium disabled:opacity-40 '
+const chipClass = 'min-h-8 rounded-full border border-line px-3 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-40 '
 
 // La clínica no atiende de madrugada: la lista arranca a las 07:00 y las horas
 // de 00:00 a 06:30 quedan al final, por si alguna vez hacen falta. Antes
@@ -49,7 +49,7 @@ export function AppointmentFormFields({ state, prefilled, phoneLocked = false, c
   const payment = <PaymentSection state={state} fromLead={fromLead} />
   const client = <ClientSection state={state} fromLead={fromLead} phoneLocked={phoneLocked} compact={compact} />
   const notes = <NotesSection state={state} />
-  const legend = <p className="text-xs text-wa-muted">Los campos con * son obligatorios.</p>
+  const legend = <p className="text-xs text-fg-muted">Los campos con * son obligatorios.</p>
   if (compact) return <div className="space-y-4">{legend}{booking}{payment}{client}{notes}</div>
   return (
     <div className="space-y-3">
@@ -92,7 +92,7 @@ function BookingSection({ state, fromLead }: { state: AppointmentFormState; from
                 {DATE_SHORTCUTS.map(shortcut => {
                   const value = isoDay(shortcut.offset)
                   return (
-                    <button key={shortcut.label} type="button" className={`${chipClass} ${form.fecha === value ? 'border-wa-primary-strong text-wa-primary-strong dark:text-wa-primary' : ''}`} aria-pressed={form.fecha === value} onClick={() => update('fecha', value)} disabled={busy}>
+                    <button key={shortcut.label} type="button" className={`${chipClass} ${form.fecha === value ? 'border-accent-strong text-accent-strong dark:text-accent' : ''}`} aria-pressed={form.fecha === value} onClick={() => update('fecha', value)} disabled={busy}>
                       {shortcut.label}
                     </button>
                   )
@@ -113,7 +113,7 @@ function BookingSection({ state, fromLead }: { state: AppointmentFormState; from
       </div>
       {/* Casi nunca se cambia: va plegada, pero se abre sola si tiene un error. */}
       <details className="mt-4 text-sm" open={Boolean(fieldErrors.durationMinutes) || undefined}>
-        <summary className="cursor-pointer text-wa-muted">Duración: {form.durationMinutes || '—'} min</summary>
+        <summary className="cursor-pointer text-fg-muted">Duración: {form.durationMinutes || '—'} min</summary>
         <div className="mt-2">
           <Field id={FIELD_IDS.durationMinutes} label="Duración en minutos" required hint="Cámbiala solo si el tratamiento dura otra cosa." error={fieldErrors.durationMinutes}>
             {described => <Input id={FIELD_IDS.durationMinutes} type="number" inputMode="numeric" min={5} max={1440} step={5} value={form.durationMinutes} onChange={event => update('durationMinutes', event.target.value)} disabled={busy} className={fieldClass} aria-describedby={described} aria-invalid={fieldErrors.durationMinutes ? true : undefined} />}
@@ -165,7 +165,7 @@ function ClientSection({ state, fromLead, phoneLocked, compact }: { state: Appoi
 }
 
 function CustomFieldsBody({ state, fields, fromLead, compact }: { state: AppointmentFormState; fields: AppointmentFormState['definitions']; fromLead: FromLead; compact: boolean }) {
-  if (state.customFieldsLoading) return <p className="mt-4 text-sm text-wa-muted">Cargando campos…</p>
+  if (state.customFieldsLoading) return <p className="mt-4 text-sm text-fg-muted">Cargando campos…</p>
   if (state.customFieldsError) return <p className="mt-4 text-sm text-red-600 dark:text-red-400">No se pudieron cargar los campos. <button type="button" className="font-semibold underline" onClick={() => state.refetchCustomFields()}>Reintentar</button></p>
   if (fields.length === 0) return null
   return (
@@ -226,10 +226,10 @@ function AttachmentField({ state }: { state: AppointmentFormState }) {
 
   return (
     <div>
-      <p className="mb-1 text-sm font-medium text-wa-text dark:text-wa-text-dark">Comprobante del adelanto</p>
-      <p id="appointment-receipt-hint" className="mb-2 text-xs text-wa-muted">Foto o captura del Yape, Plin o transferencia. JPG, PNG o PDF, hasta 10 MB.</p>
+      <p className="mb-1 text-sm font-medium text-fg ">Comprobante del adelanto</p>
+      <p id="appointment-receipt-hint" className="mb-2 text-xs text-fg-muted">Foto o captura del Yape, Plin o transferencia. JPG, PNG o PDF, hasta 10 MB.</p>
       {state.attachment
-        ? <div className="flex items-center justify-between gap-2 rounded-lg bg-wa-field px-3 py-2 text-sm dark:bg-wa-field-dark"><span className="min-w-0 truncate">{state.attachment.name}</span><button type="button" aria-label={`Quitar comprobante ${state.attachment.name}`} onClick={state.removeAttachment} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-wa-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary-strong dark:hover:bg-wa-hover-dark"><X className="h-4 w-4" /></button></div>
+        ? <div className="flex items-center justify-between gap-2 rounded-lg bg-subtle px-3 py-2 text-sm "><span className="min-w-0 truncate">{state.attachment.name}</span><button type="button" aria-label={`Quitar comprobante ${state.attachment.name}`} onClick={state.removeAttachment} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong "><X className="h-4 w-4" /></button></div>
         : <div className="grid grid-cols-2 gap-2"><button type="button" className={attachmentButtonClass} aria-describedby="appointment-receipt-hint" onClick={() => fileRef.current?.click()}><FileUp className="h-4 w-4" />Subir archivo</button><button type="button" className={attachmentButtonClass} aria-describedby="appointment-receipt-hint" onClick={openCamera}><Camera className="h-4 w-4" />Tomar foto</button></div>}
       {state.fileError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{state.fileError}</p>}
       <input ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png,application/pdf" onChange={state.handleFile} /><input ref={cameraFallbackRef} type="file" className="hidden" accept="image/*" capture="environment" onChange={state.handleFile} />
@@ -239,11 +239,11 @@ function AttachmentField({ state }: { state: AppointmentFormState }) {
 }
 
 function LeadMark() {
-  return <span className="rounded-full bg-wa-accent/15 px-2 py-0.5 text-[11px] font-semibold text-wa-primary-strong dark:text-wa-primary">Del lead</span>
+  return <span className="rounded-full bg-wa-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent-strong dark:text-accent">Del lead</span>
 }
 
 function FormSection({ icon: Icon, title, description, children }: { icon: typeof CalendarClock; title: string; description?: string; children: ReactNode }) {
-  return <section className="overflow-hidden rounded-xl border border-wa-border bg-wa-panel dark:border-wa-border-dark dark:bg-wa-panel-dark"><div className="border-b border-wa-border px-4 py-4 dark:border-wa-border-dark"><div className="flex gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-wa-field text-wa-primary-strong dark:bg-wa-field-dark"><Icon className="h-4 w-4" /></span><div><h2 className="font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-wa-muted">{description}</p>}</div></div></div><div className="p-4">{children}</div></section>
+  return <section className="overflow-hidden rounded-xl border border-line bg-surface "><div className="border-b border-line px-4 py-4 "><div className="flex gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-subtle text-accent-strong "><Icon className="h-4 w-4" /></span><div><h2 className="font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}</div></div></div><div className="p-4">{children}</div></section>
 }
 
 /**
@@ -264,11 +264,11 @@ function Field({ id, label, required, fromLead, hint, error, children }: {
   const errorId = error ? `${id}-error` : undefined
   const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
   return (
-    <div className="text-sm font-medium text-wa-text dark:text-wa-text-dark">
+    <div className="text-sm font-medium text-fg ">
       <label htmlFor={id} className="mb-1.5 flex items-center gap-2">{label}{required ? ' *' : ''}{fromLead && <LeadMark />}</label>
       {children(describedBy)}
       {error && <p id={errorId} className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
-      {hint && <p id={hintId} className="mt-1.5 text-xs font-normal text-wa-muted">{hint}</p>}
+      {hint && <p id={hintId} className="mt-1.5 text-xs font-normal text-fg-muted">{hint}</p>}
     </div>
   )
 }

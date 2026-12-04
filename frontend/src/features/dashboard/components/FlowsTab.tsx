@@ -82,7 +82,7 @@ export function FlowsTab({ data, days, subject, onOpenFlows }: Props) {
           <button
             type="button"
             onClick={onOpenFlows}
-            className="shrink-0 text-[11px] font-medium text-wa-primary-strong hover:underline dark:text-wa-primary"
+            className="shrink-0 text-[11px] font-medium text-accent-strong hover:underline dark:text-accent"
           >
             Ver historial de envíos
           </button>
@@ -133,7 +133,7 @@ export function FlowsTab({ data, days, subject, onOpenFlows }: Props) {
             { label: 'Pausadas', value: formatNumber(active.paused ?? 0), hint: 'Pausadas desde su tarjeta' },
           ]}
         />
-        {activeTotal === 0 && <p className="mt-3 text-[11px] text-wa-muted">No hay nada en cola.</p>}
+        {activeTotal === 0 && <p className="mt-3 text-[11px] text-fg-muted">No hay nada en cola.</p>}
       </Panel>
 
       <FailuresPanel failures={automations.failures} period={period} />

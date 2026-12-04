@@ -57,7 +57,7 @@ export function OfficialVariablesSection({ variables, values, onChange, leadOnly
 
   if (values.length === 0) {
     return (
-      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-xs text-fg-muted ">
         Escribe {'{{1}}'}, {'{{2}}'}… en el contenido donde vaya un dato que cambia en cada envío. Luego eliges aquí qué dato lleva cada una.
       </p>
     )

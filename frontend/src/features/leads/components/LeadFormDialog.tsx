@@ -254,16 +254,16 @@ export function LeadFormDialog({
         >
         <form
         onSubmit={handleSubmit}
-        className={`${dialogContentPositionClassOverPanel} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl border border-wa-border bg-white shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+        className={`${dialogContentPositionClassOverPanel} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl border border-line bg-white shadow-xl dark:bg-surface`}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-wa-border dark:border-wa-border-dark">
-          <Dialog.Title className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">{title}</Dialog.Title>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line ">
+          <Dialog.Title className="text-sm font-semibold text-fg ">{title}</Dialog.Title>
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
             aria-label="Cerrar"
-            className="text-wa-muted hover:text-gray-600 dark:hover:text-gray-300 transition-colors disabled:opacity-50"
+            className="text-fg-muted hover:text-gray-600 dark:hover:text-gray-300 transition-colors disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -280,7 +280,7 @@ export function LeadFormDialog({
             <label className={LABEL_CLASS}>Teléfono {requirePhoneAndName && '*'}</label>
             <div className="relative">
               {showPrefix && (
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-wa-muted dark:text-wa-muted-dark pointer-events-none">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-fg-muted pointer-events-none">
                   +{countryCode}
                 </span>
               )}
@@ -298,7 +298,7 @@ export function LeadFormDialog({
               />
             </div>
             {!canEditPhone && (
-              <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1 text-[11px] text-fg-muted ">
                 No se puede cambiar el teléfono porque ya hay conversación en WhatsApp.
               </p>
             )}
@@ -321,12 +321,12 @@ export function LeadFormDialog({
             )}
             {canEditPhone && phoneCheck.status === 'valid' && !duplicateBlocks && (
               isCheckingDuplicate ? (
-                <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark flex items-center gap-1.5">
+                <p className="mt-1 text-xs text-fg-muted flex items-center gap-1.5">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   Comprobando si ya existe…
                 </p>
               ) : (
-                <p className="mt-1 text-xs text-wa-primary-strong dark:text-wa-primary">
+                <p className="mt-1 text-xs text-accent-strong dark:text-accent">
                   Lo guardamos como {phoneCheck.preview}
                 </p>
               )
@@ -362,7 +362,7 @@ export function LeadFormDialog({
               placeholder="Otro número (llamadas, WhatsApp de otra persona, etc.)"
               className={FIELD_CLASS}
             />
-            <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <p className="mt-1 text-[11px] text-fg-muted ">
               Solo para referencia — los mensajes de WhatsApp siempre van al teléfono de arriba.
             </p>
           </div>
@@ -473,7 +473,7 @@ export function LeadFormDialog({
                 ))}
               </Select>
               {stageCatalog.isLoading && (
-                <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">Cargando etapas…</p>
+                <p className="mt-1 text-[11px] text-fg-muted ">Cargando etapas…</p>
               )}
             </div>
           )}
@@ -491,7 +491,7 @@ export function LeadFormDialog({
                 <option key={seller.id} value={seller.id}>{seller.name}</option>
               ))}
             </Select>
-            {!canEditSeller && <p className="mt-1 text-[11px] text-wa-muted">Solo un administrador puede reasignar este lead.</p>}
+            {!canEditSeller && <p className="mt-1 text-[11px] text-fg-muted">Solo un administrador puede reasignar este lead.</p>}
           </div>
 
           <div>
@@ -510,9 +510,9 @@ export function LeadFormDialog({
           </div>
 
           {isCreating && (areCustomFieldsLoading || customFieldsError || customDefinitions.length > 0) && (
-            <div className="space-y-3 border-t border-wa-border pt-3 dark:border-wa-border-dark">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">Campos del negocio</h3>
-              {areCustomFieldsLoading && <p className="text-xs text-wa-muted">Cargando campos…</p>}
+            <div className="space-y-3 border-t border-line pt-3 ">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted ">Campos del negocio</h3>
+              {areCustomFieldsLoading && <p className="text-xs text-fg-muted">Cargando campos…</p>}
               {customFieldsError && (
                 <p className="text-xs text-red-600 dark:text-red-400">
                   No se pudieron cargar los campos del negocio.{' '}
@@ -572,7 +572,7 @@ export function LeadFormDialog({
           )}
         </div>
 
-        <div className="flex border-t border-wa-border dark:border-wa-border-dark">
+        <div className="flex border-t border-line ">
           <Button
             variant="ghost"
             onClick={onCancel}
@@ -585,7 +585,7 @@ export function LeadFormDialog({
             type="submit"
             variant="primary"
             disabled={submitDisabled}
-            className="flex-1 rounded-none h-11 border-l border-wa-border dark:border-wa-border-dark"
+            className="flex-1 rounded-none h-11 border-l border-line "
           >
             {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {isSubmitting && requirePhoneAndName ? 'Verificando WhatsApp…' : submitLabel}

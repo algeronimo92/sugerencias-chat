@@ -76,7 +76,7 @@ export function ModelOrder({ status, disabled, onSave }: {
 
   return (
     <section aria-label="Orden de los modelos" className="space-y-2">
-      <h4 className="text-sm font-medium text-wa-text dark:text-wa-text-dark">Qué modelo procesa las sugerencias</h4>
+      <h4 className="text-sm font-medium text-fg ">Qué modelo procesa las sugerencias</h4>
       <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div>
           <label htmlFor="ai-primary-model" className={labelClass}>1 · Procesa</label>
@@ -97,7 +97,7 @@ export function ModelOrder({ status, disabled, onSave }: {
           </Select>
         </div>
       </div>
-      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">{processingNote(status)}</p>
+      <p className="text-xs text-fg-muted ">{processingNote(status)}</p>
     </section>
   )
 }

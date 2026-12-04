@@ -16,7 +16,7 @@ interface Props {
   onClose: () => void
 }
 
-const iconButtonClass ='rounded-lg p-1.5 hover:bg-wa-hover dark:hover:bg-wa-hover-dark'
+const iconButtonClass ='rounded-lg p-1.5 hover:bg-subtle '
 
 /**
  * Separar cita desde el chat o la ficha del lead, en un panel que se desliza desde la
@@ -35,7 +35,7 @@ export function LeadAppointmentPanel({ lead, leadReady, onClose }: Props) {
         <DialogPrimitive.Overlay className={dialogOverlayClassOverPanel} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-[88] flex w-full flex-col pt-safe bg-wa-app text-wa-text shadow-2xl outline-none sm:w-[min(32rem,100vw)] sm:border-l sm:border-wa-border dark:bg-wa-app-dark dark:text-wa-text-dark dark:sm:border-wa-border-dark"
+          className="fixed inset-y-0 right-0 z-[88] flex w-full flex-col pt-safe bg-canvas text-fg shadow-2xl outline-none sm:w-[min(32rem,100vw)] sm:border-l sm:border-line "
         >
           <PanelHeader lead={lead} flow={flow} />
           <form onSubmit={flow.handleSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -54,13 +54,13 @@ export function LeadAppointmentPanel({ lead, leadReady, onClose }: Props) {
 function PanelHeader({ lead, flow }: { lead: LeadSnapshot; flow: LeadAppointmentState }) {
   const reviewing = flow.corrections !== null
   return (
-    <header className="flex items-center gap-3 border-b border-wa-border bg-wa-panel px-4 py-3 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 ">
       {reviewing
         ? <button type="button" aria-label="Volver al formulario" className={iconButtonClass} onClick={flow.backToForm} disabled={flow.state.busy}><ArrowLeft className="h-4 w-4" /></button>
-        : <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-wa-field text-wa-primary-strong dark:bg-wa-field-dark"><CalendarPlus className="h-4 w-4" /></span>}
+        : <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-subtle text-accent-strong "><CalendarPlus className="h-4 w-4" /></span>}
       <div className="min-w-0 flex-1">
         <DialogPrimitive.Title className="font-semibold">{reviewing ? 'Actualizar el lead' : 'Separar cita'}</DialogPrimitive.Title>
-        <p className="truncate text-xs text-wa-muted">{lead.name || lead.phone || 'Lead sin nombre'}</p>
+        <p className="truncate text-xs text-fg-muted">{lead.name || lead.phone || 'Lead sin nombre'}</p>
       </div>
       <DialogPrimitive.Close asChild><button type="button" aria-label="Cerrar" className={iconButtonClass} disabled={flow.state.busy}><X className="h-4 w-4" /></button></DialogPrimitive.Close>
     </header>
@@ -68,7 +68,7 @@ function PanelHeader({ lead, flow }: { lead: LeadSnapshot; flow: LeadAppointment
 }
 
 function PanelBody({ lead, flow }: { lead: LeadSnapshot; flow: LeadAppointmentState }) {
-  if (!flow.ready) return <p className="flex items-center gap-2 text-sm text-wa-muted"><Loader2 className="h-4 w-4 animate-spin" />Cargando los datos del lead…</p>
+  if (!flow.ready) return <p className="flex items-center gap-2 text-sm text-fg-muted"><Loader2 className="h-4 w-4 animate-spin" />Cargando los datos del lead…</p>
   if (flow.corrections !== null) return <CorrectionsStep corrections={flow.corrections} chosen={flow.chosen} onToggle={flow.toggle} disabled={flow.state.busy} />
   return <AppointmentFormFields state={flow.state} prefilled={flow.prefilled} phoneLocked={Boolean(lead.phone)} compact />
 }
@@ -78,7 +78,7 @@ function PanelFooter({ flow }: { flow: LeadAppointmentState }) {
   const currency = useBusinessCurrency()
   const editing = flow.corrections === null
   return (
-    <footer className="space-y-3 border-t border-wa-border bg-wa-panel px-4 pt-4 pb-safe-3 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <footer className="space-y-3 border-t border-line bg-surface px-4 pt-4 pb-safe-3 ">
       {editing && flow.needsConfirmation && flow.ready && (
         <label className="flex items-start gap-2.5 text-sm">
           <Checkbox className="mt-0.5" checked={flow.confirmed} onCheckedChange={flow.setConfirmed} disabled={state.busy} />
@@ -100,7 +100,7 @@ function PanelFooter({ flow }: { flow: LeadAppointmentState }) {
  *  datos del lead. */
 function DraftStatus({ disabled, onDiscard }: { disabled: boolean; onDiscard: () => void }) {
   return (
-    <p className="flex items-center justify-center gap-1.5 text-xs text-wa-muted sm:mr-auto">
+    <p className="flex items-center justify-center gap-1.5 text-xs text-fg-muted sm:mr-auto">
       <Check className="h-3.5 w-3.5" aria-hidden="true" />
       Borrador guardado
       <button type="button" className="font-semibold underline" onClick={onDiscard} disabled={disabled}>Descartar</button>
@@ -122,18 +122,18 @@ function CorrectionsStep({ corrections, chosen, onToggle, disabled }: {
 }) {
   return (
     <section className="space-y-3">
-      <div className="flex gap-3 rounded-xl border border-wa-border bg-wa-panel p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-        <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-wa-primary-strong" />
+      <div className="flex gap-3 rounded-xl border border-line bg-surface p-4 ">
+        <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
         <p className="text-sm">Cambiaste datos que vinieron del lead. Marca los que quieres actualizar también en su ficha; los demás quedan solo en la cita.</p>
       </div>
       <ul className="space-y-2">
         {corrections.map(correction => (
           <li key={correction.key}>
-            <label className="flex items-start gap-3 rounded-lg border border-wa-border bg-wa-panel px-3 py-2.5 text-sm dark:border-wa-border-dark dark:bg-wa-panel-dark">
+            <label className="flex items-start gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm ">
               <Checkbox className="mt-0.5" checked={chosen.has(correction.key)} onCheckedChange={checked => onToggle(correction.key, checked)} disabled={disabled} />
               <span className="min-w-0">
                 <span className="block font-medium">{correction.label}</span>
-                <span className="block text-wa-muted"><s>{display(correction.from)}</s> <span aria-hidden="true">→</span><span className="sr-only">pasa a</span> <span className="text-wa-text dark:text-wa-text-dark">{display(correction.to)}</span></span>
+                <span className="block text-fg-muted"><s>{display(correction.from)}</s> <span aria-hidden="true">→</span><span className="sr-only">pasa a</span> <span className="text-fg ">{display(correction.to)}</span></span>
               </span>
             </label>
           </li>

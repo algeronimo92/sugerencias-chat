@@ -1,5 +1,5 @@
 export const authFieldClass =
-  "h-12 rounded-xl border-wa-border bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-wa-muted/80 hover:border-gray-300 focus:border-wa-primary focus:bg-white focus:ring-4 focus:ring-wa-primary/10 dark:border-wa-border-dark dark:bg-wa-head-dark dark:hover:border-wa-muted/50 dark:focus:border-wa-primary dark:focus:bg-wa-head-dark";
+  "h-12 rounded-xl border-line bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-fg-muted/80 hover:border-gray-300 focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/10 dark:bg-surface-raised dark:hover:border-fg-muted/50 dark:focus:bg-surface-raised";
 
 export function ErrorNotice({ message }: { message: string }) {
   return (

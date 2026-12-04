@@ -19,7 +19,7 @@ export function IntegrationSettingsForm({ items, saveLabel = 'Guardar' }: { item
       <div className="flex items-center gap-3">
         {form.saveError && <p role="alert" className="flex-1 text-xs text-red-600 dark:text-red-400">{form.saveError}</p>}
         {!form.saveError && form.savedAt && (
-          <p role="status" className="flex flex-1 items-center gap-1 text-xs text-wa-primary-strong dark:text-wa-primary">
+          <p role="status" className="flex flex-1 items-center gap-1 text-xs text-accent-strong dark:text-accent">
             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </p>
         )}

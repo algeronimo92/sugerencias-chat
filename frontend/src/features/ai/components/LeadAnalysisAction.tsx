@@ -38,16 +38,16 @@ export function LeadAnalysisAction({ chatId }: Props) {
         disabled={analyze.isPending}
         title="La IA lee la conversación y actualiza la etapa y los datos del lead"
       >
-        <ScanSearch className={`h-3.5 w-3.5 ${analyze.isPending ? 'animate-pulse text-wa-primary' : ''}`} aria-hidden="true" />
+        <ScanSearch className={`h-3.5 w-3.5 ${analyze.isPending ? 'animate-pulse text-accent' : ''}`} aria-hidden="true" />
         {analyze.isPending ? 'Analizando…' : 'Analizar con IA'}
       </Button>
 
       <div aria-live="polite">
         {analyze.isPending && (
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Leyendo la conversación. Puede tardar hasta un minuto.</p>
+          <p className="text-xs text-fg-muted ">Leyendo la conversación. Puede tardar hasta un minuto.</p>
         )}
         {analyze.isSuccess && (
-          <p className="flex items-start gap-1.5 text-xs text-wa-primary-strong dark:text-wa-primary">
+          <p className="flex items-start gap-1.5 text-xs text-accent-strong dark:text-accent">
             <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {analyze.data?.changed === false
               ? 'Sin cambios: la ficha ya refleja la conversación.'

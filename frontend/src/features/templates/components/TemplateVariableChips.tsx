@@ -44,9 +44,9 @@ export function TemplateVariableChips({ field, value, onChange, meta = false }: 
           type="button"
           onClick={() => insert(token)}
           title={`Insertar ${token}`}
-          className="inline-flex items-center gap-1 rounded-full border border-wa-border px-2.5 py-1 text-xs font-medium text-wa-text outline-none transition-colors hover:border-wa-primary/50 hover:bg-wa-primary/5 focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:border-wa-border-dark dark:text-wa-text-dark"
+          className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-fg outline-none transition-colors hover:border-accent/50 hover:bg-accent/5 focus-visible:ring-2 focus-visible:ring-accent/60 "
         >
-          <Plus className="h-3 w-3 text-wa-muted" aria-hidden="true" />{label}
+          <Plus className="h-3 w-3 text-fg-muted" aria-hidden="true" />{label}
         </button>
       ))}
     </div>

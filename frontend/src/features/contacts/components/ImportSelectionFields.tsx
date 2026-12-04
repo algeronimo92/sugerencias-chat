@@ -16,13 +16,13 @@ function ScopeOption({ value, current, onSelect, title, count, disabled = false,
   return (
     <div className={cn(
       'rounded-lg border p-3 text-sm',
-      active ? 'border-wa-primary bg-wa-primary/5' : 'border-wa-border dark:border-wa-border-dark',
+      active ? 'border-accent bg-accent/5' : 'border-line ',
       disabled && 'opacity-50',
     )}>
       <label className={cn('flex items-center gap-2', !disabled && 'cursor-pointer')}>
-        <input type="radio" name="import-scope" value={value} checked={active} disabled={disabled} onChange={() => onSelect(value)} className="accent-wa-primary" />
-        <span className="flex-1 font-medium text-wa-text dark:text-wa-text-dark">{title}</span>
-        {count !== undefined && <span className="text-xs text-wa-muted dark:text-wa-muted-dark">{contactsLabel(count)}</span>}
+        <input type="radio" name="import-scope" value={value} checked={active} disabled={disabled} onChange={() => onSelect(value)} className="accent-accent" />
+        <span className="flex-1 font-medium text-fg ">{title}</span>
+        {count !== undefined && <span className="text-xs text-fg-muted ">{contactsLabel(count)}</span>}
       </label>
       {active && children && <div className="mt-3">{children}</div>}
     </div>
@@ -43,7 +43,7 @@ export function ImportSelectionFields({ batchId, summary, draft, patch }: Props)
   const hasDates = summary.counts.with_interaction > 0
   return (
     <div className="space-y-4">
-      <p className="text-sm text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm text-fg-muted ">
         {contactsLabel(summary.counts.pending)} esperando
         {summary.counts.existing > 0 ? `, ${summary.counts.existing} ya están en la agenda` : ''}
         {summary.counts.invalid > 0 ? `, ${summary.counts.invalid} con datos que no se pueden importar` : ''}.
@@ -64,7 +64,7 @@ export function ImportSelectionFields({ batchId, summary, draft, patch }: Props)
           </Select>
         </ScopeOption>
         {!hasDates && (
-          <p className="px-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p className="px-1 text-xs text-fg-muted ">
             {fromPhone
               ? 'Las fechas de conversación llegan con el historial del celular; este número no lo compartió.'
               : 'Un CSV no trae fechas de conversación.'}
@@ -79,7 +79,7 @@ export function ImportSelectionFields({ batchId, summary, draft, patch }: Props)
         <label className="block">
           <span className={labelClass}>Como máximo (opcional)</span>
           <Input type="number" min={1} inputMode="numeric" value={draft.limit} onChange={event => patch({ limit: event.target.value })} placeholder="Sin tope" />
-          <span className="mt-1 block text-xs text-wa-muted dark:text-wa-muted-dark">Primero los de conversación más reciente.</span>
+          <span className="mt-1 block text-xs text-fg-muted ">Primero los de conversación más reciente.</span>
         </label>
         <label className="block">
           <span className={labelClass}>Etiquetas para todos (opcional)</span>
@@ -87,7 +87,7 @@ export function ImportSelectionFields({ batchId, summary, draft, patch }: Props)
         </label>
       </div>
 
-      <div className="space-y-2 text-sm text-wa-text dark:text-wa-text-dark">
+      <div className="space-y-2 text-sm text-fg ">
         <label className="flex items-start gap-2">
           <Checkbox checked={draft.fillEmpty} onCheckedChange={fillEmpty => patch({ fillEmpty })} className="mt-0.5" />
           <span>Completar los datos vacíos de quienes ya están en la agenda (nunca reemplaza lo que hay)</span>
@@ -100,7 +100,7 @@ export function ImportSelectionFields({ batchId, summary, draft, patch }: Props)
 
       {summary.counts.invalid > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-wa-muted dark:text-wa-muted-dark">Ver las {summary.counts.invalid} filas que no se pueden importar</summary>
+          <summary className="cursor-pointer text-fg-muted ">Ver las {summary.counts.invalid} filas que no se pueden importar</summary>
           <div className="mt-2"><ImportRowsPicker batchId={batchId} status="invalid" /></div>
         </details>
       )}

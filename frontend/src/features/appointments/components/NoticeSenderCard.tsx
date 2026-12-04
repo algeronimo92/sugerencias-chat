@@ -37,11 +37,11 @@ export function NoticeSenderCard() {
       stateLabel={chosen ? numberLabel(chosen) : 'Número del CRM'}
     >
       {!included ? (
-        <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-sm leading-6 text-fg-muted ">
           Los avisos salen del número del CRM. {upsell('appointments.notice_sender')}
         </p>
       ) : isLoading ? (
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-wa-muted" aria-label="Cargando números" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando números" />
       ) : isError || !data ? (
         <p role="alert" className="text-xs text-red-500 dark:text-red-400">
           No se pudieron leer los números: {extractErrorMessage(error)}
@@ -65,7 +65,7 @@ function SenderForm({ sender }: { sender: NoticeSender }) {
 
   if (others.length === 0 && !sender.phone_number_id) {
     return (
-      <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm leading-6 text-fg-muted ">
         Los avisos salen del número del CRM. Vincula otro número para enviarlos desde ahí.
       </p>
     )
@@ -89,7 +89,7 @@ function SenderForm({ sender }: { sender: NoticeSender }) {
           {others.map(number => <option key={number.id} value={number.id}>{numberLabel(number)}</option>)}
         </Select>
       </div>
-      <p className="text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-xs leading-5 text-fg-muted ">
         Las respuestas a otro número no entran al CRM.
       </p>
       <div className="flex flex-wrap items-center justify-end gap-3">
@@ -97,7 +97,7 @@ function SenderForm({ sender }: { sender: NoticeSender }) {
           <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>
         )}
         {save.isSuccess && !dirty && (
-          <p role="status" className="inline-flex items-center gap-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">
             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </p>
         )}
@@ -128,17 +128,17 @@ function AccountTemplates({ sender }: { sender: NoticeSender }) {
   const copy = useCopyNoticeTemplates()
   const missing = sender.templates.some(item => item.status === 'MISSING')
   return (
-    <div className="space-y-3 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark">
-      <p className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">
+    <div className="space-y-3 rounded-xl border border-line p-4 ">
+      <p className="text-xs font-medium text-fg-muted ">
         Plantillas en {sender.account?.name || 'la cuenta del número de avisos'}
       </p>
       {sender.templates.length === 0 ? (
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Ningún aviso tiene plantilla elegida.</p>
+        <p className="text-xs text-fg-muted ">Ningún aviso tiene plantilla elegida.</p>
       ) : (
         <ul className="space-y-1.5">
           {sender.templates.map(item => (
             <li key={`${item.audience}-${item.template_id}`} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="text-wa-text dark:text-wa-text-dark">
+              <span className="text-fg ">
                 {AUDIENCE_LABELS[item.audience] ?? item.audience}: <span className="font-medium">{item.name}</span>
               </span>
               <span
@@ -147,7 +147,7 @@ function AccountTemplates({ sender }: { sender: NoticeSender }) {
                     ? 'text-xs text-emerald-700 dark:text-emerald-300'
                     : item.status === 'REJECTED' || item.status === 'MISSING'
                       ? 'text-xs text-red-500 dark:text-red-400'
-                      : 'text-xs text-wa-muted dark:text-wa-muted-dark'
+                      : 'text-xs text-fg-muted '
                 }
               >
                 {STATUS_LABELS[item.status] ?? item.status}

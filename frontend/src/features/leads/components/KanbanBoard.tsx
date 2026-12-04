@@ -135,16 +135,16 @@ export function KanbanBoard({ onOpenChat }: KanbanBoardProps) {
     : `${totalLeads} ${totalLeads === 1 ? 'lead' : 'leads'}${debouncedSearch ? ' encontrados' : ''}`
 
   return (
-    <main className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden bg-wa-app dark:bg-wa-app-dark">
-      <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-wa-border bg-wa-panel px-4 py-2.5 sm:px-6 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <main className="flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden bg-canvas ">
+      <div className="flex w-full min-w-0 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2.5 sm:px-6 ">
         <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
-          <h1 className="truncate text-lg font-semibold text-wa-text dark:text-wa-text-dark">Embudo comercial</h1>
-          {countLabel && <span className="shrink-0 text-sm text-wa-muted dark:text-wa-muted-dark">{countLabel}</span>}
+          <h1 className="truncate text-lg font-semibold text-fg ">Embudo comercial</h1>
+          {countLabel && <span className="shrink-0 text-sm text-fg-muted ">{countLabel}</span>}
         </div>
         <ViewSwitch value={view} onChange={setView} />
         <div className="relative w-full sm:w-80">
           <label htmlFor="kanban-search" className="sr-only">Buscar leads</label>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
           <Input
             id="kanban-search"
             type="search"
@@ -154,42 +154,42 @@ export function KanbanBoard({ onOpenChat }: KanbanBoardProps) {
               setSelectedIds(new Set())
             }}
             placeholder="Buscar por nombre, servicio o mensaje"
-            className="h-9 border-wa-border pl-9 text-sm focus:ring-wa-primary-strong dark:border-wa-border-dark"
+            className="h-9 border-line pl-9 text-sm focus:ring-accent-strong "
           />
         </div>
       </div>
 
       {snapshotLoading ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-wa-muted dark:text-wa-muted-dark" role="status">
+        <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-fg-muted " role="status">
           <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Cargando embudo…
         </div>
       ) : snapshotError ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-xl border border-red-500/30 bg-wa-panel p-6 text-center dark:bg-wa-panel-dark" role="alert">
+          <div className="w-full max-w-md rounded-xl border border-red-500/30 bg-surface p-6 text-center " role="alert">
             <AlertCircle className="mx-auto h-8 w-8 text-red-700 dark:text-red-300" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-semibold text-wa-text dark:text-wa-text-dark">No se pudo cargar el embudo</h2>
-            <p className="mt-1 text-sm text-wa-muted dark:text-wa-muted-dark">Comprueba tu conexión y vuelve a intentarlo.</p>
+            <h2 className="mt-3 text-base font-semibold text-fg ">No se pudo cargar el embudo</h2>
+            <p className="mt-1 text-sm text-fg-muted ">Comprueba tu conexión y vuelve a intentarlo.</p>
             <Button variant="secondary" onClick={() => void refetch()} className="mt-4 h-10">Reintentar</Button>
           </div>
         </div>
       ) : totalLeads === 0 ? (
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
-          <div className="w-full max-w-md rounded-xl border border-wa-border bg-wa-panel px-6 py-10 text-center dark:border-wa-border-dark dark:bg-wa-panel-dark">
-            <Inbox className="mx-auto h-9 w-9 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
-            <h2 className="mt-3 text-lg font-semibold text-wa-text dark:text-wa-text-dark">{debouncedSearch ? 'No hay leads con esta búsqueda' : 'Aún no hay leads en el embudo'}</h2>
-            <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">{debouncedSearch ? 'Prueba con otro nombre, servicio o mensaje.' : 'Los leads que registres desde Conversaciones aparecerán aquí para seguir su avance.'}</p>
+          <div className="w-full max-w-md rounded-xl border border-line bg-surface px-6 py-10 text-center ">
+            <Inbox className="mx-auto h-9 w-9 text-fg-muted " aria-hidden="true" />
+            <h2 className="mt-3 text-lg font-semibold text-fg ">{debouncedSearch ? 'No hay leads con esta búsqueda' : 'Aún no hay leads en el embudo'}</h2>
+            <p className="mt-2 text-sm leading-6 text-fg-muted ">{debouncedSearch ? 'Prueba con otro nombre, servicio o mensaje.' : 'Los leads que registres desde Conversaciones aparecerán aquí para seguir su avance.'}</p>
             {debouncedSearch ? (
               <Button variant="secondary" onClick={() => { setSearch(''); setDebouncedSearch(''); setSelectedIds(new Set()) }} className="mt-5 h-10">Limpiar búsqueda</Button>
             ) : (
-              <Link to="/" className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-wa-primary-strong px-4 text-sm font-semibold text-white hover:bg-wa-primary-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong">Ir a Conversaciones <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              <Link to="/" className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent-strong px-4 text-sm font-semibold text-white hover:bg-accent-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong">Ir a Conversaciones <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             )}
           </div>
         </div>
       ) : view === 'tablero' ? (
-        <div ref={boardRef} role="region" aria-label="Etapas del embudo comercial" tabIndex={0} className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong sm:snap-none sm:p-4 ${
-          // El imán de columnas del celular deshacía el desplazamiento al arrastrar.
-          draggedChat ? 'snap-none' : 'snap-x snap-mandatory'
-        }`}>
+        <div ref={boardRef} role="region" aria-label="Etapas del embudo comercial" tabIndex={0} className={`flex min-h-0 min-w-0 w-full max-w-full flex-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong sm:snap-none sm:p-4 ${
+ // El imán de columnas del celular deshacía el desplazamiento al arrastrar.
+ draggedChat ? 'snap-none' : 'snap-x snap-mandatory'
+ }`}>
           {columns.map((stage) => (
             <KanbanColumn
               key={stage.key}

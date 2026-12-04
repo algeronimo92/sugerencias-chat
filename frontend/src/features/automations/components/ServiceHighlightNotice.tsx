@@ -12,7 +12,7 @@ export interface ServiceHighlight {
 }
 
 /** Mismo realce ámbar que el servicio de interés del lead (LeadFormDialog). */
-export const HIGHLIGHT_RING = 'rounded-lg bg-amber-50 p-1.5 ring-2 ring-amber-400 ring-offset-2 ring-offset-white dark:bg-amber-950/30 dark:ring-offset-wa-panel-dark'
+export const HIGHLIGHT_RING = 'rounded-lg bg-amber-50 p-1.5 ring-2 ring-amber-400 ring-offset-2 ring-offset-white dark:bg-amber-950/30 dark:ring-offset-surface'
 
 /**
  * Aviso arriba del formulario: qué cambiar, dónde está (marcado en ámbar) y,

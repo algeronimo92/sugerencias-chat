@@ -208,19 +208,19 @@ export function IssueReportDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClassElevated} />
         <Dialog.Content
-          className={`${dialogContentPositionClassElevated} flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClassElevated} flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl dark:bg-surface`}
           onEscapeKeyDown={event => { if (busy) event.preventDefault() }}
           onPointerDownOutside={event => { if (busy) event.preventDefault() }}
         >
-          <header className="flex shrink-0 items-center gap-2.5 border-b border-wa-border px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 dark:border-wa-border-dark">
+          <header className="flex shrink-0 items-center gap-2.5 border-b border-line px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 ">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 sm:h-9 sm:w-9 dark:bg-amber-950 dark:text-amber-300">
               <Bug className="h-4.5 w-4.5" />
             </span>
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-base font-semibold text-wa-text dark:text-white">Reportar un problema</Dialog.Title>
-              <Dialog.Description className="truncate text-xs text-wa-muted dark:text-wa-muted-dark">Cuéntanos qué ocurrió sin salir de esta pantalla.</Dialog.Description>
+              <Dialog.Title className="text-base font-semibold text-fg dark:text-white">Reportar un problema</Dialog.Title>
+              <Dialog.Description className="truncate text-xs text-fg-muted ">Cuéntanos qué ocurrió sin salir de esta pantalla.</Dialog.Description>
             </div>
-            <button type="button" onClick={resetAndClose} disabled={busy} aria-label="Cerrar reporte" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-wa-muted hover:bg-wa-hover disabled:opacity-40 sm:h-10 sm:w-10 dark:text-wa-muted-dark dark:hover:bg-wa-head-dark">
+            <button type="button" onClick={resetAndClose} disabled={busy} aria-label="Cerrar reporte" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-subtle disabled:opacity-40 sm:h-10 sm:w-10 dark:hover:bg-surface-raised">
               <X className="h-5 w-5" />
             </button>
           </header>
@@ -230,34 +230,34 @@ export function IssueReportDialog({
               <div>
                 <label htmlFor="issue-title" className={labelClass}>Título *</label>
                 <Input id="issue-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={120} placeholder="Ej. No puedo enviar un mensaje" disabled={createReport.isPending} autoFocus />
-                <p className="mt-1 text-right text-[10px] text-wa-muted">{title.length}/120</p>
+                <p className="mt-1 text-right text-[10px] text-fg-muted">{title.length}/120</p>
               </div>
 
               <div>
                 <label htmlFor="issue-description" className={labelClass}>Descripción *</label>
                 <Textarea id="issue-description" value={description} onChange={event => setDescription(event.target.value)} maxLength={2000} rows={5} disabled={createReport.isPending} placeholder={'¿Qué estabas intentando hacer?\n¿Qué ocurrió?\n¿Qué esperabas que ocurriera?'} className="h-24 resize-none sm:h-auto" />
-                <p className="mt-1 text-right text-[10px] text-wa-muted">{description.length}/2000</p>
+                <p className="mt-1 text-right text-[10px] text-fg-muted">{description.length}/2000</p>
               </div>
 
               <section aria-labelledby="issue-evidence-title">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 id="issue-evidence-title" className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Evidencia</h3>
-                    <p className="mt-0.5 text-[10px] text-wa-muted">Hasta 3 imágenes · 5 MB cada una</p>
+                    <h3 id="issue-evidence-title" className="text-xs font-medium text-fg-muted ">Evidencia</h3>
+                    <p className="mt-0.5 text-[10px] text-fg-muted">Hasta 3 imágenes · 5 MB cada una</p>
                   </div>
-                  <span className="text-[10px] font-medium text-wa-muted">{evidence.length}/{MAX_EVIDENCE}</span>
+                  <span className="text-[10px] font-medium text-fg-muted">{evidence.length}/{MAX_EVIDENCE}</span>
                 </div>
 
                 <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
-                  <button type="button" aria-label="Capturar pantalla" onClick={() => void captureCurrentView()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-wa-border bg-wa-hover px-1 py-2 text-[11px] font-semibold leading-tight text-wa-text hover:border-wa-primary/40 hover:bg-green-50 disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark dark:hover:bg-green-950/30">
-                    {isCapturing ? <Loader2 className="h-4 w-4 animate-spin" /> : <MonitorDown className="h-4 w-4 text-wa-primary-strong dark:text-wa-primary" />}
+                  <button type="button" aria-label="Capturar pantalla" onClick={() => void captureCurrentView()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-subtle px-1 py-2 text-[11px] font-semibold leading-tight text-fg hover:border-accent/40 hover:bg-green-50 disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:bg-surface-raised dark:hover:bg-green-950/30">
+                    {isCapturing ? <Loader2 className="h-4 w-4 animate-spin" /> : <MonitorDown className="h-4 w-4 text-accent-strong dark:text-accent" />}
                     <span className="sm:hidden">{isCapturing ? 'Capturando…' : 'Capturar'}</span>
                     <span className="hidden sm:inline">{isCapturing ? 'Capturando…' : 'Capturar pantalla'}</span>
                   </button>
-                  <button type="button" onClick={() => cameraRef.current?.click()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-wa-border px-1 py-2 text-[11px] font-semibold leading-tight text-wa-text hover:bg-wa-hover disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:border-wa-border-dark dark:text-wa-text-dark dark:hover:bg-wa-head-dark">
+                  <button type="button" onClick={() => cameraRef.current?.click()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line px-1 py-2 text-[11px] font-semibold leading-tight text-fg hover:bg-subtle disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:hover:bg-surface-raised">
                     <Camera className="h-4 w-4" /> <span>Tomar foto</span>
                   </button>
-                  <button type="button" onClick={() => uploadRef.current?.click()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-wa-border px-1 py-2 text-[11px] font-semibold leading-tight text-wa-text hover:bg-wa-hover disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:border-wa-border-dark dark:text-wa-text-dark dark:hover:bg-wa-head-dark">
+                  <button type="button" onClick={() => uploadRef.current?.click()} disabled={busy || evidence.length >= MAX_EVIDENCE} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-line px-1 py-2 text-[11px] font-semibold leading-tight text-fg hover:bg-subtle disabled:opacity-40 sm:min-h-16 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs dark:hover:bg-surface-raised">
                     <ImagePlus className="h-4 w-4" /> <span>Subir imagen</span>
                   </button>
                   <input ref={cameraRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={handleFiles} className="hidden" />
@@ -267,7 +267,7 @@ export function IssueReportDialog({
                 {evidence.length > 0 && (
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     {evidence.map(item => (
-                      <div key={item.id} className="group relative aspect-video overflow-hidden rounded-lg border border-wa-border bg-wa-field dark:border-wa-border-dark dark:bg-wa-field-dark">
+                      <div key={item.id} className="group relative aspect-video overflow-hidden rounded-lg border border-line bg-subtle ">
                         <button type="button" onClick={() => setPreviewEvidence(item)} aria-label={`Ver ${item.file.name}`} className="h-full w-full cursor-zoom-in">
                           <img src={item.previewUrl} alt={item.file.name} className="h-full w-full object-cover" />
                           <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100 group-focus-within:bg-black/35 group-focus-within:opacity-100">
@@ -291,7 +291,7 @@ export function IssueReportDialog({
               {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
             </div>
 
-            <footer className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-wa-border bg-white px-3 py-2.5 pb-safe sm:px-4 sm:py-3 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+            <footer className="sticky bottom-0 flex items-center justify-end gap-2 border-t border-line bg-white px-3 py-2.5 pb-safe sm:px-4 sm:py-3 dark:bg-surface">
               <Button type="button" variant="ghost" onClick={resetAndClose} disabled={busy} className="flex-1 sm:flex-none">Cancelar</Button>
               <Button type="submit" disabled={busy || title.trim().length < 3 || description.trim().length < 10} className="flex-1 sm:flex-none">
                 {createReport.isPending && <Loader2 className="h-4 w-4 animate-spin" />}

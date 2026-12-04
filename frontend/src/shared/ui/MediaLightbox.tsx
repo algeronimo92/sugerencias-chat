@@ -223,7 +223,7 @@ export function MediaLightbox({ src, kind, alt, filename, onClose, items }: Prop
                 onClick={event => { event.stopPropagation(); selectMedia(index) }}
                 aria-label={`Ver ${item.kind === 'image' ? 'imagen' : 'video'} ${index + 1}`}
                 aria-current={index === activeIndex ? 'true' : undefined}
-                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${index === activeIndex ? 'ring-2 ring-wa-primary ring-offset-1 ring-offset-black' : 'opacity-65 hover:opacity-100'}`}
+                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${index === activeIndex ? 'ring-2 ring-accent ring-offset-1 ring-offset-black' : 'opacity-65 hover:opacity-100'}`}
               >
                 {item.kind === 'image'
                   ? <img src={item.src} alt="" className="h-full w-full object-cover" />

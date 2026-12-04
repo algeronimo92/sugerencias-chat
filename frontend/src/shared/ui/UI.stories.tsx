@@ -33,9 +33,9 @@ export const Controles: Story = {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-xs text-wa-muted">Nombre<Input placeholder="Nombre del lead" /></label>
-        <label className="grid gap-1 text-xs text-wa-muted">Estado<Select defaultValue="nuevo"><option value="nuevo">Nuevo</option><option value="seguimiento">Seguimiento</option><option value="cerrado">Cerrado</option></Select></label>
-        <label className="grid gap-1 text-xs text-wa-muted sm:col-span-2">Notas<Textarea rows={3} placeholder="Contexto para el equipo" /></label>
+        <label className="grid gap-1 text-xs text-fg-muted">Nombre<Input placeholder="Nombre del lead" /></label>
+        <label className="grid gap-1 text-xs text-fg-muted">Estado<Select defaultValue="nuevo"><option value="nuevo">Nuevo</option><option value="seguimiento">Seguimiento</option><option value="cerrado">Cerrado</option></Select></label>
+        <label className="grid gap-1 text-xs text-fg-muted sm:col-span-2">Notas<Textarea rows={3} placeholder="Contexto para el equipo" /></label>
         <label className="flex items-center gap-2 text-sm"><Checkbox defaultChecked />Mostrar elementos activos</label>
       </section>
 

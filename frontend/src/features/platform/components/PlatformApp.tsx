@@ -48,7 +48,7 @@ export function PlatformApp() {
 
   if (sesion.isLoading) {
     return (
-      <div role="status" className="flex h-full items-center justify-center bg-wa-app text-wa-muted dark:bg-wa-app-dark dark:text-wa-muted-dark">
+      <div role="status" className="flex h-full items-center justify-center bg-canvas text-fg-muted ">
         Cargando panel…
       </div>
     )

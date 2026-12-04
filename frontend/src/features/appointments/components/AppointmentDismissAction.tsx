@@ -6,7 +6,7 @@ import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useDismissAppointment, useRestoreAppointment, type AppointmentListItem } from '../queries'
 
 const ACTION_CLASS =
-  'inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-wa-muted hover:bg-wa-field hover:text-wa-text disabled:opacity-50 dark:text-wa-muted-dark dark:hover:bg-wa-field-dark dark:hover:text-wa-text-dark'
+  'inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-fg-muted hover:bg-subtle hover:text-fg disabled:opacity-50 '
 
 /** Desestimar una cita la saca de las cifras (citas, separaciones, adelantos)
  *  sin borrarla: los avisos ya salieron y queda el rastro de quién y por qué.
@@ -49,7 +49,7 @@ export function AppointmentDismissAction({ item }: { item: AppointmentListItem }
             maxLength={300}
             rows={2}
             placeholder="Ej.: prueba del permiso de eventos de Meta"
-            className="mt-1 w-full resize-none rounded-lg border border-wa-border bg-white px-3 py-2 text-sm outline-none focus:border-wa-primary dark:border-wa-border-dark dark:bg-wa-field-dark"
+            className="mt-1 w-full resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent dark:bg-subtle"
           />
         </label>
       )}

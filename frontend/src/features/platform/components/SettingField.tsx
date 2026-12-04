@@ -11,7 +11,7 @@ const AUTO_ASSIGN_KEY = 'auto_assign_leads_enabled'
 const AUTO_ASSIGN_EXCLUDED_KEY = 'auto_assign_excluded_user_ids'
 
 export const settingInputClass =
-  'flex-1 text-sm bg-wa-hover dark:bg-wa-head-dark text-wa-text dark:text-wa-text-dark border border-wa-border dark:border-wa-border-dark rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-wa-primary/60 focus:border-transparent placeholder:text-wa-muted dark:placeholder:text-wa-muted-dark'
+  'flex-1 text-sm bg-subtle dark:bg-surface-raised text-fg border border-line rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-accent/60 focus:border-transparent placeholder:text-fg-muted '
 
 /** Un ajuste: texto, secreto (con chip de estado y borrado) o casilla. */
 export function SettingField({ item, form }: { item: SettingItem; form: SettingsDraft }) {
@@ -40,7 +40,7 @@ function BooleanSetting({ item, form: { draft, setField } }: SettingProps) {
           <Checkbox checked={false} disabled onCheckedChange={() => {}} />
           {item.label}
         </label>
-        <p className="mt-1 pl-6 text-[11px] text-wa-muted dark:text-wa-muted-dark">{upsell('leads.auto_assign')}</p>
+        <p className="mt-1 pl-6 text-[11px] text-fg-muted ">{upsell('leads.auto_assign')}</p>
       </div>
     )
   }
@@ -56,10 +56,10 @@ function SecretStatusChip({ configured }: { configured: boolean }) {
   return (
     <span
       className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-        configured
-          ? 'bg-green-100 dark:bg-green-950/50 text-wa-primary-strong dark:text-wa-primary'
-          : 'bg-wa-field dark:bg-wa-head-dark text-wa-muted dark:text-wa-muted-dark'
-      }`}
+ configured
+ ? 'bg-green-100 dark:bg-green-950/50 text-accent-strong dark:text-accent'
+ : 'bg-subtle dark:bg-surface-raised text-fg-muted dark:text-fg-muted'
+ }`}
     >
       {configured ? 'Configurada' : 'No configurada'}
     </span>
@@ -76,7 +76,7 @@ function ClearSecretButton({ item, form: { clearSecret, clearingSecretKey, isSav
       aria-label={clearing ? `Borrando ${item.label}` : `Borrar ${item.label}`}
       aria-busy={clearing}
       title={clearing ? 'Borrando valor…' : 'Borrar valor guardado'}
-      className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-wa-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:cursor-wait disabled:opacity-60 transition-colors"
+      className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-fg-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:cursor-wait disabled:opacity-60 transition-colors"
     >
       {clearing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
     </button>

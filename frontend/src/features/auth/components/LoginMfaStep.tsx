@@ -47,16 +47,16 @@ export function LoginMfaStep({
       }}
       noValidate
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong ring-1 ring-wa-primary/10 dark:bg-wa-primary/15 dark:text-wa-primary">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong ring-1 ring-accent/10 dark:bg-accent/15 dark:text-accent">
         <ShieldCheck className="h-6 w-6" aria-hidden="true" />
       </div>
-      <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-wa-primary-strong dark:text-wa-primary">
+      <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong dark:text-accent">
         Verificación en dos pasos
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">
         Confirma que eres tú
       </h1>
-      <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+      <p className="mt-2 text-sm leading-6 text-fg-muted ">
         {useRecovery
           ? "Ingresa uno de los códigos de recuperación que guardaste al activar la verificación. Cada uno sirve una sola vez."
           : `Abre tu app de autenticación e ingresa el código de ${TOTP_LENGTH} dígitos de ${email}.`}
@@ -67,13 +67,13 @@ export function LoginMfaStep({
         <div>
           <label
             htmlFor="login-mfa"
-            className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+            className="mb-2 block text-sm font-semibold text-fg "
           >
             {useRecovery ? "Código de recuperación" : "Código de verificación"}
           </label>
           <div className="relative">
             <KeyRound
-              className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+              className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
               aria-hidden="true"
             />
             <Input
@@ -104,7 +104,7 @@ export function LoginMfaStep({
           <button
             type="button"
             onClick={toggleMode}
-            className="mt-2 rounded-md text-xs font-semibold text-wa-primary-strong outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary"
+            className="mt-2 rounded-md text-xs font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent"
           >
             {useRecovery
               ? "Usar el código de la app"
@@ -123,11 +123,11 @@ export function LoginMfaStep({
         </Button>
       </div>
 
-      <div className="mt-7 border-t border-wa-border pt-5 text-center dark:border-wa-border-dark">
+      <div className="mt-7 border-t border-line pt-5 text-center ">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-wa-primary-strong outline-none transition-colors hover:text-wa-primary-deep focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-accent-strong outline-none transition-colors hover:text-accent-deep focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Usar otra cuenta

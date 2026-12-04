@@ -66,7 +66,7 @@ function useProviderKey(provider: Provider, onSaved: () => void) {
 
 function KeyStatusChip({ configured }: { configured: boolean }) {
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${configured ? 'bg-wa-primary/15 text-wa-primary-strong dark:text-wa-primary' : 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark'}`}>
+    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${configured ? 'bg-accent/15 text-accent-strong dark:text-accent' : 'bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted'}`}>
       {configured ? 'Clave guardada' : 'Sin clave'}
     </span>
   )
@@ -78,7 +78,7 @@ function KeyTestResult({ result, typed }: { result: AiProviderTestResult; typed:
   }
   const latency = result.latency_ms != null ? ` · ${result.latency_ms} ms` : ''
   return (
-    <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-wa-primary-strong dark:text-wa-primary">
+    <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-accent-strong dark:text-accent">
       <Check className="h-3.5 w-3.5" aria-hidden="true" />
       {typed ? 'Clave válida' : 'La clave guardada sigue siendo válida'}{latency}
     </p>
@@ -98,8 +98,8 @@ function providerRole(provider: string, status: AiProvidersStatus): ProviderRole
 function RoleChip({ role }: { role: ProviderRole }) {
   if (!role) return null
   return role === 'primary'
-    ? <span className="rounded bg-wa-primary px-1.5 py-0.5 text-[11px] font-semibold text-white">1 · Procesa</span>
-    : <span className="rounded border border-wa-border px-1.5 py-0.5 text-[11px] font-medium text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">2 · Respaldo</span>
+    ? <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">1 · Procesa</span>
+    : <span className="rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-fg-muted ">2 · Respaldo</span>
 }
 
 function ProviderKeyRow({ provider, role, onSaved }: { provider: Provider; role: ProviderRole; onSaved: () => void }) {
@@ -109,10 +109,10 @@ function ProviderKeyRow({ provider, role, onSaved }: { provider: Provider; role:
   const configured = provider.key_configured
 
   return (
-    <div className="rounded-lg border border-wa-border/70 p-3 dark:border-wa-border-dark/70">
+    <div className="rounded-lg border border-line/70 p-3 ">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">
-          <Mark className="h-5 w-5 text-wa-text dark:text-wa-text-dark" />
+        <label htmlFor={inputId} className="flex items-center gap-2 text-sm font-medium text-fg ">
+          <Mark className="h-5 w-5 text-fg " />
           {provider.label}
         </label>
         <span className="flex items-center gap-1.5">
@@ -217,7 +217,7 @@ export function AiIntegrationCard() {
         </AdvancedModelSettings>
 
         {!status.ready && (
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p className="text-xs text-fg-muted ">
             Guarda una clave válida para activar las sugerencias del chat.
           </p>
         )}

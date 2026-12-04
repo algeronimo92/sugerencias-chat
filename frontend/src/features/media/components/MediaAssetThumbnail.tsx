@@ -93,7 +93,7 @@ function KindPlaceholder({ asset, kind, state }: { asset: MediaAsset; kind: Medi
   const Icon = KIND_ICONS[kind]
   if (state === 'loading') return <PreviewLoading icon={Icon} />
   return (
-    <span data-state={state} className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-wa-muted dark:text-wa-muted-dark">
+    <span data-state={state} className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-fg-muted ">
       <Icon className="h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
       {state === 'failed' && <span className="text-[10px] font-semibold">Sin vista previa</span>}
       {state === 'ready' && <span className={`${pillClass} bottom-1.5 right-1.5`}>{mediaExtensionLabel(asset)}</span>}
@@ -171,8 +171,8 @@ export const MediaAssetThumbnail = forwardRef<HTMLButtonElement, Props>(function
   }
 
   const frameClass = cn(
-    'relative block shrink-0 overflow-hidden rounded-lg bg-wa-field text-left outline-none dark:bg-wa-field-dark',
-    (onOpen || href) && 'transition-shadow focus-visible:ring-2 focus-visible:ring-wa-primary/60 hover:ring-2 hover:ring-wa-primary/40',
+    'relative block shrink-0 overflow-hidden rounded-lg bg-subtle text-left outline-none ',
+    (onOpen || href) && 'transition-shadow focus-visible:ring-2 focus-visible:ring-accent/60 hover:ring-2 hover:ring-accent/40',
     className ?? 'h-24 w-32',
   )
 

@@ -72,7 +72,7 @@ export function ImportReviewDialog({ batchId, onClose }: Props) {
       )}
     >
       {(isLoading || !summary || !draft) ? (
-        <p className="text-sm text-wa-muted dark:text-wa-muted-dark">Cargando…</p>
+        <p className="text-sm text-fg-muted ">Cargando…</p>
       ) : (
         <ImportSelectionFields batchId={batchId} summary={summary} draft={draft} patch={patch} />
       )}

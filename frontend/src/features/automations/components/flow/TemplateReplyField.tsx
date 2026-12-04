@@ -25,14 +25,14 @@ export function TemplateReplyField({ template, reply, onChange, children }: {
   const outdated = reply != null && template != null && replyIsOutdated(reply, labels)
   return (
     <div className="space-y-2">
-      <label className="flex items-start gap-2 rounded-xl border border-wa-border bg-wa-hover p-3 text-[10px] text-gray-700 dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-gray-200">
+      <label className="flex items-start gap-2 rounded-xl border border-line bg-subtle p-3 text-[10px] text-gray-700 dark:bg-surface-raised dark:text-gray-200">
         <Checkbox
           checked={reply != null}
           onChange={event => onChange(event.target.checked ? newTemplateReply(labels) : undefined)}
         />
         <span>
           <strong className="block text-xs">Seguir según el botón que toque</strong>
-          <span className="mt-0.5 block text-wa-muted dark:text-wa-muted-dark">
+          <span className="mt-0.5 block text-fg-muted ">
             {reply
               ? 'El paso espera la respuesta del cliente. Conecta cada botón, «Otra respuesta» y «Sin respuesta». «Otra respuesta» es cuando escribe en vez de tocar un botón.'
               : `Una ruta distinta para ${labels.map(label => `«${label}»`).join(', ')}. Apagado, sigue por «Siguiente» sin esperar.`}
@@ -55,9 +55,9 @@ export function TemplateReplyField({ template, reply, onChange, children }: {
       )}
       {reply && (
         <div>
-          <p className="mb-1 text-[10px] font-semibold text-wa-muted">Tiempo máximo para responder</p>
+          <p className="mb-1 text-[10px] font-semibold text-fg-muted">Tiempo máximo para responder</p>
           {children}
-          <p className="mt-1 text-[10px] text-wa-muted dark:text-wa-muted-dark">{NO_REPLY_HELP}</p>
+          <p className="mt-1 text-[10px] text-fg-muted ">{NO_REPLY_HELP}</p>
         </div>
       )}
     </div>

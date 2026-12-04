@@ -58,7 +58,7 @@ function KindSelect({ value, onChange, id, label }: { value: LeadStageKind; onCh
         const kind = KINDS.find(item => item === event.target.value)
         if (kind) onChange(kind)
       }}
-      className="h-10 w-full border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+      className="h-10 w-full border-line bg-white dark:bg-surface-raised"
     >
       {KINDS.map(kind => <option key={kind} value={kind}>{LEAD_STAGE_KIND_LABELS[kind]}</option>)}
     </Select>
@@ -167,13 +167,13 @@ export function LeadStagesManagementPanel() {
 
   return (
     <div>
-      <div className="rounded-xl border border-wa-border bg-white p-4 sm:p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+      <div className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface">
         <div className="flex items-center gap-2">
-          <Columns3 className="h-5 w-5 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-wa-text dark:text-wa-text-dark">Administrar etapas del embudo</h2>
+          <Columns3 className="h-5 w-5 text-accent-strong dark:text-accent" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-fg ">Administrar etapas del embudo</h2>
         </div>
         <form onSubmit={handleCreate} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
-          <label htmlFor="new-stage-name" className="block text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <label htmlFor="new-stage-name" className="block text-sm font-medium text-fg ">
             Nombre de la nueva etapa
             <Input
               id="new-stage-name"
@@ -181,31 +181,31 @@ export function LeadStagesManagementPanel() {
               onChange={event => setNewStage(current => ({ ...current, name: event.target.value }))}
               maxLength={60}
               placeholder="Ej. Cita pagada"
-              className="mt-2 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
             />
           </label>
-          <div className="text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <div className="text-sm font-medium text-fg ">
             <label htmlFor="new-stage-kind">Tipo</label>
             <div className="mt-2"><KindSelect id="new-stage-kind" value={newStage.kind} onChange={kind => setNewStage(current => ({ ...current, kind }))} /></div>
           </div>
-          <p className="-mt-1 text-xs text-wa-muted sm:col-span-2 dark:text-wa-muted-dark">{LEAD_STAGE_KIND_HINTS[newStage.kind]}</p>
-          <label htmlFor="new-stage-description" className="block text-sm font-medium text-wa-text sm:col-span-2 dark:text-wa-text-dark">
-            Cuándo un lead está en esta etapa <span className="font-normal text-wa-muted dark:text-wa-muted-dark">(opcional, lo usa el analista IA)</span>
+          <p className="-mt-1 text-xs text-fg-muted sm:col-span-2 ">{LEAD_STAGE_KIND_HINTS[newStage.kind]}</p>
+          <label htmlFor="new-stage-description" className="block text-sm font-medium text-fg sm:col-span-2 ">
+            Cuándo un lead está en esta etapa <span className="font-normal text-fg-muted ">(opcional, lo usa el analista IA)</span>
             <Input
               id="new-stage-description"
               value={newStage.description}
               onChange={event => setNewStage(current => ({ ...current, description: event.target.value }))}
               maxLength={500}
               placeholder="Ej. Pagó la reserva de su primera cita"
-              className="mt-2 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
             />
           </label>
           <div className="sm:col-span-2">
-            <p className="mb-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">Color</p>
+            <p className="mb-2 text-sm font-medium text-fg ">Color</p>
             <StageColorPicker label="Color de la nueva etapa" value={newStage.color} onChange={color => setNewStage(current => ({ ...current, color }))} />
           </div>
           <div className="sm:col-span-2">
-            <Button type="submit" disabled={!newStage.name.trim() || createStage.isPending} className="h-10 bg-wa-primary-strong hover:bg-wa-primary-deep">
+            <Button type="submit" disabled={!newStage.name.trim() || createStage.isPending} className="h-10 bg-accent-strong hover:bg-accent-deep">
               {createStage.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
               Crear etapa
             </Button>
@@ -215,8 +215,8 @@ export function LeadStagesManagementPanel() {
       </div>
 
       <div className="mt-6">
-        <h3 className="text-base font-semibold text-wa-text dark:text-wa-text-dark">Orden del embudo</h3>
-        <p aria-live="polite" className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+        <h3 className="text-base font-semibold text-fg ">Orden del embudo</h3>
+        <p aria-live="polite" className="mt-0.5 text-sm text-fg-muted ">
           {isLoading ? 'Cargando…' : loadError ? 'Listado no disponible' : `${stages.length} ${stages.length === 1 ? 'etapa' : 'etapas'}, en el orden en que se muestran`}
         </p>
       </div>
@@ -224,20 +224,20 @@ export function LeadStagesManagementPanel() {
       {isLoading ? (
         <ul className="mt-3 space-y-2" aria-label="Cargando etapas">
           {[0, 1, 2, 3].map(index => (
-            <li key={index} className="rounded-xl border border-wa-border p-3 dark:border-wa-border-dark">
+            <li key={index} className="rounded-xl border border-line p-3 ">
               <Skeleton className="h-8 w-full max-w-md" />
               <Skeleton className="mt-2 h-2.5 w-40" />
             </li>
           ))}
         </ul>
       ) : loadError ? (
-        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-wa-border bg-white px-5 py-6 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-white px-5 py-6 dark:bg-surface">
           <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">No pudimos cargar las etapas</p>
-            <p className="mt-1 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">{extractErrorMessage(loadError)} Prueba de nuevo; si sigue igual, avisa al equipo.</p>
+            <p className="text-sm font-semibold text-fg ">No pudimos cargar las etapas</p>
+            <p className="mt-1 max-w-lg text-sm leading-6 text-fg-muted ">{extractErrorMessage(loadError)} Prueba de nuevo; si sigue igual, avisa al equipo.</p>
           </div>
           <Button variant="secondary" size="sm" className="h-9" onClick={() => { void refetch() }}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -255,10 +255,10 @@ export function LeadStagesManagementPanel() {
               <li
                 key={stage.key}
                 className={`rounded-xl border p-3 ${
-                  stage.is_active
-                    ? 'border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-panel-dark'
-                    : 'border-dashed border-wa-border bg-wa-hover/70 dark:border-wa-border-dark dark:bg-wa-head-dark/60'
-                }`}
+ stage.is_active
+ ? 'border-line bg-white dark:bg-surface'
+ : 'border-dashed border-line bg-subtle/70 dark:bg-surface-raised/60'
+ }`}
               >
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
                   <div className="flex items-center gap-1 lg:flex-col lg:pt-1">
@@ -277,10 +277,10 @@ export function LeadStagesManagementPanel() {
                         onChange={event => setDraft(stage, { name: event.target.value })}
                         maxLength={60}
                         aria-label={`Nombre de ${stage.name}`}
-                        className="h-10 w-full bg-white dark:bg-wa-panel-dark"
+                        className="h-10 w-full bg-white dark:bg-surface"
                       />
                       {stage.is_system ? (
-                        <p className="flex h-10 items-center text-xs text-wa-muted dark:text-wa-muted-dark">{LEAD_STAGE_KIND_LABELS.open} · etapa inicial</p>
+                        <p className="flex h-10 items-center text-xs text-fg-muted ">{LEAD_STAGE_KIND_LABELS.open} · etapa inicial</p>
                       ) : (
                         <KindSelect label={`Tipo de ${stage.name}`} value={draft.kind} onChange={kind => setDraft(stage, { kind })} />
                       )}
@@ -291,11 +291,11 @@ export function LeadStagesManagementPanel() {
                       maxLength={500}
                       placeholder="Cuándo un lead está en esta etapa (lo usa el analista IA)"
                       aria-label={`Criterio de ${stage.name}`}
-                      className="h-10 w-full bg-white dark:bg-wa-panel-dark"
+                      className="h-10 w-full bg-white dark:bg-surface"
                     />
                     <StageColorPicker label={`Color de ${stage.name}`} value={draft.color} onChange={color => setDraft(stage, { color })} />
                     <AppointmentStageSwitch stageName={stage.name} checked={stage.on_appointment} available={stage.is_active} disabled={pending} onChange={value => handleAppointmentStage(stage, value)} />
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted ">
                       <span style={stageColorStyle(draft.color)} className={`inline-flex rounded-full px-2 py-0.5 font-semibold ${STAGE_BADGE_CLASS}`}>{draft.name.trim() || stage.name}</span>
                       <span>{stage.lead_count} {stage.lead_count === 1 ? 'lead' : 'leads'}</span>
                       <span aria-hidden="true">·</span>

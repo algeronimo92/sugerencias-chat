@@ -27,7 +27,7 @@ function describe(call: Call): { text: string; tone: 'ok' | 'bad' | 'live'; icon
 }
 
 const TONES = {
-  ok: 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark',
+  ok: 'bg-subtle text-fg-muted ',
   bad: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
   live: 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-200',
 }

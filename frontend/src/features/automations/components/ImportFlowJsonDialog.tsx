@@ -103,7 +103,7 @@ export function ImportFlowJsonDialog({
         )}
         <div>
           <div className="mb-1 flex items-center justify-between gap-2">
-            <label htmlFor="import-flow-json" className="block text-xs font-medium text-wa-muted dark:text-wa-muted-dark">JSON de la automatización</label>
+            <label htmlFor="import-flow-json" className="block text-xs font-medium text-fg-muted ">JSON de la automatización</label>
             <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
               <Upload className="h-3.5 w-3.5" />Subir archivo .json
             </Button>

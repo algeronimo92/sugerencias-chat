@@ -19,9 +19,9 @@ export const INSTRUCTION_MAX_LENGTH = 200
 const QUICK_CHIPS = ['Dar precio', 'No dar precio', 'Proponer una cita', 'Retomar seguimiento', 'No vino a la cita', 'Responder objeción']
 
 const CHIP_ACTIVE_CLASS =
-  'border-wa-primary/40 bg-wa-primary/10 text-wa-primary-strong dark:border-wa-primary/40 dark:bg-wa-primary/15 dark:text-wa-primary'
+  'border-accent/40 bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent'
 const CHIP_IDLE_CLASS =
-  'border-wa-border text-wa-muted hover:bg-wa-hover dark:border-wa-border-dark dark:text-wa-muted-dark dark:hover:bg-wa-hover-dark'
+  'border-line text-fg-muted hover:bg-subtle '
 
 interface Props {
   value: string
@@ -63,12 +63,12 @@ export function SuggestionInstructionBox({ value, onChange, disabled = false, cl
 
   return (
     <div
-      className={`rounded-xl border border-wa-border dark:border-wa-border-dark bg-white dark:bg-wa-head-dark p-3 space-y-2.5 text-left ${className}`}
+      className={`rounded-xl border border-line bg-white dark:bg-surface-raised p-3 space-y-2.5 text-left ${className}`}
     >
       <div className="flex items-center gap-1.5">
         <label
           htmlFor={inputId}
-          className="text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark"
+          className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted "
         >
           Indicación para la IA
         </label>
@@ -97,8 +97,8 @@ export function SuggestionInstructionBox({ value, onChange, disabled = false, cl
               disabled={disabled}
               onClick={() => onChange(isActive ? '' : chip)}
               className={`rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                isActive ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS
-              }`}
+ isActive ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS
+ }`}
             >
               {chip}
             </button>
@@ -117,7 +117,7 @@ export function SuggestionInstructionBox({ value, onChange, disabled = false, cl
         className={pillFieldClass}
       />
 
-      <p className="text-[11px] text-wa-muted/80 dark:text-wa-muted-dark/80">
+      <p className="text-[11px] text-fg-muted/80 ">
         Se aplica la próxima vez que generes sugerencias.
       </p>
     </div>

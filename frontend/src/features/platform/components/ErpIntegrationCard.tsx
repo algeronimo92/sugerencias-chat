@@ -40,21 +40,21 @@ function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alrea
   }
   const missing = result.services_without_packages
   return (
-    <div role="status" className="rounded-lg border border-wa-primary/30 bg-wa-primary/5 p-3 text-sm dark:bg-wa-primary/10">
-      <p className="font-semibold text-wa-text dark:text-wa-text-dark">Conexión correcta · {hostOf(result.url ?? '')}</p>
-      <p className="text-wa-muted dark:text-wa-muted-dark">
+    <div role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm dark:bg-accent/10">
+      <p className="font-semibold text-fg ">Conexión correcta · {hostOf(result.url ?? '')}</p>
+      <p className="text-fg-muted ">
         {result.services_total} {result.services_total === 1 ? 'servicio' : 'servicios'} · {result.packages_total} {result.packages_total === 1 ? 'paquete' : 'paquetes'}
       </p>
       {result.sample.length > 0 && (
         <>
-          <p className="mt-2 text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Muestra de {result.sample.length} servicios</p>
+          <p className="mt-2 text-xs font-medium text-fg-muted ">Muestra de {result.sample.length} servicios</p>
           <ul className="mt-1 space-y-1">
             {result.sample.map(service => (
               <li key={service.name} className="text-sm">
-                <span className="font-medium text-wa-text dark:text-wa-text-dark">{service.name}</span>
+                <span className="font-medium text-fg ">{service.name}</span>
                 {service.packages.length > 0 && (
-                  <span className="block text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark">
-                    {service.packages.map(pkg => `${pkg.label} · ${pkg.sessions} ${pkg.sessions === 1 ? 'sesión' : 'sesiones'} · ${pkg.price}`).join('  |  ')}
+                  <span className="block text-xs tabular-nums text-fg-muted ">
+                    {service.packages.map(pkg => `${pkg.label} · ${pkg.sessions} ${pkg.sessions === 1 ? 'sesión' : 'sesiones'} · ${pkg.price}`).join(' | ')}
                   </span>
                 )}
               </li>
@@ -72,7 +72,7 @@ function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alrea
         </p>
       )}
       {!alreadyConnected && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-fg-muted ">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Al guardar, los servicios y paquetes del ERP pasan a solo lectura en Catálogos; allí seguirás editando descripción y notas para la IA.
         </p>
@@ -180,7 +180,7 @@ function ErpUrlField({ erp }: { erp: ErpConnection }) {
         aria-describedby="erp-url-hint"
         aria-invalid={erp.touched && erp.trimmed !== '' && !erp.validUrl ? true : undefined}
       />
-      <p id="erp-url-hint" className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p id="erp-url-hint" className="mt-1 text-xs text-fg-muted ">
         Debe ser una URL pública.
         {pendingTest ? ' Prueba la URL antes de guardar.' : ''}
       </p>

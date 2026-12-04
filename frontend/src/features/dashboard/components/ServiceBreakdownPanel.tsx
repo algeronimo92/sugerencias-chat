@@ -40,7 +40,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-wa-field p-0.5 dark:bg-wa-head-dark">
+    <div role="group" aria-label={label} className="inline-flex rounded-lg bg-subtle p-0.5 dark:bg-surface-raised">
       {options.map((option) => (
         <button
           key={option.value}
@@ -48,10 +48,10 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
-            value === option.value
-              ? 'bg-white font-semibold text-wa-text shadow-sm dark:bg-wa-panel-dark dark:text-white'
-              : 'text-wa-muted hover:text-wa-text dark:text-wa-muted-dark dark:hover:text-wa-text-dark'
-          }`}
+ value === option.value
+ ? 'bg-white font-semibold text-fg shadow-sm dark:bg-surface dark:text-white'
+ : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+ }`}
         >
           {option.label}
         </button>
@@ -117,7 +117,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
 
   return (
     <div>
-      {summary && <p className="mb-3 text-sm font-medium text-gray-800 dark:text-wa-text-dark">{summary}</p>}
+      {summary && <p className="mb-3 text-sm font-medium text-gray-800 dark:text-fg">{summary}</p>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {source.hasRevenue && (
           <Segmented label="Medida" value={metric} onChange={setMetric}
@@ -134,9 +134,9 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
               type="button"
               aria-pressed={!hidden.has(item.key)}
               onClick={() => toggle(item.key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border border-wa-border px-2.5 py-1 text-xs text-gray-700 transition-opacity dark:border-wa-border-dark dark:text-gray-200 ${
-                hidden.has(item.key) ? 'opacity-45' : ''
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-gray-700 transition-opacity dark:text-gray-200 ${
+ hidden.has(item.key) ? 'opacity-45' : ''
+ }`}
             >
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: item.color }} aria-hidden="true" />
               {item.name}
@@ -194,7 +194,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
         </div>
 
         <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">Participación del período</p>
+          <p className="mb-1 text-[11px] font-medium text-fg-muted ">Participación del período</p>
           <div className="mx-auto h-40 max-w-[200px]" role="img" aria-label="Participación de cada tratamiento en el período">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -213,8 +213,8 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
                   <span className="truncate text-gray-700 dark:text-gray-200">{item.name}</span>
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  <span className="font-medium text-gray-800 dark:text-wa-text-dark">{format(item.value)}</span>
-                  <span className="ml-1.5 text-wa-muted dark:text-wa-muted-dark">{item.share}%</span>
+                  <span className="font-medium text-gray-800 dark:text-fg">{format(item.value)}</span>
+                  <span className="ml-1.5 text-fg-muted ">{item.share}%</span>
                 </span>
               </li>
             ))}
@@ -223,16 +223,16 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
       </div>
 
       {partial && (
-        <p className="mt-2 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 text-[11px] text-fg-muted ">
           * La primera {unit} del período tiene solo {partial.partialDays} {partial.partialDays === 1 ? 'día' : 'días'}: su barra es más corta por eso.
         </p>
       )}
 
       <details className="mt-4 text-xs">
-        <summary className="cursor-pointer text-wa-muted dark:text-wa-muted-dark">Ver como tabla</summary>
+        <summary className="cursor-pointer text-fg-muted ">Ver como tabla</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full whitespace-nowrap text-right tabular-nums">
-            <thead className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <thead className="text-[11px] text-fg-muted ">
               <tr>
                 <th scope="col" className="py-1 pr-3 text-left font-medium">Tratamiento</th>
                 {visibleBuckets.map((bucket) => (
@@ -243,13 +243,13 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
             </thead>
             <tbody className="text-gray-700 dark:text-gray-300">
               {series.map((item) => (
-                <tr key={item.key} className="border-t border-wa-border dark:border-wa-border-dark">
+                <tr key={item.key} className="border-t border-line ">
                   <th scope="row" className="py-1 pr-3 text-left font-normal">{item.name}</th>
                   {visibleBuckets.map((bucket) => <td key={bucket.start} className="px-2 py-1">{format(bucket.values[item.key] ?? 0)}</td>)}
                   <td className="py-1 pl-2 font-medium">{format(pie.find((share) => share.key === item.key)?.value ?? 0)}</td>
                 </tr>
               ))}
-              <tr className="border-t border-wa-border font-semibold dark:border-wa-border-dark">
+              <tr className="border-t border-line font-semibold ">
                 <th scope="row" className="py-1 pr-3 text-left">Total</th>
                 {visibleBuckets.map((bucket) => <td key={bucket.start} className="px-2 py-1">{format(bucket.total)}</td>)}
                 <td className="py-1 pl-2">{format(visibleBuckets.reduce((sum, bucket) => sum + bucket.total, 0))}</td>

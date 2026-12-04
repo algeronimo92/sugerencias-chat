@@ -116,19 +116,19 @@ export function SeparationsView({ data, days, subject, onOpenChat }: Props) {
           {separations.recent.length === 0 ? (
             <NoData label="Sin separaciones en el período" />
           ) : (
-            <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+            <ul className="divide-y divide-line ">
               {separations.recent.map((row) => {
                 const content = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 group-hover:text-wa-primary-strong dark:text-wa-text-dark">{row.name}</span>
-                      <span className="block truncate text-[11px] text-wa-muted">{row.treatment} · registró {row.seller_name}</span>
+                      <span className="block truncate font-medium text-gray-800 group-hover:text-accent-strong dark:text-fg">{row.name}</span>
+                      <span className="block truncate text-[11px] text-fg-muted">{row.treatment} · registró {row.seller_name}</span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block font-semibold tabular-nums text-gray-800 dark:text-wa-text-dark">
+                      <span className="block font-semibold tabular-nums text-gray-800 dark:text-fg">
                         {row.amount > 0 ? money(row.amount) : 'Sin adelanto'}
                       </span>
-                      <span className="block text-[11px] text-wa-muted dark:text-wa-muted-dark">{formatShortDateTime(row.created_at)}</span>
+                      <span className="block text-[11px] text-fg-muted ">{formatShortDateTime(row.created_at)}</span>
                     </span>
                   </>
                 )

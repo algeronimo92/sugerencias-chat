@@ -15,7 +15,7 @@ import { APP_LOCALE } from '../../../shared/utils/datetime'
 const TERMS_URL = 'https://www.facebook.com/legal/commercial_terms'
 
 
-const muted = 'text-wa-muted dark:text-wa-muted-dark'
+const muted = 'text-fg-muted '
 
 type Submit = (payload: MetaConversionsUpdate, success: string, onSuccess?: () => void) => void
 
@@ -27,7 +27,7 @@ function PendingSpinner({ show }: { show: boolean }) {
 function EnabledControls({ data, submit, isPending }: { data: MetaConversionsStatus; submit: Submit; isPending: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-wa-text dark:text-wa-text-dark">
+      <p className="text-xs text-fg ">
         Activo
         {data.accepted_by && data.accepted_at && (
           <span className={`block text-[11px] ${muted}`}>
@@ -47,12 +47,12 @@ function EnabledControls({ data, submit, isPending }: { data: MetaConversionsSta
 function DisabledControls({ submit, isPending }: { submit: Submit; isPending: boolean }) {
   const [accepted, setAccepted] = useState(false)
   return (
-    <div className="space-y-2 rounded-md bg-wa-field/60 p-2 dark:bg-wa-field-dark/60">
-      <label className="flex items-start gap-2 text-xs text-wa-text dark:text-wa-text-dark">
+    <div className="space-y-2 rounded-md bg-subtle/60 p-2 ">
+      <label className="flex items-start gap-2 text-xs text-fg ">
         <Checkbox checked={accepted} onCheckedChange={setAccepted} aria-label="Aceptar las condiciones" />
         <span>
           Acepto las{' '}
-          <a href={TERMS_URL} target="_blank" rel="noreferrer" className="font-medium text-wa-primary-strong underline dark:text-wa-primary">
+          <a href={TERMS_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline dark:text-accent">
             Condiciones de las herramientas comerciales de Meta
           </a>{' '}
           en nombre de la clínica.
@@ -103,9 +103,9 @@ function CountsTable({ data }: { data: MetaConversionsStatus }) {
             <th scope="col" className="py-1 text-right font-medium">Con error</th>
           </tr>
         </thead>
-        <tbody className="text-wa-text dark:text-wa-text-dark">
+        <tbody className="text-fg ">
           {data.events.map((row) => (
-            <tr key={row.event_name} className="border-t border-wa-border dark:border-wa-border-dark">
+            <tr key={row.event_name} className="border-t border-line ">
               <th scope="row" className="py-1 text-left font-normal">{eventLabel(row.event_name)}</th>
               <td className="py-1 text-right tabular-nums">{row.sent}</td>
               <td className="py-1 text-right tabular-nums">{row.pending}</td>
@@ -173,8 +173,8 @@ export function MetaConversionsPanel() {
   else body = <ConversionsBody data={data} />
 
   return (
-    <section className="space-y-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+    <section className="space-y-3 rounded-lg border border-line p-3 ">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-fg ">
         <Megaphone className="h-4 w-4" aria-hidden="true" />
         Conversiones de anuncios (Meta)
       </h3>

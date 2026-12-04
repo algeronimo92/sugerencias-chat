@@ -102,9 +102,9 @@ export function ExportMenu({ isAdmin, days }: Props) {
           ref={menuRef}
           role="menu"
           aria-label="Exportar a Excel"
-          className="absolute right-0 top-full z-30 mt-1 w-80 sm:top-11 sm:mt-0 max-w-[calc(100vw-2rem)] rounded-xl border border-wa-border bg-white p-2 shadow-xl dark:border-wa-border-dark dark:bg-wa-head-dark"
+          className="absolute right-0 top-full z-30 mt-1 w-80 sm:top-11 sm:mt-0 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-2 shadow-xl dark:bg-surface-raised"
         >
-          <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+          <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-fg-muted ">
             Exportar a Excel · últimos {days} días
           </p>
           {reports.map((report) => (
@@ -114,25 +114,25 @@ export function ExportMenu({ isAdmin, days }: Props) {
               role="menuitem"
               disabled={pending !== null}
               onClick={() => exportReport(report)}
-              className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-wa-hover disabled:cursor-wait disabled:opacity-60 dark:hover:bg-wa-active-dark"
+              className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-subtle disabled:cursor-wait disabled:opacity-60 dark:hover:bg-selected"
             >
               {pending === report.id
-                ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-wa-primary-strong" aria-hidden="true" />
-                : <Download className="mt-0.5 h-4 w-4 shrink-0 text-wa-primary-strong" aria-hidden="true" />}
+                ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-accent-strong" aria-hidden="true" />
+                : <Download className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" aria-hidden="true" />}
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-wa-text dark:text-white">{report.label}</span>
-                <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+                <span className="block text-sm font-medium text-fg dark:text-white">{report.label}</span>
+                <span className="block text-xs text-fg-muted ">
                   {report.hint}{report.usesPeriod ? '' : ' (sin período)'}
                 </span>
               </span>
             </button>
           ))}
           {!withReports && (
-            <p className="px-2 pb-1 pt-1.5 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <p className="px-2 pb-1 pt-1.5 text-[11px] text-fg-muted ">
               {upsell('dashboard.reports_export')}
             </p>
           )}
-          <p className="px-2 pb-1 pt-1.5 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+          <p className="px-2 pb-1 pt-1.5 text-[11px] text-fg-muted ">
             {isAdmin
               ? 'Siempre de todo el equipo. Queda registrado quién descarga cada archivo.'
               : 'Siempre de todo el equipo, sin teléfonos ni DNI. Queda registrado quién descarga cada archivo.'}

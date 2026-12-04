@@ -39,7 +39,7 @@ function UsageLinks({ usage, service }: { usage: ServiceUsageGroup; service: Pic
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {index > 0 && ', '}
-          <Link to={usageHref(usage.kind, item.id, service)} className="text-wa-primary-strong hover:underline dark:text-wa-primary">
+          <Link to={usageHref(usage.kind, item.id, service)} className="text-accent-strong hover:underline dark:text-accent">
             {item.name.trim() || 'Sin nombre'}
           </Link>
         </Fragment>
@@ -56,8 +56,8 @@ function UsageList({ usages, service }: { usages: ServiceUsageGroup[]; service: 
     <ul aria-label="Dónde se usa" className="mt-3 max-h-56 space-y-2.5 overflow-y-auto text-sm">
       {usages.map(usage => (
         <li key={usage.kind}>
-          <p className="font-semibold text-wa-text dark:text-wa-text-dark">{usage.label}</p>
-          <p className="mt-0.5 leading-6 text-wa-muted dark:text-wa-muted-dark"><UsageLinks usage={usage} service={service} /></p>
+          <p className="font-semibold text-fg ">{usage.label}</p>
+          <p className="mt-0.5 leading-6 text-fg-muted "><UsageLinks usage={usage} service={service} /></p>
         </li>
       ))}
     </ul>
@@ -109,7 +109,7 @@ export function DeleteServiceButton({ service }: { service: LeadService }) {
   let details = null
   if (usage.isPending) {
     description = 'Revisando dónde se usa…'
-    details = <Loader2 className="mt-3 h-4 w-4 animate-spin text-wa-muted" aria-hidden="true" />
+    details = <Loader2 className="mt-3 h-4 w-4 animate-spin text-fg-muted" aria-hidden="true" />
   } else if (usage.isError) {
     description = `No se pudo revisar dónde se usa (${extractErrorMessage(usage.error)}). Si lo usa algo, no se va a eliminar.`
   } else if (inUse) {

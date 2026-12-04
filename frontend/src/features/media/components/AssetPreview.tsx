@@ -23,7 +23,7 @@ function ImageCard({ asset, onPreview }: { asset: MediaAsset; onPreview: () => v
   const image = useImageThumbnail(asset.media_url, { onLoad, onFail })
   if (failed) {
     return (
-      <div className="flex h-44 flex-col items-center justify-center gap-2 bg-wa-hover text-wa-muted dark:bg-wa-panel-dark">
+      <div className="flex h-44 flex-col items-center justify-center gap-2 bg-subtle text-fg-muted dark:bg-surface">
         <Images className="h-10 w-10 opacity-60" />
         <span className="text-xs font-semibold">Vista previa no disponible</span>
       </div>
@@ -34,7 +34,7 @@ function ImageCard({ asset, onPreview }: { asset: MediaAsset; onPreview: () => v
       type="button"
       onClick={onPreview}
       aria-label={`Ver vista previa de ${asset.filename}`}
-      className="group relative block h-44 w-full overflow-hidden bg-wa-hover text-left dark:bg-wa-panel-dark"
+      className="group relative block h-44 w-full overflow-hidden bg-subtle text-left dark:bg-surface"
     >
       {!loaded && <PreviewLoading icon={Images} className="h-10 w-10" />}
       <img
@@ -69,8 +69,8 @@ export function AssetPreview({ asset, onPreview }: { asset: MediaAsset; onPrevie
   }
   if (isPdfAsset(asset)) return <DocumentCard asset={asset} onPreview={onPreview} />
   return (
-    <div className="flex h-44 items-center justify-center bg-wa-hover dark:bg-wa-panel-dark">
-      <FileText className="h-12 w-12 text-wa-muted" />
+    <div className="flex h-44 items-center justify-center bg-subtle dark:bg-surface">
+      <FileText className="h-12 w-12 text-fg-muted" />
     </div>
   )
 }
@@ -88,10 +88,10 @@ function DocumentCard({ asset, onPreview }: { asset: MediaAsset; onPreview: () =
       type="button"
       onClick={onPreview}
       aria-label={`Ver ${asset.filename}`}
-      className="group relative block h-44 w-full overflow-hidden bg-wa-hover text-left dark:bg-wa-panel-dark"
+      className="group relative block h-44 w-full overflow-hidden bg-subtle text-left dark:bg-surface"
     >
       {failed
-        ? <span className="flex h-full w-full items-center justify-center text-wa-muted"><FileText className="h-12 w-12" /></span>
+        ? <span className="flex h-full w-full items-center justify-center text-fg-muted"><FileText className="h-12 w-12" /></span>
         : (
           <>
             {!loaded && <PreviewLoading icon={FileText} className="h-10 w-10" />}

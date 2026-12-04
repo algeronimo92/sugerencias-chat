@@ -18,7 +18,7 @@ export function PreviewLoading({ icon: Icon, className }: Props) {
     <span
       aria-hidden="true"
       data-state="loading"
-      className="absolute inset-0 flex items-center justify-center text-wa-muted motion-safe:animate-pulse dark:text-wa-muted-dark"
+      className="absolute inset-0 flex items-center justify-center text-fg-muted motion-safe:animate-pulse "
     >
       <Icon className={className ?? 'h-8 w-8'} strokeWidth={1.5} />
     </span>

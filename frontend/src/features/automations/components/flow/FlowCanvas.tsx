@@ -165,7 +165,7 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
         : data.flagged
           ? 'ring-[3px] ring-amber-400 ring-offset-2 shadow-[0_0_24px_rgba(251,191,36,0.5)] dark:ring-offset-gray-950'
           : selected
-            ? 'ring-2 ring-wa-primary ring-offset-2 dark:ring-offset-gray-950'
+            ? 'ring-2 ring-accent ring-offset-2 dark:ring-offset-gray-950'
             : ''
   const connectionLabel = data.connectionRole === 'source'
     ? 'Origen'
@@ -179,18 +179,18 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
       // El atenuado de los bloques no conectados va por CSS en el contenedor
       // (`.flow-spotlight`, index.css), no acá: así pasar el mouse no vuelve
       // a crear los 50 bloques, solo los 3 o 4 conectados.
-      className={`relative ${widthClass} rounded-xl border border-l-4 border-wa-border bg-white px-3 py-2.5 shadow-sm dark:border-flow-node-border-dark dark:bg-flow-panel-dark ${FLOW_TONES[tone].border} ${connectionClass}`}
+      className={`relative ${widthClass} rounded-xl border border-l-4 border-line bg-white px-3 py-2.5 shadow-sm dark:border-flow-node-border-dark dark:bg-flow-panel-dark ${FLOW_TONES[tone].border} ${connectionClass}`}
     >
       {connectionLabel && <span className={`absolute -top-3 left-3 z-20 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white shadow-sm ${
-        data.connectionRole === 'source' ? 'bg-cyan-600' : data.connectionRole === 'target' ? 'bg-violet-600' : 'bg-fuchsia-600'
-      }`}>{connectionLabel}</span>}
+ data.connectionRole === 'source' ? 'bg-cyan-600' : data.connectionRole === 'target' ? 'bg-violet-600' : 'bg-fuchsia-600'
+ }`}>{connectionLabel}</span>}
       {data.loose && type !== FlowNodeType.Trigger && <span title="Ninguna ruta desde el inicio de la automatización llega a este paso: nunca se ejecutará y no deja publicar. Conéctalo o bórralo." className="absolute -bottom-3 left-3 z-20 rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-800 shadow-sm dark:border-red-800 dark:bg-red-950 dark:text-red-200">Desconectado</span>}
-      {data.number != null && <span aria-label={`Paso ${data.number}`} className="flow-number absolute -top-3 right-3 z-20 rounded-full border border-wa-border bg-white px-2 py-0.5 text-[10px] font-bold tabular-nums text-gray-700 shadow-sm dark:border-flow-border-dark dark:bg-flow-panel-dark dark:text-gray-200">#{data.number}</span>}
+      {data.number != null && <span aria-label={`Paso ${data.number}`} className="flow-number absolute -top-3 right-3 z-20 rounded-full border border-line bg-white px-2 py-0.5 text-[10px] font-bold tabular-nums text-gray-700 shadow-sm dark:border-flow-border-dark dark:bg-flow-panel-dark dark:text-gray-200">#{data.number}</span>}
       <div className="flex items-start gap-2">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${FLOW_TONES[tone].icon}`} />
         <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-bold uppercase tracking-wide text-wa-muted dark:text-slate-400">{nodeKindLabel(type, data)}</p>
-          <p className="truncate text-xs font-semibold text-gray-800 dark:text-wa-text-dark">{flowNodeSummary(type, data)}</p>
+          <p className="text-[9px] font-bold uppercase tracking-wide text-fg-muted dark:text-slate-400">{nodeKindLabel(type, data)}</p>
+          <p className="truncate text-xs font-semibold text-gray-800 dark:text-fg">{flowNodeSummary(type, data)}</p>
         </div>
         {type !== FlowNodeType.Trigger && data.onDelete && (
           <button
@@ -198,7 +198,7 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
             title="Eliminar paso"
             aria-label="Eliminar paso"
             onClick={event => { event.stopPropagation(); data.onDelete?.(id) }}
-            className="nodrag text-wa-muted hover:text-red-500 dark:text-wa-muted-dark"
+            className="nodrag text-fg-muted hover:text-red-500 "
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -400,7 +400,7 @@ const ConditionNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => {
         {groupIndex > 0 && <div className="py-0.5 text-center text-[8px] font-bold uppercase text-amber-600">O</div>}
         <div className="relative rounded-md border border-green-200 bg-white/70 px-2 py-1.5 text-[9px] text-gray-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
           {group.conditions.map((condition, conditionIndex) => <div key={condition.id} className="leading-snug">
-            {conditionIndex > 0 && <span className="mr-1 font-bold text-wa-primary-strong">Y</span>}
+            {conditionIndex > 0 && <span className="mr-1 font-bold text-accent-strong">Y</span>}
             <span className="font-semibold">{FLOW_CONDITION_LABELS[condition.condition_type]}</span>
             {typeof condition.value === 'string' || typeof condition.value === 'number' ? <span>: {String(condition.value)}</span> : null}
           </div>)}
@@ -544,7 +544,7 @@ function DeletableConnection({
         onMouseEnter={() => data?.onToolbarEnter(id)}
         onMouseLeave={() => data?.onToolbarLeave(id)}
         onClick={event => { event.stopPropagation(); data?.onDelete(id) }}
-        className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 shadow-md transition hover:bg-red-50 hover:text-red-600 dark:border-red-900 dark:bg-wa-panel-dark dark:hover:bg-red-950"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 shadow-md transition hover:bg-red-50 hover:text-red-600 dark:border-red-900 dark:bg-surface dark:hover:bg-red-950"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -865,7 +865,7 @@ function Canvas({
   return (
     <div ref={wrapper} className="h-full w-full">
       <ReactFlow
-        className={`bg-wa-field dark:bg-flow-canvas-dark ${highlightedEdgeIds.size > 0 ? 'flow-spotlight' : ''}`}
+        className={`bg-subtle dark:bg-flow-canvas-dark ${highlightedEdgeIds.size > 0 ? 'flow-spotlight' : ''}`}
         nodes={displayNodes}
         edges={edges}
         nodeTypes={NODE_TYPES}

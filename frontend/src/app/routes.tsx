@@ -231,8 +231,8 @@ function AuthGate() {
   }
 
   const fullScreenLoader = (
-    <div className="flex items-center justify-center h-full bg-wa-app dark:bg-wa-app-dark">
-      <Loader2 className="w-6 h-6 animate-spin text-wa-muted dark:text-wa-muted-dark" />
+    <div className="flex items-center justify-center h-full bg-canvas ">
+      <Loader2 className="w-6 h-6 animate-spin text-fg-muted " />
     </div>
   );
 

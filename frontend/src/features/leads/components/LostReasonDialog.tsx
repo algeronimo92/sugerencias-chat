@@ -32,17 +32,17 @@ export function LostReasonDialog({ count, stageName, onConfirm, onCancel }: Prop
               e.preventDefault()
               onConfirm(trimmed || null)
             }}
-            className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl border border-wa-border bg-white shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+            className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl border border-line bg-white shadow-xl dark:bg-surface`}
           >
-            <div className="flex items-center justify-between border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
-              <Dialog.Title className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 ">
+              <Dialog.Title className="text-sm font-semibold text-fg ">
                 {count > 1 ? `Mover ${count} leads a ${stageName}` : `Mover a ${stageName}`}
               </Dialog.Title>
               <button
                 type="button"
                 onClick={onCancel}
                 aria-label="Cerrar"
-                className="text-wa-muted transition-colors hover:text-gray-600 dark:hover:text-gray-300"
+                className="text-fg-muted transition-colors hover:text-gray-600 dark:hover:text-gray-300"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -59,19 +59,19 @@ export function LostReasonDialog({ count, stageName, onConfirm, onCancel }: Prop
                 placeholder="Precio, se fue con la competencia, no contesta…"
                 className="resize-none"
               />
-              <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1 text-[11px] text-fg-muted ">
                 Opcional. Queda en la ficha y en el historial del chat.
               </p>
             </div>
 
-            <div className="flex border-t border-wa-border dark:border-wa-border-dark">
+            <div className="flex border-t border-line ">
               <Button variant="ghost" onClick={onCancel} className="h-11 flex-1 rounded-none">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 variant="primary"
-                className="h-11 flex-1 rounded-none border-l border-wa-border dark:border-wa-border-dark"
+                className="h-11 flex-1 rounded-none border-l border-line "
               >
                 Mover a {stageName}
               </Button>

@@ -117,7 +117,7 @@ export function ServiceCombobox({ id, value, onChange, disabled, className, 'ari
           onBlur={close}
           onKeyDown={handleKeyDown}
         />
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
       </div>
       <ul
         ref={listRef}
@@ -127,7 +127,7 @@ export function ServiceCombobox({ id, value, onChange, disabled, className, 'ari
         hidden={!open}
         // Elegir con el mouse no debe quitarle el foco al campo antes del clic.
         onMouseDown={event => event.preventDefault()}
-        className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-wa-border bg-white p-1 text-wa-text shadow-xl dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark"
+        className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-line bg-white p-1 text-fg shadow-xl dark:bg-surface-raised "
       >
         {options.map((option, index) => (
           <li
@@ -137,12 +137,12 @@ export function ServiceCombobox({ id, value, onChange, disabled, className, 'ari
             aria-selected={option.kind === 'service' && option.name === value}
             onClick={() => choose(option)}
             onMouseMove={() => { if (index !== active) setActiveIndex(index) }}
-            className={cn(optionClass, index === active && 'bg-wa-active dark:bg-wa-active-dark', option.kind === 'create' && 'font-medium text-wa-primary-strong dark:text-wa-primary')}
+            className={cn(optionClass, index === active && 'bg-selected ', option.kind === 'create' && 'font-medium text-accent-strong dark:text-accent')}
           >
             {option.kind === 'service' ? (
               <>
                 <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                {option.name === value && <Check className="h-4 w-4 shrink-0 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />}
+                {option.name === value && <Check className="h-4 w-4 shrink-0 text-accent-strong dark:text-accent" aria-hidden="true" />}
               </>
             ) : (
               <>
@@ -153,7 +153,7 @@ export function ServiceCombobox({ id, value, onChange, disabled, className, 'ari
           </li>
         ))}
         {options.length === 0 && (
-          <li role="presentation" className="px-3 py-2 text-sm text-wa-muted dark:text-wa-muted-dark">
+          <li role="presentation" className="px-3 py-2 text-sm text-fg-muted ">
             {isLoading ? 'Cargando servicios…' : 'El catálogo no tiene servicios. Escribe un nombre para crearlo.'}
           </li>
         )}

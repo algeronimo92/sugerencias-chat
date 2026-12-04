@@ -9,7 +9,7 @@ import type { AutomationAction, AutomationActionType, AutomationFlowConditionGro
 import { EDGE_LABELS } from './flowCanvasEdges'
 import { INBOUND_MESSAGE_TYPE_OPTIONS } from '../../domain/inboundMessageTypes'
 
-export const fieldClass = 'w-full rounded-lg border border-wa-border bg-white px-2.5 py-2 text-xs text-wa-text outline-none focus:border-wa-primary focus:ring-2 focus:ring-wa-primary/20 dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark'
+export const fieldClass = 'w-full rounded-lg border border-line bg-white px-2.5 py-2 text-xs text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 dark:border-line dark:bg-surface-raised dark:text-fg'
 
 /** Condiciones que se comparan contra un texto libre que escribe el usuario.
  *  `MediaAnalysisContains` entra acá aunque no mire el mensaje del cliente

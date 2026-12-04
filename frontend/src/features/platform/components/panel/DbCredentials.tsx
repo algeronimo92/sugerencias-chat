@@ -15,15 +15,15 @@ function CopyRow({ label, value, secret = false }: { label: string; value: strin
 
   return (
     <div className="flex items-center gap-2">
-      <dt className="w-24 shrink-0 text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">{label}</dt>
-      <dd className={`min-w-0 flex-1 break-all font-mono text-sm text-wa-text dark:text-wa-text-dark ${secret ? 'select-all' : ''}`}>{value}</dd>
+      <dt className="w-24 shrink-0 text-xs font-semibold text-fg-muted ">{label}</dt>
+      <dd className={`min-w-0 flex-1 break-all font-mono text-sm text-fg ${secret ? 'select-all' : ''}`}>{value}</dd>
       <button
         type="button"
         onClick={() => void copy()}
         aria-label={`Copiar ${label.toLowerCase()}`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-wa-muted outline-none hover:bg-wa-hover focus-visible:ring-2 focus-visible:ring-wa-primary dark:text-wa-muted-dark dark:hover:bg-wa-hover-dark"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-muted outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent "
       >
-        {copied ? <Check className="h-4 w-4 text-wa-primary-strong" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+        {copied ? <Check className="h-4 w-4 text-accent-strong" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
       </button>
     </div>
   )

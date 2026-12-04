@@ -26,26 +26,26 @@ export function TaskFilters({ showSearch, canChooseAssignee, search, onSearch, a
   meId: number | undefined
 }) {
   return (
-    <section aria-label="Filtros de tareas" className="mt-4 flex flex-col gap-3 rounded-xl border border-wa-border bg-white p-3 sm:mt-6 sm:flex-row sm:items-end sm:p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <section aria-label="Filtros de tareas" className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-white p-3 sm:mt-6 sm:flex-row sm:items-end sm:p-4 dark:bg-surface">
       {showSearch && (
-        <label className="block min-w-0 flex-1 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+        <label className="block min-w-0 flex-1 text-sm font-medium text-fg ">
           Buscar tarea o lead
           <span className="relative mt-2 block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
-            <Input type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Nombre, lead o tipo de tarea" className="h-10 w-full border-wa-muted bg-white pl-9 dark:border-wa-muted-dark dark:bg-wa-head-dark" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
+            <Input type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Nombre, lead o tipo de tarea" className="h-10 w-full border-fg-muted bg-white pl-9 dark:bg-surface-raised" />
           </span>
         </label>
       )}
-      <label className="block min-w-0 text-sm font-medium text-wa-text dark:text-wa-text-dark sm:w-44">
+      <label className="block min-w-0 text-sm font-medium text-fg sm:w-44">
         Estado
-        <Select value={status} onChange={event => onStatus(event.target.value as TaskStatusFilter)} className="mt-2 min-h-10 w-full border-wa-muted bg-white shadow-none dark:border-wa-muted-dark dark:bg-wa-head-dark">
+        <Select value={status} onChange={event => onStatus(event.target.value as TaskStatusFilter)} className="mt-2 min-h-10 w-full border-fg-muted bg-white shadow-none dark:bg-surface-raised">
           {STATUS_FILTERS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </Select>
       </label>
       {canChooseAssignee && (
-        <label className="block min-w-0 text-sm font-medium text-wa-text dark:text-wa-text-dark sm:w-60">
+        <label className="block min-w-0 text-sm font-medium text-fg sm:w-60">
           Responsable
-          <Select value={assignee} onChange={event => onAssignee(event.target.value)} className="mt-2 min-h-10 w-full border-wa-muted bg-white shadow-none dark:border-wa-muted-dark dark:bg-wa-head-dark">
+          <Select value={assignee} onChange={event => onAssignee(event.target.value)} className="mt-2 min-h-10 w-full border-fg-muted bg-white shadow-none dark:bg-surface-raised">
             <option value="mine">Mis tareas</option>
             {people.filter(user => user.is_active && user.id !== meId).map(user => (
               <option key={user.id} value={user.id}>{user.name}</option>
@@ -70,9 +70,9 @@ export function TaskGroupChips({ group, counts, onSelect }: { group: GroupKey; c
 
 export function CompleteAllBar({ total, scopeLabel, pending, onConfirm }: { total: number; scopeLabel: string; pending: boolean; onConfirm: () => void }) {
   return (
-  <div className="mb-3 flex flex-col gap-2 rounded-lg border border-wa-border bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-    <p className="hidden text-sm leading-5 text-wa-muted sm:block dark:text-wa-muted-dark">
-      Completar todas afecta las <strong className="font-semibold text-wa-text dark:text-wa-text-dark">{total} tareas de {scopeLabel.toLowerCase()}</strong>, incluso las ocultas por filtros.
+  <div className="mb-3 flex flex-col gap-2 rounded-lg border border-line bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3 dark:bg-surface">
+    <p className="hidden text-sm leading-5 text-fg-muted sm:block ">
+      Completar todas afecta las <strong className="font-semibold text-fg ">{total} tareas de {scopeLabel.toLowerCase()}</strong>, incluso las ocultas por filtros.
     </p>
     <ConfirmDialog
       title={`¿Completar las ${total} tareas pendientes?`}
@@ -94,7 +94,7 @@ export function CompleteAllBar({ total, scopeLabel, pending, onConfirm }: { tota
 
 function TaskListSkeleton() {
   return (
-    <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+    <ul className="divide-y divide-line ">
       {[0, 1, 2, 3, 4].map(index => (
         <li key={index} className="flex items-center gap-3 px-3 py-3 sm:px-4">
           <Skeleton className="h-10 w-10 rounded-full" />
@@ -117,8 +117,8 @@ function TaskListError({ error, onRetry }: { error: unknown; onRetry: () => void
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </span>
       <div>
-        <p className="text-sm font-semibold text-wa-text dark:text-white">No pudimos cargar tus tareas</p>
-        <p className="mt-1 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-sm font-semibold text-fg dark:text-white">No pudimos cargar tus tareas</p>
+        <p className="mt-1 max-w-lg text-sm leading-6 text-fg-muted ">
           {extractErrorMessage(error)} Prueba de nuevo; si sigue igual, avisa al equipo.
         </p>
       </div>
@@ -146,21 +146,21 @@ function TaskListEmpty({ isFiltered, query, search, group, scopeLabel, status, o
   const GroupIcon = group.icon
   return (
     <div className="flex flex-col gap-4 px-5 py-8 sm:flex-row sm:items-start sm:gap-5 sm:px-6">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-subtle text-fg-muted ">
         {isFiltered ? <GroupIcon className="h-5 w-5" aria-hidden="true" /> : <CheckCheck className="h-5 w-5" aria-hidden="true" />}
       </span>
       <div className="min-w-0">
-        <h3 className="text-base font-semibold text-wa-text dark:text-wa-text-dark">
+        <h3 className="text-base font-semibold text-fg ">
           {emptyTitle({ isFiltered, query, search, group, scopeLabel, status })}
         </h3>
-        <p className="mt-1 max-w-xl text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-1 max-w-xl text-sm leading-6 text-fg-muted ">
           {isFiltered ? 'Prueba con otro responsable o grupo, o quita los filtros para ver tus pendientes.' : 'Las tareas se crean desde una conversación. Abre un chat para agendar una llamada, cotización o seguimiento.'}
         </p>
         <div className="mt-4">
           {isFiltered ? (
             <Button variant="secondary" className="h-10" onClick={onReset}><RotateCcw className="h-4 w-4" aria-hidden="true" />Quitar filtros</Button>
           ) : (
-            <Button className="h-10 bg-wa-primary-strong hover:bg-wa-primary-deep" onClick={onGoToChats}><MessageSquare className="h-4 w-4" aria-hidden="true" />Ir a los chats</Button>
+            <Button className="h-10 bg-accent-strong hover:bg-accent-deep" onClick={onGoToChats}><MessageSquare className="h-4 w-4" aria-hidden="true" />Ir a los chats</Button>
           )}
         </div>
       </div>
@@ -181,8 +181,8 @@ function TaskSections({ sections, busyId, onComplete, onOpenChat }: {
                 gris se queda en 4.1:1, y además este rótulo es la
                 respuesta a "¿qué se me venció?". */}
             <h3 className={cn(
-              'flex items-center gap-2 border-b border-wa-border bg-wa-app/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide dark:border-wa-border-dark dark:bg-wa-app-dark/60 sm:px-4',
-              section.tone === 'danger' ? STAT_TONE_ICON.danger : 'text-wa-text dark:text-wa-text-dark',
+              'flex items-center gap-2 border-b border-line bg-canvas/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide sm:px-4',
+              section.tone === 'danger' ? STAT_TONE_ICON.danger : 'text-fg ',
             )}>
               <SectionIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {section.title}

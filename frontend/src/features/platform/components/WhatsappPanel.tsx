@@ -23,7 +23,7 @@ function LinkedMode({ onBusinessApp }: { onBusinessApp: boolean | null | undefin
         ? "Número vinculado solo al CRM. No funciona en la app del celular."
         : "Número vinculado.";
   return (
-    <p className="flex items-center gap-1.5 text-xs text-wa-primary-strong dark:text-wa-primary">
+    <p className="flex items-center gap-1.5 text-xs text-accent-strong dark:text-accent">
       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
       {text}
     </p>
@@ -81,7 +81,7 @@ function MetaEmbeddedSignupPanel() {
   if (!signup.configured) {
     return (
       <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
-        <div className="flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+        <div className="flex items-center gap-2 text-sm font-medium text-fg ">
           <Link2 className="h-4 w-4" />
           Conexión con Meta
         </div>
@@ -93,8 +93,8 @@ function MetaEmbeddedSignupPanel() {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark">
-      <div className="flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+    <div className="space-y-2 rounded-xl border border-line p-4 ">
+      <div className="flex items-center gap-2 text-sm font-medium text-fg ">
         <Link2 className="h-4 w-4" />
         Conexión con Meta
       </div>
@@ -103,7 +103,7 @@ function MetaEmbeddedSignupPanel() {
       ) : isDisconnected ? (
         <DisconnectedNotice since={whatsappStatus?.disconnected_at} />
       ) : (
-        <p className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-[11px] text-fg-muted ">
           Vincula el número que ya usas en WhatsApp Business sin sacarlo del
           celular, o un número solo para el CRM.
         </p>
@@ -160,7 +160,7 @@ function MetaEmbeddedSignupPanel() {
       )}
       {view === "idle" && onBusinessApp === false && <BackToPhoneHint />}
       {success && (
-        <p className="flex items-center gap-1 text-xs text-wa-primary-strong dark:text-wa-primary">
+        <p className="flex items-center gap-1 text-xs text-accent-strong dark:text-accent">
           <CheckCircle2 className="h-3.5 w-3.5" /> Credenciales guardadas.
         </p>
       )}

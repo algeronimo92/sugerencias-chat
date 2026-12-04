@@ -31,7 +31,7 @@ export function TagsTab({ data, days, subject, onFilterChats }: Props) {
         />
         {coverage.total > 0 && (
           <div className="mt-4">
-            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-wa-field dark:bg-wa-head-dark">
+            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
               <span
                 className="h-full rounded-l-full bg-viz-done dark:bg-viz-done-dark"
                 style={{ width: `${(coverage.tagged / coverage.total) * 100}%` }}
@@ -41,7 +41,7 @@ export function TagsTab({ data, days, subject, onFilterChats }: Props) {
                 style={{ width: `${(coverage.untagged / coverage.total) * 100}%` }}
               />
             </div>
-            <ul className="mt-2 flex gap-4 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <ul className="mt-2 flex gap-4 text-[11px] text-fg-muted ">
               <li className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm bg-viz-done dark:bg-viz-done-dark" aria-hidden="true" />
                 Etiquetados
