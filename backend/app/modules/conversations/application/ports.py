@@ -53,6 +53,12 @@ class InboxState(Protocol):
         """Retrocede la lectura hasta justo antes del último mensaje del
         cliente. False si el chat no tiene mensajes del cliente."""
 
+    async def set_thread_control(
+        self, chat_id: str, *, other_app: bool, at: datetime, role: str | None = None,
+    ) -> bool:
+        """Anota si la conversación la controla otra aplicación conectada al
+        número. True si cambió respecto de lo que había."""
+
 
 class MessageStore(Protocol):
     async def insert_provider_message(self, **values: Any) -> tuple[dict, bool]: ...

@@ -36,6 +36,9 @@ export interface ScheduledMessage {
 
 export interface CustomerServiceWindow {
   is_open: boolean
+  /** El número está conectado a otra aplicación y Meta le dio a ella esta
+   *  conversación: el texto libre no sale aunque queden horas. */
+  other_app_in_control: boolean
   last_customer_message_at: string | null
   expires_at: string | null
   seconds_remaining: number

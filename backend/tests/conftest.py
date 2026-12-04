@@ -375,7 +375,7 @@ def patch_chats(monkeypatch, name, value):
     _patch_everywhere(monkeypatch, modules, name, value)
 
 
-def open_service_window(monkeypatch, is_open: bool = True):
+def open_service_window(monkeypatch, is_open: bool = True, other_app_in_control: bool = False):
     """Ventana de atención de 24 h abierta para las rutas de envío libre.
 
     Los tests de envío simulan el lead, la outbox y el canal; la ventana es el
@@ -383,7 +383,10 @@ def open_service_window(monkeypatch, is_open: bool = True):
     """
     from unittest.mock import AsyncMock
 
-    patch_chats(monkeypatch, "service_window_is_open", AsyncMock(return_value=is_open))
+    patch_chats(monkeypatch, "free_text_window", AsyncMock(return_value={
+        "is_open": is_open and not other_app_in_control,
+        "other_app_in_control": other_app_in_control,
+    }))
 
 
 def patch_webhooks(monkeypatch, name, value):

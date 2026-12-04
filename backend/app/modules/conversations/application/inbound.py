@@ -19,6 +19,7 @@ from app.modules.conversations.domain.events import (
     ProviderMessageChanged,
     ProviderMessageStored,
     ReactionChanged,
+    ThreadControlChanged,
 )
 
 # Raíces de Meta que no son mensajes del cliente ni del negocio.
@@ -54,8 +55,12 @@ async def receive_provider_message(
     webhook_event_id: str | None,
     payload: dict | None = None,
     human_outbound: bool | None = None,
+    standby: bool = False,
 ) -> tuple[dict, bool]:
     """Guarda el mensaje si no existe. Devuelve ``(mensaje, creado)``.
+
+    ``standby``: Meta lo mandó como copia porque la conversación la atiende
+    otra aplicación conectada al mismo número (ver ``record_thread_handover``).
 
     ``wa_message_id`` es único: un reintento de Meta encuentra la fila ya
     guardada y no la duplica ni la modifica. La excepción es el aviso de
@@ -94,13 +99,34 @@ async def receive_provider_message(
                     await ports.inbox.touch_automated_reply(chat_id, now)
                 else:
                     await ports.inbox.touch_human_reply(chat_id, now)
+            if sender == "cliente":
+                # Con el número compartido, Meta entrega cada mensaje del
+                # cliente solo a quien controla la conversación; a los demás
+                # les llega una copia. Por dónde llegó dice de quién es.
+                await ports.inbox.set_thread_control(chat_id, other_app=standby, at=now)
             await ports.inbox.touch_last_message(chat_id, now)
             collect(ProviderMessageStored(
                 chat_id=chat_id, message_id=stored["id"], wa_message_id=wa_message_id,
                 inbound=sender == "cliente",
                 conversational=message_type not in NON_CONVERSATIONAL_TYPES,
+                standby=standby,
             ))
     return stored, created
+
+
+async def record_thread_handover(
+    chat_id: str, *, other_app: bool, role: str | None, occurred_at: datetime | None,
+) -> bool:
+    """Meta avisó que el control de la conversación cambió de manos
+    (``messaging_handovers``): lo tomó otra aplicación conectada al número, o
+    se lo pasaron al CRM. True si cambió lo que el CRM tenía anotado."""
+    async with unit_of_work():
+        changed = await conversation_ports().inbox.set_thread_control(
+            chat_id, other_app=other_app, at=occurred_at or _now(), role=role,
+        )
+        if changed:
+            collect(ThreadControlChanged(chat_id=chat_id, other_app=other_app))
+    return changed
 
 
 async def record_provider_status(

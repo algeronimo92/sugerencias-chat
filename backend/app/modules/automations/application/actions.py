@@ -30,7 +30,11 @@ from app.modules.catalogs.ports.template_delivery import build_internal_template
 from app.modules.conversations.ports.template_sending import ChatMessagingError
 from app.modules.conversations.ports.message_items import interactive_item, media_item, text_item
 from app.modules.conversations.ports.message_media import mediatype_from_content_type
-from app.modules.conversations.ports.service_window import SERVICE_WINDOW_CLOSED_ERROR
+from app.modules.conversations.ports.service_window import (
+    SERVICE_WINDOW_CLOSED_ERROR,
+    THREAD_CONTROL_ERROR,
+    other_app_in_control,
+)
 from app.modules.automations.domain.errors import DailyCapReached, StepFailed
 from app.modules.automations.domain.types import ExecutionErrorCode
 
@@ -157,9 +161,13 @@ async def require_service_window(chat: dict, execution, deps: AutomationDeps) ->
     y el bloque "ventana abierta" del flujo) NO se saltean: ahí el usuario
     pidió explícitamente ramificar según la ventana.
     """
+    window = await deps.get_customer_service_window(chat["chat_id"])
+    # Antes que el permiso manual: ese permiso es para una ventana vencida, y
+    # acá Meta rechaza el envío igual (131070) por más que alguien lo autorice.
+    if other_app_in_control(window):
+        raise StepFailed(THREAD_CONTROL_ERROR)
     if execution.window_override_by_user_id is not None:
         return
-    window = await deps.get_customer_service_window(chat["chat_id"])
     if not window or not window["is_open"]:
         raise StepFailed(SERVICE_WINDOW_CLOSED_ERROR, execution_error=ExecutionErrorCode.SERVICE_WINDOW_CLOSED)
 
@@ -171,7 +179,13 @@ async def _queued(chat: dict, deps: AutomationDeps) -> None:
 async def _send_official_template(template: dict, chat, rule, deps: AutomationDeps) -> dict:
     """Una plantilla aprobada por Meta sale aunque la ventana de 24 h esté
     cerrada: es justamente lo que Meta permite para volver a escribirle a un
-    lead que dejó de contestar. Cada envío lo cobra Meta."""
+    lead que dejó de contestar. Cada envío lo cobra Meta.
+
+    Lo que no sale es una plantilla a una conversación que en este momento
+    atiende otra aplicación conectada al mismo número: Meta la aceptaría, pero
+    el cliente recibiría mensajes de dos sistemas a la vez."""
+    if other_app_in_control(await deps.get_customer_service_window(chat["chat_id"])):
+        raise StepFailed(THREAD_CONTROL_ERROR)
     parameters = official_parameters(template, chat)
     if any(not value for value in parameters):
         raise StepFailed(

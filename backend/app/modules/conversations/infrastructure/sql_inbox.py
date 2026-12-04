@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.db.models.conversations import WspMessage
+from app.db.models.conversations import WhatsAppThreadControl, WspMessage
 from app.db.models.leads import Lead
 from app.db.uow import current_session
 
@@ -52,3 +53,28 @@ class SqlInboxState:
             .values(last_read_at=latest_customer_message_at - timedelta(microseconds=1))
         )
         return result.rowcount > 0
+
+    async def set_thread_control(
+        self, chat_id: str, *, other_app: bool, at: datetime, role: str | None = None,
+    ) -> bool:
+        session = current_session()
+        if not other_app:
+            # El caso de todos los días (el control es del CRM y no hay fila):
+            # un DELETE por clave primaria que no encuentra nada.
+            result = await session.execute(
+                delete(WhatsAppThreadControl).where(WhatsAppThreadControl.chat_id == chat_id)
+            )
+            return result.rowcount > 0
+        inserted = await session.scalar(
+            pg_insert(WhatsAppThreadControl)
+            .values(chat_id=chat_id, taken_at=at, owner_role=role)
+            .on_conflict_do_nothing(index_elements=[WhatsAppThreadControl.chat_id])
+            .returning(WhatsAppThreadControl.chat_id)
+        )
+        if inserted is None and role:
+            await session.execute(
+                update(WhatsAppThreadControl)
+                .where(WhatsAppThreadControl.chat_id == chat_id)
+                .values(owner_role=role, updated_at=at)
+            )
+        return inserted is not None
