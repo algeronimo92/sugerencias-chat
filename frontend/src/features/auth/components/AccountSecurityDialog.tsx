@@ -8,15 +8,15 @@ import { Input, labelClass } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { PIN_LENGTH, useConfirmMfa, useDisableMfa, useLogoutAll, useMe, useMfaStatus, usePinStatus, useRemovePin, useRevokeSession, useSessions, useSetupPin, useStartMfa } from '../queries'
 import { endSession } from '../../../shared/queryClient'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 interface Props {
   onClose: () => void
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat(APP_LOCALE, {
+    day: 'numeric', month: 'short', year: 'numeric', ...CLOCK,
   }).format(new Date(value))
 }
 

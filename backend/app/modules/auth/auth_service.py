@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 import secrets
@@ -22,11 +23,25 @@ DEVICE_COOKIE_NAME = "trusted_device"
 
 
 def hash_password(password: str) -> str:
+    """Versión bloqueante: solo para scripts, arranque y constantes de módulo.
+
+    Dentro de una petición se usa ``hash_password_async``.
+    """
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
-def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+# bcrypt tarda ~250 ms de CPU por llamada a propósito. Corrido en el event loop,
+# 150 logins seguidos (5 IPs al límite del throttle, o el equipo entero al abrir
+# el turno) congelaban ~40 s la API, los WebSockets y /health/ready, y el
+# healthcheck reiniciaba el contenedor (auditoría 11, S3). En un hilo no bloquea.
+async def hash_password_async(password: str) -> str:
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def verify_password(password: str, password_hash: str) -> bool:
+    return await asyncio.to_thread(
+        bcrypt.checkpw, password.encode("utf-8"), password_hash.encode("utf-8")
+    )
 
 
 def invalidate_user_cache(user_id: int | None = None) -> None:

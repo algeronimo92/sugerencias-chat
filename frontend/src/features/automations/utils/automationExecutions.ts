@@ -2,13 +2,14 @@ import {
 AUTOMATION_TRIGGERS,AutomationExecutionStatus,type AutomationExecutionStatusValue,
 } from '../domain/automationCatalog'
 import type { AutomationActionResult, AutomationExecution, AutomationExecutionFilters, AutomationTrigger } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Helpers de presentación compartidos por las vistas que listan ejecuciones
  *  de automatizaciones: el Historial de admin (AutomationsPage) y "Flujos
  *  enviados" del vendedor (MyAutomationExecutionsPage). */
 
 export function formatExecutionDate(value: string | null) {
-  return value ? new Date(value).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : 'Nunca'
+  return value ? new Date(value).toLocaleString(APP_LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : 'Nunca'
 }
 
 export function executionTriggerLabel(value: AutomationTrigger) {

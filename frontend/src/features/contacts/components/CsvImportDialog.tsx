@@ -9,6 +9,7 @@ import { MAX_CSV_BYTES, encodeFileContent } from '../api'
 import { CSV_FIELD_LABELS } from '../domain/selection'
 import { useCreateCsvImport, usePreviewCsv } from '../hooks/useContacts'
 import type { CsvColumnMapping, CsvField, CsvPreview } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const FIELDS = Object.keys(CSV_FIELD_LABELS) as CsvField[]
 
@@ -121,7 +122,7 @@ export function CsvImportDialog({ onClose, onCreated }: Props) {
       {table && (
         <div className="mt-4 space-y-4">
           <p className="text-sm text-wa-muted dark:text-wa-muted-dark">
-            {table.totalRows.toLocaleString('es-PE')} filas. Revisa qué columna corresponde a cada dato; el teléfono es obligatorio.
+            {table.totalRows.toLocaleString(APP_LOCALE)} filas. Revisa qué columna corresponde a cada dato; el teléfono es obligatorio.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {FIELDS.map(field => (

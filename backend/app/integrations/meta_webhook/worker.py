@@ -21,9 +21,11 @@ from app.integrations.meta_webhook.inbox import (
     Lane,
     claim_events,
     complete_event,
+    inbox_health,
     purge_processed,
     release_event,
 )
+from app.integrations.meta_webhook import metrics
 from app.integrations.meta_webhook.processor import process_change
 from app.db.signals import ring, signal
 
@@ -32,6 +34,7 @@ logger = logging.getLogger(__name__)
 BATCH_SIZE = 20
 IDLE_POLL_SECONDS = 2.0
 PURGE_INTERVAL_SECONDS = 3600.0
+HEALTH_INTERVAL_SECONDS = 20.0
 
 META_INBOX_SIGNAL = "meta-inbox"
 # Señal propia: si los dos ciclos esperaran la misma, el primero en despertar
@@ -82,17 +85,35 @@ async def drain_once(limit: int = BATCH_SIZE, *, lane: Lane = MESSAGES_LANE) -> 
     return len(events)
 
 
+async def publish_inbox_health() -> None:
+    health = await inbox_health()
+    metrics.webhook_inbox_pending.set(health.pending)
+    metrics.webhook_inbox_oldest_pending_age_seconds.set(health.oldest_pending_age_seconds)
+    metrics.webhook_inbox_exhausted.set(health.exhausted)
+    metrics.webhook_inbox_exhausted_last_hour.set(health.exhausted_last_hour)
+
+
 async def _wait_for_work() -> None:
     await signal(META_INBOX_SIGNAL).wait(IDLE_POLL_SECONDS)
 
 
 async def watch_meta_webhook_inbox() -> None:
     next_purge_at = 0.0
+    next_health_at = 0.0
     while True:
         try:
             if monotonic() >= next_purge_at:
                 next_purge_at = monotonic() + PURGE_INTERVAL_SECONDS
                 await purge_processed()
+            # Se mide aunque la cola esté trabada procesando: justo entonces
+            # es cuando más importa que el número suba.
+            if monotonic() >= next_health_at:
+                next_health_at = monotonic() + HEALTH_INTERVAL_SECONDS
+                try:
+                    await publish_inbox_health()
+                except Exception:
+                    # Medir nunca frena el procesamiento de mensajes.
+                    logger.exception("No se pudo medir el inbox de Meta")
             if await drain_once(lane=MESSAGES_LANE):
                 continue
         except asyncio.CancelledError:

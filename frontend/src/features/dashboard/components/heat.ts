@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** De qué es el mapa: lo del CRM en el verde de marca, lo que salió por
  *  WhatsApp sin autor en su naranja. Los colores viven en index.css. */
@@ -31,7 +32,7 @@ export function intensityOf(value: number | null, max: number): number {
  */
 export function compactNumber(value: number): string {
   if (value <= 0) return ''
-  if (value >= 1000) return `${(value / 1000).toLocaleString('es-PE', { maximumFractionDigits: 1 })}k`
+  if (value >= 1000) return `${(value / 1000).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })}k`
   if (value >= 10) return String(Math.round(value))
-  return value.toLocaleString('es-PE', { maximumFractionDigits: value < 0.1 ? 2 : 1 })
+  return value.toLocaleString(APP_LOCALE, { maximumFractionDigits: value < 0.1 ? 2 : 1 })
 }

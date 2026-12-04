@@ -98,7 +98,7 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
           <div className="flex items-center justify-between gap-3 border-b border-wa-border bg-[#f7faf9] px-5 py-5 dark:border-wa-border-dark dark:bg-wa-head-dark sm:px-6">
             <div className="flex items-center gap-2">
               {selectedId != null && (
-                <button type="button" onClick={backToList} className="rounded-md p-1 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark">
+                <button type="button" onClick={backToList} aria-label="Volver a la lista de plantillas" className="rounded-md p-1 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark">
                   <ArrowLeft className="h-4 w-4" />
                 </button>
               )}
@@ -108,7 +108,7 @@ export function ImportMetaTemplatesDialog({ existingMetaIds, categories, default
                 <p className="text-xs text-wa-muted">Plantillas ya creadas en el WhatsApp Manager que aún no están vinculadas a la app</p>
               </div>
             </div>
-            <button type="button" onClick={onClose} className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark"><X className="h-5 w-5" /></button>
           </div>
 
           <div className="overflow-y-auto p-5 sm:p-6">

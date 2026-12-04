@@ -9,8 +9,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoader } from '../../../shared/ui/PageLoader'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useAppointment, useConfirmAppointmentCalendarChange } from '../queries'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
-const DATE_TIME = new Intl.DateTimeFormat('es-PE', { dateStyle: 'full', timeStyle: 'short' })
+const DATE_TIME = new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: 'full', timeStyle: 'short' })
 
 function crmWhen(fecha: string, hora: string): string {
   const date = new Date(`${fecha}T${hora}`)

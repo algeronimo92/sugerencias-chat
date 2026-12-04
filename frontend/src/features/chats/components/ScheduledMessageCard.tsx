@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { Button } from '../../../shared/ui/Button'
 import { PanelSection, PanelSectionAction } from '../../../shared/ui/PanelSection'
-import { toLocalInput } from '../../../shared/utils/datetime'
+import { APP_LOCALE, toLocalInput } from '../../../shared/utils/datetime'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import {
 useCancelScheduledMessage,
@@ -41,7 +41,7 @@ function ScheduledItem({
   const canCancel = item.status === 'scheduled' || item.status === 'failed'
 
   return (
-    <div className="rounded-lg border border-line bg-subtle p-2.5 dark:bg-surface/60">
+    <div className="rounded-lg border border-line bg-subtle p-2.5 dark:border-line dark:bg-surface/60">
       <div className="flex items-start gap-2">
         {item.status === 'sent' ? (
           <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
@@ -56,8 +56,8 @@ function ScheduledItem({
             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${meta.className}`}>
               {meta.label}
             </span>
-            <span className="text-[10px] text-fg-muted ">
-              {new Date(item.scheduled_at).toLocaleString('es-PE')}
+            <span className="text-[10px] text-fg-muted dark:text-fg-muted">
+              {new Date(item.scheduled_at).toLocaleString(APP_LOCALE)}
             </span>
           </div>
           {item.error && <p className="mt-1.5 text-[11px] text-red-500">{item.error}</p>}

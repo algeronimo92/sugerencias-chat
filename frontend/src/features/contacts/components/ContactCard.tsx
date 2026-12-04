@@ -7,6 +7,7 @@ import { Checkbox } from '../../../shared/ui/Checkbox'
 import { cn } from '../../../shared/utils/cn'
 import { ORIGIN_LABELS, formatPhone } from '../domain/selection'
 import type { Contact } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Cuántas etiquetas entran en la fila de pastillas antes del "+N". */
 const VISIBLE_TAGS = 2
@@ -17,7 +18,7 @@ function displayName(contact: Contact) {
 
 function lastChat(value: string | null) {
   if (!value) return null
-  return new Date(value).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(value).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // En la tarjeta de una sola columna (celular) los botones van a 40 px, que se

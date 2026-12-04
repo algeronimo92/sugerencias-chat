@@ -23,7 +23,9 @@ interface Reply {
   body?: unknown
 }
 
-type Responder<T> = T | ((request: Request) => T | Reply)
+// Puede devolver una promesa: así una prueba sostiene un pedido en vuelo
+// (por ejemplo, una subida) y mira la pantalla mientras tanto.
+type Responder<T> = T | ((request: Request) => T | Reply | Promise<T | Reply>)
 
 interface Handler {
   method: string
@@ -98,7 +100,7 @@ export class MockApi {
       return
     }
     const result = typeof handler.respond === 'function'
-      ? (handler.respond as (request: Request) => unknown)({ url, body })
+      ? await (handler.respond as (request: Request) => unknown)({ url, body })
       : handler.respond
     if (isReply(result)) {
       await route.fulfill({ status: result.status, json: result.body ?? null })

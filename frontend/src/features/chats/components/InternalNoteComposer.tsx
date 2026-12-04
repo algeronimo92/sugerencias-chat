@@ -86,7 +86,7 @@ export function InternalNoteComposer({ chatId, onCancel, onCreated }: Props) {
         <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
           <AtSign className="h-3.5 w-3.5" /> Nota interna · Solo equipo
         </div>
-        <button type="button" onClick={onCancel} className="rounded p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40" title="Volver a WhatsApp"><X className="h-4 w-4" /></button>
+        <button type="button" onClick={onCancel} className="rounded p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900/40" title="Volver a WhatsApp" aria-label="Volver a WhatsApp"><X className="h-4 w-4" /></button>
       </div>
 
       {mentionedUsers.length > 0 && (
@@ -145,7 +145,7 @@ export function InternalNoteComposer({ chatId, onCancel, onCreated }: Props) {
             className="max-h-32 w-full resize-none rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-transparent focus:ring-2 focus:ring-amber-400 dark:border-amber-800 dark:bg-surface "
           />
         </div>
-        <button type="submit" disabled={!content.trim() || createNote.isPending} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-40" title="Guardar nota interna">
+        <button type="submit" disabled={!content.trim() || createNote.isPending} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-40" title="Guardar nota interna" aria-label="Guardar nota interna">
           {createNote.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>
       </div>

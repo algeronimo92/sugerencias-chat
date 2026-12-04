@@ -76,7 +76,7 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 
 **Backend — `backend/tests/test_layering.py`** (40+ invariantes):
 - `domain/` sin SQLAlchemy, FastAPI, httpx, `app.db`, `app.realtime`; `application/` solo habla con `ports/`.
-- `HTTPException` solo en `*api.py` (más `bootstrap.py` y `tenancy/dependencies.py`); los casos de uso levantan `DomainError`.
+- `HTTPException` solo en `*api.py` (más `bootstrap.py`); los casos de uso levantan `DomainError`.
 - Solo `app/db` abre sesiones; dentro de una unidad de trabajo nadie abre sesión a mano; `publish` solo en adaptadores sin transacción.
 - Solo `subscribers.py` habla con el WebSocket. Un módulo usa a otro por `public.py`, `schemas.py` o `ports/<op>.py` con `__all__`.
 - Tablas ajenas solo en `FOREIGN_TABLES`; módulos planos (`catalogs`, `media`, `notifications`, `issue_reports`, `tasks`) sin `service.py` que solo reenvíe.
@@ -122,8 +122,8 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 - Los exports de workflows de n8n (`rag*.json`, `analista*.json`, `webhook*.json`) están gitignoreados porque traen
   credenciales: no commitearlos. La versión saneada vive en `backend/tests/fixtures/n8n/`. Tampoco `db/tls/`,
   `.env*`, `monitoring/secrets/`.
-- `/api/webhooks/*` resuelve el tenant por header y `/api/platform/*` solo responde en hosts de plataforma:
-  leer `backend/app/tenancy/middleware.py` y `tenancy/dependencies.py` antes de añadir rutas ahí.
+- `/api/webhooks/*` y `/api/media/upload` resuelven el tenant por el `X-Tenant-Context` firmado de cada job y `/api/platform/*` solo responde en hosts de plataforma:
+  leer `backend/app/tenancy/middleware.py` y `app/modules/ai/ai_job_tokens.py` antes de añadir rutas ahí.
 - Nunca construir un `search_path` o nombre de schema desde input: `TENANT_SCHEMA_RE` en `app/tenancy/context.py`.
 - Varios `docs/*.md` tienen cabeceras de estado falsas (`multi-tenant-saas-plan` dice "no implementado" y está en
   producción; `refactor-integracion-meta-cloud-api-nativa` dice "propuesto" y está hecho).

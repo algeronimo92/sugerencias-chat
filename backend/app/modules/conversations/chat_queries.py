@@ -380,7 +380,7 @@ def _chat_columns(last_message):
 
 def _cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
     """Condición de paginación por keyset sobre el mismo orden de la consulta
-    (last_message.sent_at DESC NULLS LAST, leads.id DESC).
+    (leads.last_message_at DESC NULLS LAST, leads.id DESC).
 
     cursor_ts/cursor_id identifican la última fila de la página anterior;
     se piden las filas que la siguen en ese orden. A diferencia de OFFSET,
@@ -390,13 +390,13 @@ def _cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
     if cursor_ts is not None:
         parsed_ts = _parse_ts(cursor_ts)
         return or_(
-            last_message.c.sent_at < parsed_ts,
-            and_(last_message.c.sent_at == parsed_ts, Lead.id < cursor_id),
-            last_message.c.sent_at.is_(None),
+            Lead.last_message_at < parsed_ts,
+            and_(Lead.last_message_at == parsed_ts, Lead.id < cursor_id),
+            Lead.last_message_at.is_(None),
         )
     # La fila cursor ya estaba en la cola de timestamp nulo: solo quedan
     # otras filas sin mensajes, desempatadas por el id interno.
-    return and_(last_message.c.sent_at.is_(None), Lead.id < cursor_id)
+    return and_(Lead.last_message_at.is_(None), Lead.id < cursor_id)
 
 
 @dataclass(frozen=True)
@@ -474,21 +474,21 @@ def _apply_lead_filters(stmt, last_message, filters: LeadFilters):
         stmt = stmt.where(last_message.c.sender == filters.last_sender)
     if filters.inactive_days is not None and filters.inactive_days > 0:
         cutoff = datetime.now(timezone.utc) - timedelta(days=filters.inactive_days)
-        stmt = stmt.where(or_(last_message.c.sent_at < cutoff, last_message.c.sent_at.is_(None)))
+        stmt = stmt.where(or_(Lead.last_message_at < cutoff, Lead.last_message_at.is_(None)))
     if filters.waiting_time in ("any", "fresh", "warning", "urgent"):
         now = datetime.now(timezone.utc)
         warning_cutoff = now - timedelta(minutes=10)
         urgent_cutoff = now - timedelta(hours=1)
         stmt = stmt.where(last_message.c.sender == "cliente")
         if filters.waiting_time == "fresh":
-            stmt = stmt.where(last_message.c.sent_at > warning_cutoff)
+            stmt = stmt.where(Lead.last_message_at > warning_cutoff)
         elif filters.waiting_time == "warning":
             stmt = stmt.where(
-                last_message.c.sent_at <= warning_cutoff,
-                last_message.c.sent_at > urgent_cutoff,
+                Lead.last_message_at <= warning_cutoff,
+                Lead.last_message_at > urgent_cutoff,
             )
         elif filters.waiting_time == "urgent":
-            stmt = stmt.where(last_message.c.sent_at <= urgent_cutoff)
+            stmt = stmt.where(Lead.last_message_at <= urgent_cutoff)
     return stmt
 
 
@@ -504,14 +504,14 @@ ORDER_WAITING = "waiting"
 
 
 def _waiting_cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
-    """Keyset del orden por espera (last_message.sent_at ASC, leads.id ASC).
+    """Keyset del orden por espera (leads.last_message_at ASC, leads.id ASC).
     Ese orden solo incluye chats con mensajes, así que no hay cola de nulos."""
     if cursor_ts is None:
         raise ValueError("El orden por espera necesita cursor_ts")
     parsed_ts = _parse_ts(cursor_ts)
     return or_(
-        last_message.c.sent_at > parsed_ts,
-        and_(last_message.c.sent_at == parsed_ts, Lead.id > cursor_id),
+        Lead.last_message_at > parsed_ts,
+        and_(Lead.last_message_at == parsed_ts, Lead.id > cursor_id),
     )
 
 
@@ -580,9 +580,13 @@ async def fetch_chats(
 
     # Se pide una fila de más para saber si hay página siguiente sin un
     # COUNT(*) aparte; se descarta antes de devolver los resultados.
-    order_keys = [last_message.c.sent_at.desc().nulls_last(), Lead.id.desc()]
+    # Se ordena por la columna del lead (idx_leads_last_message_at) y no por
+    # el LATERAL: así PostgreSQL recorre el índice y calcula el último
+    # mensaje solo de las filas de la página. Valen lo mismo: el trigger de
+    # wsp_messages la mantiene con el mismo criterio (sin reacciones).
+    order_keys = [Lead.last_message_at.desc().nulls_last(), Lead.id.desc()]
     if by_waiting:
-        order_keys = [last_message.c.sent_at.asc(), Lead.id.asc()]
+        order_keys = [Lead.last_message_at.asc(), Lead.id.asc()]
     if search:
         # Como WhatsApp: primero los chats cuyo nombre/datos matchean, después
         # los que solo matchean por un mensaje del historial.
