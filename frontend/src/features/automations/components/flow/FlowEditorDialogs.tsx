@@ -2,6 +2,7 @@ import { Braces, Check, Copy, History, Loader2, Save } from 'lucide-react'
 import { Button } from '../../../../shared/ui/Button'
 import { Modal } from '../../../../shared/ui/Modal'
 import type { AutomationFlowDefinition, AutomationFlowVersion } from '../../types'
+import { APP_LOCALE } from '../../../../shared/utils/datetime'
 
 /**
  * Los modales propios del editor de flujos: versiones, JSON y salir con
@@ -37,7 +38,7 @@ export function FlowVersionsDialog({ versions, loading, restoring, onRestore, on
                   {item.is_current && <span className="rounded-full bg-wa-primary px-1.5 py-0.5 text-[10px] font-bold text-white">En uso</span>}
                 </p>
                 <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
-                  {item.node_count} pasos · {item.edge_count} conexiones · {new Date(item.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}
+                  {item.node_count} pasos · {item.edge_count} conexiones · {new Date(item.created_at).toLocaleString(APP_LOCALE, { dateStyle: 'short', timeStyle: 'short' })}
                 </p>
               </div>
               <Button variant="secondary" size="sm" disabled={restoring} onClick={() => onRestore(item.version)}>Restaurar</Button>

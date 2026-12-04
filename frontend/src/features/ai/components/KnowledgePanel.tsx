@@ -21,6 +21,7 @@ import type { KnowledgeDocumentSummary, KnowledgeDocumentType } from '../types'
 import { DocumentListItem, DocumentsListStatus } from './KnowledgeDocumentsList'
 import { KnowledgeTemplatesDialog } from './KnowledgeTemplatesDialog'
 import { panelClass } from './styles'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /**
  * Lo que el copiloto consulta para responder dudas, describir servicios y
@@ -177,7 +178,7 @@ function KnowledgeForm({ documentId, initial, dirtyRef, onSaved, onCancel, onDel
         Separa los temas con títulos (## Tema) o con una línea en blanco: el asistente busca por sección. Un PDF escaneado no se puede leer: cópialo como texto.
       </p>
       <p className={`mt-1 text-xs ${overLimit ? 'font-semibold text-red-600 dark:text-red-300' : 'text-wa-muted dark:text-wa-muted-dark'}`}>
-        {content.length.toLocaleString('es-PE')} / 100.000 caracteres{overLimit ? ' · acorta el texto para poder guardar' : ''}
+        {content.length.toLocaleString(APP_LOCALE)} / 100.000 caracteres{overLimit ? ' · acorta el texto para poder guardar' : ''}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
         {documentId && (

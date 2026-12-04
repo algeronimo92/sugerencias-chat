@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { Button } from '../../../shared/ui/Button'
 import { PanelSection, PanelSectionAction } from '../../../shared/ui/PanelSection'
-import { toLocalInput } from '../../../shared/utils/datetime'
+import { APP_LOCALE, toLocalInput } from '../../../shared/utils/datetime'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import {
 useCancelScheduledMessage,
@@ -57,7 +57,7 @@ function ScheduledItem({
               {meta.label}
             </span>
             <span className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
-              {new Date(item.scheduled_at).toLocaleString('es-PE')}
+              {new Date(item.scheduled_at).toLocaleString(APP_LOCALE)}
             </span>
           </div>
           {item.error && <p className="mt-1.5 text-[11px] text-red-500">{item.error}</p>}

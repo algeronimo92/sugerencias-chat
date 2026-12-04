@@ -8,6 +8,7 @@ import { formatDayLabel, formatMoney, formatNumber } from './format'
 import { NoData } from './primitives'
 import type { ServiceBucket, ServiceMetric } from './serviceBreakdown'
 import { bucketDays, buildBuckets, fromAppointments, headline, pickSeries, shares } from './serviceBreakdown'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const AXIS = '#8696a0'
 const TOOLTIP_STYLE = {
@@ -24,7 +25,7 @@ const TOOLTIP_ITEM = { color: 'var(--viz-text)', padding: '1px 0' }
 const TOOLTIP_LABEL = { color: 'var(--viz-muted)', marginBottom: 4 }
 
 function shortDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' })
 }
 
 function rangeLabel(bucket: ServiceBucket): string {
@@ -85,7 +86,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
   const pie = shares(visibleBuckets, series)
   const format = (value: number) => (metric === 'revenue' ? formatMoney(value, data.currency) : formatNumber(value))
   const tick = (value: number) =>
-    metric === 'revenue' && value >= 1000 ? `${(value / 1000).toLocaleString('es-PE', { maximumFractionDigits: 1 })} mil` : formatNumber(value)
+    metric === 'revenue' && value >= 1000 ? `${(value / 1000).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })} mil` : formatNumber(value)
   const unit = size === 1 ? 'día' : 'semana'
   const summary = headline(pie, format, source.verb)
   const partial = visibleBuckets.find((bucket) => bucket.partialDays)

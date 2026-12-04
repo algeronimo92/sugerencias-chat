@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import type { Organization } from '../../../types'
 import { StarterPackAction } from '../../StarterPackAction'
 import { Tarjeta } from '../PanelUi'
+import { APP_LOCALE } from '../../../../../shared/utils/datetime'
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
@@ -30,7 +31,7 @@ export function BusinessSystem({ organizacion }: { organizacion: Organization })
           <Dato etiqueta="Revisión" valor={organizacion.revision ?? 'Desconocida'} />
           <Dato etiqueta="Migración" valor={organizacion.migration_status ?? 'Sin registro'} />
           <Dato etiqueta="Identificador" valor={organizacion.id} />
-          {organizacion.created_at && <Dato etiqueta="Alta" valor={new Date(organizacion.created_at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })} />}
+          {organizacion.created_at && <Dato etiqueta="Alta" valor={new Date(organizacion.created_at).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })} />}
         </dl>
       </Tarjeta>
 

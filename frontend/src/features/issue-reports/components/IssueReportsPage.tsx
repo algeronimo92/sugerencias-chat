@@ -31,8 +31,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Input, Select } from '../../../shared/ui/Input'
 import { IssueReportDetailDialog } from './IssueReportDetailDialog'
 import { MediaLightbox, type MediaLightboxItem } from '../../../shared/ui/MediaLightbox'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
-const DATE_FORMAT = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' })
+const DATE_FORMAT = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', ...CLOCK })
 
 function formatDate(value: string) {
   return DATE_FORMAT.format(new Date(value))

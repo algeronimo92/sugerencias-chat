@@ -11,6 +11,7 @@ import { MetaConnectGuide } from "./MetaConnectGuide";
 import { MetaConversionsPanel } from "./MetaConversionsPanel";
 import { BackToPhoneHint, MoveToCrmOnly } from "./NumberModeChange";
 import { WhatsappCostsPanel } from "./WhatsappCostsPanel";
+import { formatDateTime } from "../../../shared/utils/datetime";
 
 // Cómo quedó el número, preguntado a Meta (la misma consulta que usan las
 // llamadas): cambia fuera del CRM si la clínica muda el número.
@@ -34,7 +35,7 @@ function LinkedMode({ onBusinessApp }: { onBusinessApp: boolean | null | undefin
 // que se pueda revisar qué quedó sin atender.
 function DisconnectedNotice({ since }: { since: string | null | undefined }) {
   const when = since
-    ? new Date(since).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })
+    ? formatDateTime(since)
     : null;
   return (
     <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">

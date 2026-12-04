@@ -7,6 +7,7 @@ import { Input } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useCreateTag, useTags, useUpdateTag } from '../hooks/useTags'
 import type { Tag } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 interface TagDraft {
   name: string
@@ -158,7 +159,7 @@ export function TagsManagementPanel() {
               />
               <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
                 Creada por {tag.created_by_name ?? 'Sistema'}
-                {tag.created_at ? ` · ${new Date(tag.created_at).toLocaleDateString('es-PE')}` : ''}
+                {tag.created_at ? ` · ${new Date(tag.created_at).toLocaleDateString(APP_LOCALE)}` : ''}
               </p>
             </div>
           </>
