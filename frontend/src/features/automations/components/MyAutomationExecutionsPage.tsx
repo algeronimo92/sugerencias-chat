@@ -22,7 +22,7 @@ import { useAutomationExecutions, useCancelExecution, useManualFlows } from '../
 import type { AutomationActionResult, AutomationExecution } from '../types'
 import { followedBranchText } from '../domain/flowBranches'
 import { executionLeadLabel, executionOutcome, executionStatusLabel, executionTriggerLabel, formatExecutionDate } from '../utils/automationExecutions'
-import { isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
+import { formatClockTime, isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
 import { useMe } from '../../auth/public/queries'
 import { useUsers } from '../../platform/public/useUsers'
 import { PERIODS, type PeriodKey, type SenderKey } from '../domain/executionHistoryFilters'
@@ -117,7 +117,7 @@ function statusIcon(status: AutomationExecutionStatusValue): LucideIcon {
 }
 
 function timeLabel(value: string) {
-  return new Date(value).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  return formatClockTime(value)
 }
 
 /** Clave local 'YYYY-MM-DD' de un instante ISO, para agrupar por día. */

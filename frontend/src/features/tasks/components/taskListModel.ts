@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, Ban, Bell, CalendarCheck, CalendarClock, CalendarDays, CheckCheck, FileText, ListTodo, MessageCircle, Phone } from 'lucide-react'
 import type { StatTone } from '../../../shared/ui/tones'
-import { isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
+import { formatClockTime, isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
 import { TASK_TYPE_OPTIONS, TaskTypeValue } from '../domain/taskCatalog'
 import { TaskStatusValue } from '../domain/taskCatalog'
 import type { LeadTask, TaskStatusFilter, TaskType } from '../types'
@@ -103,7 +103,7 @@ function dayLabel(key: string) {
 }
 
 function timeLabel(value: string) {
-  return new Date(value).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  return formatClockTime(value)
 }
 
 export function fullDateLabel(value: string | null) {
