@@ -42,6 +42,27 @@ tests:
               summary: "Mensajes esperando en message_outbox hace más de 2 minutos"
               description: "Los vendedores están mandando mensajes que no salen. outbox_oldest_pending_age_seconds = 300s."
 
+  # Esperar turno a ratos es normal; solo la espera sostenida es un pool que
+  # ya no alcanza. El pico aislado del minuto 3 no debe disparar nada.
+  - interval: 1m
+    input_series:
+      - series: 'worker_ticks_waiting_slot{job="worker", instance="sugerencias-chat-blue-worker-1"}'
+        values: "0 0 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkersSinConexiones
+        exp_alerts: []
+      - eval_time: 36m
+        alertname: WorkersSinConexiones
+        exp_alerts:
+          - exp_labels:
+              severity: high
+              job: worker
+              instance: sugerencias-chat-blue-worker-1
+            exp_annotations:
+              summary: "Las pasadas de los workers llevan 15 minutos esperando conexión"
+              description: "El pool no alcanza para los negocios activos: subir DATABASE_POOL_SIZE/DATABASE_MAX_OVERFLOW (y max_connections de Postgres) o separar workers. Esperando ahora: 3."
+
   # Blue-green: en cada momento uno de los dos colores está apagado y su
   # target en `up == 0`. Eso es lo normal de cada deploy y NO es una caída. La
   # regla suma los dos targets: dispara sólo cuando no queda ninguno.
