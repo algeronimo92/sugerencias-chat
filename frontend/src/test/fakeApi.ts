@@ -44,6 +44,12 @@ function toMatcher(pattern: string | RegExp): (path: string) => boolean {
 }
 
 function parseBody(data: unknown): unknown {
+  // Un multipart se lee como sus campos; de un archivo basta con nombre y tipo.
+  if (data instanceof FormData) {
+    return Object.fromEntries([...data.entries()].map(([key, value]) => [
+      key, typeof value === 'string' ? value : { name: value.name, type: value.type },
+    ]))
+  }
   if (typeof data !== 'string') return data ?? null
   try {
     return JSON.parse(data)

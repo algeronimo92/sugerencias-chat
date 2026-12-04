@@ -44,16 +44,31 @@ async function sendAudio(chatId: string, { contentType, dataBase64, replyTo }: A
   return toMessage(data)
 }
 
-async function sendMedia(chatId: string, { contentType, dataBase64, filename, caption, replyTo, albumId }: MediaPayload): Promise<Message> {
-  const { data } = await client.post<ApiResponse<'/api/chats/{chat_id}/media', 'post'>>(`/api/chats/${encodeURIComponent(chatId)}/media`, {
-    content_type: contentType,
-    data_base64: dataBase64,
-    filename,
-    caption: caption || null,
-    reply_to_message_id: replyTo?.id ?? null,
-    album_id: albumId || null,
-  })
-  return toMessage(data)
+async function sendMedia(chatId: string, { contentType, file, filename, caption, replyTo, albumId, onUploadProgress }: MediaPayload): Promise<Message> {
+  const form = new FormData()
+  // El tipo va en la parte del archivo: es lo que lee el backend.
+  form.append('file', file.type === contentType ? file : new Blob([file], { type: contentType }), filename ?? 'archivo')
+  if (caption) form.append('caption', caption)
+  if (replyTo) form.append('reply_to_message_id', String(replyTo.id))
+  if (albumId) form.append('album_id', albumId)
+  try {
+    const { data } = await client.post<ApiResponse<'/api/chats/{chat_id}/media/upload', 'post'>>(
+      `/api/chats/${encodeURIComponent(chatId)}/media/upload`,
+      form,
+      {
+        // El cliente compartido declara JSON; con ese encabezado axios
+        // convertiría el FormData a JSON. Así lo deja pasar y el navegador
+        // pone el boundary.
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: onUploadProgress && (event => {
+          if (event.total) onUploadProgress(Math.min(event.loaded / event.total, 1))
+        }),
+      },
+    )
+    return toMessage(data)
+  } finally {
+    onUploadProgress?.(null)
+  }
 }
 
 async function sendSticker(chatId: string, { assetId }: StickerPayload): Promise<Message> {

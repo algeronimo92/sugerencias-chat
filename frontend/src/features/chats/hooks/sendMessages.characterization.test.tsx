@@ -17,7 +17,7 @@
 
 import type { InfiniteData, QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { deferred, installFakeApi, type FakeReply } from '../../../test/fakeApi'
 import { createTestQueryClient, queryWrapper } from '../../../test/queryWrapper'
@@ -136,25 +136,25 @@ const CASES: SendCase[] = [
   },
   {
     name: 'imagen con epígrafe y álbum',
-    path: `${BASE}/media`,
+    path: `${BASE}/media/upload`,
     kind: 'media',
-    variables: { contentType: 'image/png', dataBase64: 'iVBO', filename: 'foto.png', caption: 'Mira', albumId: 'album-1' },
-    body: {
-      content_type: 'image/png', data_base64: 'iVBO', filename: 'foto.png', caption: 'Mira',
-      reply_to_message_id: null, album_id: 'album-1',
+    variables: {
+      contentType: 'image/png', file: new File(['png'], 'foto.png', { type: 'image/png' }), previewUrl: 'blob:foto',
+      filename: 'foto.png', caption: 'Mira', albumId: 'album-1', replyTo: REPLY,
     },
-    bubbles: [{ content: 'Mira', message_type: 'image', media_url: 'data:image/png;base64,iVBO', payload: { album_id: 'album-1' } }],
+    body: { file: { name: 'foto.png', type: 'image/png' }, caption: 'Mira', reply_to_message_id: '7', album_id: 'album-1' },
+    bubbles: [{ content: 'Mira', message_type: 'image', media_url: 'blob:foto', payload: { album_id: 'album-1' }, quoted_message_id: 7 }],
     reply: single,
   },
   {
     name: 'documento',
-    path: `${BASE}/media`,
+    path: `${BASE}/media/upload`,
     kind: 'media',
-    variables: { contentType: 'application/pdf', dataBase64: 'JVBE', filename: 'precios.pdf' },
-    body: {
-      content_type: 'application/pdf', data_base64: 'JVBE', filename: 'precios.pdf', caption: null,
-      reply_to_message_id: null, album_id: null,
+    variables: {
+      contentType: 'application/pdf', file: new File(['%PDF'], 'precios.pdf', { type: 'application/pdf' }),
+      previewUrl: 'blob:precios', filename: 'precios.pdf',
     },
+    body: { file: { name: 'precios.pdf', type: 'application/pdf' } },
     bubbles: [{ content: null, message_type: 'document', payload: { filename: 'precios.pdf' } }],
     reply: single,
   },
@@ -257,12 +257,12 @@ describe.each(CASES)('envío de $name', sendCase => {
 describe('orden de los envíos', () => {
   it('un texto escrito después de un archivo sale después aunque el archivo tarde', async () => {
     const media = deferred<FakeReply>()
-    api.current.on('post', `${BASE}/media`, () => media.promise)
+    api.current.on('post', `${BASE}/media/upload`, () => media.promise)
     api.current.on('post', `${BASE}/messages`, { data: serverMessage({ id: 902, content: 'Te lo mando' }) })
     const sendMedia = sender('media')
     const sendText = sender('text')
 
-    act(() => sendMedia({ contentType: 'image/jpeg', dataBase64: '/9j/' }))
+    act(() => sendMedia({ contentType: 'image/jpeg', file: new Blob(['jpg'], { type: 'image/jpeg' }), previewUrl: 'blob:jpg' }))
     act(() => sendText({ text: 'Te lo mando' }))
 
     // Las dos burbujas aparecen ya, en el orden de pulsación.
@@ -275,9 +275,29 @@ describe('orden de los envíos', () => {
 
     await waitFor(() => expect(api.current.calls('post', `${BASE}/messages`)).toHaveLength(1))
     expect(api.current.requests.filter(request => request.method === 'post').map(request => request.path)).toEqual([
-      `${BASE}/media`,
+      `${BASE}/media/upload`,
       `${BASE}/messages`,
     ])
+  })
+})
+
+describe('adjunto en binario', () => {
+  it.each([
+    ['sale bien', { data: serverMessage({ id: 903, message_type: 'image' }) }],
+    ['falla', { status: 413, data: { detail: 'Archivo demasiado grande' } }],
+  ])('cuando %s avisa que terminó la subida y libera la vista previa local', async (_name, reply) => {
+    api.current.on('post', `${BASE}/media/upload`, reply)
+    const revoke = vi.spyOn(URL, 'revokeObjectURL')
+    const onUploadProgress = vi.fn()
+    const sendMedia = sender('media')
+
+    act(() => sendMedia({
+      contentType: 'image/jpeg', file: new Blob(['jpg'], { type: 'image/jpeg' }), previewUrl: 'blob:local', onUploadProgress,
+    }))
+
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:local'))
+    expect(onUploadProgress).toHaveBeenLastCalledWith(null)
+    revoke.mockRestore()
   })
 })
 

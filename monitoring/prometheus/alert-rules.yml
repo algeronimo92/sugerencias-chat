@@ -26,6 +26,27 @@ groups:
           summary: "Más de 3 mensajes agotaron sus reintentos en la última hora"
           description: "Meta Cloud API caída, token vencido o número mal configurado. outbox_failed_last_hour = {{ $value }}."
 
+      # La cola de entrada: lo que el paciente escribe pasa por public.webhook_inbox
+      # antes de llegar al CRM. Un evento que agota sus intentos es un mensaje
+      # que el equipo nunca ve, y antes de estas métricas no había ninguna señal.
+      - alert: InboxMetaAtascado
+        expr: meta_webhook_inbox_oldest_pending_age_seconds > 300
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mensajes de WhatsApp esperando más de 5 minutos para entrar al CRM"
+          description: "El worker del inbox de Meta está detenido o fallando. meta_webhook_inbox_oldest_pending_age_seconds = {{ $value }}s."
+
+      # Con ventana de una hora: el total se queda arriba hasta la purga de 7 días.
+      - alert: InboxMetaEventosPerdidos
+        expr: meta_webhook_inbox_exhausted_last_hour > 0
+        labels:
+          severity: high
+        annotations:
+          summary: "Eventos de WhatsApp agotaron sus reintentos y no entraron al CRM"
+          description: "Revisar last_error en public.webhook_inbox (token vencido, adjunto que Meta no entrega). Eventos en la última hora: {{ $value }}."
+
       # Meta da entre 30 y 60 s para atender una llamada: si el aviso tarda
       # segundos en procesarse, la llamada suena tarde o no suena
       # (docs/analisis/17-plan-llamadas-whatsapp.md, §4.8).

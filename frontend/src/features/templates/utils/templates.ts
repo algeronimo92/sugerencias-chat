@@ -1,6 +1,7 @@
 import { currentBrandName } from '../../../shared/branding'
 import type { Chat } from '../../leads/types'
 import type { MessageTemplate, TemplateInteractiveConfig } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 export function renderTemplate(template: MessageTemplate, chat: Chat): string {
   return renderTemplateText(template.content, chat)
@@ -12,7 +13,7 @@ export function renderTemplateText(content: string, chat: Chat): string {
     telefono: chat.phone ?? '',
     servicio: chat.servicio_interes ?? '',
     vendedor: chat.vendedor ?? '',
-    fecha_actual: new Date().toLocaleDateString(),
+    fecha_actual: new Date().toLocaleDateString(APP_LOCALE),
   }
   return content.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? `{{${key}}}`)
 }

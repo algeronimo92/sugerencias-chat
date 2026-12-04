@@ -20,6 +20,7 @@ import { SalesTab } from './SalesTab'
 import { SummaryTab } from './SummaryTab'
 import { TagsTab } from './TagsTab'
 import { formatRelativeTime } from './format'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'summary', label: 'Resumen' },
@@ -189,7 +190,7 @@ function useDashboardView(viewer: Viewer) {
 
 function UpdatedAt({ generatedAt }: { generatedAt: string }) {
   return (
-    <span className="text-[11px] text-wa-muted dark:text-wa-muted-dark" title={new Date(generatedAt).toLocaleString('es-PE')}>
+    <span className="text-[11px] text-wa-muted dark:text-wa-muted-dark" title={new Date(generatedAt).toLocaleString(APP_LOCALE)}>
       Actualizado {formatRelativeTime(generatedAt)}
     </span>
   )

@@ -10,6 +10,7 @@ import { useMarkNoShow } from '../queries'
 import type { Chat } from '../types'
 import { LeadCustomFields } from './LeadCustomFields'
 import { LeadEditor } from './LeadEditor'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 interface Props {
   chat: Chat
@@ -27,7 +28,7 @@ interface LeadInfoField {
 function formatDate(value: string | null): string | null {
   if (!value) return null
   const [year, month, day] = value.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-AR', {
+  return new Date(year, month - 1, day).toLocaleDateString(APP_LOCALE, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -36,11 +37,10 @@ function formatDate(value: string | null): string | null {
 
 function formatDateTime(value: string | null): string | null {
   if (!value) return null
-  return new Date(value).toLocaleString('es-AR', {
+  return new Date(value).toLocaleString(APP_LOCALE, {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    ...CLOCK,
   })
 }
 

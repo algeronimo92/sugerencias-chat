@@ -47,8 +47,8 @@ export function triggerMediaDownload(src: string, filename: string): void {
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 /** Los videos se aceptan mucho más pesados que el resto porque el backend los
  * recomprime al límite de WhatsApp (16 MB) con la mejor calidad que entra; el
- * techo existe porque viajan en base64 dentro del JSON y se decodifican
- * enteros en memoria. */
+ * techo existe porque el servidor los recibe enteros en memoria antes de
+ * recomprimirlos. */
 export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024
 
 /** Motivo por el que un archivo no se puede subir por su tamaño, o null. */

@@ -32,6 +32,7 @@ import type { AppUser } from '../types'
 import { settingInputClass } from './SettingField'
 import { UserCallsSwitch } from './UserCallsSwitch'
 import { UserPhoneField } from './UserPhoneField'
+import { formatDateTime } from '../../../shared/utils/datetime'
 
 const ROLE_LABEL: Record<UserRole, string> = { admin: 'Admin', vendedor: 'Vendedor', analista: 'Analista' }
 const ANALYST_HELP = 'Solo verá el dashboard: sin chats, leads ni tareas.'
@@ -179,8 +180,7 @@ function EmailActions({ user, status }: { user: AppUser; status: UserStatus }) {
       fail(err)
       return
     }
-    const expiry = new Date(issued.expires_at).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })
-    const description = `Vence el ${expiry}. El enlace que se mandó antes por correo dejó de valer.`
+    const description = `Vence el ${formatDateTime(issued.expires_at)}. El enlace que se mandó antes por correo dejó de valer.`
     if (await copyText(issued.url)) {
       toast.success('Enlace de invitación copiado', { description })
       return

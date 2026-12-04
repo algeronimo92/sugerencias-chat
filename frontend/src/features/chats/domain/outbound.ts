@@ -52,7 +52,7 @@ const DRAFTS: { [K in OutboundKind]: (message: OutboundOf<K>) => OptimisticMessa
     media_url: dataUrl(contentType, dataBase64),
     reply_to: replyTo,
   }],
-  media: ({ contentType, dataBase64, filename, caption, replyTo, albumId }) => {
+  media: ({ contentType, previewUrl, filename, caption, replyTo, albumId }) => {
     const messageType = mediaMessageType(contentType)
     // Repite lo que arma media_message_fields en el backend: si el mensaje
     // real trae album_id en el payload, el optimista también, para que la
@@ -64,7 +64,7 @@ const DRAFTS: { [K in OutboundKind]: (message: OutboundOf<K>) => OptimisticMessa
       content: caption || null,
       message_type: messageType,
       payload: Object.keys(payload).length ? payload : null,
-      media_url: dataUrl(contentType, dataBase64),
+      media_url: previewUrl,
       reply_to: replyTo,
     }]
   },

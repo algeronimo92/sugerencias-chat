@@ -5,6 +5,7 @@ import { DialogPrimitive, dialogContentPositionClass, dialogOverlayClass } from 
 import { CONVERSION_EVENTS_PAGE_SIZE, useMetaConversionEvents } from '../hooks/useWhatsapp'
 import type { MetaConversionItem } from '../types'
 import { STATUS_ICONS, STATUS_LABELS, eventLabel } from './metaConversionLabels'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const muted = 'text-wa-muted dark:text-wa-muted-dark'
 
@@ -25,7 +26,7 @@ function EventRow({ item }: { item: MetaConversionItem }) {
           <span className={muted}>{amount}</span>
         </p>
         <p className={`text-[11px] ${muted}`}>
-          {STATUS_LABELS[item.status]}{reason} · {new Date(item.sent_at ?? item.created_at).toLocaleString()}
+          {STATUS_LABELS[item.status]}{reason} · {new Date(item.sent_at ?? item.created_at).toLocaleString(APP_LOCALE)}
         </p>
         {item.status === 'failed' && item.last_error && (
           <p className="break-words text-[11px] text-red-600 dark:text-red-400">{item.last_error}</p>

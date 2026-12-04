@@ -2,6 +2,7 @@ import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCir
 import { useEffect, useState, type ReactNode } from 'react'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import type { CustomerServiceWindow } from '../types'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 function useRemainingSeconds(expiresAt: string | null | undefined) {
   const [remaining, setRemaining] = useState(0)
@@ -27,11 +28,10 @@ function formatRemaining(seconds: number) {
 }
 
 function formatExpiry(expiresAt: string) {
-  return new Date(expiresAt).toLocaleString(undefined, {
+  return new Date(expiresAt).toLocaleString(APP_LOCALE, {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    ...CLOCK,
   })
 }
 

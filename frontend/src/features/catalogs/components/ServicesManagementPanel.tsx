@@ -10,6 +10,7 @@ import type { LeadService } from '../types'
 import { DeleteServiceButton } from './DeleteServiceButton'
 import { ErpSyncCard } from './ErpSyncCard'
 import { ServicePackagesEditor } from './ServicePackagesEditor'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Lo editable de una fila es el nombre (y solo en los manuales). El precio
  *  vive en los paquetes, y qué resuelve el servicio y sus condiciones, en sus
@@ -220,7 +221,7 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
           {renderServiceExtras?.(service)}
           <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
             {service.external_id ? 'Sincronizado desde el ERP' : `Creado por ${service.created_by_name ?? 'Sistema'}`}
-            {service.created_at ? ` · ${new Date(service.created_at).toLocaleDateString('es-PE')}` : ''}
+            {service.created_at ? ` · ${new Date(service.created_at).toLocaleDateString(APP_LOCALE)}` : ''}
           </p>
         </div>
       )}
