@@ -85,13 +85,11 @@ const KNOWN_LARGE_COMPONENTS = [
   'features/auth/components/LoginPage.tsx',
   'features/automations/components/AutomationsPage.tsx',
   'features/automations/components/MyAutomationExecutionsPage.tsx',
-  'features/automations/components/VisualFlowBuilder.tsx',
   'features/automations/components/flow/FlowCanvas.tsx',
   'features/chats/components/ChatComposer.tsx',
   'features/chats/components/ChatThread.tsx',
   'features/chats/components/MessageBody.tsx',
   'features/chats/components/MessageBubble.tsx',
-  'features/chats/components/TemplateSendDialog.tsx',
   'features/leads/components/LeadFormDialog.tsx',
 ]
 
