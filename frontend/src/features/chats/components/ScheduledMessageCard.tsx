@@ -23,9 +23,9 @@ const STATUS_META: Record<ScheduledMessageStatus, { label: string; className: st
   scheduled: { label: 'Programado', className: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' },
   processing: { label: 'Preparando', className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
   queued: { label: 'Enviando', className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
-  sent: { label: 'Enviado', className: 'bg-green-50 text-wa-primary-strong dark:bg-green-950/50 dark:text-green-300' },
+  sent: { label: 'Enviado', className: 'bg-green-50 text-accent-strong dark:bg-green-950/50 dark:text-green-300' },
   failed: { label: 'No enviado', className: 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300' },
-  cancelled: { label: 'Cancelado', className: 'bg-wa-field text-gray-600 dark:bg-wa-active-dark dark:text-gray-300' },
+  cancelled: { label: 'Cancelado', className: 'bg-subtle text-gray-600 dark:bg-selected dark:text-gray-300' },
 }
 
 function ScheduledItem({
@@ -41,22 +41,22 @@ function ScheduledItem({
   const canCancel = item.status === 'scheduled' || item.status === 'failed'
 
   return (
-    <div className="rounded-lg border border-wa-border bg-wa-hover p-2.5 dark:border-wa-border-dark dark:bg-wa-panel-dark/60">
+    <div className="rounded-lg border border-line bg-subtle p-2.5 dark:bg-surface/60">
       <div className="flex items-start gap-2">
         {item.status === 'sent' ? (
-          <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-wa-primary-strong" />
+          <CheckCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
         ) : item.status === 'failed' ? (
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
         ) : (
           <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap break-words text-xs text-gray-800 dark:text-wa-text-dark">{item.text}</p>
+          <p className="whitespace-pre-wrap break-words text-xs text-gray-800 dark:text-fg">{item.text}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${meta.className}`}>
               {meta.label}
             </span>
-            <span className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
+            <span className="text-[10px] text-fg-muted ">
               {new Date(item.scheduled_at).toLocaleString('es-PE')}
             </span>
           </div>
@@ -69,7 +69,7 @@ function ScheduledItem({
             disabled={cancelling}
             aria-label={item.status === 'failed' ? 'Descartar mensaje fallido' : 'Cancelar mensaje programado'}
             title={item.status === 'failed' ? 'Descartar' : 'Cancelar envío'}
-            className="rounded-md p-1 text-wa-muted hover:bg-wa-border hover:text-red-500 disabled:opacity-40 dark:hover:bg-wa-active-dark"
+            className="rounded-md p-1 text-fg-muted hover:bg-line hover:text-red-500 disabled:opacity-40 dark:hover:bg-selected"
           >
             {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
           </button>

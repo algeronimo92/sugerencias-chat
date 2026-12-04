@@ -56,13 +56,13 @@ export function ReactionBadge({
         <button
           type="button"
           aria-label={`Ver ${reactionCountLabel(reactions.length)}`}
-          className={`absolute -bottom-2.5 z-10 flex items-center gap-1 rounded-full border border-wa-border bg-white px-1.5 py-0.5 text-xs leading-none shadow-sm transition-colors hover:bg-wa-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary dark:border-wa-border-dark dark:bg-wa-head-dark dark:hover:bg-wa-field-dark ${
-            isVendedor ? 'right-2' : 'left-2'
-          }`}
+          className={`absolute -bottom-2.5 z-10 flex items-center gap-1 rounded-full border border-line bg-white px-1.5 py-0.5 text-xs leading-none shadow-sm transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface-raised ${
+ isVendedor ? 'right-2' : 'left-2'
+ }`}
         >
           <span aria-hidden="true">{grouped.map(group => group.emoji).join('')}</span>
           {reactions.length > 1 && (
-            <span className="text-[10px] text-wa-muted dark:text-wa-text-dark/70">{reactions.length}</span>
+            <span className="text-[10px] text-fg-muted dark:text-fg/70">{reactions.length}</span>
           )}
         </button>
       </DialogPrimitive.Trigger>
@@ -70,35 +70,35 @@ export function ReactionBadge({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
-          className={`${dialogContentPositionClass} w-[calc(100vw-2rem)] max-w-md overflow-hidden rounded-2xl border border-wa-border bg-white shadow-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} w-[calc(100vw-2rem)] max-w-md overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
           aria-describedby={undefined}
         >
           <div className="flex items-center justify-between px-5 pb-2 pt-4">
-            <DialogPrimitive.Title className="text-base font-semibold text-wa-text dark:text-wa-text-dark">
+            <DialogPrimitive.Title className="text-base font-semibold text-fg ">
               {reactionCountLabel(reactions.length)}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
               <button
                 type="button"
                 aria-label="Cerrar reacciones"
-                className="rounded-full p-1.5 text-wa-muted hover:bg-wa-field hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-wa-field-dark dark:hover:text-wa-text-dark"
+                className="rounded-full p-1.5 text-fg-muted hover:bg-subtle hover:text-fg "
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </DialogPrimitive.Close>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto border-b border-wa-border px-4 pb-3 dark:border-wa-border-dark">
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-line px-4 pb-3 ">
             <button
               type="button"
               onClick={() => setSelectedEmoji(null)}
               aria-label="Mostrar todas las reacciones"
               aria-pressed={selectedEmoji === null}
               className={`flex h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors ${
-                selectedEmoji === null
-                  ? 'border-wa-primary bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary'
-                  : 'border-wa-border text-wa-muted hover:bg-wa-field dark:border-wa-border-dark dark:text-wa-muted-dark dark:hover:bg-wa-field-dark'
-              }`}
+ selectedEmoji === null
+ ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent'
+ : 'border-line text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ }`}
             >
               {reactions.length}
             </button>
@@ -110,13 +110,13 @@ export function ReactionBadge({
                 aria-label={`Mostrar ${group.count} con ${group.emoji}`}
                 aria-pressed={selectedEmoji === group.emoji}
                 className={`flex h-10 items-center gap-1.5 rounded-full border px-3 text-base transition-colors ${
-                  selectedEmoji === group.emoji
-                    ? 'border-wa-primary bg-wa-primary/10'
-                    : 'border-wa-border hover:bg-wa-field dark:border-wa-border-dark dark:hover:bg-wa-field-dark'
-                }`}
+ selectedEmoji === group.emoji
+ ? 'border-accent bg-accent/10'
+ : 'border-line hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ }`}
               >
                 <span aria-hidden="true">{group.emoji}</span>
-                <span className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">{group.count}</span>
+                <span className="text-xs font-semibold text-fg-muted ">{group.count}</span>
               </button>
             ))}
           </div>
@@ -129,19 +129,19 @@ export function ReactionBadge({
                   <span
                     aria-hidden="true"
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                      isOwn
-                        ? 'bg-[#7c4937] text-[#ffd4bd]'
-                        : 'bg-wa-primary/15 font-semibold text-wa-primary-strong dark:text-wa-primary'
-                    }`}
+ isOwn
+ ? 'bg-[#7c4937] text-[#ffd4bd]'
+ : 'bg-accent/15 font-semibold text-accent-strong dark:text-accent'
+ }`}
                   >
                     {isOwn ? <UserRound className="h-5 w-5" /> : contactName.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+                    <span className="block truncate text-sm font-semibold text-fg ">
                       {isOwn ? 'Tú' : contactName}
                     </span>
                     {isOwn && (
-                      <span className="mt-0.5 block text-xs text-wa-muted dark:text-wa-muted-dark">
+                      <span className="mt-0.5 block text-xs text-fg-muted ">
                         Haz clic para quitarla
                       </span>
                     )}
@@ -160,7 +160,7 @@ export function ReactionBadge({
                     onReact('')
                     setOpen(false)
                   }}
-                  className="flex w-full items-center gap-3 px-5 py-3 hover:bg-wa-field dark:hover:bg-wa-field-dark"
+                  className="flex w-full items-center gap-3 px-5 py-3 hover:bg-subtle "
                 >
                   {row}
                 </button>
@@ -246,7 +246,7 @@ export function ReactionMenu({
       className="fixed z-[90]"
       style={{ top: position.top, left: position.left, visibility: position.ready ? 'visible' : 'hidden' }}
     >
-      <div className="flex items-center gap-0.5 rounded-full border border-wa-border bg-white p-1 shadow-lg dark:border-wa-border-dark dark:bg-wa-head-dark">
+      <div className="flex items-center gap-0.5 rounded-full border border-line bg-white p-1 shadow-lg dark:bg-surface-raised">
         {QUICK_REACTIONS.map(emoji => (
           <button
             key={emoji}
@@ -254,8 +254,8 @@ export function ReactionMenu({
             onClick={() => pick(emoji)}
             aria-label={`Reaccionar con ${emoji}`}
             className={`rounded-full p-1 text-lg leading-none transition-transform hover:scale-125 ${
-              ownEmoji === emoji ? 'bg-wa-primary/15' : ''
-            }`}
+ ownEmoji === emoji ? 'bg-accent/15' : ''
+ }`}
           >
             {emoji}
           </button>
@@ -265,7 +265,7 @@ export function ReactionMenu({
           onClick={() => setShowAll(s => !s)}
           aria-label="Más emojis"
           title="Más emojis"
-          className="ml-0.5 rounded-full p-1.5 text-wa-muted hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10"
+          className="ml-0.5 rounded-full p-1.5 text-fg-muted hover:bg-black/5 hover:text-fg dark:hover:bg-white/10"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -299,7 +299,7 @@ export function ReactionMenu({
         aria-expanded={open}
         aria-haspopup="dialog"
         title="Reaccionar"
-        className={`rounded-full p-1.5 text-wa-muted transition-opacity hover:bg-black/5 hover:text-wa-text focus-visible:opacity-100 dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark ${triggerClassName}`}
+        className={`rounded-full p-1.5 text-fg-muted transition-opacity hover:bg-black/5 hover:text-fg focus-visible:opacity-100 dark:hover:bg-white/10 ${triggerClassName}`}
       >
         <SmilePlus aria-hidden="true" className="h-3.5 w-3.5" />
       </button>

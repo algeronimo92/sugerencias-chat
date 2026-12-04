@@ -506,13 +506,13 @@ export function ChatComposer({
       <form
         onSubmit={handleSend}
         // relative: en el celular el panel de plantillas se ancla al composer.
-        className="relative border-t border-wa-border dark:border-wa-border-dark bg-wa-head dark:bg-wa-head-dark px-3 pt-3 pb-safe-3"
+        className="relative border-t border-line bg-surface dark:bg-surface-raised px-3 pt-3 pb-safe-3"
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           {/* En el celular la franja no da para las tres cosas: mientras se
               confirma un flujo, la pregunta la ocupa entera. */}
           {!(isMobile && confirmingFlow) && (
-            <span className="shrink-0 text-[11px] font-medium text-wa-primary-strong dark:text-wa-primary">Mensaje de WhatsApp</span>
+            <span className="shrink-0 text-[11px] font-medium text-accent-strong dark:text-accent">Mensaje de WhatsApp</span>
           )}
           {confirmingFlow && (
             <FlowStartConfirmation chatId={chat.chat_id} flow={confirmingFlow} onClose={() => setChosenFlow(null)} />
@@ -535,7 +535,7 @@ export function ChatComposer({
         {locationError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{locationError}</p>}
         {stickerError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{stickerError}</p>}
         {replyTo && (
-          <div className="mb-2 flex items-center gap-2 rounded-lg bg-white p-2 dark:bg-wa-field-dark">
+          <div className="mb-2 flex items-center gap-2 rounded-lg bg-white p-2 dark:bg-subtle">
             <div className="min-w-0 flex-1">
               <QuotedMessage
                 sender={replyTo.sender}
@@ -549,7 +549,7 @@ export function ChatComposer({
               onClick={() => onReplyChange(null)}
               aria-label="Cancelar respuesta"
               title="Cancelar respuesta (Esc)"
-              className="shrink-0 rounded-full p-1.5 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+              className="shrink-0 rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 "
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -569,7 +569,7 @@ export function ChatComposer({
               className="relative flex min-w-0 flex-1 items-end rounded-3xl border border-line bg-surface px-1 transition-shadow focus-within:border-line-control focus-within:ring-2 focus-within:ring-ring/25"
             >
               {slashSuggestions.length > 0 && (
-                <div className="absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[90vw] rounded-xl border border-wa-border bg-white p-1 shadow-xl dark:border-wa-border-dark dark:bg-wa-head-dark">
+                <div className="absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[90vw] rounded-xl border border-line bg-white p-1 shadow-xl dark:bg-surface-raised">
                   {slashSuggestions.map((template, i) => (
                     <button
                       key={template.id}
@@ -578,14 +578,14 @@ export function ChatComposer({
                       onClick={() => selectSlashTemplate(template)}
                       onMouseEnter={() => setSlashIndex(i)}
                       className={`block w-full rounded-lg px-3 py-2 text-left ${
-                        i === activeSlashIndex ? 'bg-wa-active dark:bg-wa-active-dark' : 'hover:bg-wa-hover dark:hover:bg-wa-hover-dark'
-                      }`}
+ i === activeSlashIndex ? 'bg-selected dark:bg-selected' : 'hover:bg-subtle dark:hover:bg-subtle'
+ }`}
                     >
-                      <p className="text-sm font-medium text-wa-text dark:text-wa-text-dark">/{template.shortcut}</p>
-                      <p className="truncate text-xs text-wa-muted dark:text-wa-muted-dark">{renderTemplate(template, chat)}</p>
+                      <p className="text-sm font-medium text-fg ">/{template.shortcut}</p>
+                      <p className="truncate text-xs text-fg-muted ">{renderTemplate(template, chat)}</p>
                     </button>
                   ))}
-                  <p className="border-t border-wa-border px-3 pt-1.5 text-[10px] text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+                  <p className="border-t border-line px-3 pt-1.5 text-[10px] text-fg-muted ">
                     ↑↓ para navegar · Enter para insertar · Esc para cerrar
                   </p>
                 </div>

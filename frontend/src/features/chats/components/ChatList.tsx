@@ -117,7 +117,7 @@ export function ChatList({
   });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-none border border-wa-border bg-white shadow-sm md:rounded-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <div className="flex h-full flex-col overflow-hidden rounded-none border border-line bg-white shadow-sm md:rounded-2xl dark:bg-surface">
       <ChatListHeader
         chatCount={chats.length}
         isLoading={isLoading}

@@ -25,9 +25,9 @@ export function AdReferralCard({ ad }: { ad: AdReferral }) {
           setOpen(true)
         }}
         aria-label={`Ver el anuncio${ad.title ? ` ${ad.title}` : ''}`}
-        className="mb-1 block w-full cursor-pointer overflow-hidden rounded-md border-l-4 border-wa-primary bg-black/5 text-left outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-ring dark:bg-white/10 dark:hover:bg-white/15"
+        className="mb-1 block w-full cursor-pointer overflow-hidden rounded-md border-l-4 border-accent bg-black/5 text-left outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-ring dark:bg-white/10 dark:hover:bg-white/15"
       >
-        <span className="flex items-center gap-1 px-2 pt-1.5 text-[11px] font-semibold text-wa-primary-strong dark:text-wa-primary">
+        <span className="flex items-center gap-1 px-2 pt-1.5 text-[11px] font-semibold text-accent-strong dark:text-accent">
           <Megaphone aria-hidden="true" className="h-3 w-3" />
           Del anuncio
         </span>
@@ -42,10 +42,10 @@ export function AdReferralCard({ ad }: { ad: AdReferral }) {
           )}
           <span className="min-w-0">
             {ad.title && (
-              <span className="block truncate text-xs font-medium text-wa-text dark:text-wa-text-dark">{ad.title}</span>
+              <span className="block truncate text-xs font-medium text-fg ">{ad.title}</span>
             )}
             {ad.body && (
-              <span className="line-clamp-2 text-[11px] text-wa-muted dark:text-wa-text-dark/70">{ad.body}</span>
+              <span className="line-clamp-2 text-[11px] text-fg-muted dark:text-fg/70">{ad.body}</span>
             )}
           </span>
         </span>
@@ -74,12 +74,12 @@ export function AdReferralCard({ ad }: { ad: AdReferral }) {
  * abrir. Evita que la vendedora lo tome por un contacto orgánico. */
 export function UnidentifiedAdCard() {
   return (
-    <span className="mb-1 block overflow-hidden rounded-md border-l-4 border-wa-primary bg-black/5 px-2 py-1.5 dark:bg-white/10">
-      <span className="flex items-center gap-1 text-[11px] font-semibold text-wa-primary-strong dark:text-wa-primary">
+    <span className="mb-1 block overflow-hidden rounded-md border-l-4 border-accent bg-black/5 px-2 py-1.5 dark:bg-white/10">
+      <span className="flex items-center gap-1 text-[11px] font-semibold text-accent-strong dark:text-accent">
         <Megaphone aria-hidden="true" className="h-3 w-3" />
         Del anuncio
       </span>
-      <span className="block text-[11px] text-wa-muted dark:text-wa-text-dark/70">
+      <span className="block text-[11px] text-fg-muted dark:text-fg/70">
         Meta no informó de qué anuncio vino.
       </span>
     </span>

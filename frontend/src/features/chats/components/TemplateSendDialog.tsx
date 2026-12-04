@@ -101,7 +101,7 @@ function AttachmentBubble({
   const isAudio = attachment.content_type.startsWith("audio/");
 
   return (
-    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out p-1.5 text-wa-text shadow-sm dark:text-wa-text-dark">
+    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out p-1.5 text-fg shadow-sm ">
       {isImage && (
         <button
           type="button"
@@ -146,7 +146,7 @@ function AttachmentBubble({
             <span className="block truncate text-sm font-medium">
               {attachment.filename}
             </span>
-            <span className="block text-[10px] uppercase text-wa-muted dark:text-wa-muted-dark">
+            <span className="block text-[10px] uppercase text-fg-muted ">
               {kind} · Abrir archivo
             </span>
           </span>
@@ -163,7 +163,7 @@ function AttachmentBubble({
           <RichMessage text={caption} />
         </p>
       )}
-      <div className="px-1.5 text-right text-[9px] text-wa-muted dark:text-wa-muted-dark">
+      <div className="px-1.5 text-right text-[9px] text-fg-muted ">
         Vista previa
       </div>
     </div>
@@ -345,24 +345,24 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
           aria-modal="true"
           aria-labelledby="template-preview-title"
           onKeyDown={handleDialogKeyDown}
-          className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-wa-border bg-white shadow-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark"
+          className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface"
         >
-          <header className="flex items-center justify-between gap-4 border-b border-wa-border px-5 py-4 dark:border-wa-border-dark">
+          <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 ">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 {isOfficial ? (
                   <BadgeCheck className="h-5 w-5 shrink-0 text-blue-600" />
                 ) : (
-                  <MessageSquareText className="h-5 w-5 shrink-0 text-wa-primary-strong" />
+                  <MessageSquareText className="h-5 w-5 shrink-0 text-accent-strong" />
                 )}
                 <h2
                   id="template-preview-title"
-                  className="truncate font-semibold text-wa-text dark:text-white"
+                  className="truncate font-semibold text-fg dark:text-white"
                 >
                   Vista previa antes de enviar
                 </h2>
               </div>
-              <p className="mt-0.5 truncate pl-7 text-xs text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-0.5 truncate pl-7 text-xs text-fg-muted ">
                 {template.name} ·{" "}
                 {isOfficial
                   ? "Plantilla oficial Meta"
@@ -379,7 +379,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               onClick={closeDialog}
               disabled={send.isPending}
               aria-label="Cerrar vista previa"
-              className="rounded-lg p-2 text-wa-muted hover:bg-wa-field hover:text-gray-600 disabled:opacity-40 dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark"
+              className="rounded-lg p-2 text-fg-muted hover:bg-subtle hover:text-gray-600 disabled:opacity-40 dark:hover:bg-surface-raised dark:hover:text-fg"
             >
               <X className="h-5 w-5" />
             </button>
@@ -391,7 +391,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <label
                     htmlFor="template-preview-text"
-                    className="text-xs font-semibold text-gray-700 dark:text-wa-text-dark"
+                    className="text-xs font-semibold text-gray-700 dark:text-fg"
                   >
                     {isOfficial
                       ? "Texto oficial aprobado"
@@ -399,7 +399,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                         ? "Descripción del mensaje interactivo"
                         : "Texto del mensaje"}
                   </label>
-                  <span className="text-[10px] text-wa-muted">
+                  <span className="text-[10px] text-fg-muted">
                     {text.length} caracteres
                   </span>
                 </div>
@@ -411,9 +411,9 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                   readOnly={isOfficial}
                   disabled={send.isPending}
                   autoFocus
-                  className="w-full resize-y rounded-xl border border-wa-border bg-white px-3.5 py-3 text-sm text-wa-text outline-none focus:border-transparent focus:ring-2 focus:ring-wa-primary/60 read-only:bg-wa-hover disabled:opacity-60 dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark dark:read-only:bg-wa-head-dark/60"
+                  className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-3 text-sm text-fg outline-none focus:border-transparent focus:ring-2 focus:ring-accent/60 read-only:bg-subtle disabled:opacity-60 dark:bg-surface-raised dark:read-only:bg-surface-raised/60"
                 />
-                <p className="mt-1.5 text-[11px] text-wa-muted">
+                <p className="mt-1.5 text-[11px] text-fg-muted">
                   {isOfficial
                     ? "El cuerpo aprobado no puede editarse. Ajusta únicamente los valores de sus variables."
                     : "Las variables ya fueron reemplazadas. Puedes hacer ajustes solo para este envío."}
@@ -422,13 +422,13 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
 
               {isOfficial && parameters.length > 0 && (
                 <div className="grid gap-2">
-                  <h3 className="text-xs font-semibold text-gray-700 dark:text-wa-text-dark">
+                  <h3 className="text-xs font-semibold text-gray-700 dark:text-fg">
                     Valores para este envío
                   </h3>
                   {parameters.map((value, index) => (
                     <label
                       key={index}
-                      className="grid gap-1 text-xs text-wa-muted sm:grid-cols-[100px_1fr] sm:items-center"
+                      className="grid gap-1 text-xs text-fg-muted sm:grid-cols-[100px_1fr] sm:items-center"
                     >
                       <span className="truncate">{`{{${parameterIdentifiers[index] ?? index + 1}}}`}</span>
                       <input
@@ -441,7 +441,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                           )
                         }
                         disabled={send.isPending}
-                        className="rounded-lg border border-wa-border bg-white px-3 py-2 text-sm text-wa-text dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark"
+                        className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-fg dark:bg-surface-raised "
                       />
                     </label>
                   ))}
@@ -506,27 +506,27 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold text-gray-700 dark:text-wa-text-dark">
+                  <h3 className="text-xs font-semibold text-gray-700 dark:text-fg">
                     Secuencia de envío
                   </h3>
-                  <span className="rounded-full bg-green-50 px-2 py-1 text-[10px] font-semibold text-wa-primary-strong dark:bg-green-950/50 dark:text-wa-primary">
+                  <span className="rounded-full bg-green-50 px-2 py-1 text-[10px] font-semibold text-accent-strong dark:bg-green-950/50 dark:text-accent">
                     {stepCount} envío{stepCount === 1 ? "" : "s"}
                   </span>
                 </div>
                 <ol className="space-y-2">
                   {isInteractive ? (
-                    <li className="flex items-center gap-3 rounded-lg border border-wa-border px-3 py-2 dark:border-wa-border-dark">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-wa-primary text-[10px] font-bold text-white">
+                    <li className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 ">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white">
                         1
                       </span>
-                      <MessageSquareText className="h-4 w-4 shrink-0 text-wa-primary-strong" />
+                      <MessageSquareText className="h-4 w-4 shrink-0 text-accent-strong" />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-medium text-gray-800 dark:text-wa-text-dark">
+                        <span className="block text-xs font-medium text-gray-800 dark:text-fg">
                           {template.interactive_type === "button"
                             ? "Mensaje con botones"
                             : "Mensaje con lista"}
                         </span>
-                        <span className="block truncate text-[10px] text-wa-muted">
+                        <span className="block truncate text-[10px] text-fg-muted">
                           {interactiveTitle || text}
                         </span>
                       </span>
@@ -534,16 +534,16 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                   ) : (
                     captionAttachmentIndex < 0 &&
                     text.trim() && (
-                      <li className="flex items-center gap-3 rounded-lg border border-wa-border px-3 py-2 dark:border-wa-border-dark">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-wa-primary text-[10px] font-bold text-white">
+                      <li className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 ">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white">
                           1
                         </span>
-                        <MessageSquareText className="h-4 w-4 shrink-0 text-wa-primary-strong" />
+                        <MessageSquareText className="h-4 w-4 shrink-0 text-accent-strong" />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-medium text-gray-800 dark:text-wa-text-dark">
+                          <span className="block text-xs font-medium text-gray-800 dark:text-fg">
                             Mensaje de texto
                           </span>
-                          <span className="block truncate text-[10px] text-wa-muted">
+                          <span className="block truncate text-[10px] text-fg-muted">
                             {text}
                           </span>
                         </span>
@@ -559,17 +559,17 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                     return (
                       <li
                         key={attachment.id}
-                        className="flex items-center gap-3 rounded-lg border border-wa-border px-3 py-2 dark:border-wa-border-dark"
+                        className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 "
                       >
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white">
                           {number}
                         </span>
                         <Icon className="h-4 w-4 shrink-0 text-violet-500" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-medium text-gray-800 dark:text-wa-text-dark">
+                          <span className="block truncate text-xs font-medium text-gray-800 dark:text-fg">
                             {attachment.filename}
                           </span>
-                          <span className="block text-[10px] text-wa-muted">
+                          <span className="block text-[10px] text-fg-muted">
                             {attachmentKind(attachment)} ·{" "}
                             {carriesCaption
                               ? "incluye el texto como caption"
@@ -600,16 +600,16 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               )}
             </section>
 
-            <section className="flex min-h-105 flex-col border-t border-wa-border bg-thread dark:border-wa-border-dark lg:min-h-0 lg:border-l lg:border-t-0">
-              <div className="flex items-center gap-2 bg-wa-head px-4 py-3 dark:bg-wa-head-dark">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-wa-primary text-xs font-semibold text-white">
+            <section className="flex min-h-105 flex-col border-t border-line bg-thread lg:min-h-0 lg:border-l lg:border-t-0">
+              <div className="flex items-center gap-2 bg-surface px-4 py-3 dark:bg-surface-raised">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
                   {avatarInitial(chat)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-gray-800 dark:text-wa-text-dark">
+                  <p className="truncate text-sm font-semibold text-gray-800 dark:text-fg">
                     {chat.name || chat.phone || "Contacto"}
                   </p>
-                  <p className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                  <p className="text-[10px] text-fg-muted ">
                     Vista aproximada en WhatsApp
                   </p>
                 </div>
@@ -617,7 +617,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               <div className="flex-1 space-y-2 overflow-y-auto p-4">
                 {isInteractive ? (
                   <>
-                    <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-wa-text shadow-sm dark:text-wa-text-dark">
+                    <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-fg shadow-sm ">
                       <div className="px-3 py-2">
                         {interactiveTitle && (
                           <p className="font-semibold">{interactiveTitle}</p>
@@ -626,7 +626,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                           <RichMessage text={text} />
                         </p>
                         {interactiveFooter && (
-                          <p className="mt-2 text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                          <p className="mt-2 text-[10px] text-fg-muted ">
                             {interactiveFooter}
                           </p>
                         )}
@@ -647,26 +647,26 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                       )}
                     </div>
                     {template.interactive_type === "list" && (
-                      <div className="ml-auto w-full max-w-[88%] rounded-xl bg-white p-3 shadow-lg dark:bg-wa-head-dark">
-                        <p className="mb-2 text-center text-xs font-semibold text-gray-700 dark:text-wa-text-dark">
+                      <div className="ml-auto w-full max-w-[88%] rounded-xl bg-white p-3 shadow-lg dark:bg-surface-raised">
+                        <p className="mb-2 text-center text-xs font-semibold text-gray-700 dark:text-fg">
                           Vista de la lista
                         </p>
                         {interactiveSections.map(
                           (section, sectionIndex) => (
                             <div key={sectionIndex} className="mt-2">
-                              <p className="text-[10px] font-semibold uppercase text-wa-muted">
+                              <p className="text-[10px] font-semibold uppercase text-fg-muted">
                                 {section.title}
                               </p>
                               {section.rows.map((row, rowIndex) => (
                                 <div
                                   key={rowIndex}
-                                  className="border-b border-wa-border py-2 last:border-0 dark:border-wa-border-dark"
+                                  className="border-b border-line py-2 last:border-0 "
                                 >
-                                  <p className="text-xs font-medium text-gray-800 dark:text-wa-text-dark">
+                                  <p className="text-xs font-medium text-gray-800 dark:text-fg">
                                     {row.title}
                                   </p>
                                   {row.description && (
-                                    <p className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                                    <p className="text-[10px] text-fg-muted ">
                                       {row.description}
                                     </p>
                                   )}
@@ -681,7 +681,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 ) : (
                   captionAttachmentIndex < 0 &&
                   text.trim() && (
-                    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-wa-text shadow-sm dark:text-wa-text-dark">
+                    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-fg shadow-sm ">
                       {isOfficial &&
                         template.official_header_type === "text" &&
                         template.official_header_text && (
@@ -709,7 +709,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                         <RichMessage text={text} />
                       </p>
                       {isOfficial && template.official_footer && (
-                        <p className="mt-1 text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                        <p className="mt-1 text-[10px] text-fg-muted ">
                           {template.official_footer}
                         </p>
                       )}
@@ -725,7 +725,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                           ))}
                         </div>
                       )}
-                      <p className="mt-1 text-right text-[9px] text-wa-muted dark:text-wa-muted-dark">
+                      <p className="mt-1 text-right text-[9px] text-fg-muted ">
                         Vista previa
                       </p>
                     </div>
@@ -742,7 +742,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                   />
                 ))}
                 {stepCount === 0 && (
-                  <p className="py-20 text-center text-xs text-wa-muted">
+                  <p className="py-20 text-center text-xs text-fg-muted">
                     La plantilla no tiene contenido para mostrar.
                   </p>
                 )}
@@ -750,10 +750,10 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
             </section>
           </div>
 
-          <footer className="flex flex-col-reverse gap-3 border-t border-wa-border bg-white px-5 py-3.5 dark:border-wa-border-dark dark:bg-wa-panel-dark sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+          <footer className="flex flex-col-reverse gap-3 border-t border-line bg-white px-5 py-3.5 dark:bg-surface sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1.5 text-[11px] text-fg-muted ">
               {unresolvedVariables.length === 0 && stepCount > 0 ? (
-                <CheckCircle2 className="h-4 w-4 text-wa-primary-strong" />
+                <CheckCircle2 className="h-4 w-4 text-accent-strong" />
               ) : (
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
               )}
@@ -766,7 +766,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 type="button"
                 onClick={closeDialog}
                 disabled={send.isPending}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-wa-muted hover:bg-wa-field disabled:opacity-40 dark:text-wa-muted-dark dark:hover:bg-wa-head-dark"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-subtle disabled:opacity-40 dark:hover:bg-surface-raised"
               >
                 Cancelar
               </button>
@@ -774,7 +774,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 type="button"
                 onClick={confirmSend}
                 disabled={!canSend}
-                className="flex min-w-40 items-center justify-center gap-2 rounded-lg bg-wa-primary px-4 py-2 text-sm font-semibold text-white hover:bg-wa-primary-strong disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-w-40 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {send.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

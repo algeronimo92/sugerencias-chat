@@ -69,20 +69,20 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
-          className={`${dialogContentPositionClass} flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-wa-border bg-white shadow-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
           aria-describedby={undefined}
         >
-          <div className="flex items-center gap-3 border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
+          <div className="flex items-center gap-3 border-b border-line px-4 py-3 ">
             <button
               type="button"
               onClick={onClose}
               disabled={isPending}
               aria-label="Cerrar"
-              className="rounded-full p-1.5 text-wa-muted hover:bg-wa-field disabled:opacity-50 dark:text-wa-muted-dark dark:hover:bg-wa-head-dark"
+              className="rounded-full p-1.5 text-fg-muted hover:bg-subtle disabled:opacity-50 dark:hover:bg-surface-raised"
             >
               <X className="h-5 w-5" />
             </button>
-            <Dialog.Title className="text-base font-semibold text-wa-text dark:text-wa-text-dark">
+            <Dialog.Title className="text-base font-semibold text-fg ">
               Mensaje interactivo de WhatsApp
             </Dialog.Title>
           </div>
@@ -97,10 +97,10 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
                   aria-checked={form.kind === kind}
                   onClick={() => { update({ kind }); setShowErrors(false) }}
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    form.kind === kind
-                      ? 'border-wa-primary bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary'
-                      : 'border-wa-border text-wa-muted hover:bg-wa-hover dark:border-wa-border-dark dark:text-wa-muted-dark dark:hover:bg-wa-hover-dark'
-                  }`}
+ form.kind === kind
+ ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent'
+ : 'border-line text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ }`}
                 >
                   {NATIVE_INTERACTIVE_LABELS[kind]}
                 </button>
@@ -182,7 +182,7 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
             </label>
 
             {(form.kind === 'product' || form.kind === 'product_list' || form.kind === 'catalog_message') && (
-              <p className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="text-[11px] text-fg-muted ">
                 Catálogo de la cuenta: <span className="font-mono">{capabilities.catalog_id}</span>
               </p>
             )}
@@ -194,12 +194,12 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
             )}
           </div>
 
-          <div className="flex justify-end border-t border-wa-border px-5 py-3 dark:border-wa-border-dark">
+          <div className="flex justify-end border-t border-line px-5 py-3 ">
             <button
               type="button"
               onClick={submit}
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-full bg-wa-primary px-4 py-2 text-sm font-medium text-white shadow hover:bg-wa-primary-strong disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white shadow hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60"
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Enviar

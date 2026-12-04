@@ -18,7 +18,7 @@ const SuggestionPanel = lazy(() =>
 
 export function ConversationEmptyState() {
   return (
-    <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-white px-8 text-center dark:bg-wa-panel-dark">
+    <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-white px-8 text-center dark:bg-surface">
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.025] dark:opacity-[0.045]"
         aria-hidden="true"
@@ -28,17 +28,17 @@ export function ConversationEmptyState() {
         }}
       />
       <div className="relative flex max-w-md flex-col items-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong ring-1 ring-wa-primary/10 dark:bg-wa-primary/15 dark:text-wa-primary">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong ring-1 ring-accent/10 dark:bg-accent/15 dark:text-accent">
           <MessagesSquare
             className="h-7 w-7"
             strokeWidth={1.8}
             aria-hidden="true"
           />
         </span>
-        <span className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-wa-primary-strong dark:text-wa-primary">
+        <span className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong dark:text-accent">
           Centro de conversaciones
         </span>
-        <p className="mt-2 max-w-sm text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 max-w-sm text-sm leading-6 text-fg-muted ">
           Elige una conversación de la lista para revisar el historial,
           responder mensajes y gestionar su seguimiento.
         </p>
@@ -47,10 +47,10 @@ export function ConversationEmptyState() {
             (label) => (
               <span
                 key={label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-wa-border bg-wa-hover/70 px-3 py-1.5 text-[11px] font-medium text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-subtle/70 px-3 py-1.5 text-[11px] font-medium text-fg-muted dark:bg-surface-raised "
               >
                 <CircleCheckBig
-                  className="h-3.5 w-3.5 text-wa-primary"
+                  className="h-3.5 w-3.5 text-accent"
                   aria-hidden="true"
                 />
                 {label}
@@ -65,16 +65,16 @@ export function ConversationEmptyState() {
 
 export function SuggestionsEmptyState() {
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-wa-panel-dark">
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-wa-border px-5 dark:border-wa-border-dark">
+    <div className="flex h-full flex-col bg-white dark:bg-surface">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-5 ">
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
         <span>
-          <span className="block text-xs font-bold text-wa-text dark:text-white">
+          <span className="block text-xs font-bold text-fg dark:text-white">
             Copiloto IA
           </span>
-          <span className="block text-[10px] text-wa-muted dark:text-wa-muted-dark">
+          <span className="block text-[10px] text-fg-muted ">
             Sugerencias para cada conversación
           </span>
         </span>
@@ -83,7 +83,7 @@ export function SuggestionsEmptyState() {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-100 bg-violet-50/70 text-violet-500 dark:border-violet-900/50 dark:bg-violet-950/25 dark:text-violet-300">
           <Sparkles className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
-        <p className="mt-2 max-w-62.5 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 max-w-62.5 text-xs leading-5 text-fg-muted ">
           Selecciona un lead para ver las sugerencias, señales de compra y
           próximos pasos recomendados.
         </p>
@@ -173,7 +173,7 @@ export function ConversationPane({ selectedChat, chatId, isMobile, isDesktop, wh
        la lista está oculta, así que sin esta rama la pantalla quedaría sin
        salida. */
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 bg-wa-app dark:bg-wa-panel-dark">
+      <div className="flex h-full flex-col items-center justify-center gap-4 bg-canvas dark:bg-surface">
         <Spinner label="Abriendo la conversación…" />
         {isMobile && (
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -199,7 +199,7 @@ export function SuggestionsColumn({ selectedChat, suggestions, canConnect, onUse
   const aiAvailable = useAiAvailable();
   if (!selectedChat && !aiAvailable) return null;
   return (
-    <div className="h-full w-80 shrink-0 overflow-hidden rounded-2xl border border-wa-border bg-white shadow-sm dark:border-wa-border-dark dark:bg-wa-panel-dark 2xl:w-[340px]">
+    <div className="h-full w-80 shrink-0 overflow-hidden rounded-2xl border border-line bg-white shadow-sm dark:bg-surface 2xl:w-[340px]">
       {selectedChat ? (
         // Suspense propio: sin él, la primera carga del chunk suspende
         // hasta el boundary de MainLayout y tapa lista y conversación.
@@ -242,17 +242,17 @@ export function LeadPanelSheet({ chat, suggestions, canConnect, onClose }: {
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 320 }}
             aria-label="Ficha del lead"
-            className="fixed inset-y-0 right-0 z-76 flex w-full max-w-md flex-col overflow-hidden border-l border-wa-border bg-wa-app pt-safe dark:border-wa-border-dark dark:bg-wa-panel-dark"
+            className="fixed inset-y-0 right-0 z-76 flex w-full max-w-md flex-col overflow-hidden border-l border-line bg-canvas pt-safe dark:bg-surface"
           >
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-wa-border px-3 dark:border-wa-border-dark">
-              <span className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-3 ">
+              <span className="text-sm font-semibold text-fg ">
                 Ficha del lead
               </span>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar ficha del lead"
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-wa-muted hover:bg-black/5 dark:text-wa-muted-dark dark:hover:bg-white/5"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-fg-muted hover:bg-black/5 dark:hover:bg-white/5"
               >
                 <X className="h-5 w-5" />
               </button>

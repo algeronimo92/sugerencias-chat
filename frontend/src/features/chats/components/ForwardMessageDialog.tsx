@@ -82,15 +82,15 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
     <Dialog.Root open onOpenChange={open => { if (!open && !isPending) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-wa-panel-dark`}>
-          <div className="flex items-center justify-between gap-3 border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
+        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-surface`}>
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <div className="flex min-w-0 items-center gap-2">
-              <Forward aria-hidden="true" className="h-5 w-5 shrink-0 text-wa-primary-strong dark:text-wa-primary" />
+              <Forward aria-hidden="true" className="h-5 w-5 shrink-0 text-accent-strong dark:text-accent" />
               <div className="min-w-0">
-                <Dialog.Title className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+                <Dialog.Title className="truncate text-sm font-semibold text-fg ">
                   Reenviar a...
                 </Dialog.Title>
-                <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                <p className="text-xs text-fg-muted ">
                   {messageIds.length === 1 ? '1 mensaje' : `${messageIds.length} mensajes`}
                 </p>
               </div>
@@ -100,22 +100,22 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
               onClick={onClose}
               disabled={isPending}
               aria-label="Cerrar"
-              className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field disabled:opacity-50 dark:hover:bg-wa-head-dark"
+              className="rounded-md p-1.5 text-fg-muted hover:bg-subtle disabled:opacity-50 dark:hover:bg-surface-raised"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="border-b border-wa-border p-3 dark:border-wa-border-dark">
+          <div className="border-b border-line p-3 ">
             <div className="relative">
-              <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" />
+              <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " />
               <input
                 type="text"
                 autoFocus
                 value={search}
                 onChange={event => setSearch(event.target.value)}
                 placeholder="Buscar lead..."
-                className="w-full rounded-full border border-transparent bg-wa-field py-2 pl-10 pr-3 text-sm text-wa-text outline-none placeholder:text-wa-muted focus:ring-2 focus:ring-wa-primary/60 dark:bg-wa-field-dark dark:text-wa-text-dark dark:placeholder:text-wa-muted-dark"
+                className="w-full rounded-full border border-transparent bg-subtle py-2 pl-10 pr-3 text-sm text-fg outline-none placeholder:text-fg-muted focus:ring-2 focus:ring-accent/60 "
               />
             </div>
           </div>
@@ -123,10 +123,10 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {isLoading ? (
               <div className="flex justify-center py-12">
-                <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-wa-muted" />
+                <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-fg-muted" />
               </div>
             ) : chats.length === 0 ? (
-              <p className="px-4 py-12 text-center text-sm text-wa-muted dark:text-wa-muted-dark">
+              <p className="px-4 py-12 text-center text-sm text-fg-muted ">
                 No se encontraron leads.
               </p>
             ) : (
@@ -139,23 +139,23 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
                         type="button"
                         onClick={() => toggle(chat)}
                         aria-pressed={isSelected}
-                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-wa-hover dark:hover:bg-wa-hover-dark"
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-subtle "
                       >
                         <div className="relative shrink-0">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-wa-primary to-wa-primary-strong text-xs font-semibold text-white">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-strong text-xs font-semibold text-white">
                             {avatarInitial(chat)}
                           </div>
                           {isSelected && (
-                            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-wa-primary ring-2 ring-white dark:ring-wa-panel-dark">
+                            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-accent ring-2 ring-white dark:ring-surface">
                               <Check aria-hidden="true" className="h-2.5 w-2.5 text-white" />
                             </span>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-wa-text dark:text-wa-text-dark">
+                          <p className="truncate text-sm font-medium text-fg ">
                             {displayName(chat)}
                           </p>
-                          <p className="truncate text-xs text-wa-muted dark:text-wa-muted-dark">
+                          <p className="truncate text-xs text-fg-muted ">
                             {displayPhone(chat)}
                           </p>
                         </div>
@@ -169,7 +169,7 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
                       type="button"
                       onClick={() => { if (!isFetchingNextPage) void fetchNextPage() }}
                       disabled={isFetchingNextPage}
-                      className="mx-auto flex items-center gap-2 rounded-full bg-wa-field px-3 py-1.5 text-xs font-medium text-wa-muted hover:bg-wa-hover disabled:cursor-wait dark:bg-wa-head-dark dark:text-wa-muted-dark"
+                      className="mx-auto flex items-center gap-2 rounded-full bg-subtle px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-subtle disabled:cursor-wait dark:bg-surface-raised "
                     >
                       {isFetchingNextPage && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
                       {isFetchingNextPage ? 'Cargando...' : 'Cargar más leads'}
@@ -180,8 +180,8 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-wa-border px-4 py-3 dark:border-wa-border-dark">
-            <p className="min-w-0 truncate text-xs text-wa-muted dark:text-wa-muted-dark">
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 ">
+            <p className="min-w-0 truncate text-xs text-fg-muted ">
               {selected.length === 0
                 ? 'Elige a quién reenviar'
                 : selected.map(chat => displayName(chat)).join(', ')}
