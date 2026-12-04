@@ -126,7 +126,7 @@ export function NotificationCenter({ browserPermission, onRequestBrowserPermissi
                   {markAll.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />} Marcar todas
                 </button>
               )}
-              <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar notificaciones" className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark"><X className="h-4 w-4" /></button>
             </div>
           </header>
 

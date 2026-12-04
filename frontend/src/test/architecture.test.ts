@@ -227,6 +227,42 @@ describe('feature architecture', () => {
     expect(large).toEqual(KNOWN_LARGE_COMPONENTS)
   })
 
+  it('names every icon-only button for screen readers', () => {
+    // Un lector de pantalla lee «botón» y nada más: no hay forma de saber si
+    // cierra, borra o vuelve. `title` solo no alcanza (no lo anuncian todos).
+    const unnamed: string[] = []
+    for (const path of sourceFiles(src).filter(file => file.endsWith('.tsx') && !isTestOrStory(file))) {
+      const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      // Un ícono: componente autocerrado que no recibe texto; también
+      // `cargando ? <Loader2 /> : <Trash2 />` y `abierto && <X />`.
+      const isIcon = (node: ts.Node): boolean => {
+        if (ts.isJsxSelfClosingElement(node)) {
+          return /^[A-Z]/.test(node.tagName.getText(file)) && !node.attributes.properties.some(attribute =>
+            ts.isJsxAttribute(attribute) && ['label', 'name', 'text', 'children'].includes(attribute.name.getText(file)))
+        }
+        if (ts.isJsxExpression(node)) return node.expression != null && isIcon(node.expression)
+        if (ts.isParenthesizedExpression(node)) return isIcon(node.expression)
+        if (ts.isConditionalExpression(node)) return isIcon(node.whenTrue) && isIcon(node.whenFalse)
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return isIcon(node.right)
+        return false
+      }
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxElement(node) && node.openingElement.tagName.getText(file) === 'button') {
+          const named = node.openingElement.attributes.properties.some(attribute =>
+            ts.isJsxSpreadAttribute(attribute) || ['aria-label', 'aria-labelledby'].includes(attribute.name.getText(file)))
+          const content = node.children.filter(child => !(ts.isJsxText(child) && !child.getText(file).trim()))
+          if (!named && content.length > 0 && content.every(isIcon)) {
+            const { line } = file.getLineAndCharacterOfPosition(node.getStart(file))
+            unnamed.push(`${relative(src, path).split(/[\\/]/).join('/')}:${line + 1}`)
+          }
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(file)
+    }
+    expect(unnamed).toEqual([])
+  })
+
   it('reads the backend base URL only in shared/config', () => {
     const readers = productionFiles()
       .filter(path => readFileSync(path, 'utf8').includes('VITE_API_BASE_URL'))
