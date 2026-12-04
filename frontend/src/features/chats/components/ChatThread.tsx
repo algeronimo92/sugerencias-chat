@@ -27,6 +27,7 @@ import { AlbumBubble } from './AlbumBubble'
 import { ChatComposer } from './ChatComposer'
 import { ChatThreadHeader } from './ChatThreadHeader'
 import { CustomerServiceWindowNotice } from './CustomerServiceWindowStatus'
+import { DaySection } from './DaySection'
 import { InternalNoteCard } from './InternalNoteCard'
 import { InternalNoteComposer } from './InternalNoteComposer'
 import { MessageBubble, type OpenMedia } from './MessageBubble'
@@ -418,9 +419,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
           </button>
         )}
         {daySections.map((section) => (
-          // La sección acota el sticky del chip: sin este contenedor todos los
-          // chips se apilarían pegados arriba en vez de reemplazarse.
-          <div key={section.key} className="flex flex-col">
+          <DaySection key={section.key}>
             {section.sentAt && <DaySeparator sentAt={section.sentAt} />}
             {section.items.map(({ item, globalIndex }, indexInSection) => {
               const isFirstOfSection = indexInSection === 0
@@ -523,7 +522,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
                 </Fragment>
               )
             })}
-          </div>
+          </DaySection>
         ))}
         <div ref={bottomRef} />
       </div>
