@@ -11,6 +11,7 @@ import type { OutboundOf } from '../domain/outbound'
 import { useChatDraft } from '../draftStore'
 import type { ReplyTarget } from '../hooks/useMessages'
 import { useOutboundMessage } from '../hooks/useOutboundMessage'
+import { UploadProgressList, type UploadInProgress } from './UploadProgressList'
 import { useRecordTemplateUse, useTemplateCapabilities, useTemplates } from '../../templates/public/useTemplates'
 import type { Chat } from '../../leads/types'
 import type { MessageTemplate } from '../../templates/types'
@@ -117,6 +118,7 @@ export function ChatComposer({
   interface PendingMediaItem { file: File; previewUrl: string; kind: 'image' | 'video' | 'document' }
   const [pendingMedia, setPendingMedia] = useState<{ items: PendingMediaItem[]; activeIndex: number } | null>(null)
   const [isSendingMedia, setIsSendingMedia] = useState(false)
+  const [uploads, setUploads] = useState<UploadInProgress[]>([])
   // Mientras haya algo de esto a medias, la app no se recarga sola para
   // aplicar una versión nueva (ver app/pwaUpdateGuard.ts). El borrador de
   // texto no cuenta: vive en localStorage y sobrevive a la recarga.
@@ -351,9 +353,16 @@ export function ChatComposer({
     // Las imágenes grandes se comprimen en el navegador (como WhatsApp) para no
     // chocar con el límite de tamaño. El video no se puede recomprimir acá.
     const toSend = await compressImage(file)
-    const dataBase64 = await blobToBase64(toSend)
+    const uploadId = crypto.randomUUID()
+    setUploads((current) => [...current, { id: uploadId, name: toSend.name, fraction: 0 }])
+    const onUploadProgress = (fraction: number | null) => setUploads((current) => fraction === null
+      ? current.filter((upload) => upload.id !== uploadId)
+      : current.map((upload) => upload.id === uploadId ? { ...upload, fraction } : upload))
     send(
-      { kind: 'media', contentType: toSend.type, dataBase64, filename: toSend.name, caption, replyTo: target, albumId },
+      {
+        kind: 'media', contentType: toSend.type, file: toSend, previewUrl: URL.createObjectURL(toSend),
+        filename: toSend.name, caption, replyTo: target, albumId, onUploadProgress,
+      },
       { onError: (err) => setMediaError(extractErrorMessage(err)) }
     )
   }
@@ -532,6 +541,7 @@ export function ChatComposer({
         )}
         {audioError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{audioError}</p>}
         {mediaError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{mediaError}</p>}
+        <UploadProgressList uploads={uploads} />
         {locationError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{locationError}</p>}
         {stickerError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{stickerError}</p>}
         {replyTo && (
