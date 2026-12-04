@@ -85,10 +85,10 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
   return (
     <section
       aria-label="Primeros pasos"
-      className="shrink-0 border-b border-wa-border bg-white px-3 py-2 sm:px-5 dark:border-wa-border-dark dark:bg-wa-panel-dark"
+      className="shrink-0 border-b border-line bg-white px-3 py-2 sm:px-5 dark:bg-surface"
     >
       <div className="flex items-center gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-wa-primary/10 text-wa-primary-strong dark:bg-wa-primary/15 dark:text-wa-primary">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent">
           <ListChecks className="h-4 w-4" aria-hidden />
         </span>
         <button
@@ -96,13 +96,13 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls="onboarding-steps"
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <span className="min-w-0">
-            <span className="block truncate text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+            <span className="block truncate text-xs font-semibold text-fg ">
               Primeros pasos
             </span>
-            <span className="block text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <span className="block text-[11px] text-fg-muted ">
               {data.completed} de {data.total} listos
             </span>
           </span>
@@ -112,12 +112,12 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
             aria-valuemin={0}
             aria-valuemax={data.total}
             aria-valuenow={data.completed}
-            className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-wa-field sm:block dark:bg-wa-head-dark"
+            className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-subtle sm:block dark:bg-surface-raised"
           >
-            <span className="block h-full rounded-full bg-wa-primary transition-[width]" style={{ width: `${percent}%` }} />
+            <span className="block h-full rounded-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />
           </span>
           <ChevronDown
-            className={`ml-auto h-4 w-4 shrink-0 text-wa-muted transition-transform dark:text-wa-muted-dark ${open ? 'rotate-180' : ''}`}
+            className={`ml-auto h-4 w-4 shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden
           />
           <span className="sr-only">{open ? 'Ocultar pasos' : 'Ver pasos'}</span>
@@ -132,7 +132,7 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
           disabled={dismissing}
           aria-label="Ocultar los primeros pasos"
           title="Ocultar"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-wa-hover hover:text-wa-text disabled:opacity-50 dark:text-wa-muted-dark dark:hover:bg-wa-head-dark"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-subtle hover:text-fg disabled:opacity-50 dark:hover:bg-surface-raised"
         >
           <X className="h-4 w-4" />
         </button>
@@ -145,21 +145,21 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
             return (
               <li
                 key={step.key}
-                className="flex items-center gap-2.5 rounded-lg border border-wa-border px-2.5 py-2 dark:border-wa-border-dark"
+                className="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 "
               >
                 {step.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-wa-primary" aria-label="Hecho" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" aria-label="Hecho" />
                 ) : (
-                  <Circle className="h-4 w-4 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-label="Pendiente" />
+                  <Circle className="h-4 w-4 shrink-0 text-fg-muted " aria-label="Pendiente" />
                 )}
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block text-xs font-medium ${step.done ? 'text-wa-muted line-through dark:text-wa-muted-dark' : 'text-wa-text dark:text-wa-text-dark'}`}
+                    className={`block text-xs font-medium ${step.done ? 'text-fg-muted line-through dark:text-fg-muted' : 'text-fg dark:text-fg'}`}
                   >
                     {meta.title}
-                    {step.optional && <span className="ml-1 font-normal text-wa-muted dark:text-wa-muted-dark">(opcional)</span>}
+                    {step.optional && <span className="ml-1 font-normal text-fg-muted ">(opcional)</span>}
                   </span>
-                  <span className="block text-[11px] leading-snug text-wa-muted dark:text-wa-muted-dark">
+                  <span className="block text-[11px] leading-snug text-fg-muted ">
                     {meta.description}
                   </span>
                 </span>

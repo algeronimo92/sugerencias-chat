@@ -65,13 +65,13 @@ export function HoursMiniGrid({ label, slots, rows, tone = 'crm', onRead }: Prop
       onKeyDown={moveWithKeys}
       onClick={readFromPointer}
       onMouseOver={readFromPointer}
-      className={`group w-full table-fixed border-separate border-spacing-px rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-wa-primary-strong/60 ${TONE_CLASS[tone]}`}
+      className={`group w-full table-fixed border-separate border-spacing-px rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/60 ${TONE_CLASS[tone]}`}
     >
       <thead>
         <tr>
           <th scope="col" className="w-10"><span className="sr-only">Día</span></th>
           {slots.map(slot => (
-            <th key={slot} scope="col" className="text-center text-[9px] font-normal tabular-nums text-wa-muted dark:text-wa-muted-dark">
+            <th key={slot} scope="col" className="text-center text-[9px] font-normal tabular-nums text-fg-muted ">
               {slot}<span className="sr-only"> horas</span>
             </th>
           ))}
@@ -80,7 +80,7 @@ export function HoursMiniGrid({ label, slots, rows, tone = 'crm', onRead }: Prop
       <tbody>
         {rows.map((row, rowIndex) => (
           <tr key={row.label}>
-            <th scope="row" className="whitespace-nowrap pr-1 text-left text-[10px] font-normal text-wa-muted dark:text-wa-muted-dark">{row.label}</th>
+            <th scope="row" className="whitespace-nowrap pr-1 text-left text-[10px] font-normal text-fg-muted ">{row.label}</th>
             {row.cells.map((cell, slot) => {
               const heat = heatCell(cell.intensity)
               return (
@@ -95,10 +95,10 @@ export function HoursMiniGrid({ label, slots, rows, tone = 'crm', onRead }: Prop
                 // Sin número: a 16 px de alto no cabe uno legible. El dato
                 // exacto se lee al tocar o recorrer la celda.
                 className={`h-4 rounded-[2px] p-0 ${heat.className} ${
-                  active.row === rowIndex && active.slot === slot
-                    ? 'group-focus-visible:outline-2 group-focus-visible:outline-wa-text dark:group-focus-visible:outline-white'
-                    : ''
-                }`}
+ active.row === rowIndex && active.slot === slot
+ ? 'group-focus-visible:outline-2 group-focus-visible:outline-fg dark:group-focus-visible:outline-white'
+ : ''
+ }`}
               >
                 <span className="sr-only">{cell.description}</span>
               </td>

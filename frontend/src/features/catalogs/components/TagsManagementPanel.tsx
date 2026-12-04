@@ -110,7 +110,7 @@ export function TagsManagementPanel() {
       formError={error}
       createForm={
         <form onSubmit={handleCreate} className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
-          <label htmlFor="new-tag-color" className="text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <label htmlFor="new-tag-color" className="text-sm font-medium text-fg ">
             Color
             <input
               id="new-tag-color"
@@ -120,7 +120,7 @@ export function TagsManagementPanel() {
               className={`mt-2 block h-10 w-11 ${colorInputClass}`}
             />
           </label>
-          <label htmlFor="new-tag-name" className="block min-w-0 flex-1 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <label htmlFor="new-tag-name" className="block min-w-0 flex-1 text-sm font-medium text-fg ">
             Nombre de la nueva etiqueta
             <Input
               id="new-tag-name"
@@ -128,10 +128,10 @@ export function TagsManagementPanel() {
               onChange={event => setNewName(event.target.value)}
               maxLength={80}
               placeholder="Ej. Seguimiento"
-              className="mt-2 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
             />
           </label>
-          <Button type="submit" disabled={!newName.trim() || createTag.isPending} className="h-10 shrink-0 bg-wa-primary-strong hover:bg-wa-primary-deep">
+          <Button type="submit" disabled={!newName.trim() || createTag.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
             {createTag.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Crear etiqueta
           </Button>
@@ -154,9 +154,9 @@ export function TagsManagementPanel() {
                 onChange={event => setDraft(tag, { name: event.target.value })}
                 maxLength={80}
                 aria-label={`Nombre de ${tag.name}`}
-                className="w-full bg-white py-1.5 dark:bg-wa-panel-dark"
+                className="w-full bg-white py-1.5 dark:bg-surface"
               />
-              <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1 text-xs text-fg-muted ">
                 Creada por {tag.created_by_name ?? 'Sistema'}
                 {tag.created_at ? ` · ${new Date(tag.created_at).toLocaleDateString('es-PE')}` : ''}
               </p>

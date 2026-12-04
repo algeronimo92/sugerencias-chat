@@ -55,20 +55,20 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
         setIsDragging(false)
         onDragEnd()
       }}
-      className={`group relative rounded-lg border bg-wa-panel dark:bg-wa-head-dark ${
-        isSelected ? 'border-wa-primary-strong ring-2 ring-wa-primary-strong/30 dark:border-wa-primary' : 'border-wa-border dark:border-wa-border-dark'
-      } ${
-        isMoving || isDragging ? 'opacity-50' : 'cursor-grab hover:border-wa-muted active:cursor-grabbing dark:hover:border-wa-muted-dark'
-      }`}
+      className={`group relative rounded-lg border bg-surface dark:bg-surface-raised ${
+ isSelected ? 'border-accent-strong ring-2 ring-accent-strong/30 dark:border-accent' : 'border-line dark:border-line'
+ } ${
+ isMoving || isDragging ? 'opacity-50' : 'cursor-grab hover:border-fg-muted active:cursor-grabbing dark:hover:border-fg-muted'
+ }`}
     >
       <button
         type="button"
         onClick={() => onToggleSelect(chat.chat_id)}
         aria-label={isSelected ? `Deseleccionar ${displayName(chat)}` : `Seleccionar ${displayName(chat)}`}
         aria-pressed={isSelected}
-        className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong"
+        className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
       >
-        <span className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-wa-primary-strong bg-wa-primary-strong text-white' : 'border-wa-muted bg-wa-panel dark:border-wa-muted-dark dark:bg-wa-head-dark'}`}>
+        <span className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:border-fg-muted dark:bg-surface-raised'}`}>
           {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
         </span>
       </button>
@@ -82,17 +82,17 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
             onOpen(chat)
           }
         }}
-        className="w-full cursor-pointer py-3 pl-11 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wa-primary-strong"
+        className="w-full cursor-pointer py-3 pl-11 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-strong"
         aria-label={accessibleSummary}
       >
         <div className="flex items-start gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wa-primary-strong text-xs font-semibold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-strong text-xs font-semibold text-white">
             {avatarInitial(chat)}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">{displayName(chat)}</p>
-              <GripVertical className="h-4 w-4 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+              <p className="truncate text-sm font-semibold text-fg ">{displayName(chat)}</p>
+              <GripVertical className="h-4 w-4 shrink-0 text-fg-muted " aria-hidden="true" />
             </div>
             {(chat.con_especialista || chat.automatizacion_pausada) && (
               <div className="mt-1 flex flex-wrap gap-1">
@@ -108,19 +108,19 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
                 )}
               </div>
             )}
-            <p className="mt-0.5 truncate text-xs text-wa-muted dark:text-wa-muted-dark">{chat.phone || chat.chat_id}</p>
+            <p className="mt-0.5 truncate text-xs text-fg-muted ">{chat.phone || chat.chat_id}</p>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+        <div className="mt-3 flex items-center gap-1.5 text-xs text-fg-muted ">
           {PreviewIcon ? <PreviewIcon className="h-3.5 w-3.5 shrink-0" /> : <MessageCircle className="h-3.5 w-3.5 shrink-0" />}
           <span className="truncate">{previewText}</span>
           {chat.unread_count > 0 && (
             <span
               title={isBotAttended(chat) ? 'Un bot ya respondió — nadie del equipo vio el mensaje del cliente todavía' : undefined}
               className={`ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold text-white ${
-                isBotAttended(chat) ? 'bg-amber-700' : 'bg-wa-primary-strong'
-              }`}
+ isBotAttended(chat) ? 'bg-amber-700' : 'bg-accent-strong'
+ }`}
             >
               {chat.unread_count > 99 ? '99+' : chat.unread_count}
             </span>
@@ -130,12 +130,12 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
         {(chat.servicio_interes || chat.vendedor) && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {chat.servicio_interes && (
-              <span className="max-w-full truncate rounded-md bg-wa-field px-2 py-1 text-xs font-medium text-wa-primary-strong dark:bg-wa-active-dark dark:text-wa-primary">
+              <span className="max-w-full truncate rounded-md bg-subtle px-2 py-1 text-xs font-medium text-accent-strong dark:bg-selected dark:text-accent">
                 {chat.servicio_interes}
               </span>
             )}
             {chat.vendedor && (
-              <span className="flex max-w-full items-center gap-1 truncate rounded-md bg-wa-field px-2 py-1 text-xs text-wa-muted dark:bg-wa-active-dark dark:text-wa-muted-dark">
+              <span className="flex max-w-full items-center gap-1 truncate rounded-md bg-subtle px-2 py-1 text-xs text-fg-muted dark:bg-selected ">
                 <UserRound className="h-3 w-3 shrink-0" />
                 <span className="truncate">{chat.vendedor}</span>
               </span>
@@ -144,7 +144,7 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
         )}
       </div>
 
-      <div className="border-t border-wa-border px-2.5 py-2 dark:border-wa-border-dark">
+      <div className="border-t border-line px-2.5 py-2 ">
         <label className="sr-only" htmlFor={`stage-${chat.chat_id}`}>
           Etapa de {displayName(chat)}
         </label>
@@ -153,7 +153,7 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
           value={chat.stage}
           disabled={isMoving}
           onChange={(event) => onMove(chat, event.target.value)}
-          className="w-full border-0 bg-transparent px-2 py-1 text-xs font-medium text-wa-text outline-none hover:bg-wa-hover focus:ring-2 focus:ring-wa-primary-strong disabled:cursor-wait dark:text-wa-text-dark dark:hover:bg-wa-active-dark"
+          className="w-full border-0 bg-transparent px-2 py-1 text-xs font-medium text-fg outline-none hover:bg-subtle focus:ring-2 focus:ring-accent-strong disabled:cursor-wait dark:hover:bg-selected"
         >
           {stageOptions(catalog, chat.stage).map((stage) => (
             <option key={stage.key} value={stage.key} disabled={!stage.is_active}>
@@ -238,24 +238,24 @@ export function KanbanColumn({
       /* En móvil la columna ocupa casi todo el ancho y engancha al hacer
          scroll, para que se lea una etapa por vez en vez de tres cortadas. */
       aria-label={`${stage.name}${stage.is_active ? '' : ' (inactiva)'}, ${total} ${total === 1 ? 'lead' : 'leads'}`}
-      className={`flex h-full w-[85vw] max-w-76 shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-wa-field sm:w-76 dark:bg-wa-panel-dark ${
-        isDragOver ? 'border-wa-primary-strong ring-2 ring-wa-primary-strong/30' : 'border-wa-border dark:border-wa-border-dark'
-      }`}
+      className={`flex h-full w-[85vw] max-w-76 shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-subtle sm:w-76 dark:bg-surface ${
+ isDragOver ? 'border-accent-strong ring-2 ring-accent-strong/30' : 'border-line dark:border-line'
+ }`}
     >
-      <header style={stageColorStyle(stage.color)} className={`flex min-h-14 items-center gap-2 border-t-4 border-b border-b-wa-border ${STAGE_HEADER_CLASS} px-3 py-2.5 dark:border-b-wa-border-dark`}>
+      <header style={stageColorStyle(stage.color)} className={`flex min-h-14 items-center gap-2 border-t-4 border-b border-b-line ${STAGE_HEADER_CLASS} px-3 py-2.5 `}>
         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT_CLASS}`} aria-hidden="true" />
-        <h2 className="min-w-0 flex-1 text-sm font-semibold leading-5 text-wa-text dark:text-wa-text-dark">
+        <h2 className="min-w-0 flex-1 text-sm font-semibold leading-5 text-fg ">
           {stage.name}
-          {!stage.is_active && <span className="ml-1.5 text-xs font-normal text-wa-muted dark:text-wa-muted-dark">(inactiva)</span>}
+          {!stage.is_active && <span className="ml-1.5 text-xs font-normal text-fg-muted ">(inactiva)</span>}
         </h2>
-        <span className="rounded-md bg-wa-panel px-2 py-0.5 text-xs font-semibold text-wa-text dark:bg-wa-head-dark dark:text-wa-text-dark">
+        <span className="rounded-md bg-surface px-2 py-0.5 text-xs font-semibold text-fg dark:bg-surface-raised ">
           {total}
         </span>
       </header>
 
       <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-2.5">
         {chats.length === 0 && (
-          <div className={`rounded-lg border border-dashed px-3 py-5 text-center text-sm leading-5 ${isDragOver ? 'border-wa-primary-strong text-wa-primary-strong dark:text-wa-primary' : 'border-wa-border bg-wa-panel/60 text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark/50 dark:text-wa-muted-dark'}`}>
+          <div className={`rounded-lg border border-dashed px-3 py-5 text-center text-sm leading-5 ${isDragOver ? 'border-accent-strong text-accent-strong dark:text-accent' : 'border-line bg-surface/60 text-fg-muted dark:border-line dark:bg-surface-raised/50 dark:text-fg-muted'}`}>
             {isDragOver ? (stage.is_active ? 'Suelta el lead aquí' : 'Esta etapa está desactivada') : search ? 'Sin coincidencias en esta etapa' : 'Mueve un lead a esta etapa'}
           </div>
         )}
@@ -277,7 +277,7 @@ export function KanbanColumn({
           <button type="button"
             onClick={() => fetchNextPage()}
             disabled={isLoadingPage}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-wa-border bg-wa-panel px-3 text-sm font-medium text-wa-text hover:bg-wa-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong disabled:cursor-wait dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark dark:hover:bg-wa-active-dark"
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-fg hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-wait dark:bg-surface-raised dark:hover:bg-selected"
           >
             {isLoadingPage && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             Cargar más

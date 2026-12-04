@@ -177,7 +177,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
             <button
               type="button"
               onClick={onOpenSales}
-              className="shrink-0 text-xs font-semibold text-wa-primary-strong hover:underline dark:text-wa-primary"
+              className="shrink-0 text-xs font-semibold text-accent-strong hover:underline dark:text-accent"
             >
               Ver ventas
             </button>
@@ -204,11 +204,11 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           />
           {!isPersonal(subject) && (
             <>
-              <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">Quién registró (monto)</p>
+              <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">Quién registró (monto)</p>
               <BarList items={sellerAmounts} emptyLabel="Nadie registró separaciones en el período" />
             </>
           )}
-          <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">Tratamientos más separados</p>
+          <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">Tratamientos más separados</p>
           <BarList items={topTreatments} emptyLabel="Sin separaciones en el período" />
         </Panel>
 
@@ -223,7 +223,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
               },
             ]}
           />
-          <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">
             Leads sin ningún toque
           </p>
           <BarList
@@ -244,19 +244,19 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           {appointments.upcoming.length === 0 ? (
             <NoData label="Sin citas agendadas para esta semana" />
           ) : (
-            <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+            <ul className="divide-y divide-line ">
               {appointments.upcoming.map((appointment) => {
                 const row = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 dark:text-wa-text-dark">
+                      <span className="block truncate font-medium text-gray-800 dark:text-fg">
                         {appointment.name}
                       </span>
                       {appointment.treatment && (
-                        <span className="block truncate text-[11px] text-wa-muted">{appointment.treatment}</span>
+                        <span className="block truncate text-[11px] text-fg-muted">{appointment.treatment}</span>
                       )}
                     </span>
-                    <span className="shrink-0 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+                    <span className="shrink-0 text-[11px] text-fg-muted ">
                       {formatAppointmentDate(appointment.date, appointment.time)}
                     </span>
                   </>
@@ -269,7 +269,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
                       <button
                         type="button"
                         onClick={() => onOpenChat(appointment.lead_id!)}
-                        className="flex w-full items-center justify-between gap-3 py-2 text-left text-xs transition-colors hover:text-wa-primary-strong"
+                        className="flex w-full items-center justify-between gap-3 py-2 text-left text-xs transition-colors hover:text-accent-strong"
                       >
                         {row}
                       </button>

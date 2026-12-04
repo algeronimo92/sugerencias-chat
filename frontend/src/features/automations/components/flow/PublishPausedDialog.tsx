@@ -28,7 +28,7 @@ export function PublishPausedDialog({ open, onResume, onKeepPaused, onCancel }: 
         <Button onClick={onResume}>Publicar y reanudar</Button>
       </>}
     >
-      <p className="text-sm leading-relaxed text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm leading-relaxed text-fg-muted ">
         Los leads que ya están dentro terminan con la versión con la que entraron.
       </p>
     </Modal>

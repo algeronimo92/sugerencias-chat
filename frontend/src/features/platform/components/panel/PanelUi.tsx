@@ -6,14 +6,14 @@ import { estadoDeNegocio, type TonoEstado } from './businessStatus'
 export function MarcaPlataforma() {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-wa-primary text-white shadow-[0_8px_24px_rgba(0,168,132,0.24)]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-[0_8px_24px_rgba(0,168,132,0.24)]">
         <Layers className="h-4.5 w-4.5" strokeWidth={2.2} aria-hidden="true" />
       </span>
       <span>
-        <span className="block text-[15px] font-bold leading-tight tracking-[-0.02em] text-wa-text dark:text-white">
+        <span className="block text-[15px] font-bold leading-tight tracking-[-0.02em] text-fg dark:text-white">
           Cliniventas
         </span>
-        <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-wa-muted dark:text-wa-muted-dark">
+        <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-fg-muted ">
           Panel de plataforma
         </span>
       </span>
@@ -57,7 +57,7 @@ export function EstadoNegocio({ status }: { status: string }) {
 
 export function InicialNegocio({ nombre, className }: { nombre: string; className?: string }) {
   return (
-    <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-wa-primary/10 text-sm font-bold text-wa-primary-strong dark:bg-wa-primary/15 dark:text-wa-primary', className)}>
+    <span aria-hidden="true" className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-sm font-bold text-accent-strong dark:bg-accent/15 dark:text-accent', className)}>
       {nombre.trim().charAt(0).toUpperCase() || 'N'}
     </span>
   )
@@ -75,11 +75,11 @@ interface TarjetaProps {
 /** Bloque de un apartado: título, a qué se refiere y su contenido. */
 export function Tarjeta({ titulo, descripcion, accion, className, children }: TarjetaProps) {
   return (
-    <section className={cn('rounded-xl border border-wa-border bg-white p-4 sm:p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark', className)}>
+    <section className={cn('rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-wa-text dark:text-white">{titulo}</h3>
-          {descripcion && <p className="mt-1 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">{descripcion}</p>}
+          <h3 className="text-sm font-semibold text-fg dark:text-white">{titulo}</h3>
+          {descripcion && <p className="mt-1 text-xs leading-5 text-fg-muted ">{descripcion}</p>}
         </div>
         {accion && <div className="shrink-0">{accion}</div>}
       </div>
@@ -88,4 +88,4 @@ export function Tarjeta({ titulo, descripcion, accion, className, children }: Ta
   )
 }
 
-export const campoPanelClass = 'h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark'
+export const campoPanelClass = 'h-10 border-line bg-white dark:bg-surface-raised'

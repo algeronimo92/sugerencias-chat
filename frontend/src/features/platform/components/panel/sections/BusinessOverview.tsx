@@ -23,8 +23,8 @@ const PASOS: Record<OnboardingStepKey, string> = {
 function Cifra({ valor, etiqueta }: { valor: ReactNode; etiqueta: string }) {
   return (
     <p>
-      <span className="block text-2xl font-bold leading-none text-wa-text dark:text-white">{valor}</span>
-      <span className="mt-1.5 block text-xs text-wa-muted dark:text-wa-muted-dark">{etiqueta}</span>
+      <span className="block text-2xl font-bold leading-none text-fg dark:text-white">{valor}</span>
+      <span className="mt-1.5 block text-xs text-fg-muted ">{etiqueta}</span>
     </p>
   )
 }
@@ -33,7 +33,7 @@ function IrA({ organizacion, apartado, children }: { organizacion: Organization;
   return (
     <PanelLink
       to={rutaNegocio(organizacion.id, apartado)}
-      className="inline-flex min-h-9 items-center gap-1 rounded text-xs font-semibold text-wa-primary-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary dark:text-wa-primary"
+      className="inline-flex min-h-9 items-center gap-1 rounded text-xs font-semibold text-accent-strong hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-accent"
     >
       {children}
       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -54,20 +54,20 @@ function PuestaEnMarcha({ resumen }: { resumen: UseQueryResult<ResumenNegocio> }
       )}
       className="lg:row-span-2"
     >
-      {resumen.isLoading && <p role="status" className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando resumen…</p>}
+      {resumen.isLoading && <p role="status" className="text-xs text-fg-muted ">Cargando resumen…</p>}
       {resumen.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(resumen.error)}</p>}
       {setup && (
-        <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+        <ul className="divide-y divide-line ">
           {setup.steps.map((paso) => (
             <li key={paso.key} className="flex min-h-11 items-center gap-2.5 py-2 text-sm">
               {paso.done
                 ? <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                : <Circle className="h-4.5 w-4.5 shrink-0 text-wa-muted/60 dark:text-wa-muted-dark/60" aria-hidden="true" />}
-              <span className={paso.done ? 'text-wa-text dark:text-wa-text-dark' : 'text-wa-muted dark:text-wa-muted-dark'}>
+                : <Circle className="h-4.5 w-4.5 shrink-0 text-fg-muted/60 " aria-hidden="true" />}
+              <span className={paso.done ? 'text-fg ' : 'text-fg-muted '}>
                 {PASOS[paso.key]}
                 {paso.optional && <span className="ml-1.5 text-xs">(opcional)</span>}
               </span>
-              <span className="ml-auto shrink-0 text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">{paso.done ? 'Listo' : 'Pendiente'}</span>
+              <span className="ml-auto shrink-0 text-xs font-semibold text-fg-muted ">{paso.done ? 'Listo' : 'Pendiente'}</span>
             </li>
           ))}
         </ul>
@@ -90,7 +90,7 @@ function EquipoYUso({ organizacion, resumen }: { organizacion: Organization; res
           etiqueta={asistente.data?.monthly_quota != null ? `de ${asistente.data.monthly_quota} generaciones de IA este mes` : 'generaciones de IA este mes'}
         />
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-wa-border pt-3 dark:border-wa-border-dark">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 ">
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${organizacion.ai_enabled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-gray-500/10 text-gray-600 dark:text-gray-300'}`}>
           {etiquetaIA(organizacion)}
         </span>
@@ -106,18 +106,18 @@ function AccesoYSistema({ organizacion }: { organizacion: Organization }) {
     <Tarjeta titulo="Acceso y sistema">
       <dl className="space-y-3 text-sm">
         <div>
-          <dt className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">Dominio principal</dt>
-          <dd className="mt-0.5 break-all font-medium text-wa-text dark:text-wa-text-dark">{principal ?? 'Sin dominio'}</dd>
+          <dt className="text-xs font-semibold text-fg-muted ">Dominio principal</dt>
+          <dd className="mt-0.5 break-all font-medium text-fg ">{principal ?? 'Sin dominio'}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">Esquema</dt>
-          <dd className={`mt-0.5 inline-flex items-center gap-1.5 font-medium ${organizacion.up_to_date ? 'text-wa-text dark:text-wa-text-dark' : 'text-red-700 dark:text-red-300'}`}>
+          <dt className="text-xs font-semibold text-fg-muted ">Esquema</dt>
+          <dd className={`mt-0.5 inline-flex items-center gap-1.5 font-medium ${organizacion.up_to_date ? 'text-fg dark:text-fg' : 'text-red-700 dark:text-red-300'}`}>
             {!organizacion.up_to_date && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
             {organizacion.up_to_date ? 'Al día' : 'Pendiente de actualización'}
           </dd>
         </div>
       </dl>
-      <div className="mt-3 flex flex-wrap gap-x-5 border-t border-wa-border pt-3 dark:border-wa-border-dark">
+      <div className="mt-3 flex flex-wrap gap-x-5 border-t border-line pt-3 ">
         <IrA organizacion={organizacion} apartado="dominios">
           {organizacion.domains.length === 1 ? '1 dominio' : `${organizacion.domains.length} dominios`}
         </IrA>

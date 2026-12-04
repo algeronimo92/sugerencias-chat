@@ -51,11 +51,11 @@ export function ImportRowsPicker({ batchId, status, selected, onChange }: Props)
   }
 
   return (
-    <div className="rounded-lg border border-wa-border dark:border-wa-border-dark">
-      <div className="flex items-center gap-2 border-b border-wa-border p-2 dark:border-wa-border-dark">
+    <div className="rounded-lg border border-line ">
+      <div className="flex items-center gap-2 border-b border-line p-2 ">
         {onChange && <Checkbox checked={pageAllChosen} onCheckedChange={togglePage} aria-label="Marcar toda la página" />}
         <span className="relative flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
           <Input
             type="search"
             value={search}
@@ -66,18 +66,18 @@ export function ImportRowsPicker({ batchId, status, selected, onChange }: Props)
           />
         </span>
       </div>
-      <ul className="max-h-72 divide-y divide-wa-border overflow-y-auto dark:divide-wa-border-dark" aria-busy={isLoading}>
-        {isLoading && <li className="p-3 text-xs text-wa-muted dark:text-wa-muted-dark">Cargando…</li>}
-        {!isLoading && rows.length === 0 && <li className="p-3 text-xs text-wa-muted dark:text-wa-muted-dark">Nada que mostrar.</li>}
+      <ul className="max-h-72 divide-y divide-line overflow-y-auto " aria-busy={isLoading}>
+        {isLoading && <li className="p-3 text-xs text-fg-muted ">Cargando…</li>}
+        {!isLoading && rows.length === 0 && <li className="p-3 text-xs text-fg-muted ">Nada que mostrar.</li>}
         {rows.map(row => (
           <li key={row.id}>
             <label className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs">
               {onChange && <Checkbox checked={chosen.has(row.id)} onCheckedChange={() => toggle(row.id)} />}
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-wa-text dark:text-wa-text-dark">
+                <span className="block truncate font-medium text-fg ">
                   {row.nombre || formatPhone(row.telefono) || 'Sin nombre'}
                 </span>
-                <span className="block truncate text-wa-muted dark:text-wa-muted-dark">
+                <span className="block truncate text-fg-muted ">
                   {row.row_number ? `Fila ${row.row_number} · ` : ''}
                   {formatPhone(row.telefono) || 'Sin número'}
                   {row.error ? ` · ${row.error}` : ''}
@@ -85,14 +85,14 @@ export function ImportRowsPicker({ batchId, status, selected, onChange }: Props)
               </span>
               {row.exists && <Badge variant="info" size="md">Ya en la agenda</Badge>}
               {lastChat(row.ultima_interaccion_at) && (
-                <span className="shrink-0 text-wa-muted dark:text-wa-muted-dark">{lastChat(row.ultima_interaccion_at)}</span>
+                <span className="shrink-0 text-fg-muted ">{lastChat(row.ultima_interaccion_at)}</span>
               )}
             </label>
           </li>
         ))}
       </ul>
       {pages > 1 && (
-        <div className="flex items-center justify-between border-t border-wa-border px-2 py-1.5 text-xs text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+        <div className="flex items-center justify-between border-t border-line px-2 py-1.5 text-xs text-fg-muted ">
           <Button variant="ghost" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Página anterior">
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>

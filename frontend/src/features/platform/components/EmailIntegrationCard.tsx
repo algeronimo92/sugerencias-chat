@@ -12,8 +12,8 @@ import {
 import { EmailConnectCard } from './EmailConnectCard'
 import { EmailSmtpForm } from './EmailSmtpForm'
 
-const cardClass = 'space-y-3 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark'
-const hintClass = 'text-[11px] text-wa-muted dark:text-wa-muted-dark'
+const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
+const hintClass = 'text-[11px] text-fg-muted '
 const errorClass = 'text-xs text-red-500 dark:text-red-400'
 
 function stateOf(status: EmailSettingsStatus | undefined, failed: boolean): { state: IntegrationState; label?: string } {
@@ -41,7 +41,7 @@ export function EmailIntegrationCard() {
     >
       {isLoading && (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-5 w-5 animate-spin text-wa-muted dark:text-wa-muted-dark" aria-label="Cargando" />
+          <Loader2 className="h-5 w-5 animate-spin text-fg-muted " aria-label="Cargando" />
         </div>
       )}
       {!isLoading && (error || !status) && (
@@ -71,7 +71,7 @@ function EmailSettingsView({ status }: { status: EmailSettingsStatus }) {
           type="button"
           onClick={() => setSmtpOpen((open) => !open)}
           aria-expanded={smtpOpen}
-          className="flex w-full items-center justify-between gap-2 text-left text-sm font-medium text-wa-text dark:text-wa-text-dark"
+          className="flex w-full items-center justify-between gap-2 text-left text-sm font-medium text-fg "
         >
           {status.oauth_available.length > 0 ? 'Otro proveedor (SMTP)' : 'Configurar con SMTP'}
           <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${smtpOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -89,7 +89,7 @@ function EmailSettingsView({ status }: { status: EmailSettingsStatus }) {
             </Button>
           </div>
           {test.isSuccess && (
-            <p className="flex items-center gap-1 text-xs text-wa-primary-strong dark:text-wa-primary" role="status">
+            <p className="flex items-center gap-1 text-xs text-accent-strong dark:text-accent" role="status">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               Enviado a {test.data.recipient}. Revisa también la carpeta de spam.
             </p>
@@ -115,14 +115,14 @@ function StatusNote({ status }: { status: EmailSettingsStatus }) {
   if (status.configured) {
     const from = status.mode === 'oauth' ? status.oauth_account_email : status.from_address
     return (
-      <p className="rounded-lg border border-green-200 bg-green-50/60 px-3 py-2 text-[11px] text-wa-primary-strong dark:border-green-900/60 dark:bg-green-950/20 dark:text-wa-primary">
+      <p className="rounded-lg border border-green-200 bg-green-50/60 px-3 py-2 text-[11px] text-accent-strong dark:border-green-900/60 dark:bg-green-950/20 dark:text-accent">
         Se envía desde {from}.
       </p>
     )
   }
   if (status.platform_available) {
     return (
-      <p className="rounded-lg border border-wa-border bg-wa-hover px-3 py-2 text-[11px] text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark">
+      <p className="rounded-lg border border-line bg-subtle px-3 py-2 text-[11px] text-fg-muted dark:bg-surface-raised ">
         Por ahora las invitaciones salen del correo de la plataforma.
       </p>
     )

@@ -49,7 +49,7 @@ export function ErpSyncCard() {
 
   if (isLoading) {
     return (
-      <div className="mb-4 rounded-xl border border-wa-border bg-white p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark" aria-busy="true">
+      <div className="mb-4 rounded-xl border border-line bg-white p-4 dark:bg-surface" aria-busy="true">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="mt-2 h-3 w-72" />
       </div>
@@ -59,11 +59,11 @@ export function ErpSyncCard() {
 
   if (!hasFeature('catalogs.erp_sync')) {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-wa-border bg-white p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-        <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-white p-4 dark:bg-surface">
+        <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Precios sincronizados con tu sistema</p>
-          <p className="mt-1 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+          <p className="text-sm font-semibold text-fg ">Precios sincronizados con tu sistema</p>
+          <p className="mt-1 text-sm leading-6 text-fg-muted ">
             {upsell('catalogs.erp_sync')}
             {status.configured && ' Los precios que ya se trajeron se quedan, pero no se vuelven a sincronizar.'}
           </p>
@@ -74,13 +74,13 @@ export function ErpSyncCard() {
 
   if (!status.configured) {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-wa-border bg-white p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-        <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-white p-4 dark:bg-surface">
+        <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Sin ERP conectado</p>
-          <p className="mt-1 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+          <p className="text-sm font-semibold text-fg ">Sin ERP conectado</p>
+          <p className="mt-1 text-sm leading-6 text-fg-muted ">
             Si tu negocio ya tiene la lista de precios en un ERP, conéctalo en{' '}
-            <Link to="/integraciones#erp" className="font-medium text-wa-primary-strong underline dark:text-wa-primary">Integraciones</Link>
+            <Link to="/integraciones#erp" className="font-medium text-accent-strong underline dark:text-accent">Integraciones</Link>
             {' '}y los servicios y paquetes se traerán solos cada hora.
           </p>
         </div>
@@ -90,14 +90,14 @@ export function ErpSyncCard() {
 
   const syncedAt = status.synced_at ? new Date(status.synced_at) : null
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-wa-border bg-white p-4 sm:flex-row sm:items-start sm:justify-between dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-start sm:justify-between dark:bg-surface">
       <div className="flex min-w-0 items-start gap-3">
-        <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
+        <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong dark:text-accent" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">
-            Lista de precios del ERP <span className="font-normal text-wa-muted dark:text-wa-muted-dark">· {hostOf(status.url ?? '')}</span>
+          <p className="text-sm font-semibold text-fg ">
+            Lista de precios del ERP <span className="font-normal text-fg-muted ">· {hostOf(status.url ?? '')}</span>
           </p>
-          <p className="mt-1 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-1 text-sm leading-6 text-fg-muted ">
             {syncedAt
               ? `Última sincronización: ${syncedAt.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' })}`
               : 'Todavía no se sincronizó.'}

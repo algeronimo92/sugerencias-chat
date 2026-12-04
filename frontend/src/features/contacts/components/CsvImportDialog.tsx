@@ -120,7 +120,7 @@ export function CsvImportDialog({ onClose, onCreated }: Props) {
 
       {table && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-wa-muted dark:text-wa-muted-dark">
+          <p className="text-sm text-fg-muted ">
             {table.totalRows.toLocaleString('es-PE')} filas. Revisa qué columna corresponde a cada dato; el teléfono es obligatorio.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -134,13 +134,13 @@ export function CsvImportDialog({ onClose, onCreated }: Props) {
               </label>
             ))}
           </div>
-          <div className="overflow-x-auto rounded-lg border border-wa-border dark:border-wa-border-dark">
+          <div className="overflow-x-auto rounded-lg border border-line ">
             <table className="min-w-full text-left text-xs">
               <caption className="sr-only">Primeras filas del archivo</caption>
-              <thead className="bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+              <thead className="bg-subtle text-fg-muted ">
                 <tr>{table.columns.map(column => <th key={column.id} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{column.name}</th>)}</tr>
               </thead>
-              <tbody className="divide-y divide-wa-border text-wa-text dark:divide-wa-border-dark dark:text-wa-text-dark">
+              <tbody className="divide-y divide-line text-fg ">
                 {table.rows.map(row => (
                   <tr key={row.id}>{row.cells.map(cell => <td key={cell.id} className="whitespace-nowrap px-3 py-1.5">{cell.value}</td>)}</tr>
                 ))}

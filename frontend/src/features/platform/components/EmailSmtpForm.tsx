@@ -5,7 +5,7 @@ import { Input, Select, labelClass } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useSaveEmailSettings, type EmailSettingsStatus } from '../hooks/useEmailSettings'
 
-const hintClass = 'text-[11px] text-wa-muted dark:text-wa-muted-dark'
+const hintClass = 'text-[11px] text-fg-muted '
 const errorClass = 'text-xs text-red-500 dark:text-red-400'
 
 type Security = 'starttls' | 'ssl'
@@ -153,7 +153,7 @@ export function EmailSmtpForm({ status }: { status: EmailSettingsStatus }) {
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {saved && (
-          <span className="mr-auto flex items-center gap-1 text-xs text-wa-primary-strong dark:text-wa-primary">
+          <span className="mr-auto flex items-center gap-1 text-xs text-accent-strong dark:text-accent">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </span>
         )}

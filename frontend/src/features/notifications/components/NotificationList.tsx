@@ -35,7 +35,7 @@ export function NotificationList({
   onOpen,
 }: Props) {
   if (isLoading) {
-    return <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-wa-muted" /></div>
+    return <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-fg-muted" /></div>
   }
 
   if (isError) {
@@ -43,7 +43,7 @@ export function NotificationList({
       <div className="px-5 py-10 text-center">
         <BellOff className="mx-auto mb-2 h-7 w-7 text-red-300 dark:text-red-700" />
         <p className="text-sm font-medium text-red-600 dark:text-red-400">No se pudo cargar el historial</p>
-        <p className="mt-1 text-[10px] text-wa-muted">{error instanceof Error ? error.message : 'Error de conexión'}</p>
+        <p className="mt-1 text-[10px] text-fg-muted">{error instanceof Error ? error.message : 'Error de conexión'}</p>
         <Button variant="secondary" size="sm" onClick={onRetry} disabled={isFetching} className="mt-3">
           {isFetching && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
           Reintentar
@@ -56,7 +56,7 @@ export function NotificationList({
     return (
       <div className="px-5 py-14 text-center">
         <Bell className="mx-auto mb-2 h-7 w-7 text-gray-300 dark:text-gray-600" />
-        <p className="text-sm text-wa-muted dark:text-wa-muted-dark">{unreadOnly ? 'No tienes notificaciones pendientes' : 'Todavía no tienes notificaciones'}</p>
+        <p className="text-sm text-fg-muted ">{unreadOnly ? 'No tienes notificaciones pendientes' : 'Todavía no tienes notificaciones'}</p>
       </div>
     )
   }
@@ -68,7 +68,7 @@ export function NotificationList({
       ))}
       {hasNextPage && (
         <div className="p-3 text-center">
-          <button type="button" onClick={onLoadMore} disabled={isFetchingNextPage} className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium text-wa-primary-strong hover:bg-green-50 disabled:opacity-40 dark:text-wa-primary dark:hover:bg-green-950/40">
+          <button type="button" onClick={onLoadMore} disabled={isFetchingNextPage} className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium text-accent-strong hover:bg-green-50 disabled:opacity-40 dark:text-accent dark:hover:bg-green-950/40">
             {isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isFetchingNextPage ? 'Cargando...' : 'Cargar notificaciones anteriores'}
           </button>

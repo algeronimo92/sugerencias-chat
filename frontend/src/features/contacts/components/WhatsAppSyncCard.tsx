@@ -56,13 +56,13 @@ export function WhatsAppSyncCard({ onReview }: { onReview: (batchId: string) => 
   }
 
   return (
-    <section aria-label="Contactos del celular" className="rounded-xl border border-wa-border bg-white p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <section aria-label="Contactos del celular" className="rounded-xl border border-line bg-white p-4 dark:bg-surface">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
-          <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-wa-primary" aria-hidden="true" />
+          <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-wa-text dark:text-white">Contactos del celular</h2>
-            <p className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+            <h2 className="text-sm font-semibold text-fg dark:text-white">Contactos del celular</h2>
+            <p className="mt-0.5 text-sm text-fg-muted ">
               {waiting > 0
                 ? `${contactsLabel(waiting)} de la app WhatsApp Business esperan que elijas cuáles importar.`
                 : 'Los cambios de la agenda del celular llegan solos.'}
@@ -80,7 +80,7 @@ export function WhatsAppSyncCard({ onReview }: { onReview: (batchId: string) => 
               </ul>
             )}
             {canRetry && (
-              <p className="mt-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-2 text-xs text-fg-muted ">
                 Meta acepta el pedido hasta el {deadline(status.syncs.find(sync => sync.can_retry)?.window_ends_at ?? null)}.
               </p>
             )}
@@ -98,11 +98,11 @@ export function WhatsAppSyncCard({ onReview }: { onReview: (batchId: string) => 
           )}
         </div>
       </div>
-      <label className="mt-3 flex items-start gap-2 border-t border-wa-border pt-3 text-sm text-wa-text dark:border-wa-border-dark dark:text-wa-text-dark">
+      <label className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-sm text-fg ">
         <Checkbox checked={status.auto_import} onCheckedChange={toggleAuto} disabled={setAutoImport.isPending} className="mt-0.5" />
         <span>
           Agregar solos los contactos nuevos que guarden en el celular
-          <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">Apagado, esperan acá a que alguien los elija.</span>
+          <span className="block text-xs text-fg-muted ">Apagado, esperan acá a que alguien los elija.</span>
         </span>
       </label>
     </section>

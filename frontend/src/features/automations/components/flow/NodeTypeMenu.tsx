@@ -61,21 +61,21 @@ export function NodeTypeMenu({ x, y, onPick, onClose }: {
       aria-label="Agregar un paso conectado"
       onKeyDown={onArrow}
       style={{ left, top: y, width: MENU_WIDTH, maxHeight: `calc(100vh - ${MARGIN * 2}px)` }}
-      className="fixed z-[70] overflow-y-auto rounded-xl border border-wa-border bg-white p-1.5 shadow-2xl dark:border-flow-border-dark dark:bg-flow-panel-dark"
+      className="fixed z-[70] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-2xl dark:border-flow-border-dark dark:bg-flow-panel-dark"
     >
-      <p className="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-wa-muted dark:text-wa-muted-dark">Agregar paso conectado</p>
+      <p className="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted ">Agregar paso conectado</p>
       {FLOW_PALETTE.map(({ type, label, icon: Icon, description }) => (
         <button
           key={type}
           type="button"
           role="menuitem"
           onClick={() => onPick(type)}
-          className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-wa-hover focus:bg-wa-hover focus:outline-none dark:hover:bg-white/5 dark:focus:bg-white/5"
+          className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-subtle focus:bg-subtle focus:outline-none dark:hover:bg-white/5 dark:focus:bg-white/5"
         >
           <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${FLOW_TONES[flowTone(type)].icon}`} aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-wa-text dark:text-white">{label}</span>
-            <span className="block text-[10px] text-wa-muted dark:text-wa-muted-dark">{description}</span>
+            <span className="block text-xs font-semibold text-fg dark:text-white">{label}</span>
+            <span className="block text-[10px] text-fg-muted ">{description}</span>
           </span>
         </button>
       ))}

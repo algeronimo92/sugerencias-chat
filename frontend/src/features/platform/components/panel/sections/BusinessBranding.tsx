@@ -50,17 +50,17 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
 
   return (
     <form
-      className="rounded-xl border border-wa-border bg-white p-4 sm:p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark"
+      className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface"
       onSubmit={(evento) => {
         evento.preventDefault();
         guardar.mutate();
       }}
     >
-      <h3 className="text-sm font-semibold text-wa-text dark:text-white">Nombre y color</h3>
-      <p className="mt-1 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+      <h3 className="text-sm font-semibold text-fg dark:text-white">Nombre y color</h3>
+      <p className="mt-1 text-xs leading-5 text-fg-muted ">
         Se ven en el acceso, el encabezado y la app instalada del negocio, y son el pie por defecto de sus botones y listas de WhatsApp.
       </p>
-      <label htmlFor={`${formId}-nombre`} className="mt-3 block text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+      <label htmlFor={`${formId}-nombre`} className="mt-3 block text-xs font-semibold text-fg ">
         Nombre visible
       </label>
       <Input
@@ -69,9 +69,9 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
         onChange={(evento) => setNombre(evento.target.value)}
         maxLength={60}
         placeholder={organizacion.name}
-        className="mt-1.5 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+        className="mt-1.5 h-10 border-line bg-white dark:bg-surface-raised"
       />
-      <label htmlFor={`${formId}-color`} className="mt-3 block text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+      <label htmlFor={`${formId}-color`} className="mt-3 block text-xs font-semibold text-fg ">
         Color principal
       </label>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#00a884"}
           onChange={(evento) => setColor(evento.target.value)}
           aria-label="Elegir color principal"
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-wa-border bg-white p-1 dark:border-wa-border-dark dark:bg-wa-head-dark"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-white p-1 dark:bg-surface-raised"
         />
         <Input
           id={`${formId}-color`}
@@ -88,7 +88,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           onChange={(evento) => setColor(evento.target.value.trim())}
           maxLength={7}
           aria-invalid={!colorValido}
-          className="h-10 max-w-32 border-wa-border bg-white font-mono dark:border-wa-border-dark dark:bg-wa-head-dark"
+          className="h-10 max-w-32 border-line bg-white font-mono dark:bg-surface-raised"
         />
         <span
           className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-white"
@@ -98,14 +98,14 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           Botón
         </span>
       </div>
-      <p className={`mt-2 text-xs ${colorValido ? "text-wa-muted dark:text-wa-muted-dark" : "text-red-600 dark:text-red-300"}`}>
+      <p className={`mt-2 text-xs ${colorValido ? "text-fg-muted dark:text-fg-muted" : "text-red-600 dark:text-red-300"}`}>
         {contraste === null
           ? "Usa el formato #RRGGBB."
           : `Contraste con texto blanco: ${contraste.toFixed(1)}:1${colorValido ? "" : ` (mínimo ${CONTRASTE_MINIMO}:1, elige un tono más oscuro)`}`}
       </p>
       {guardar.isError && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{mensajeDeError(guardar.error)}</p>}
       <div className="mt-4 flex items-center justify-end gap-3">
-        {guardar.isSuccess && <span className="text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">Guardado</span>}
+        {guardar.isSuccess && <span className="text-xs font-semibold text-accent-strong dark:text-accent">Guardado</span>}
         <Button type="submit" size="sm" disabled={guardar.isPending || !colorValido}>
           {guardar.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
           Guardar marca
@@ -137,13 +137,13 @@ function LogoNegocio({ organizacion, marca }: ParteProps) {
     (subirLogo.isError ? mensajeDeError(subirLogo.error) : quitarLogo.isError ? mensajeDeError(quitarLogo.error) : null);
 
   return (
-    <div className="rounded-xl border border-wa-border bg-white p-4 sm:p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-      <h3 className="text-sm font-semibold text-wa-text dark:text-white">Logo</h3>
-      <p className="mt-1 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+    <div className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface">
+      <h3 className="text-sm font-semibold text-fg dark:text-white">Logo</h3>
+      <p className="mt-1 text-xs leading-5 text-fg-muted ">
         PNG, JPG o WEBP de hasta 2 MB. Se ajusta a un cuadrado y también es el ícono de la app instalada.
       </p>
       <div className="mt-3 flex items-center gap-4">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-wa-border bg-white dark:border-wa-border-dark">
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-white ">
           {marca.has_logo ? (
             <img
               src={`/api/platform/organizations/${organizacion.id}/branding/logo?v=${marca.version}`}
@@ -151,11 +151,11 @@ function LogoNegocio({ organizacion, marca }: ParteProps) {
               className="h-full w-full object-contain"
             />
           ) : (
-            <span className="text-xs text-wa-muted">Sin logo</span>
+            <span className="text-xs text-fg-muted">Sin logo</span>
           )}
         </span>
         <div className="flex flex-col gap-2">
-          <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-wa-border px-3 text-sm font-semibold text-wa-text transition hover:border-wa-primary/40 hover:bg-wa-primary/5 focus-within:ring-2 focus-within:ring-wa-primary dark:border-wa-border-dark dark:text-wa-text-dark">
+          <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg transition hover:border-accent/40 hover:bg-accent/5 focus-within:ring-2 focus-within:ring-accent ">
             {subirLogo.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             {marca.has_logo ? "Cambiar logo" : "Subir logo"}
             <input
@@ -199,7 +199,7 @@ export function BusinessBranding({ organizacion }: { organizacion: Organization 
       await fetchOrganizationBranding(organizacion),
   });
 
-  if (marca.isLoading) return <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando marca…</p>;
+  if (marca.isLoading) return <p className="text-xs text-fg-muted ">Cargando marca…</p>;
   if (marca.isError) return <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(marca.error)}</p>;
   if (!marca.data) return null;
 

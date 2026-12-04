@@ -68,17 +68,17 @@ function UsageBanner() {
     )
   }
   if (data.monthly_quota === null) {
-    return <p className="mt-4 text-sm text-wa-muted dark:text-wa-muted-dark">{data.used_this_month} sugerencias generadas este mes · sin límite mensual.</p>
+    return <p className="mt-4 text-sm text-fg-muted ">{data.used_this_month} sugerencias generadas este mes · sin límite mensual.</p>
   }
   const percent = data.monthly_quota > 0 ? Math.min(100, Math.round((data.used_this_month / data.monthly_quota) * 100)) : 100
   return (
     <div className="mt-4 max-w-md">
       <div className="flex items-baseline justify-between text-sm">
-        <span className="text-wa-text dark:text-wa-text-dark">{data.used_this_month} de {data.monthly_quota} sugerencias este mes</span>
-        <span className="text-xs text-wa-muted dark:text-wa-muted-dark">Quedan {data.remaining}</span>
+        <span className="text-fg ">{data.used_this_month} de {data.monthly_quota} sugerencias este mes</span>
+        <span className="text-xs text-fg-muted ">Quedan {data.remaining}</span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-wa-field dark:bg-wa-field-dark" role="progressbar" aria-valuenow={data.used_this_month} aria-valuemin={0} aria-valuemax={data.monthly_quota} aria-label="Uso mensual del asistente">
-        <div className={`h-full rounded-full ${percent >= 90 ? 'bg-amber-500' : 'bg-wa-primary'}`} style={{ width: `${percent}%` }} />
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle " role="progressbar" aria-valuenow={data.used_this_month} aria-valuemin={0} aria-valuemax={data.monthly_quota} aria-label="Uso mensual del asistente">
+        <div className={`h-full rounded-full ${percent >= 90 ? 'bg-amber-500' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
       </div>
     </div>
   )
@@ -96,7 +96,7 @@ function ProfilePanel() {
     setDraft(values)
   }, [data])
 
-  if (isLoading) return <p className="text-sm text-wa-muted dark:text-wa-muted-dark">Cargando perfil…</p>
+  if (isLoading) return <p className="text-sm text-fg-muted ">Cargando perfil…</p>
   if (error) return <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(error)}</p>
 
   return (
@@ -110,7 +110,7 @@ function ProfilePanel() {
         })
       }}
     >
-      <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm leading-6 text-fg-muted ">
         El asistente usa estos datos para presentar tu negocio y redactar las sugerencias con tu estilo. Deja vacío lo que no aplique: nunca inventa lo que falta.
       </p>
       <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -137,8 +137,8 @@ function ProfilePanel() {
         })}
       </div>
       <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
-          Los precios se cargan en <Link to="/catalogs" className="font-semibold text-wa-primary-strong hover:underline dark:text-wa-primary">Catálogos › Servicios</Link>.
+        <p className="text-xs text-fg-muted ">
+          Los precios se cargan en <Link to="/catalogs" className="font-semibold text-accent-strong hover:underline dark:text-accent">Catálogos › Servicios</Link>.
         </p>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -159,18 +159,18 @@ export function AiAssistantPage() {
   const initialServiceId = Number.isInteger(serviceParam) && serviceParam > 0 ? serviceParam : null
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto bg-wa-app dark:bg-wa-app-dark">
+    <div className="h-full overflow-x-hidden overflow-y-auto bg-canvas ">
       <main className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-wa-text dark:text-white">Asistente IA</h1>
-          <p className="mt-1.5 max-w-prose text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg dark:text-white">Asistente IA</h1>
+          <p className="mt-1.5 max-w-prose text-sm leading-6 text-fg-muted ">
             Lo que el asistente sabe de tu negocio para sugerir respuestas a tu equipo.
           </p>
           <UsageBanner />
           <div
             role="group"
             aria-label="Secciones del asistente"
-            className="mt-5 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-wa-border bg-white p-1 dark:border-wa-border-dark dark:bg-wa-panel-dark sm:w-fit"
+            className="mt-5 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-white p-1 dark:bg-surface sm:w-fit"
           >
             {TABS.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={tabClass(tab === key)}>

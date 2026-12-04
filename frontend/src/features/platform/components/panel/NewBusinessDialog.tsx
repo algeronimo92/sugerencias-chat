@@ -38,18 +38,18 @@ export function NewBusinessDialog() {
   return (
     <DialogPrimitive.Root open={abierto} onOpenChange={(open) => { if (!crear.isPending) { setAbierto(open); if (!open) setCredenciales(null); } }}>
       <DialogPrimitive.Trigger asChild>
-        <Button className="h-11 gap-2 bg-wa-primary-strong px-4 text-sm hover:bg-wa-primary-deep">
+        <Button className="h-11 gap-2 bg-accent-strong px-4 text-sm hover:bg-accent-deep">
           <Plus className="h-4 w-4" aria-hidden="true" />
           Nuevo negocio
         </Button>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
-        <DialogPrimitive.Content className={`${dialogContentPositionClass} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-wa-border bg-white p-5 shadow-xl sm:p-8 dark:border-wa-border-dark dark:bg-wa-panel-dark`} onOpenAutoFocus={(evento) => { evento.preventDefault(); nombreRef.current?.focus(); }} onEscapeKeyDown={(evento) => { if (crear.isPending) evento.preventDefault(); }} onPointerDownOutside={(evento) => { if (crear.isPending) evento.preventDefault(); }}>
+        <DialogPrimitive.Content className={`${dialogContentPositionClass} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl sm:p-8 dark:bg-surface`} onOpenAutoFocus={(evento) => { evento.preventDefault(); nombreRef.current?.focus(); }} onEscapeKeyDown={(evento) => { if (crear.isPending) evento.preventDefault(); }} onPointerDownOutside={(evento) => { if (crear.isPending) evento.preventDefault(); }}>
       {credenciales ? (
         <div>
-          <DialogPrimitive.Title className="text-xl font-bold tracking-[-0.025em] text-wa-text dark:text-white">Negocio creado</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-1.5 mb-5 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+          <DialogPrimitive.Title className="text-xl font-bold tracking-[-0.025em] text-fg dark:text-white">Negocio creado</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="mt-1.5 mb-5 max-w-lg text-sm leading-6 text-fg-muted ">
             Este es su acceso directo a la base de datos: administra los datos de su esquema y nada más.
           </DialogPrimitive.Description>
           <DbCredentials credenciales={credenciales} />
@@ -66,17 +66,17 @@ export function NewBusinessDialog() {
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex gap-4">
-            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-wa-primary/10 text-wa-primary-strong sm:flex dark:bg-wa-primary/15 dark:text-wa-primary">
+            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-strong sm:flex dark:bg-accent/15 dark:text-accent">
               <Building2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <DialogPrimitive.Title className="text-xl font-bold tracking-[-0.025em] text-wa-text dark:text-white">Crear negocio</DialogPrimitive.Title>
-              <DialogPrimitive.Description className="mt-1.5 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+              <DialogPrimitive.Title className="text-xl font-bold tracking-[-0.025em] text-fg dark:text-white">Crear negocio</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="mt-1.5 max-w-lg text-sm leading-6 text-fg-muted ">
                 Prepara el espacio y el dominio principal. La cuenta administradora es opcional.
               </DialogPrimitive.Description>
             </div>
           </div>
-          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} aria-label="Cerrar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted hover:bg-wa-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary dark:text-wa-muted-dark dark:hover:bg-wa-hover-dark">
+          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} aria-label="Cerrar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ">
             <X className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
         </div>
@@ -90,9 +90,9 @@ export function NewBusinessDialog() {
 
         {crear.isError && <div className="mt-5"><AvisoError mensaje={mensajeDeError(crear.error)} /></div>}
 
-        <div className="mt-7 flex flex-col-reverse gap-3 border-t border-wa-border pt-5 sm:flex-row sm:items-center sm:justify-end dark:border-white/10">
-          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} className="h-11 rounded-xl border border-wa-border px-5 text-sm font-semibold text-wa-muted transition hover:bg-gray-50 hover:text-wa-text disabled:opacity-50 dark:border-white/10 dark:text-wa-muted-dark dark:hover:bg-white/5 dark:hover:text-white">Cancelar</button>
-          <button type="submit" disabled={crear.isPending} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-wa-primary-strong px-5 text-sm font-semibold text-white transition hover:bg-wa-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary disabled:cursor-wait disabled:opacity-60">
+        <div className="mt-7 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end dark:border-white/10">
+          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} className="h-11 rounded-xl border border-line px-5 text-sm font-semibold text-fg-muted transition hover:bg-gray-50 hover:text-fg disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">Cancelar</button>
+          <button type="submit" disabled={crear.isPending} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
             {crear.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {crear.isPending ? "Preparando negocio…" : "Crear negocio"}
           </button>
@@ -116,13 +116,13 @@ function CampoNegocio({ label, icon: Icon, optional = false, ref, ...input }: Ca
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-2 flex items-center justify-between text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+      <label htmlFor={id} className="mb-2 flex items-center justify-between text-sm font-semibold text-fg ">
         {label}
-        {optional && <span className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Opcional</span>}
+        {optional && <span className="text-xs font-medium text-fg-muted ">Opcional</span>}
       </label>
-      <span className="flex overflow-hidden rounded-xl border border-wa-border bg-gray-50/70 transition focus-within:border-wa-primary focus-within:bg-white focus-within:ring-4 focus-within:ring-wa-primary/10 dark:border-white/10 dark:bg-[#0b0e18] dark:focus-within:border-wa-primary dark:focus-within:bg-[#0b0e18]">
-        <span className="flex w-11 shrink-0 items-center justify-center border-r border-wa-border text-wa-muted dark:border-white/10 dark:text-wa-muted-dark"><Icon className="h-4 w-4" aria-hidden="true" /></span>
-        <input id={id} ref={ref} className="h-11 w-full bg-transparent px-3 text-sm text-wa-text outline-none placeholder:text-wa-muted/70 dark:text-white" {...input} />
+      <span className="flex overflow-hidden rounded-xl border border-line bg-gray-50/70 transition focus-within:border-accent focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10 dark:border-white/10 dark:bg-[#0b0e18] dark:focus-within:bg-[#0b0e18]">
+        <span className="flex w-11 shrink-0 items-center justify-center border-r border-line text-fg-muted dark:border-white/10 "><Icon className="h-4 w-4" aria-hidden="true" /></span>
+        <input id={id} ref={ref} className="h-11 w-full bg-transparent px-3 text-sm text-fg outline-none placeholder:text-fg-muted/70 dark:text-white" {...input} />
       </span>
     </div>
   );

@@ -31,7 +31,7 @@ export function ReminderCard() {
       stateLabel={stateLabel}
     >
       {isLoading ? (
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-wa-muted" aria-label="Cargando recordatorios" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando recordatorios" />
       ) : isError || !data ? (
         <p className="text-xs text-red-500 dark:text-red-400">No se pudieron cargar los recordatorios.</p>
       ) : (
@@ -126,7 +126,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
       <Readiness settings={settings} />
 
       {settings.templates.length === 0 ? (
-        <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-sm leading-6 text-fg-muted ">
           Para activarlos, crea en Plantillas una plantilla oficial de categoría Utilidad, visible para todo el equipo, y espera a que Meta la apruebe.
         </p>
       ) : (
@@ -160,16 +160,16 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
               </Button>
             )}
             <ReminderHoursField value={hours} disabled={save.isPending} onChange={value => change(() => setHoursChoice(value))} />
-            <label className="flex items-start gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+            <label className="flex items-start gap-2 text-sm text-fg ">
               <Checkbox checked={manual} onCheckedChange={value => change(() => setManualChoice(value))} disabled={save.isPending} />
               <span>
                 Recordar también los eventos cargados a mano en el calendario
-                <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+                <span className="block text-xs text-fg-muted ">
                   Solo si el evento trae el teléfono del paciente (por ejemplo, &quot;Teléfono: 987 654 321&quot;). Sin lead, los datos de la cita salen como &quot;-&quot;. El tratamiento es lo que va después del último guion del título (por ejemplo, &quot;Rosa Díaz - Botox&quot;); el nombre, las fechas y quien atiende entre paréntesis no se le mandan.
                 </span>
               </span>
             </label>
-            <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+            <p className="text-xs text-fg-muted ">
               Si la cita se mueve en el calendario, el recordatorio sale a la hora nueva y la cita y la ficha del lead la toman; si se borra, no sale y te avisamos. Una cita agendada después del momento de un recordatorio no lo recibe (agendada para dentro de tres horas, se saltea el de un día antes), pero sí los siguientes. Uno que falla se puede reintentar desde el historial. Las citas de prueba nunca recuerdan.
             </p>
           </div>
@@ -182,7 +182,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
         </Button>
         {save.isError && <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>}
         {save.isSuccess && !dirty && (
-          <p role="status" className="inline-flex items-center gap-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">
             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </p>
         )}

@@ -40,7 +40,7 @@ function TemplateForm({ template, onDone }: { template: KnowledgeTemplate | null
 
   return (
     <form
-      className="mt-4 space-y-3 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark"
+      className="mt-4 space-y-3 rounded-xl border border-line p-4 "
       onSubmit={event => {
         event.preventDefault()
         save.mutate({
@@ -73,10 +73,10 @@ function TemplateForm({ template, onDone }: { template: KnowledgeTemplate | null
         <label htmlFor={`${formId}-content`} className={labelClass}>Contenido</label>
         <Textarea id={`${formId}-content`} rows={10} value={content} onChange={event => setContent(event.target.value)} maxLength={100_000} required
           placeholder="Qué es, para quién es, sesiones recomendadas, contraindicaciones, cuidados y objeciones frecuentes. Cada negocio la ajusta a su forma de trabajar." />
-        <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">Los negocios importan una copia propia y la editan; cambiar esta plantilla no modifica las copias ya importadas.</p>
+        <p className="mt-1 text-xs text-fg-muted ">Los negocios importan una copia propia y la editan; cambiar esta plantilla no modifica las copias ya importadas.</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+        <label className="flex items-center gap-2 text-sm text-fg ">
           <Checkbox checked={active} onCheckedChange={checked => setActive(checked === true)} />
           Visible para los negocios
         </label>
@@ -103,14 +103,14 @@ export function KnowledgeTemplatesPanel() {
   const typeLabel = (key: string | null) => TYPES.find(type => type.key === key)?.label ?? 'Sin tipo'
 
   return (
-    <section className="mt-8 rounded-xl border border-wa-border bg-white p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark" aria-labelledby="plantillas-conocimiento">
+    <section className="mt-8 rounded-xl border border-line bg-white p-5 dark:bg-surface" aria-labelledby="plantillas-conocimiento">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 id="plantillas-conocimiento" className="flex items-center gap-2 text-lg font-bold text-wa-text dark:text-white">
-            <BookText className="h-5 w-5 text-wa-primary" aria-hidden="true" />
+          <h2 id="plantillas-conocimiento" className="flex items-center gap-2 text-lg font-bold text-fg dark:text-white">
+            <BookText className="h-5 w-5 text-accent" aria-hidden="true" />
             Plantillas de conocimiento
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-1 max-w-2xl text-sm text-fg-muted ">
             Fichas de tratamientos, preguntas frecuentes y guiones que cada negocio puede importar en Asistente IA › Conocimiento y editar a su gusto.
           </p>
         </div>
@@ -124,26 +124,26 @@ export function KnowledgeTemplatesPanel() {
 
       {editing === 'new' && <TemplateForm template={null} onDone={() => setEditing(null)} />}
 
-      {isLoading && <p className="mt-4 text-sm text-wa-muted dark:text-wa-muted-dark">Cargando…</p>}
+      {isLoading && <p className="mt-4 text-sm text-fg-muted ">Cargando…</p>}
       {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-300">{extractErrorMessage(error)}</p>}
       {!isLoading && !error && templates.length === 0 && editing !== 'new' && (
-        <p className="mt-4 rounded-lg border border-dashed border-wa-border p-6 text-center text-sm text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+        <p className="mt-4 rounded-lg border border-dashed border-line p-6 text-center text-sm text-fg-muted ">
           Todavía no hay plantillas. Crea la primera, por ejemplo la ficha del Hollywood Peel.
         </p>
       )}
       <ul className="mt-4 space-y-2" aria-label="Plantillas de conocimiento">
         {templates.map(template => (
-          <li key={template.id} className="rounded-lg border border-wa-border/70 p-3 dark:border-wa-border-dark/70">
+          <li key={template.id} className="rounded-lg border border-line/70 p-3 ">
             {editing === template.id ? (
               <TemplateForm template={template} onDone={() => setEditing(null)} />
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+                  <p className="truncate text-sm font-semibold text-fg ">
                     {template.title}
-                    {!template.is_active && <span className="ml-2 rounded bg-wa-field px-1.5 py-0.5 text-[11px] font-medium text-wa-muted dark:bg-wa-field-dark">Oculta</span>}
+                    {!template.is_active && <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-fg-muted ">Oculta</span>}
                   </p>
-                  <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                  <p className="text-xs text-fg-muted ">
                     {typeLabel(template.document_type)}
                     {template.service_hint ? ` · ${template.service_hint}` : ''}
                     {` · versión ${template.version} · ${template.content.length.toLocaleString('es-PE')} caracteres`}

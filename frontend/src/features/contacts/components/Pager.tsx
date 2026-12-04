@@ -13,7 +13,7 @@ interface Props {
 export function Pager({ page, pages, onChange, className }: Props) {
   if (pages <= 1) return null
   return (
-    <nav aria-label="Páginas" className={cn('flex items-center justify-center gap-3 text-sm text-wa-muted dark:text-wa-muted-dark', className)}>
+    <nav aria-label="Páginas" className={cn('flex items-center justify-center gap-3 text-sm text-fg-muted ', className)}>
       <Button variant="ghost" size="sm" disabled={page === 0} onClick={() => onChange(page - 1)} aria-label="Página anterior">
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </Button>

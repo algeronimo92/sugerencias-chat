@@ -181,7 +181,7 @@ export function MediaPreviewDialog({
                 onClick={submit}
                 disabled={isSending}
                 aria-label="Enviar"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-wa-primary text-white shadow-lg transition-colors hover:bg-wa-primary-strong disabled:cursor-wait disabled:opacity-60 sm:h-14 sm:w-14"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60 sm:h-14 sm:w-14"
               >
                 {isSending ? <Loader2 className="h-6 w-6 animate-spin" /> : <Send className="h-6 w-6 fill-current" />}
               </button>
@@ -197,8 +197,8 @@ export function MediaPreviewDialog({
                       aria-label={`Ver archivo ${index + 1} de ${thumbnails.length}`}
                       aria-current={index === activeIndex ? 'true' : undefined}
                       className={`h-full w-full overflow-hidden rounded-md border-2 bg-black transition-opacity ${
-                        index === activeIndex ? 'border-[#00a884]' : 'border-transparent opacity-60 hover:opacity-90'
-                      }`}
+ index === activeIndex ? 'border-[#00a884]' : 'border-transparent opacity-60 hover:opacity-90'
+ }`}
                     >
                       {thumb.kind === 'image' ? (
                         <img src={thumb.previewUrl} alt="" className="h-full w-full object-cover" />

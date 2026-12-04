@@ -100,7 +100,7 @@ export function AppointmentHistoryList() {
         />
       )}
       <div className="relative mb-3">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
         <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por contacto, servicio o campos personalizados" className="pl-9" />
       </div>
 
@@ -113,24 +113,24 @@ export function AppointmentHistoryList() {
               type="button"
               onClick={() => toggleStatus(status)}
               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                active
-                  ? APPOINTMENT_STATUS_COLORS[status]
-                  : 'bg-wa-field text-wa-muted line-through dark:bg-wa-field-dark dark:text-wa-muted-dark'
-              }`}
+ active
+ ? APPOINTMENT_STATUS_COLORS[status]
+ : 'bg-subtle text-fg-muted line-through dark:bg-subtle dark:text-fg-muted'
+ }`}
             >
               {APPOINTMENT_STATUS_LABELS[status]}
             </button>
           )
         })}
-        <span className="mx-1 h-4 w-px bg-wa-border dark:bg-wa-border-dark" />
+        <span className="mx-1 h-4 w-px bg-line " />
         <button
           type="button"
           onClick={toggleHideFailed}
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-            hidingFailed
-              ? 'bg-wa-primary text-white'
-              : 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark'
-          }`}
+ hidingFailed
+ ? 'bg-accent text-white'
+ : 'bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted'
+ }`}
         >
           Ocultar fallidos
         </button>
@@ -138,10 +138,10 @@ export function AppointmentHistoryList() {
           type="button"
           onClick={() => setHideTestMode(v => !v)}
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-            hideTestMode
-              ? 'bg-wa-primary text-white'
-              : 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark'
-          }`}
+ hideTestMode
+ ? 'bg-accent text-white'
+ : 'bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted'
+ }`}
         >
           Ocultar pruebas
         </button>
@@ -149,34 +149,34 @@ export function AppointmentHistoryList() {
           type="button"
           onClick={() => setHideDismissed(v => !v)}
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-            hideDismissed
-              ? 'bg-wa-primary text-white'
-              : 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark'
-          }`}
+ hideDismissed
+ ? 'bg-accent text-white'
+ : 'bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted'
+ }`}
         >
           Ocultar desestimadas
         </button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-wa-muted" /></div>
+        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-fg-muted" /></div>
       ) : isError ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30">
           <p className="text-sm text-red-700 dark:text-red-300">No se pudo cargar el historial.</p>
           <Button variant="secondary" size="sm" onClick={() => void refetch()} className="mt-3">Reintentar</Button>
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-wa-border bg-white px-5 py-14 text-center dark:border-wa-border-dark dark:bg-wa-panel-dark">
+        <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-14 text-center dark:bg-surface">
           <CalendarClock className="mx-auto h-10 w-10 text-gray-300 dark:text-gray-600" strokeWidth={1.4} />
           {data.length === 0 ? (
             <>
-              <p className="mt-3 text-sm font-medium text-wa-text dark:text-wa-text-dark">Todavía no hay citas registradas</p>
-              <p className="mt-1 text-xs text-wa-muted">Las que se envíen desde el formulario van a aparecer aquí.</p>
+              <p className="mt-3 text-sm font-medium text-fg ">Todavía no hay citas registradas</p>
+              <p className="mt-1 text-xs text-fg-muted">Las que se envíen desde el formulario van a aparecer aquí.</p>
             </>
           ) : (
             <>
-              <p className="mt-3 text-sm font-medium text-wa-text dark:text-wa-text-dark">Ningún resultado con estos filtros</p>
-              <p className="mt-1 text-xs text-wa-muted">Prueba a cambiar la búsqueda o habilitar más estados.</p>
+              <p className="mt-3 text-sm font-medium text-fg ">Ningún resultado con estos filtros</p>
+              <p className="mt-1 text-xs text-fg-muted">Prueba a cambiar la búsqueda o habilitar más estados.</p>
             </>
           )}
         </div>
@@ -184,7 +184,7 @@ export function AppointmentHistoryList() {
         <>
         <div ref={listRef} className="scroll-mt-4 space-y-3">
           {pagination.pageItems.map(item => (
-            <article key={item.id} className={`rounded-xl border border-wa-border bg-white p-4 shadow-sm dark:border-wa-border-dark dark:bg-wa-panel-dark ${item.dismissed_at ? 'opacity-75' : ''}`}>
+            <article key={item.id} className={`rounded-xl border border-line bg-white p-4 shadow-sm dark:bg-surface ${item.dismissed_at ? 'opacity-75' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -195,31 +195,31 @@ export function AppointmentHistoryList() {
                       </span>
                     )}
                     {item.dismissed_at && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-wa-field px-2 py-0.5 text-[10px] font-semibold text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-fg-muted ">
                         <ArchiveX className="h-3 w-3" /> Desestimada
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-1 truncate text-base font-semibold text-wa-text dark:text-white">{item.nombre_completo}</h2>
-                  <p className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+                  <h2 className="mt-1 truncate text-base font-semibold text-fg dark:text-white">{item.nombre_completo}</h2>
+                  <p className="mt-0.5 text-sm text-fg-muted ">
                     {item.tratamiento}{item.detalle ? ` · ${item.detalle}` : ''}
                   </p>
                 </div>
                 <div className="shrink-0 text-right text-sm">
-                  <p className="font-medium text-wa-text dark:text-wa-text-dark">{formatFecha(item.fecha)}</p>
-                  <p className="text-wa-muted dark:text-wa-muted-dark">{item.hora}</p>
+                  <p className="font-medium text-fg ">{formatFecha(item.fecha)}</p>
+                  <p className="text-fg-muted ">{item.hora}</p>
                 </div>
               </div>
 
               {item.dismissed_at && (
-                <p className="mt-2 rounded-lg bg-wa-field px-3 py-1.5 text-xs text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+                <p className="mt-2 rounded-lg bg-subtle px-3 py-1.5 text-xs text-fg-muted ">
                   No cuenta en el panel ni en las ventas. Desestimada{item.dismissed_by_name ? ` por ${item.dismissed_by_name}` : ''} · {formatDateTime(item.dismissed_at)}
                   {item.dismissed_reason ? ` · ${item.dismissed_reason}` : ''}
                 </p>
               )}
 
               {item.message && (
-                <p className="mt-2 rounded-lg bg-wa-field px-3 py-1.5 text-xs text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">{item.message}</p>
+                <p className="mt-2 rounded-lg bg-subtle px-3 py-1.5 text-xs text-fg-muted ">{item.message}</p>
               )}
 
               {item.calendar_sync_error && (
@@ -242,17 +242,17 @@ export function AppointmentHistoryList() {
               />
 
               {Object.keys(item.custom_fields).length > 0 && (
-                <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-wa-muted">
+                <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
                   {Object.entries(item.custom_fields).map(([key, value]) => <div key={key}><dt className="inline font-medium">{key}: </dt><dd className="inline">{typeof value === 'boolean' ? value ? 'Sí' : 'No' : String(value)}</dd></div>)}
                 </dl>
               )}
 
-              <footer className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-wa-border pt-3 text-[11px] text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
-                <span className="font-medium text-wa-text dark:text-wa-text-dark">{item.vendedor}</span>
+              <footer className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[11px] text-fg-muted ">
+                <span className="font-medium text-fg ">{item.vendedor}</span>
                 <span>{item.duration_minutes} min</span>
                 {item.adelanto > 0 && <span>Pago: S/{item.adelanto.toFixed(2)}</span>}
                 {item.comprobante_url && (
-                  <a href={resolveMediaUrl(item.comprobante_url) ?? undefined} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-wa-primary-strong hover:bg-green-50 dark:text-wa-primary dark:hover:bg-green-950/30">
+                  <a href={resolveMediaUrl(item.comprobante_url) ?? undefined} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-accent-strong hover:bg-green-50 dark:text-accent dark:hover:bg-green-950/30">
                     <ReceiptText className="h-3.5 w-3.5" /> Ver comprobante
                   </a>
                 )}
@@ -264,14 +264,14 @@ export function AppointmentHistoryList() {
                     type="button"
                     onClick={() => syncCalendar.mutate(item.id)}
                     disabled={syncCalendar.isPending}
-                    className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-wa-primary-strong hover:bg-green-50 disabled:opacity-50 dark:text-wa-primary dark:hover:bg-green-950/30"
+                    className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-accent-strong hover:bg-green-50 disabled:opacity-50 dark:text-accent dark:hover:bg-green-950/30"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${syncCalendar.isPending && syncCalendar.variables === item.id ? 'animate-spin' : ''}`} />
                     Sincronizar Calendar
                   </button>
                 )}
                 {item.event_link && (
-                  <a href={item.event_link} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-wa-primary-strong hover:bg-green-50 dark:text-wa-primary dark:hover:bg-green-950/30">
+                  <a href={item.event_link} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-accent-strong hover:bg-green-50 dark:text-accent dark:hover:bg-green-950/30">
                     <ExternalLink className="h-3.5 w-3.5" /> Ver en Calendar
                   </a>
                 )}
@@ -280,7 +280,7 @@ export function AppointmentHistoryList() {
             </article>
           ))}
         </div>
-        <div className="mt-4 overflow-hidden rounded-xl border border-wa-border dark:border-wa-border-dark">
+        <div className="mt-4 overflow-hidden rounded-xl border border-line ">
           <Pagination
             page={pagination.page}
             pageSize={pagination.pageSize}

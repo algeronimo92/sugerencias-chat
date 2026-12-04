@@ -76,16 +76,16 @@ export function WhatsappCostsPanel() {
   const bySender = (data?.accounts.length ?? 0) > 1
 
   return (
-    <section className="space-y-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
+    <section className="space-y-3 rounded-lg border border-line p-3 ">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Costos de WhatsApp (Meta)</h3>
+        <h3 className="text-sm font-semibold text-fg ">Costos de WhatsApp (Meta)</h3>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="whatsapp-costs-month">Mes</label>
           <Select
             id="whatsapp-costs-month"
             value={month}
             onValueChange={setMonth}
-            className="w-auto rounded-lg border border-wa-border bg-white text-xs text-wa-text dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark"
+            className="w-auto rounded-lg border border-line bg-white text-xs text-fg dark:bg-surface-raised "
           >
             {months.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -99,28 +99,28 @@ export function WhatsappCostsPanel() {
       </div>
 
       {isLoading ? (
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando costos…</p>
+        <p className="text-xs text-fg-muted ">Cargando costos…</p>
       ) : isError ? (
         <p className="text-xs text-red-600 dark:text-red-400">No se pudieron cargar los costos.</p>
       ) : !hasData ? (
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-xs text-fg-muted ">
           Todavía no hay datos de este mes.
         </p>
       ) : (
         <>
           <div>
-            <p className="text-2xl font-semibold tabular-nums text-wa-text dark:text-wa-text-dark">
+            <p className="text-2xl font-semibold tabular-nums text-fg ">
               {formatMoney(data.total_cost, data.currency)}
             </p>
-            <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+            <p className="text-xs text-fg-muted ">
               {data.billed_messages.toLocaleString()} mensajes cobrados · {data.free_messages.toLocaleString()} gratis
             </p>
             {bySender && (
-              <ul className="mt-1 space-y-0.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+              <ul className="mt-1 space-y-0.5 text-xs text-fg-muted ">
                 {data.accounts.map((account) => (
                   <li key={account.account} className="flex justify-between gap-2">
                     <span>Número de {ACCOUNT_LABELS[account.account].toLowerCase()}</span>
-                    <span className="tabular-nums text-wa-text dark:text-wa-text-dark">
+                    <span className="tabular-nums text-fg ">
                       {formatMoney(account.total_cost, data.currency)}
                     </span>
                   </li>
@@ -130,12 +130,12 @@ export function WhatsappCostsPanel() {
           </div>
 
           <div>
-            <div className="flex justify-between text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <div className="flex justify-between text-[11px] text-fg-muted ">
               <span>Respuestas gratis del mes{bySender ? ' (número de chats)' : ''}</span>
               <span className="tabular-nums">{freeUsed.toLocaleString()} de {freeLimit.toLocaleString()}</span>
             </div>
             <div
-              className="mt-1 h-1.5 overflow-hidden rounded-full bg-wa-field dark:bg-wa-field-dark"
+              className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle "
               role="progressbar"
               aria-label="Respuestas gratis usadas"
               aria-valuenow={freeUsed}
@@ -143,7 +143,7 @@ export function WhatsappCostsPanel() {
               aria-valuemax={freeLimit}
             >
               <div
-                className={`h-full ${freePercent >= 90 ? 'bg-red-500' : freePercent >= 70 ? 'bg-amber-500' : 'bg-wa-primary'}`}
+                className={`h-full ${freePercent >= 90 ? 'bg-red-500' : freePercent >= 70 ? 'bg-amber-500' : 'bg-accent'}`}
                 style={{ width: `${freePercent}%` }}
               />
             </div>
@@ -151,7 +151,7 @@ export function WhatsappCostsPanel() {
 
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <tr className="text-left text-[11px] text-fg-muted ">
                 {bySender && <th className="py-1 font-medium">Número</th>}
                 <th className="py-1 font-medium">Tipo de mensaje</th>
                 <th className="py-1 font-medium">Precio</th>
@@ -159,12 +159,12 @@ export function WhatsappCostsPanel() {
                 <th className="py-1 text-right font-medium">Costo</th>
               </tr>
             </thead>
-            <tbody className="text-wa-text dark:text-wa-text-dark">
+            <tbody className="text-fg ">
               {data.breakdown.map((row) => (
-                <tr key={`${row.account}-${row.pricing_category}-${row.pricing_type}`} className="border-t border-wa-border dark:border-wa-border-dark">
+                <tr key={`${row.account}-${row.pricing_category}-${row.pricing_type}`} className="border-t border-line ">
                   {bySender && <td className="py-1">{ACCOUNT_LABELS[row.account]}</td>}
                   <td className="py-1">{CATEGORY_LABELS[row.pricing_category] ?? row.pricing_category}</td>
-                  <td className="py-1 text-wa-muted dark:text-wa-muted-dark">{TYPE_LABELS[row.pricing_type] ?? row.pricing_type}</td>
+                  <td className="py-1 text-fg-muted ">{TYPE_LABELS[row.pricing_type] ?? row.pricing_type}</td>
                   <td className="py-1 text-right tabular-nums">{row.volume.toLocaleString()}</td>
                   <td className="py-1 text-right tabular-nums">{formatMoney(row.cost, data.currency)}</td>
                 </tr>
@@ -174,7 +174,7 @@ export function WhatsappCostsPanel() {
         </>
       )}
 
-      <p className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-[11px] text-fg-muted ">
         Cifras aproximadas de Meta.
         {data?.last_synced_at && ` Actualizado: ${new Date(data.last_synced_at).toLocaleString()}.`}
       </p>

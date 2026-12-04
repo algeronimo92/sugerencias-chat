@@ -10,7 +10,7 @@ import { mensajeDeError } from './errors'
 import { AvisoError, MarcaPlataforma } from './PanelUi'
 
 const campoClass =
-  "h-12 rounded-xl border-wa-border bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-wa-muted/80 hover:border-gray-300 focus:border-wa-primary focus:bg-white focus:ring-4 focus:ring-wa-primary/10 dark:border-wa-border-dark dark:bg-wa-head-dark dark:hover:border-wa-muted/50 dark:focus:border-wa-primary dark:focus:bg-wa-head-dark";
+  "h-12 rounded-xl border-line bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-fg-muted/80 hover:border-gray-300 focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/10 dark:bg-surface-raised dark:hover:border-fg-muted/50 dark:focus:bg-surface-raised";
 
 function Capacidad({
   icon: Icon,
@@ -50,10 +50,10 @@ export function PlatformLogin() {
   });
 
   return (
-    <main className="relative h-full overflow-x-hidden overflow-y-auto bg-[#f5f6fb] text-wa-text dark:bg-[#0a0b14] dark:text-wa-text-dark">
+    <main className="relative h-full overflow-x-hidden overflow-y-auto bg-[#f5f6fb] text-fg dark:bg-[#0a0b14] ">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-wa-primary/10 blur-3xl" />
-        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-wa-accent/15 blur-3xl dark:bg-wa-primary/10" />
+        <div className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-accent/10 blur-3xl" />
+        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-wa-accent/15 blur-3xl dark:bg-accent/10" />
         <div
           className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
           style={{
@@ -70,7 +70,7 @@ export function PlatformLogin() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-wa-border bg-white/80 text-wa-muted shadow-sm backdrop-blur transition-colors hover:border-wa-primary/40 hover:text-wa-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:border-wa-border-dark dark:bg-wa-panel-dark/80 dark:text-wa-muted-dark dark:hover:text-wa-primary"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white/80 text-fg-muted shadow-sm backdrop-blur transition-colors hover:border-accent/40 hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:bg-surface/80 dark:hover:text-accent"
           >
             {theme === "dark" ? (
               <Sun className="h-4.5 w-4.5" aria-hidden="true" />
@@ -81,11 +81,11 @@ export function PlatformLogin() {
         </header>
 
         <div className="flex flex-1 items-center py-4 sm:py-5 xl:py-8">
-          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_80px_-28px_rgba(23,23,54,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:bg-wa-panel-dark dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
+          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_80px_-28px_rgba(23,23,54,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:bg-surface dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
             {/* El panel izquierdo va en índigo y no en el verde del CRM a
                 propósito: es la señal de que esto administra negocios, no de
                 que sea el CRM de alguno. */}
-            <div className="relative hidden min-h-[560px] overflow-hidden bg-wa-primary-deep p-12 lg:flex lg:flex-col xl:p-14">
+            <div className="relative hidden min-h-[560px] overflow-hidden bg-accent-deep p-12 lg:flex lg:flex-col xl:p-14">
               <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[70px] border-white/[0.045]" />
                 <div className="absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-wa-accent/20 blur-2xl" />
@@ -133,16 +133,16 @@ export function PlatformLogin() {
                   entrar.mutate();
                 }}
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong ring-1 ring-wa-primary/10 dark:bg-wa-primary/15 dark:text-wa-primary">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong ring-1 ring-accent/10 dark:bg-accent/15 dark:text-accent">
                   <Layers className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-wa-primary-strong dark:text-wa-primary">
+                <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong dark:text-accent">
                   Operadores
                 </p>
-                <h2 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">
+                <h2 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">
                   Ingresa al panel
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+                <p className="mt-2 text-sm leading-6 text-fg-muted ">
                   Administra los negocios de la plataforma.
                 </p>
 
@@ -152,13 +152,13 @@ export function PlatformLogin() {
                   <div>
                     <label
                       htmlFor="platform-email"
-                      className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+                      className="mb-2 block text-sm font-semibold text-fg "
                     >
                       Correo electrónico
                     </label>
                     <div className="relative">
                       <Mail
-                        className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+                        className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
                         aria-hidden="true"
                       />
                       <Input
@@ -177,13 +177,13 @@ export function PlatformLogin() {
                   <div>
                     <label
                       htmlFor="platform-password"
-                      className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+                      className="mb-2 block text-sm font-semibold text-fg "
                     >
                       Contraseña
                     </label>
                     <div className="relative">
                       <LockKeyhole
-                        className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+                        className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
                         aria-hidden="true"
                       />
                       <Input
@@ -202,7 +202,7 @@ export function PlatformLogin() {
                   <Button
                     type="submit"
                     disabled={entrar.isPending}
-                    className="h-12 w-full rounded-xl bg-wa-primary text-sm shadow-[0_10px_24px_-10px_rgba(0,168,132,0.8)] hover:bg-wa-primary-strong"
+                    className="h-12 w-full rounded-xl bg-accent text-sm shadow-[0_10px_24px_-10px_rgba(0,168,132,0.8)] hover:bg-accent-strong"
                   >
                     {entrar.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -214,7 +214,7 @@ export function PlatformLogin() {
                   </Button>
                 </div>
 
-                <p className="mt-7 flex items-center justify-center gap-1.5 border-t border-wa-border pt-5 text-xs text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+                <p className="mt-7 flex items-center justify-center gap-1.5 border-t border-line pt-5 text-xs text-fg-muted ">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   Este panel no está disponible desde el dominio de un negocio.
                 </p>

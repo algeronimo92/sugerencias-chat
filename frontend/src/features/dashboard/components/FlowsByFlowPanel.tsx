@@ -61,7 +61,7 @@ function OriginSummary({ totals }: { totals: DashboardFlowOrigins }) {
   const total = totals.manual + totals.automatic
   const chained = totals.manual_chained + totals.automatic_chained
   if (total === 0) return null
-  const strong = 'font-semibold text-wa-text dark:text-wa-text-dark'
+  const strong = 'font-semibold text-fg '
   return (
     <p className="mb-4 text-xs text-gray-600 dark:text-gray-300">
       De {formatNumber(total)} {total === 1 ? 'automatización iniciada' : 'automatizaciones iniciadas'},{' '}
@@ -126,7 +126,7 @@ export function FlowsByFlowPanel({ flows, totals, onSelect }: Props) {
       {canSplit && flows.length > 0 && (
         <>
           <ReadingToggle label="Qué mostrar de cada automatización" options={READINGS} value={reading.key} onChange={setReadingKey} />
-          <p className="mb-3 text-[11px] text-wa-muted dark:text-wa-muted-dark">{reading.hint}{chained > 0 && reading.chainedHint ? ` ${reading.chainedHint}` : ''}</p>
+          <p className="mb-3 text-[11px] text-fg-muted ">{reading.hint}{chained > 0 && reading.chainedHint ? ` ${reading.chainedHint}` : ''}</p>
           {reading.key === 'origin' && totals && <OriginSummary totals={totals} />}
         </>
       )}

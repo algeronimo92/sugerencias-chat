@@ -23,7 +23,7 @@ function listNames(names: string[]): string {
 function ServiceRow({ service, checked, onToggle, nested = false }: { service: ServiceLike; checked: boolean; onToggle: (checked: boolean) => void; nested?: boolean }) {
   return (
     <li>
-      <label className={`flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-1.5 text-sm text-wa-text hover:bg-wa-hover dark:text-wa-text-dark dark:hover:bg-wa-head-dark ${nested ? 'pl-7' : 'pl-1.5'}`}>
+      <label className={`flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-1.5 text-sm text-fg hover:bg-subtle dark:hover:bg-surface-raised ${nested ? 'pl-7' : 'pl-1.5'}`}>
         <Checkbox checked={checked} onChange={event => onToggle(event.target.checked)} />
         <span className="min-w-0 truncate">{service.name}{service.is_active === false ? ' (inactivo)' : ''}</span>
       </label>
@@ -55,30 +55,30 @@ export function ServiceChecklist({ services, selected, onChange, label = 'Servic
   return (
     <fieldset aria-describedby={`${id}-hint`}>
       <legend className={labelClass}>{label}</legend>
-      <p id={`${id}-hint`} className="mb-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p id={`${id}-hint`} className="mb-2 text-xs text-fg-muted ">
         {selected.length === 0
           ? 'Sin marcar ninguno, sirve para todos los servicios.'
           : `Para ${listNames(chosenNames)}. El asistente lo usa primero con los leads interesados.`}
       </p>
       {services.length === 0
-        ? <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Todavía no hay servicios en el catálogo.</p>
+        ? <p className="text-xs text-fg-muted ">Todavía no hay servicios en el catálogo.</p>
         : (
-          <div className="rounded-lg border border-wa-border dark:border-wa-border-dark">
+          <div className="rounded-lg border border-line ">
             {services.length > 8 && (
-              <div className="flex items-center gap-2 border-b border-wa-border px-2.5 dark:border-wa-border-dark">
-                <Search className="h-3.5 w-3.5 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+              <div className="flex items-center gap-2 border-b border-line px-2.5 ">
+                <Search className="h-3.5 w-3.5 shrink-0 text-fg-muted " aria-hidden="true" />
                 <input
                   type="search"
                   value={query}
                   onChange={event => setQuery(event.target.value)}
                   aria-label="Buscar servicio"
                   placeholder="Buscar servicio…"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-wa-text outline-none placeholder:text-wa-muted dark:text-wa-text-dark dark:placeholder:text-wa-muted-dark"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-muted "
                 />
               </div>
             )}
             <ul className="max-h-64 space-y-0.5 overflow-y-auto p-1.5">
-              {groups.length === 0 && <li className="px-2 py-2 text-xs text-wa-muted dark:text-wa-muted-dark">Ningún servicio coincide.</li>}
+              {groups.length === 0 && <li className="px-2 py-2 text-xs text-fg-muted ">Ningún servicio coincide.</li>}
               {groups.map(group => {
                 if (group.services.length === 1) {
                   const [service] = group.services
@@ -88,14 +88,14 @@ export function ServiceChecklist({ services, selected, onChange, label = 'Servic
                 const marked = ids.filter(item => chosen.has(item)).length
                 return (
                   <li key={group.name}>
-                    <label className="flex cursor-pointer items-center gap-2 rounded-md py-1.5 pl-1.5 pr-1.5 text-sm font-semibold text-wa-text hover:bg-wa-hover dark:text-wa-text-dark dark:hover:bg-wa-head-dark">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md py-1.5 pl-1.5 pr-1.5 text-sm font-semibold text-fg hover:bg-subtle dark:hover:bg-surface-raised">
                       <Checkbox
                         checked={marked === ids.length}
                         aria-label={`${group.name}: todas las zonas`}
                         onChange={event => setMany(ids, event.target.checked)}
                       />
                       <span className="min-w-0 truncate">{group.name}</span>
-                      <span className="ml-auto shrink-0 text-xs font-normal text-wa-muted dark:text-wa-muted-dark">{marked ? `${marked} de ${ids.length}` : `${ids.length} zonas`}</span>
+                      <span className="ml-auto shrink-0 text-xs font-normal text-fg-muted ">{marked ? `${marked} de ${ids.length}` : `${ids.length} zonas`}</span>
                     </label>
                     <ul className="space-y-0.5">
                       {group.services.map(service => (

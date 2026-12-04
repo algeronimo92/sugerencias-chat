@@ -14,7 +14,7 @@ import {
 import { cn } from '../utils/cn'
 import { PieceLine, type MoveDirection } from './PieceLine'
 
-const paletteClass = 'inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-wa-border bg-white px-2.5 text-xs text-wa-text outline-none transition-colors hover:border-wa-primary/50 hover:bg-wa-hover focus-visible:ring-2 focus-visible:ring-wa-primary/60 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark dark:hover:bg-wa-hover-dark'
+const paletteClass = 'inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs text-fg outline-none transition-colors hover:border-accent/50 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:bg-surface '
 
 export interface VariableFieldGroup {
   id: string
@@ -101,8 +101,8 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-      <aside className="space-y-3 rounded-lg border border-wa-border bg-wa-field/40 p-3 dark:border-wa-border-dark dark:bg-wa-field-dark/40">
-        <p className="text-xs font-semibold text-wa-text dark:text-wa-text-dark">Datos disponibles</p>
+      <aside className="space-y-3 rounded-lg border border-line bg-subtle/40 p-3 ">
+        <p className="text-xs font-semibold text-fg ">Datos disponibles</p>
         <button
           type="button"
           draggable
@@ -112,12 +112,12 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
           onClick={() => addToActive(textPiece())}
           className={paletteClass}
         >
-          <Type className="h-3 w-3 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+          <Type className="h-3 w-3 text-fg-muted " aria-hidden="true" />
           Texto libre
         </button>
         {groups.filter(group => group.fields.length > 0).map(group => (
           <div key={group.id} className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">{group.label}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted ">{group.label}</p>
             <div className="flex flex-wrap gap-1">
               {group.fields.map(field => (
                 <button
@@ -130,7 +130,7 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
                   onClick={() => addToActive(fieldPiece(field.key))}
                   className={paletteClass}
                 >
-                  <Plus className="h-3 w-3 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+                  <Plus className="h-3 w-3 text-fg-muted " aria-hidden="true" />
                   {field.label}
                 </button>
               ))}
@@ -148,10 +148,10 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
               key={zone}
               className={cn(
                 'rounded-lg border p-2.5 transition-colors',
-                active ? 'border-wa-primary/50 bg-wa-primary/5' : 'border-wa-border dark:border-wa-border-dark',
+                active ? 'border-accent/50 bg-accent/5' : 'border-line ',
               )}
             >
-              <span className="mb-1.5 inline-block rounded-md bg-wa-field px-1.5 py-0.5 font-mono text-xs font-semibold text-wa-text dark:bg-wa-field-dark dark:text-wa-text-dark">{name}</span>
+              <span className="mb-1.5 inline-block rounded-md bg-subtle px-1.5 py-0.5 font-mono text-xs font-semibold text-fg ">{name}</span>
               <PieceLine
                 pieces={pieces}
                 fieldLabels={labels}
@@ -169,9 +169,9 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
                 onTextChange={(index, text) => onChange(updatePiece(draft, { zone, index }, text))}
                 onMove={moveWithKeys(zone)}
               />
-              <p className="mt-1.5 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1.5 text-[11px] text-fg-muted ">
                 {renderedLabel}:{' '}
-                <span className={rendered[zone] ? 'font-medium text-wa-text dark:text-wa-text-dark' : 'italic'}>
+                <span className={rendered[zone] ? 'font-medium text-fg ' : 'italic'}>
                   {rendered[zone] || 'falta armarla'}
                 </span>
               </p>

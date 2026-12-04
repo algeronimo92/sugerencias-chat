@@ -32,24 +32,24 @@ export function StatChip({ icon: Icon, label, count, tone, selected, loading = f
         compact
           ? 'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left outline-none transition-colors duration-150'
           : 'flex min-h-16 items-center gap-3 rounded-xl border px-3 py-2.5 text-left outline-none transition-colors duration-150',
-        'focus-visible:ring-2 focus-visible:ring-wa-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-wa-app dark:focus-visible:ring-offset-wa-app-dark',
+        'focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ',
         selected
           ? STAT_TONE_SELECTED[tone]
-          : 'border-wa-border bg-white text-wa-text hover:border-wa-muted/40 hover:bg-wa-hover dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark dark:hover:bg-wa-head-dark',
+          : 'border-line bg-white text-fg hover:border-fg-muted/40 hover:bg-subtle dark:bg-surface dark:hover:bg-surface-raised',
         className,
       )}
     >
       <span
         className={cn(
           compact ? 'grid h-5 w-5 shrink-0 place-items-center' : 'grid h-9 w-9 shrink-0 place-items-center rounded-lg',
-          !compact && (selected ? 'bg-white/70 dark:bg-black/20' : 'bg-wa-field dark:bg-wa-field-dark'),
+          !compact && (selected ? 'bg-white/70 dark:bg-black/20' : 'bg-subtle '),
           STAT_TONE_ICON[tone],
         )}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className={cn('min-w-0', compact && 'flex items-center gap-2')}>
-        <span className={cn('block truncate font-medium', compact ? 'text-sm text-current' : 'text-xs text-wa-muted dark:text-wa-muted-dark')}>{label}</span>
+        <span className={cn('block truncate font-medium', compact ? 'text-sm text-current' : 'text-xs text-fg-muted ')}>{label}</span>
         {loading
           ? <Skeleton as="span" className={cn('block bg-black/10 dark:bg-white/10', compact ? 'h-4 w-5' : 'mt-1 h-6 w-8')} />
           : <span className={cn('block tabular-nums', compact ? 'text-sm font-semibold' : 'text-xl leading-7', selected && 'font-bold')}>{count}</span>}

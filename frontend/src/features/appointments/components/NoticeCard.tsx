@@ -44,7 +44,7 @@ export function NoticeCard({ audience }: { audience: NoticeAudience }) {
       stateLabel={data?.enabled ? 'Activo' : 'Apagado'}
     >
       {isLoading ? (
-        <Loader2 className="mx-auto h-4 w-4 animate-spin text-wa-muted" aria-label="Cargando aviso" />
+        <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando aviso" />
       ) : isError || !data ? (
         <p className="text-xs text-red-500 dark:text-red-400">No se pudo cargar el aviso.</p>
       ) : (
@@ -92,7 +92,7 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
 
   if (settings.templates.length === 0) {
     return (
-      <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm leading-6 text-fg-muted ">
         Para activarlo, crea en Plantillas una plantilla oficial de categoría Utilidad, visible para todo el equipo, y espera a que Meta la apruebe. Luego vuelve aquí para elegirla.
       </p>
     )
@@ -100,7 +100,7 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
 
   return (
     <div className="space-y-3">
-      <label className="flex items-center gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+      <label className="flex items-center gap-2 text-sm text-fg ">
         <Checkbox checked={enabled} onCheckedChange={value => change(() => setEnabled(value))} disabled={save.isPending} />
         {copy.toggle}
       </label>
@@ -136,15 +136,15 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
           {template && (
             <div>
               <p className={labelClass}>{copy.previewLabel}</p>
-              <p className="mb-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="mb-1 text-[11px] text-fg-muted ">
                 {settings.preview
                   ? `Con los datos de la última cita: ${settings.preview.label}`
                   : 'Todavía no hay citas: cada dato se muestra por su nombre.'}
               </p>
-              <p className="whitespace-pre-wrap rounded-lg bg-wa-field px-3 py-2 text-sm text-wa-text dark:bg-wa-field-dark dark:text-wa-text-dark">
+              <p className="whitespace-pre-wrap rounded-lg bg-subtle px-3 py-2 text-sm text-fg ">
                 {previewNotice(template.content, rendered)}
               </p>
-              <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1 text-xs text-fg-muted ">
                 {copy.previewHint}
               </p>
             </div>
@@ -157,7 +157,7 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
           <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>
         )}
         {save.isSuccess && !dirty && (
-          <p role="status" className="inline-flex items-center gap-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">
             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </p>
         )}

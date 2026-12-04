@@ -21,12 +21,12 @@ export function DocumentListItem({ document, serviceName, typeName, selected, on
         type="button"
         onClick={onSelect}
         aria-current={selected || undefined}
-        className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${selected ? 'bg-wa-primary/10' : 'hover:bg-wa-hover dark:hover:bg-wa-head-dark'}`}
+        className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${selected ? 'bg-accent/10' : 'hover:bg-subtle dark:hover:bg-surface-raised'}`}
       >
-        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted " aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-wa-text dark:text-wa-text-dark">{document.title}</span>
-          <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+          <span className="block truncate text-sm font-medium text-fg ">{document.title}</span>
+          <span className="block text-xs text-fg-muted ">
             {serviceName}
             {typeName ? ` · ${typeName}` : ''}
             {document.template_id != null ? ' · desde plantilla' : ''}

@@ -10,7 +10,7 @@ export const TONE_CLASS: Record<HeatTone, string> = { crm: '', whatsapp: 'heat-w
 // "Sin nada" es un neutro aparte y no el arranque del degradado: una franja
 // con poco movimiento tiene que distinguirse de una vacía. En oscuro es casi
 // el fondo del panel, para que lo poco no quede más oscuro que lo vacío.
-const EMPTY_CLASS = 'bg-wa-field text-wa-muted dark:bg-white/5 dark:text-wa-muted-dark'
+const EMPTY_CLASS = 'bg-subtle text-fg-muted dark:bg-white/5 '
 
 /** Fondo (y tinta del número) de una celda según su intensidad, de 0 a 1. */
 export function heatCell(intensity: number): { className: string; style?: CSSProperties } {

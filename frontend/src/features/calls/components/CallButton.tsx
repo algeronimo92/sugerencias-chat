@@ -52,10 +52,10 @@ export function CallButton({ chatId, name }: { chatId: string; name: string | nu
       aria-disabled={idle}
       onClick={act}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
-        idle
-          ? 'text-wa-muted opacity-60 dark:text-wa-muted-dark'
-          : 'text-wa-primary-strong hover:bg-black/5 dark:text-wa-primary dark:hover:bg-white/5'
-      }`}
+ idle
+ ? 'text-fg-muted opacity-60 dark:text-fg-muted'
+ : 'text-accent-strong hover:bg-black/5 dark:text-accent dark:hover:bg-white/5'
+ }`}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
     </button>

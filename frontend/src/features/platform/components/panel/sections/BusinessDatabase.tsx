@@ -12,8 +12,8 @@ import { AvisoError, Tarjeta } from '../PanelUi'
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">{etiqueta}</dt>
-      <dd className="mt-0.5 break-all font-mono text-xs text-wa-text dark:text-wa-text-dark">{valor}</dd>
+      <dt className="text-xs font-semibold text-fg-muted ">{etiqueta}</dt>
+      <dd className="mt-0.5 break-all font-mono text-xs text-fg ">{valor}</dd>
     </div>
   )
 }
@@ -41,7 +41,7 @@ export function BusinessDatabase({ organizacion }: { organizacion: Organization 
       titulo="Acceso directo a la base"
       descripcion="Un usuario de PostgreSQL propio del negocio: lee y modifica todos los datos de su esquema, sin cambiar la estructura de las tablas ni ver otros negocios."
     >
-      {acceso.isLoading && <p className="text-sm text-wa-muted">Consultando la base…</p>}
+      {acceso.isLoading && <p className="text-sm text-fg-muted">Consultando la base…</p>}
       {acceso.isError && <AvisoError mensaje={mensajeDeError(acceso.error)} />}
       {acceso.data && (
         <dl className="mb-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">

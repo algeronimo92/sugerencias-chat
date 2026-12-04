@@ -6,7 +6,7 @@ import { CONVERSION_EVENTS_PAGE_SIZE, useMetaConversionEvents } from '../hooks/u
 import type { MetaConversionItem } from '../types'
 import { STATUS_ICONS, STATUS_LABELS, eventLabel } from './metaConversionLabels'
 
-const muted = 'text-wa-muted dark:text-wa-muted-dark'
+const muted = 'text-fg-muted '
 
 function StatusIcon({ status }: { status: MetaConversionItem['status'] }) {
   const { Icon, className } = STATUS_ICONS[status]
@@ -20,7 +20,7 @@ function EventRow({ item }: { item: MetaConversionItem }) {
     <li className="flex items-start gap-2 py-2">
       <StatusIcon status={item.status} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-wa-text dark:text-wa-text-dark">
+        <p className="truncate text-fg ">
           {item.lead_name || 'Lead'} · {eventLabel(item.event_name)}
           <span className={muted}>{amount}</span>
         </p>
@@ -48,7 +48,7 @@ export function MetaConversionsHistoryDialog({ onClose }: { onClose: () => void 
   else if (data.items.length === 0) body = <p className={`py-6 text-center text-xs ${muted}`}>Todavía no hay eventos de leads que llegaron por un anuncio.</p>
   else {
     body = (
-      <ul className="divide-y divide-wa-border text-xs dark:divide-wa-border-dark">
+      <ul className="divide-y divide-line text-xs ">
         {data.items.map((item) => <EventRow key={item.id} item={item} />)}
       </ul>
     )
@@ -60,9 +60,9 @@ export function MetaConversionsHistoryDialog({ onClose }: { onClose: () => void 
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-2xl border border-wa-border bg-white text-wa-text shadow-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark`}
+          className={`${dialogContentPositionClass} flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-2xl border border-line bg-white text-fg shadow-2xl dark:bg-surface `}
         >
-          <header className="flex items-center justify-between gap-2 border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
+          <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 ">
             <div className="min-w-0">
               <DialogPrimitive.Title className="text-sm font-semibold">Historial de eventos</DialogPrimitive.Title>
               <p className={`text-[11px] ${muted}`}>
@@ -70,14 +70,14 @@ export function MetaConversionsHistoryDialog({ onClose }: { onClose: () => void 
               </p>
             </div>
             <DialogPrimitive.Close asChild>
-              <button type="button" aria-label="Cerrar" className="rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:text-wa-muted-dark dark:hover:bg-wa-field-dark">
+              <button type="button" aria-label="Cerrar" className="rounded-md p-1.5 text-fg-muted hover:bg-subtle ">
                 <X className="h-4 w-4" />
               </button>
             </DialogPrimitive.Close>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-4">{body}</div>
           {data && data.total > CONVERSION_EVENTS_PAGE_SIZE && (
-            <footer className="flex items-center justify-between gap-2 border-t border-wa-border px-4 py-2.5 dark:border-wa-border-dark">
+            <footer className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 ">
               <Button variant="secondary" size="sm" disabled={page <= 1 || isFetching} onClick={() => setPage((value) => value - 1)}>
                 <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Anterior

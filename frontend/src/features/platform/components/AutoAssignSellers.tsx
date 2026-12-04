@@ -33,14 +33,14 @@ export function AutoAssignSellers({ value, onChange }: Props) {
   }
 
   if (isLoading) {
-    return <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando vendedores...</p>
+    return <p className="text-xs text-fg-muted ">Cargando vendedores...</p>
   }
   if (error) {
     return <p className="text-xs text-red-500 dark:text-red-400">No se pudo cargar la lista de vendedores.</p>
   }
   if (sellers.length === 0) {
     return (
-      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-xs text-fg-muted ">
         No hay vendedores activos: los leads nuevos quedan sin asignar hasta que agregues uno en Usuarios.
       </p>
     )
@@ -49,9 +49,9 @@ export function AutoAssignSellers({ value, onChange }: Props) {
   const receiving = sellers.filter((seller) => !excluded.has(seller.id)).length
 
   return (
-    <fieldset className="rounded-lg bg-wa-hover px-3 py-2.5 dark:bg-wa-head-dark/60">
+    <fieldset className="rounded-lg bg-subtle px-3 py-2.5 dark:bg-surface-raised/60">
       <legend className="sr-only">Vendedores que reciben leads del reparto</legend>
-      <p className="mb-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p className="mb-2 text-xs text-fg-muted ">
         Reciben leads ({receiving} de {sellers.length})
       </p>
       <div className="space-y-1.5">

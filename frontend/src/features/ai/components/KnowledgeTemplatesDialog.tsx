@@ -64,25 +64,25 @@ export function KnowledgeTemplatesDialog({ preferredServiceId, onClose, onOpenDo
         <Dialog.Content
           // El foco arranca en la lista, no en "Cerrar".
           onOpenAutoFocus={event => { event.preventDefault(); listRef.current?.querySelector('button')?.focus() }}
-          className={`${dialogContentPositionClass} flex max-h-[85vh] w-[calc(100%-2rem)] max-w-4xl flex-col overflow-hidden rounded-xl border border-wa-border bg-white shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} flex max-h-[85vh] w-[calc(100%-2rem)] max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xl dark:bg-surface`}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-wa-border px-5 py-4 dark:border-wa-border-dark">
+          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4 ">
             <div>
-              <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-wa-text dark:text-wa-text-dark">
-                <Library className="h-4 w-4 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
+              <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-fg ">
+                <Library className="h-4 w-4 text-accent-strong dark:text-accent" aria-hidden="true" />
                 Plantillas de la plataforma
               </Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+              <Dialog.Description className="mt-0.5 text-sm text-fg-muted ">
                 Importa una ficha o guía modelo y adáptala a tu negocio. La copia es tuya: si la plantilla cambia, la tuya no.
               </Dialog.Description>
             </div>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="-m-2 shrink-0 rounded-lg p-2 text-wa-muted hover:bg-wa-hover hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark">
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="-m-2 shrink-0 rounded-lg p-2 text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised ">
               <X className="h-5 w-5" />
             </button>
           </div>
 
           {isLoading ? (
-            <p className="p-6 text-sm text-wa-muted dark:text-wa-muted-dark">Cargando plantillas…</p>
+            <p className="p-6 text-sm text-fg-muted ">Cargando plantillas…</p>
           ) : error ? (
             <p role="alert" className="p-6 text-sm text-red-600 dark:text-red-300">{extractErrorMessage(error)}</p>
           ) : templates.length === 0 ? (
@@ -92,20 +92,20 @@ export function KnowledgeTemplatesDialog({ preferredServiceId, onClose, onOpenDo
             // arriba, vista previa y pie debajo); antes la vista previa quedaba
             // a 0 px y el botón de importar fuera del diálogo.
             <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:overflow-hidden">
-              <ul ref={listRef} className="max-h-44 overflow-y-auto border-b border-wa-border p-2 md:max-h-none md:min-h-0 md:border-b-0 md:border-r dark:border-wa-border-dark" aria-label="Plantillas disponibles">
+              <ul ref={listRef} className="max-h-44 overflow-y-auto border-b border-line p-2 md:max-h-none md:min-h-0 md:border-b-0 md:border-r " aria-label="Plantillas disponibles">
                 {templates.map(template => (
                   <li key={template.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedId(template.id)}
                       aria-current={selected?.id === template.id || undefined}
-                      className={`w-full rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${selected?.id === template.id ? 'bg-wa-primary/10' : 'hover:bg-wa-hover dark:hover:bg-wa-head-dark'}`}
+                      className={`w-full rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${selected?.id === template.id ? 'bg-accent/10' : 'hover:bg-subtle dark:hover:bg-surface-raised'}`}
                     >
-                      <span className="block truncate text-sm font-medium text-wa-text dark:text-wa-text-dark">{template.title}</span>
-                      <span className="flex items-center gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+                      <span className="block truncate text-sm font-medium text-fg ">{template.title}</span>
+                      <span className="flex items-center gap-1.5 text-xs text-fg-muted ">
                         {TYPE_LABELS[template.document_type ?? ''] ?? 'Sin tipo'}
                         {template.service_hint ? ` · ${template.service_hint}` : ''}
-                        {template.imported && <span className="inline-flex items-center gap-0.5 text-wa-primary-strong dark:text-wa-primary"><Check className="h-3 w-3" aria-hidden="true" />ya la tienes</span>}
+                        {template.imported && <span className="inline-flex items-center gap-0.5 text-accent-strong dark:text-accent"><Check className="h-3 w-3" aria-hidden="true" />ya la tienes</span>}
                       </span>
                     </button>
                   </li>
@@ -114,11 +114,11 @@ export function KnowledgeTemplatesDialog({ preferredServiceId, onClose, onOpenDo
               {selected && (
                 <div className="flex min-h-0 flex-col">
                   <div className="p-5 md:min-h-0 md:flex-1 md:overflow-y-auto">
-                    <h3 className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">{selected.title}</h3>
-                    <p className="mt-0.5 text-xs text-wa-muted dark:text-wa-muted-dark">Versión {selected.version} · {selected.characters.toLocaleString('es-PE')} caracteres</p>
-                    <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-wa-field p-3 font-sans text-sm leading-6 text-wa-text dark:bg-wa-field-dark dark:text-wa-text-dark">{selected.content}</pre>
+                    <h3 className="text-sm font-semibold text-fg ">{selected.title}</h3>
+                    <p className="mt-0.5 text-xs text-fg-muted ">Versión {selected.version} · {selected.characters.toLocaleString('es-PE')} caracteres</p>
+                    <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-subtle p-3 font-sans text-sm leading-6 text-fg ">{selected.content}</pre>
                   </div>
-                  <div className="flex flex-col gap-3 border-t border-wa-border p-4 md:flex-row md:items-end dark:border-wa-border-dark">
+                  <div className="flex flex-col gap-3 border-t border-line p-4 md:flex-row md:items-end ">
                     <div className="min-w-0 flex-1">
                       <ServiceChecklist
                         label="Vincular a mis servicios"

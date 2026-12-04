@@ -28,13 +28,13 @@ function CauseList({ causes, total }: { causes: Cause[]; total: number }) {
       {causes.map(cause => (
         <li key={cause.cause}>
           <div className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="font-medium text-wa-text dark:text-wa-text-dark">{cause.label}</span>
-            <span className="shrink-0 tabular-nums text-wa-muted dark:text-wa-muted-dark">{formatNumber(cause.count)} de {formatNumber(total)}</span>
+            <span className="font-medium text-fg ">{cause.label}</span>
+            <span className="shrink-0 tabular-nums text-fg-muted ">{formatNumber(cause.count)} de {formatNumber(total)}</span>
           </div>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-wa-field dark:bg-wa-head-dark">
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
             <div className="h-full rounded-full bg-viz-failed dark:bg-viz-failed-dark" style={{ width: `${(cause.count / max) * 100}%` }} />
           </div>
-          <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-1 text-[11px] text-fg-muted ">
             <span className="font-medium">{GROUP_LABELS[cause.group] ?? cause.group}</span>
             {cause.action ? ` · ${cause.action}` : ''}
           </p>
@@ -50,10 +50,10 @@ function HoursBars({ hours }: { hours: Calls['by_hour'] }) {
   return (
     <ul className="space-y-1.5" aria-label="Llamadas de clientes por hora">
       {hours.map(slot => (
-        <li key={slot.hour} className="flex items-center gap-2 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+        <li key={slot.hour} className="flex items-center gap-2 text-[11px] text-fg-muted ">
           <span className="w-10 shrink-0 tabular-nums">{String(slot.hour).padStart(2, '0')}:00</span>
-          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-wa-field dark:bg-wa-head-dark">
-            <span className="h-full bg-wa-primary-strong" style={{ width: `${(slot.answered / max) * 100}%` }} />
+          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
+            <span className="h-full bg-accent-strong" style={{ width: `${(slot.answered / max) * 100}%` }} />
             <span className="h-full bg-viz-failed dark:bg-viz-failed-dark" style={{ width: `${(slot.missed / max) * 100}%` }} />
           </span>
           <span className="w-28 shrink-0 text-right tabular-nums">{slot.answered} atendidas · {slot.missed} perdidas</span>
@@ -126,7 +126,7 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
         {missedTotal === 0 ? <NoData label="No se perdió ninguna llamada" /> : <CauseList causes={calls.missed_by_cause} total={missedTotal} />}
         {calls.pending_callbacks.length > 0 && (
           <div className="mt-4">
-            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg ">
               <PhoneMissed className="h-3.5 w-3.5" aria-hidden="true" />
               Sin devolver ({calls.pending_callbacks.length})
             </p>
@@ -134,9 +134,9 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
               {calls.pending_callbacks.map((item) => {
                 const when = new Date(item.ringing_at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
                 return (
-                  <li key={item.chat_id} className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                  <li key={item.chat_id} className="text-xs text-fg-muted ">
                     {onOpenChat
-                      ? <button type="button" onClick={() => onOpenChat(item.chat_id)} className="font-medium text-wa-primary-strong hover:underline dark:text-wa-primary">Abrir chat · {when}</button>
+                      ? <button type="button" onClick={() => onOpenChat(item.chat_id)} className="font-medium text-accent-strong hover:underline dark:text-accent">Abrir chat · {when}</button>
                       : when}
                   </li>
                 )
@@ -157,7 +157,7 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
           <>
             <CauseList causes={calls.failed_by_cause} total={calls.failed_total} />
             {topAgent && deviceFailures >= 3 && topAgent.count / deviceFailures >= 0.6 && (
-              <p className="mt-3 rounded-lg bg-wa-app p-2.5 text-xs text-wa-text dark:bg-wa-head-dark dark:text-wa-text-dark">
+              <p className="mt-3 rounded-lg bg-canvas p-2.5 text-xs text-fg dark:bg-surface-raised ">
                 {topAgent.count} de {deviceFailures} fallos de audio fueron de {topAgent.name}: conviene revisar su equipo o su red.
               </p>
             )}

@@ -35,8 +35,8 @@ export function ReassignServiceLeads({ serviceName, leadCount }: { serviceName: 
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
-      <label htmlFor="reassign-service-target" className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">
+    <div className="mt-3 rounded-lg border border-line p-3 ">
+      <label htmlFor="reassign-service-target" className="text-xs font-medium text-fg-muted ">
         {leadCount === 1 ? 'Pasar el lead a' : `Pasar los ${leads} a`}
       </label>
       <div className="mt-1 flex items-center gap-2">

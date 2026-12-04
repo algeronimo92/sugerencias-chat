@@ -81,7 +81,7 @@ function AudioPlayButton({ isPlaying, isLoading, onClick, label }: { isPlaying: 
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-wa-primary text-white shadow-sm transition-colors hover:bg-wa-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 focus-visible:ring-offset-2"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2"
     >
       {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isPlaying ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
     </button>
@@ -140,7 +140,7 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
   }
 
   const surfaces: Record<PlayerVariant, string> = {
-    default: 'border border-wa-border bg-white shadow-sm dark:border-wa-border-dark dark:bg-wa-head-dark',
+    default: 'border border-line bg-white shadow-sm dark:bg-surface-raised',
     bubble: 'border border-white/45 bg-white/55 dark:border-white/10 dark:bg-black/15',
     minimal: 'bg-transparent',
   }
@@ -176,7 +176,7 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
           onChange={event => seek(Number(event.target.value))}
           className="block h-1.5 w-full cursor-pointer accent-emerald-500 disabled:cursor-default disabled:opacity-45"
         />
-        <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-wa-muted dark:text-wa-muted-dark">
+        <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-fg-muted ">
           <span>{formatTime(currentTime)}</span>
           <span>{duration ? formatTime(duration) : '—:—'}</span>
         </div>
@@ -186,7 +186,7 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
         onClick={toggleMute}
         aria-label={isMuted ? 'Activar sonido' : 'Silenciar audio'}
         title={isMuted ? 'Activar sonido' : 'Silenciar'}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-wa-field hover:text-wa-primary-strong dark:text-wa-muted-dark dark:hover:bg-wa-active-dark dark:hover:text-wa-primary"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-subtle hover:text-accent-strong dark:hover:bg-selected dark:hover:text-accent"
       >
         {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
       </button>
@@ -198,7 +198,7 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
           // también con la API en otro puerto y en navegadores móviles.
           aria-label={`Descargar ${downloadName}`}
           title="Descargar audio"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-wa-field hover:text-wa-primary-strong dark:text-wa-muted-dark dark:hover:bg-wa-active-dark dark:hover:text-wa-primary"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-subtle hover:text-accent-strong dark:hover:bg-selected dark:hover:text-accent"
         >
           <Download className="h-3.5 w-3.5" />
         </a>
@@ -295,7 +295,7 @@ export function VideoPlayer({ src, className = '', videoClassName = '', style, o
           onClick={event => { event.stopPropagation(); void togglePlayback() }}
           aria-label="Reproducir video"
           title="Reproducir video"
-          className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-wa-primary/95 text-white shadow-lg transition-transform hover:scale-105"
+          className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent/95 text-white shadow-lg transition-transform hover:scale-105"
         >
           {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}
         </button>

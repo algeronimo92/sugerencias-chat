@@ -30,7 +30,7 @@ export function ServiceWindowOverrideAction({ notification, isAdmin }: { notific
 
   if (execution?.window_override_at) {
     return (
-      <p className="flex items-center gap-1.5 px-4 pb-3 pl-16 text-[10px] font-medium text-wa-primary-strong dark:text-wa-primary">
+      <p className="flex items-center gap-1.5 px-4 pb-3 pl-16 text-[10px] font-medium text-accent-strong dark:text-accent">
         <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
         Autorizada por {execution.window_override_by_name ?? 'un admin'}: se reintenta ignorando la ventana
       </p>
@@ -56,7 +56,7 @@ export function ServiceWindowOverrideAction({ notification, isAdmin }: { notific
           : <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
         Autorizar y reintentar
       </Button>
-      <p className="mt-1 text-[10px] text-wa-muted">Envía aunque la ventana de 24 h esté cerrada. Solo para esta ejecución.</p>
+      <p className="mt-1 text-[10px] text-fg-muted">Envía aunque la ventana de 24 h esté cerrada. Solo para esta ejecución.</p>
     </div>
   )
 }
