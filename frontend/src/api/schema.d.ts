@@ -19070,8 +19070,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path: {
@@ -19115,8 +19113,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path?: never;
@@ -19147,11 +19143,10 @@ export interface operations {
     upload_media_api_media_upload_post: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
+                "X-Tenant-Context": string;
             };
             path?: never;
             cookie?: never;

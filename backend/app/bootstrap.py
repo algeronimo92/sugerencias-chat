@@ -54,6 +54,7 @@ from app.modules.platform import google_calendar_api as google_calendar
 from app.modules.platform import email_settings_api as email_settings
 from app.modules.catalogs import templates_api as templates
 from app.modules.ai import tts_api as tts
+from app.modules.ai.ports.ai_job_tokens import require_ai_job_context
 from app.modules.platform import whatsapp_api as whatsapp
 from app.modules.platform import onboarding_api as onboarding
 from app.modules.auth.auth_service import COOKIE_NAME, get_user_from_token, require_permission, verify_webhook_token, websocket_origin_allowed
@@ -63,7 +64,6 @@ from app.core.request_metrics import begin_request_metrics, finish_request_metri
 from app.core.request_context import reset_request_id, set_request_id
 from app.integrations.storage.media_storage import MediaStorageError, check_media_storage
 from app.tenancy.middleware import TenantResolutionMiddleware
-from app.tenancy.dependencies import bind_integration_tenant
 from app.runtime import prepare, start_background, stop_background
 
 logger = logging.getLogger(__name__)
@@ -191,15 +191,17 @@ app.include_router(automations.router)
 # El webhook de Meta se autentica con la firma HMAC de Meta, no con el token
 # compartido: Meta no lo manda.
 app.include_router(meta_webhook.router)
-# webhooks y media.upload los llaman los workflows de IA de n8n (autenticados
-# con su propio token, ver INBOUND_WEBHOOK_TOKEN) — no son sesiones de usuario.
-app.include_router(
-    webhooks.router,
-    dependencies=[Depends(verify_webhook_token), Depends(bind_integration_tenant)],
-)
+# webhooks y media.upload los llaman los workflows de IA de n8n — no son
+# sesiones de usuario. El token compartido (INBOUND_WEBHOOK_TOKEN) solo dice que
+# la llamada viene de n8n; el negocio lo fija el X-Tenant-Context firmado de cada
+# job (ai_job_tokens), nunca un header que elija el cliente. Antes el negocio
+# salía de X-Meta-Phone-Number-Id: con el token compartido filtrado y un
+# phone_number_id —visible en la consola de Meta— se escribía en cualquier
+# negocio (auditoría 11, S1).
+app.include_router(webhooks.router, dependencies=[Depends(verify_webhook_token)])
 app.include_router(
     media.router,
-    dependencies=[Depends(verify_webhook_token), Depends(bind_integration_tenant)],
+    dependencies=[Depends(verify_webhook_token), Depends(require_ai_job_context)],
 )
 # /media/<archivo> sí es contenido de clientes (fotos, audios, documentos) y
 # solo lo consume el navegador del vendedor. La cookie es SameSite=Lax y tanto
