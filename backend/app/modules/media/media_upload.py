@@ -117,6 +117,12 @@ def _prepare_video(content_type: str, raw: bytes, filename: str | None) -> tuple
     return raw, content_type, filename
 
 
+def max_upload_bytes(content_type: str) -> int:
+    """Lo más que se acepta leer de una subida antes de procesarla: un video
+    puede llegar pesado porque se recomprime al límite de WhatsApp."""
+    return MAX_VIDEO_SOURCE_BYTES if content_type.startswith("video/") else MAX_BYTES
+
+
 def save_media_file(content_type: str, data_base64: str, filename: str | None = None) -> str:
     """Decodifica y guarda un archivo base64, y devuelve su media_url estable.
     Lanza ValueError con el motivo si el archivo no es válido."""

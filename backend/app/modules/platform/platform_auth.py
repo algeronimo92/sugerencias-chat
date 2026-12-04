@@ -52,7 +52,7 @@ async def authenticate(email: str, password: str) -> str | None:
         ).scalars().first()
         password_hash = user.password_hash if user else _DUMMY_HASH
         try:
-            valid = verify_password(password, password_hash)
+            valid = await verify_password(password, password_hash)
         except ValueError:
             # Hash corrupto en la fila: se trata como credencial inválida en vez
             # de devolver un 500 que además delataría que el usuario existe.

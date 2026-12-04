@@ -106,7 +106,7 @@ export function MobileNavBar({ viewer, unreadCount, account }: Props) {
               className="fixed inset-x-0 bottom-0 z-86 rounded-t-2xl bg-surface-raised pb-safe shadow-overlay"
             >
               <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-control/50" />
-              <div className="max-h-[75dvh] overflow-y-auto">
+              <div className="max-h-[88dvh] overflow-y-auto">
                 {secondaryItems.length > 0 && (
                   <div className="grid grid-cols-2 gap-1 p-3">
                     {secondaryItems.map((item) => {

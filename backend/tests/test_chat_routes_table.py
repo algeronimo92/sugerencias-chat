@@ -39,6 +39,7 @@ EXPECTED_ROUTES = [
     ("POST", "/api/chats/{chat_id}/messages", "send_message"),
     ("POST", "/api/chats/{chat_id}/audio", "send_audio"),
     ("POST", "/api/chats/{chat_id}/media", "send_media"),
+    ("POST", "/api/chats/{chat_id}/media/upload", "upload_media"),
     ("POST", "/api/chats/{chat_id}/sticker", "send_sticker"),
     ("POST", "/api/chats/{chat_id}/templates/{template_id}", "send_template"),
     ("POST", "/api/chats/{chat_id}/location", "send_location"),

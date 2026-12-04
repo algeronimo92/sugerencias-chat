@@ -244,6 +244,48 @@ async def replace_payload(event_id: str | UUID, payload: dict[str, Any]) -> None
         )
 
 
+@dataclass(frozen=True)
+class InboxHealth:
+    # Por procesar: recién llegados, en curso o fallidos con intentos de sobra.
+    pending: int
+    oldest_pending_age_seconds: float
+    # Agotaron MAX_ATTEMPTS: el mensaje del paciente no entró al CRM.
+    exhausted: int
+    exhausted_last_hour: int
+
+
+async def inbox_health() -> InboxHealth:
+    """Foto de la cola de entrada para las métricas.
+
+    Sin esto, un token vencido o un adjunto que Meta no entrega hacían que el
+    evento agotara sus diez intentos y desapareciera sin señal: el equipo se
+    enteraba cuando el paciente reclamaba (auditoría 11, F1).
+    """
+    now = datetime.now(timezone.utc)
+    exhausted = (WebhookInbox.status == "failed") & (WebhookInbox.attempts >= MAX_ATTEMPTS)
+    pending = (WebhookInbox.status != "processed") & ~exhausted
+    async with control_session() as session:
+        row = (
+            await session.execute(
+                select(
+                    func.count().filter(pending),
+                    func.min(WebhookInbox.received_at).filter(pending),
+                    func.count().filter(exhausted),
+                    # updated_at es la marca del intento que lo agotó
+                    # (complete_event la escribe).
+                    func.count().filter(exhausted & (WebhookInbox.updated_at >= now - timedelta(hours=1))),
+                ).where(WebhookInbox.provider == PROVIDER)
+            )
+        ).one()
+    pending_count, oldest, exhausted_count, exhausted_recent = row
+    return InboxHealth(
+        pending=pending_count or 0,
+        oldest_pending_age_seconds=max(0.0, (now - oldest).total_seconds()) if oldest else 0.0,
+        exhausted=exhausted_count or 0,
+        exhausted_last_hour=exhausted_recent or 0,
+    )
+
+
 async def purge_processed() -> None:
     cutoff = datetime.now(timezone.utc) - PROCESSED_RETENTION
     async with control_session() as session:

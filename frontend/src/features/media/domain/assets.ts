@@ -1,5 +1,6 @@
 /** Reglas puras sobre un archivo de la biblioteca: su tipo y cómo nombrarlo. */
 import type { MediaAsset, MediaAssetKind } from '../types'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 export const MEDIA_KIND_LABELS: Record<MediaAssetKind, string> = {
   image: 'Imagen',
@@ -24,7 +25,7 @@ export function isPdfAsset(asset: Pick<MediaAsset, 'filename' | 'content_type'>)
 export function formatMediaSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toLocaleString('es-PE', { maximumFractionDigits: 1 })} MB`
+  return `${(bytes / (1024 * 1024)).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })} MB`
 }
 
 export function formatMediaDuration(seconds: number): string {

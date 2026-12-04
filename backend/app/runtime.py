@@ -40,6 +40,7 @@ from app.integrations.meta_webhook.worker import watch_meta_calls_inbox, watch_m
 from app.integrations.n8n.client import close_n8n_client
 from app.integrations.storage.media_storage import storage_backend
 from app.integrations.tts_service import close_tts_client
+from app.integrations.google_calendar import close_google_client
 from app.modules.ai.public import rechunk_outdated_documents
 from app.modules.appointments.public import send_due_reminders
 from app.modules.auth.auth_service import hash_password
@@ -68,7 +69,10 @@ from app.realtime.queue_metrics import POLL_SECONDS as METRICS_POLL_SECONDS
 from app.realtime.queue_metrics import queue_metrics_tick
 from app.tenancy.context import tenant_context, validate_schema_name
 from app.tenancy.resolver import list_active_tenants
-from app.workers.tenant_supervisor import CachedTenants, TenantLoop, run_tenant_loop, single_tenant, sleeping
+from app.db import pool_metrics  # noqa: F401  (registra los gauges del pool)
+from app.workers.tenant_supervisor import (
+    CachedTenants, TenantLoop, TickSlots, run_tenant_loop, single_tenant, sleeping,
+)
 
 logger = logging.getLogger(__name__)
 DATABASE_RETRY_MAX_SECONDS = 30
@@ -471,6 +475,24 @@ BACKGROUND_LOOPS = (
 )
 
 
+# Conexiones que las pasadas no pueden tomar: los dos inboxes de Meta, la
+# lectura de negocios activos y el NOTIFY de un aviso.
+RESERVED_CONNECTIONS = 4
+
+
+def tick_slots_for_pool(*, api: bool) -> int:
+    """Cuántas pasadas pueden correr a la vez sin agotar el pool del proceso.
+
+    Cada pasada retiene una conexión mientras corre. Si el proceso también
+    atiende la API, las peticiones se quedan con ``pool_size`` y las pasadas
+    solo con el desborde: un vendedor no tiene que esperar a que termine un
+    lote de la outbox para abrir un chat.
+    """
+    capacity = settings.database_pool_size + settings.database_max_overflow
+    reserved = RESERVED_CONNECTIONS + (settings.database_pool_size if api else 0)
+    return max(1, capacity - reserved)
+
+
 def start_background(*, api: bool, workers: bool) -> list[asyncio.Task]:
     tenants = CachedTenants() if settings.multitenancy_enabled else single_tenant
     loops = (API_LOOPS if api else ()) + (BACKGROUND_LOOPS if workers else ())
@@ -478,7 +500,8 @@ def start_background(*, api: bool, workers: bool) -> list[asyncio.Task]:
     # no hay conexión de LISTEN ni un pg_notify por cada aviso.
     bus = settings.signal_bus_enabled if settings.signal_bus_enabled is not None else not (api and workers)
     tasks = [asyncio.create_task(run_bus(), name="signal-bus")] if bus else []
-    tasks += [asyncio.create_task(run_tenant_loop(loop, tenants), name=loop.name) for loop in loops]
+    slots = TickSlots(tick_slots_for_pool(api=api))
+    tasks += [asyncio.create_task(run_tenant_loop(loop, tenants, slots), name=loop.name) for loop in loops]
     if workers:
         # El inbox de Meta vive en el plano de control: un solo ciclo para
         # toda la plataforma, que abre el contexto de cada negocio por evento.
@@ -496,4 +519,5 @@ async def stop_background(tasks: list[asyncio.Task]) -> None:
     await close_meta_client()
     await close_n8n_client()
     await close_tts_client()
+    await close_google_client()
     await close_engine()

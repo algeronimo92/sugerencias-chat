@@ -1,5 +1,8 @@
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
+# Lo pide FastAPI para recibir archivos (UploadFile/Form): los adjuntos del
+# chat suben como multipart en /api/chats/{id}/media/upload.
+python-multipart==0.0.34
 httpx==0.27.2
 asyncpg==0.29.0
 SQLAlchemy[asyncio]==2.0.51

@@ -86,6 +86,11 @@ def get_engine() -> AsyncEngine:
     return _engine
 
 
+def engine_pool():
+    """El pool del engine si ya se creó; None antes de la primera conexión."""
+    return _engine.pool if _engine is not None else None
+
+
 def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     global _sessionmaker
     if _sessionmaker is None:
