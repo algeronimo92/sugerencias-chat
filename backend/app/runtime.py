@@ -40,6 +40,7 @@ from app.integrations.meta_webhook.worker import watch_meta_calls_inbox, watch_m
 from app.integrations.n8n.client import close_n8n_client
 from app.integrations.storage.media_storage import storage_backend
 from app.integrations.tts_service import close_tts_client
+from app.integrations.google_calendar import close_google_client
 from app.modules.ai.public import rechunk_outdated_documents
 from app.modules.appointments.public import send_due_reminders
 from app.modules.auth.auth_service import hash_password
@@ -496,4 +497,5 @@ async def stop_background(tasks: list[asyncio.Task]) -> None:
     await close_meta_client()
     await close_n8n_client()
     await close_tts_client()
+    await close_google_client()
     await close_engine()
