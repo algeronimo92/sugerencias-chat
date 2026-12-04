@@ -175,13 +175,13 @@ export function ChatComposer({
       <form
         onSubmit={handleSend}
         // relative: en el celular el panel de plantillas se ancla al composer.
-        className="relative border-t border-wa-border dark:border-wa-border-dark bg-wa-head dark:bg-wa-head-dark px-3 pt-3 pb-safe-3"
+        className="relative border-t border-line dark:border-line bg-surface dark:bg-surface-raised px-3 pt-3 pb-safe-3"
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           {/* En el celular la franja no da para las tres cosas: mientras se
               confirma un flujo, la pregunta la ocupa entera. */}
           {!(isMobile && confirmingFlow) && (
-            <span className="shrink-0 text-[11px] font-medium text-wa-primary-strong dark:text-wa-primary">Mensaje de WhatsApp</span>
+            <span className="shrink-0 text-[11px] font-medium text-accent-strong dark:text-accent">Mensaje de WhatsApp</span>
           )}
           {confirmingFlow && (
             <FlowStartConfirmation chatId={chat.chat_id} flow={confirmingFlow} onClose={() => setChosenFlow(null)} />
@@ -205,7 +205,7 @@ export function ChatComposer({
         {location.locationError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{location.locationError}</p>}
         {stickerError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{stickerError}</p>}
         {replyTo && (
-          <div className="mb-2 flex items-center gap-2 rounded-lg bg-white p-2 dark:bg-wa-field-dark">
+          <div className="mb-2 flex items-center gap-2 rounded-lg bg-white p-2 dark:bg-subtle">
             <div className="min-w-0 flex-1">
               <QuotedMessage
                 sender={replyTo.sender}
@@ -219,7 +219,7 @@ export function ChatComposer({
               onClick={() => onReplyChange(null)}
               aria-label="Cancelar respuesta"
               title="Cancelar respuesta (Esc)"
-              className="shrink-0 rounded-full p-1.5 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+              className="shrink-0 rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:text-fg-muted dark:hover:bg-white/10 dark:hover:text-fg"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

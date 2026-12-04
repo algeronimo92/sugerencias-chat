@@ -9,16 +9,16 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
   const { title: interactiveTitle, footer: interactiveFooter, buttons: interactiveButtons, sections: interactiveSections } =
     interactiveParts(interactiveConfig)
   return (
-  <section className="flex min-h-105 flex-col border-t border-wa-border bg-thread dark:border-wa-border-dark lg:min-h-0 lg:border-l lg:border-t-0">
-    <div className="flex items-center gap-2 bg-wa-head px-4 py-3 dark:bg-wa-head-dark">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-wa-primary text-xs font-semibold text-white">
+  <section className="flex min-h-105 flex-col border-t border-line bg-thread dark:border-line lg:min-h-0 lg:border-l lg:border-t-0">
+    <div className="flex items-center gap-2 bg-surface px-4 py-3 dark:bg-surface-raised">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
         {avatarInitial(chat)}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-gray-800 dark:text-wa-text-dark">
+        <p className="truncate text-sm font-semibold text-gray-800 dark:text-fg">
           {chat.name || chat.phone || "Contacto"}
         </p>
-        <p className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
+        <p className="text-[10px] text-fg-muted dark:text-fg-muted">
           Vista aproximada en WhatsApp
         </p>
       </div>
@@ -26,7 +26,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
     <div className="flex-1 space-y-2 overflow-y-auto p-4">
       {isInteractive ? (
         <>
-          <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-wa-text shadow-sm dark:text-wa-text-dark">
+          <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-fg shadow-sm dark:text-fg">
             <div className="px-3 py-2">
               {interactiveTitle && (
                 <p className="font-semibold">{interactiveTitle}</p>
@@ -35,7 +35,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
                 <RichMessage text={text} />
               </p>
               {interactiveFooter && (
-                <p className="mt-2 text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                <p className="mt-2 text-[10px] text-fg-muted dark:text-fg-muted">
                   {interactiveFooter}
                 </p>
               )}
@@ -56,26 +56,26 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
             )}
           </div>
           {template.interactive_type === "list" && (
-            <div className="ml-auto w-full max-w-[88%] rounded-xl bg-white p-3 shadow-lg dark:bg-wa-head-dark">
-              <p className="mb-2 text-center text-xs font-semibold text-gray-700 dark:text-wa-text-dark">
+            <div className="ml-auto w-full max-w-[88%] rounded-xl bg-white p-3 shadow-lg dark:bg-surface-raised">
+              <p className="mb-2 text-center text-xs font-semibold text-gray-700 dark:text-fg">
                 Vista de la lista
               </p>
               {interactiveSections.map(
                 (section, sectionIndex) => (
                   <div key={sectionIndex} className="mt-2">
-                    <p className="text-[10px] font-semibold uppercase text-wa-muted">
+                    <p className="text-[10px] font-semibold uppercase text-fg-muted">
                       {section.title}
                     </p>
                     {section.rows.map((row, rowIndex) => (
                       <div
                         key={rowIndex}
-                        className="border-b border-wa-border py-2 last:border-0 dark:border-wa-border-dark"
+                        className="border-b border-line py-2 last:border-0 dark:border-line"
                       >
-                        <p className="text-xs font-medium text-gray-800 dark:text-wa-text-dark">
+                        <p className="text-xs font-medium text-gray-800 dark:text-fg">
                           {row.title}
                         </p>
                         {row.description && (
-                          <p className="text-[10px] text-wa-muted dark:text-wa-muted-dark">
+                          <p className="text-[10px] text-fg-muted dark:text-fg-muted">
                             {row.description}
                           </p>
                         )}
@@ -90,7 +90,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
       ) : (
         captionAttachmentIndex < 0 &&
         text.trim() && (
-          <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-wa-text shadow-sm dark:text-wa-text-dark">
+          <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-fg shadow-sm dark:text-fg">
             {isOfficial &&
               template.official_header_type === "text" &&
               template.official_header_text && (
@@ -118,7 +118,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
               <RichMessage text={text} />
             </p>
             {isOfficial && template.official_footer && (
-              <p className="mt-1 text-[10px] text-wa-muted dark:text-wa-muted-dark">
+              <p className="mt-1 text-[10px] text-fg-muted dark:text-fg-muted">
                 {template.official_footer}
               </p>
             )}
@@ -134,7 +134,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
                 ))}
               </div>
             )}
-            <p className="mt-1 text-right text-[9px] text-wa-muted dark:text-wa-muted-dark">
+            <p className="mt-1 text-right text-[9px] text-fg-muted dark:text-fg-muted">
               Vista previa
             </p>
           </div>
@@ -151,7 +151,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
         />
       ))}
       {stepCount === 0 && (
-        <p className="py-20 text-center text-xs text-wa-muted">
+        <p className="py-20 text-center text-xs text-fg-muted">
           La plantilla no tiene contenido para mostrar.
         </p>
       )}

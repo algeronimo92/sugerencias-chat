@@ -12,7 +12,7 @@ export function SlashSuggestions({ chat, suggestions, activeIndex, onSelect, onH
 }) {
   if (!suggestions.length) return null
   return (
-    <div className="absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[90vw] rounded-xl border border-wa-border bg-white p-1 shadow-xl dark:border-wa-border-dark dark:bg-wa-head-dark">
+    <div className="absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[90vw] rounded-xl border border-line bg-white p-1 shadow-xl dark:border-line dark:bg-surface-raised">
       {suggestions.map((template, i) => (
         <button
           key={template.id}
@@ -22,14 +22,14 @@ export function SlashSuggestions({ chat, suggestions, activeIndex, onSelect, onH
           onClick={() => onSelect(template)}
           onMouseEnter={() => onHover(i)}
           className={`block w-full rounded-lg px-3 py-2 text-left ${
-            i === activeIndex ? 'bg-wa-active dark:bg-wa-active-dark' : 'hover:bg-wa-hover dark:hover:bg-wa-hover-dark'
+            i === activeIndex ? 'bg-selected dark:bg-selected' : 'hover:bg-subtle dark:hover:bg-subtle'
           }`}
         >
-          <p className="text-sm font-medium text-wa-text dark:text-wa-text-dark">/{template.shortcut}</p>
-          <p className="truncate text-xs text-wa-muted dark:text-wa-muted-dark">{renderTemplate(template, chat)}</p>
+          <p className="text-sm font-medium text-fg dark:text-fg">/{template.shortcut}</p>
+          <p className="truncate text-xs text-fg-muted dark:text-fg-muted">{renderTemplate(template, chat)}</p>
         </button>
       ))}
-      <p className="border-t border-wa-border px-3 pt-1.5 text-[10px] text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+      <p className="border-t border-line px-3 pt-1.5 text-[10px] text-fg-muted dark:border-line dark:text-fg-muted">
         ↑↓ para navegar · Enter para insertar · Esc para cerrar
       </p>
     </div>

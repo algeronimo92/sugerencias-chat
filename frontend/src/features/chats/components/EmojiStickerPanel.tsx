@@ -57,8 +57,8 @@ export function EmojiStickerPanel({
         aria-expanded={open}
         title="Emojis y stickers"
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
-          open ? 'bg-selected text-fg' : 'text-fg-muted hover:bg-subtle hover:text-fg'
-        }`}
+ open ? 'bg-selected text-fg' : 'text-fg-muted hover:bg-subtle hover:text-fg'
+ }`}
       >
         <Smile className="h-5 w-5" />
       </button>
@@ -67,10 +67,10 @@ export function EmojiStickerPanel({
         <div
           role="dialog"
           aria-label="Emojis y stickers"
-          className="absolute bottom-full left-0 z-30 mb-2 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-wa-border bg-white shadow-xl animate-[ui-popover-in_140ms_ease-out] dark:border-wa-border-dark dark:bg-wa-head-dark"
+          className="absolute bottom-full left-0 z-30 mb-2 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-line bg-white shadow-xl animate-[ui-popover-in_140ms_ease-out] dark:bg-surface-raised"
         >
-          <div className="border-b border-wa-border p-1.5 dark:border-wa-border-dark" role="tablist" aria-label="Emojis o stickers">
-            <div className="flex rounded-lg bg-wa-field p-0.5 dark:bg-wa-panel-dark">
+          <div className="border-b border-line p-1.5 " role="tablist" aria-label="Emojis o stickers">
+            <div className="flex rounded-lg bg-subtle p-0.5 dark:bg-surface">
               {(['emoji', 'sticker'] as const).map((id) => (
                 <button
                   key={id}
@@ -79,10 +79,10 @@ export function EmojiStickerPanel({
                   aria-selected={tab === id}
                   onClick={() => setTab(id)}
                   className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    tab === id
-                      ? 'bg-white text-wa-text shadow-sm dark:bg-wa-field-dark dark:text-wa-text-dark'
-                      : 'text-wa-muted dark:text-wa-muted-dark'
-                  }`}
+ tab === id
+ ? 'bg-white text-fg shadow-sm dark:bg-subtle dark:text-fg'
+ : 'text-fg-muted dark:text-fg-muted'
+ }`}
                 >
                   {id === 'emoji' ? 'Emojis' : 'Stickers'}
                 </button>
@@ -143,13 +143,13 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
     <div className="flex flex-col" style={{ width: PANEL_WIDTH, maxWidth: '100%' }}>
       <input ref={fileRef} type="file" accept="image/*" onChange={onFileChange} className="hidden" />
       <div className="p-2">
-        <div className="flex items-center gap-2 rounded-lg bg-wa-field px-2 dark:bg-wa-field-dark">
-          <Search className="h-4 w-4 shrink-0 text-wa-muted" />
+        <div className="flex items-center gap-2 rounded-lg bg-subtle px-2 ">
+          <Search className="h-4 w-4 shrink-0 text-fg-muted" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar"
-            className="flex-1 bg-transparent py-1.5 text-sm text-wa-text outline-none placeholder:text-wa-muted dark:text-wa-text-dark"
+            className="flex-1 bg-transparent py-1.5 text-sm text-fg outline-none placeholder:text-fg-muted "
           />
         </div>
       </div>
@@ -157,25 +157,25 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
         {isLoading ? (
           <div className="grid grid-cols-4 gap-1">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-square animate-pulse rounded-lg bg-wa-field dark:bg-wa-field-dark" />
+              <div key={i} className="aspect-square animate-pulse rounded-lg bg-subtle " />
             ))}
           </div>
         ) : assets.length === 0 ? (
           <div className="flex flex-col items-center gap-1.5 px-4 py-10 text-center">
-            <Sticker className="h-10 w-10 text-wa-muted" />
-            <p className="text-sm font-medium text-wa-text dark:text-wa-text-dark">
+            <Sticker className="h-10 w-10 text-fg-muted" />
+            <p className="text-sm font-medium text-fg ">
               {search ? 'Sin resultados' : 'Todavía no hay stickers'}
             </p>
             {!search && isAdmin && (
               <>
-                <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                <p className="text-xs text-fg-muted ">
                   Sube una imagen y quedará lista para mandar como sticker.
                 </p>
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={upload.isPending}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-wa-primary px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-wa-primary-strong disabled:opacity-60"
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong disabled:opacity-60"
                 >
                   {upload.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Subir sticker
@@ -183,7 +183,7 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
               </>
             )}
             {!search && !isAdmin && (
-              <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+              <p className="text-xs text-fg-muted ">
                 Pídele a un administrador que cargue los stickers de la clínica.
               </p>
             )}
@@ -197,7 +197,7 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
                 disabled={upload.isPending}
                 aria-label="Subir sticker"
                 title="Subir sticker"
-                className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-wa-border text-wa-muted transition-colors hover:bg-wa-hover disabled:opacity-60 dark:border-wa-border-dark dark:hover:bg-wa-active-dark"
+                className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-line text-fg-muted transition-colors hover:bg-subtle disabled:opacity-60 dark:hover:bg-selected"
               >
                 {upload.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
               </button>
@@ -209,7 +209,7 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
                 onClick={() => onSelect(asset)}
                 aria-label={asset.filename || 'Sticker'}
                 title={asset.filename}
-                className="aspect-square rounded-lg p-1.5 transition-transform hover:bg-wa-hover active:scale-95 dark:hover:bg-wa-active-dark"
+                className="aspect-square rounded-lg p-1.5 transition-transform hover:bg-subtle active:scale-95 dark:hover:bg-selected"
               >
                 <img
                   src={resolveMediaUrl(asset.media_url) ?? undefined}

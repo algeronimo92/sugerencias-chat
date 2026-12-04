@@ -24,8 +24,8 @@ const DOCUMENT_COLORS: Record<string, string> = {
   pdf: 'bg-red-500',
   doc: 'bg-blue-500',
   docx: 'bg-blue-500',
-  xls: 'bg-wa-primary',
-  xlsx: 'bg-wa-primary',
+  xls: 'bg-accent',
+  xlsx: 'bg-accent',
   ppt: 'bg-orange-500',
   pptx: 'bg-orange-500',
   txt: 'bg-gray-500',
@@ -76,7 +76,7 @@ function AttachmentChip({ parsed }: { parsed: ParsedContent }) {
   const { icon: Icon, label } = parsed
   if (!Icon) return null
   return (
-    <div className="inline-flex items-center gap-1 bg-black/5 dark:bg-white/10 rounded px-1.5 py-0.5 mb-1 text-[11px] font-medium text-wa-muted dark:text-wa-text-dark/70 uppercase tracking-wide">
+    <div className="inline-flex items-center gap-1 bg-black/5 dark:bg-white/10 rounded px-1.5 py-0.5 mb-1 text-[11px] font-medium text-fg-muted dark:text-fg/70 uppercase tracking-wide">
       <Icon className="w-3 h-3" />
       <span>{label}</span>
     </div>
@@ -90,7 +90,7 @@ function Caption({ parsed }: { parsed: ParsedContent }) {
   if (!text) return null
   const plain = kind === 'text' || template != null
   return (
-    <p className={`whitespace-pre-wrap break-words ${plain ? '' : 'italic text-wa-muted dark:text-wa-text-dark/70'}`}>
+    <p className={`whitespace-pre-wrap break-words ${plain ? '' : 'italic text-fg-muted dark:text-fg/70'}`}>
       <RichText text={text} />
     </p>
   )
@@ -105,12 +105,12 @@ function Card({ icon: Icon, title, badge, children }: {
   children?: ReactNode
 }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border border-black/5 bg-black/5 text-wa-text dark:border-white/10 dark:bg-white/10 dark:text-wa-text-dark sm:min-w-64">
+    <div className="min-w-0 overflow-hidden rounded-lg border border-black/5 bg-black/5 text-fg dark:border-white/10 dark:bg-white/10 sm:min-w-64">
       <div className="flex items-center gap-2 border-b border-black/5 px-3 py-2 dark:border-white/10">
-        <Icon className="h-4 w-4 shrink-0 text-wa-primary" aria-hidden="true" />
+        <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         <p className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.12em]">{title}</p>
         {badge && (
-          <span className="max-w-32 truncate rounded-full bg-wa-primary/15 px-2 py-0.5 text-[10px] font-semibold text-wa-primary-strong dark:text-wa-primary">
+          <span className="max-w-32 truncate rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent-strong dark:text-accent">
             {badge}
           </span>
         )}
@@ -253,7 +253,7 @@ function DocumentBody(ctx: MessageBodyContext) {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium not-italic text-fg">{name}</p>
-            <p className="text-[11px] not-italic text-wa-muted dark:text-wa-text-dark/60">{documentExtension(name)}</p>
+            <p className="text-[11px] not-italic text-fg-muted dark:text-fg/60">{documentExtension(name)}</p>
           </div>
         </a>
         <MediaDownloadButton onClick={onDownloadMedia} label={`Descargar ${name}`} />
@@ -297,11 +297,11 @@ function ReplyBody({ parsed }: MessageBodyContext) {
   if (!reply || !reply.title) return <><AttachmentChip parsed={parsed} /><Caption parsed={parsed} /></>
   return (
     <div className="flex min-w-0 items-start gap-2">
-      <CornerUpLeft className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wa-primary" aria-hidden="true" />
+      <CornerUpLeft className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0">
         <p className="whitespace-pre-wrap break-words">{reply.title}</p>
         {reply.description && (
-          <p className="text-xs text-wa-muted dark:text-wa-text-dark/70">{reply.description}</p>
+          <p className="text-xs text-fg-muted dark:text-fg/70">{reply.description}</p>
         )}
         {reply.id && reply.id !== reply.title && (
           <p className="truncate text-[10px] text-bubble-faint" title="Id que recibe la automatización">
@@ -322,13 +322,13 @@ function FlowReplyBody({ parsed }: MessageBodyContext) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           {reply.fields.map((field) => (
             <div key={field.key} className="contents">
-              <dt className="text-wa-muted dark:text-wa-text-dark/65">{field.key}</dt>
+              <dt className="text-fg-muted dark:text-fg/65">{field.key}</dt>
               <dd className="min-w-0 break-words font-medium">{field.value}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-wa-muted dark:text-wa-text-dark/65">Sin datos en la respuesta.</p>
+        <p className="text-sm text-fg-muted dark:text-fg/65">Sin datos en la respuesta.</p>
       )}
     </Card>
   )
@@ -389,7 +389,7 @@ function InteractiveText({ parsed, withTitle = true }: { parsed: ParsedContent; 
       )}
       <Caption parsed={parsed} />
       {template?.footer && (
-        <p className="mt-0.5 text-[11px] text-wa-muted dark:text-wa-text-dark/60">{template.footer}</p>
+        <p className="mt-0.5 text-[11px] text-fg-muted dark:text-fg/60">{template.footer}</p>
       )}
     </>
   )
@@ -428,7 +428,7 @@ function OrderBody({ parsed }: MessageBodyContext) {
                 <span className="font-medium">{item.sku}</span>
               </span>
               {item.price != null && (
-                <span className="shrink-0 tabular-nums text-wa-muted dark:text-wa-text-dark/70">
+                <span className="shrink-0 tabular-nums text-fg-muted dark:text-fg/70">
                   {formatMoney(item.price, item.currency)}
                 </span>
               )}
@@ -438,7 +438,7 @@ function OrderBody({ parsed }: MessageBodyContext) {
       )}
       {order.totals.map((total) => (
         <div key={total.currency} className="flex items-end justify-between gap-4 border-t border-black/5 pt-2 text-sm dark:border-white/10">
-          <span className="text-wa-muted dark:text-wa-text-dark/65">Total</span>
+          <span className="text-fg-muted dark:text-fg/65">Total</span>
           <span className="font-semibold tabular-nums">{formatMoney(total.amount, total.currency)}</span>
         </div>
       ))}
@@ -455,7 +455,7 @@ function TemplateBody({ parsed }: MessageBodyContext) {
       {template && <TemplateMessagePreview template={template} />}
       <Caption parsed={parsed} />
       {template?.footer && (
-        <p className="mt-0.5 text-[11px] text-wa-muted dark:text-wa-text-dark/60">{template.footer}</p>
+        <p className="mt-0.5 text-[11px] text-fg-muted dark:text-fg/60">{template.footer}</p>
       )}
     </>
   )
@@ -466,7 +466,7 @@ function TemplateBody({ parsed }: MessageBodyContext) {
 function SystemBody({ parsed }: MessageBodyContext) {
   const notice = messageSystemNotice(parsed.meta)
   return (
-    <p className="flex items-start gap-1.5 text-sm italic text-wa-muted dark:text-wa-text-dark/70">
+    <p className="flex items-start gap-1.5 text-sm italic text-fg-muted dark:text-fg/70">
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{notice.body || parsed.text || 'Aviso de WhatsApp'}</span>
     </p>
@@ -492,23 +492,23 @@ function UnrenderedBody({ parsed }: MessageBodyContext) {
     const codes = metaErrors(parsed.meta).map(error => error.code).filter(Boolean).join(', ')
     return (
       <div className="space-y-0.5" title={codes ? `Código de WhatsApp: ${codes}` : undefined}>
-        <p className="flex items-center gap-1.5 text-sm italic text-wa-muted dark:text-wa-text-dark/70">
+        <p className="flex items-center gap-1.5 text-sm italic text-fg-muted dark:text-fg/70">
           <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {parsed.text}
         </p>
-        <p className="text-xs text-wa-muted dark:text-wa-text-dark/70">{hint}</p>
+        <p className="text-xs text-fg-muted dark:text-fg/70">{hint}</p>
       </div>
     )
   }
   const errors = metaErrors(parsed.meta)
   return (
     <div className="space-y-1">
-      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-wa-muted dark:text-wa-text-dark/70">
+      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-fg-muted dark:text-fg/70">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         {parsed.label}
       </p>
       {errors.map((error, index) => (
-        <p key={index} className="text-xs text-wa-muted dark:text-wa-text-dark/70">
+        <p key={index} className="text-xs text-fg-muted dark:text-fg/70">
           {[error.title, error.details].filter(Boolean).join(': ')}{error.code ? ` (${error.code})` : ''}
         </p>
       ))}
@@ -552,14 +552,14 @@ export function MessageAnalysis({ summary }: { summary: string }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-wa-primary-strong transition-colors hover:bg-black/5 dark:text-wa-primary dark:hover:bg-white/10"
+        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-accent-strong transition-colors hover:bg-black/5 dark:text-accent dark:hover:bg-white/10"
       >
         <Sparkles className="h-3 w-3" />
         Análisis IA
         <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <p className="mt-1 whitespace-pre-wrap rounded-md bg-black/5 px-2 py-1.5 text-xs italic text-wa-muted dark:bg-white/10 dark:text-wa-text-dark/70">
+        <p className="mt-1 whitespace-pre-wrap rounded-md bg-black/5 px-2 py-1.5 text-xs italic text-fg-muted dark:bg-white/10 dark:text-fg/70">
           {summary}
         </p>
       )}

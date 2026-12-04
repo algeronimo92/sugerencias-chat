@@ -285,7 +285,7 @@ export function ChatWorkspace() {
         {/* Panel central — Conversación */}
         {showConversation && (
           <div
-            className={`h-full min-w-0 flex-1 overflow-hidden bg-white shadow-sm dark:bg-wa-panel-dark ${isMobile ? "" : "rounded-2xl border border-wa-border dark:border-wa-border-dark"}`}
+            className={`h-full min-w-0 flex-1 overflow-hidden bg-white shadow-sm dark:bg-surface ${isMobile ? "" : "rounded-2xl border border-line dark:border-line"}`}
           >
             <ConversationPane
               selectedChat={selectedChat}
