@@ -221,6 +221,10 @@ export function crmDefaults(api: MockApi) {
   const lead = chat()
   api
     .on('get', '/api/branding', { name: 'Clínica Demo', primary_color: '#00a884', logo_url: null, icon_url: null })
+    // Safari (WebKit) descarga el manifest del <link rel="manifest"> al abrir
+    // la página; Chromium no, y por eso faltaba: en Safari todas las pruebas
+    // caían por un pedido sin simular.
+    .on('get', '/api/branding/manifest.webmanifest', { name: 'Clínica Demo', short_name: 'Clínica Demo', start_url: '/', display: 'standalone', icons: [] })
     .on('get', '/api/auth/me', ADMIN)
     .on('get', '/api/auth/pin/status', { available: false, user_name: null, masked_email: null, device_name: null, locked_seconds: 0 })
     .on('get', '/api/chats', { items: [lead], has_more: false, total: null })
