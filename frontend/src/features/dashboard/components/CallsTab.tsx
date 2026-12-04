@@ -4,6 +4,7 @@ import type { DashboardCalls, DashboardMetrics } from '../types'
 import { answerRateLabel, isAnswerRateLow, previousRateLabel } from './callsFormat'
 import { formatNumber } from './format'
 import { NoData, Panel, StatGrid } from './primitives'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 type Calls = DashboardCalls
 type Cause = Calls['failed_by_cause'][number]
@@ -132,7 +133,7 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
             </p>
             <ul className="space-y-1">
               {calls.pending_callbacks.map((item) => {
-                const when = new Date(item.ringing_at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+                const when = new Date(item.ringing_at).toLocaleString(APP_LOCALE, { day: 'numeric', month: 'short', ...CLOCK })
                 return (
                   <li key={item.chat_id} className="text-xs text-wa-muted dark:text-wa-muted-dark">
                     {onOpenChat

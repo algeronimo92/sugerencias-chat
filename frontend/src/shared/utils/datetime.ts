@@ -18,3 +18,16 @@ export function isoDateOffset(days: number) {
 export function todayISODate() {
   return isoDateOffset(0)
 }
+
+/** Idioma de las fechas que ve el usuario. Antes convivían `es-AR` (el chat,
+ * en 24 h) y `es-PE` (el resto, en 12 h con cero adelante): la lista de chats
+ * decía 14:05 y el panel del lead de al lado, 02:05 p. m. */
+export const APP_LOCALE = 'es-PE'
+
+/** Hora en 12 h sin cero adelante, «2:05 p. m.» (decisión del usuario,
+ * 2026-12-04). Se esparce en cualquier formato que lleve hora. */
+export const CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
+
+export function formatClockTime(value: string | number | Date): string {
+  return new Date(value).toLocaleTimeString(APP_LOCALE, CLOCK)
+}

@@ -1,3 +1,5 @@
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
+
 /** Etiquetas y formato de los paneles. Vive aparte de `primitives.tsx` porque
  *  mezclar constantes con componentes en un mismo archivo rompe el fast refresh. */
 
@@ -28,11 +30,10 @@ export function formatDayLabel(iso: string): string {
 }
 
 export function formatShortDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('es-PE', {
+  return new Date(iso).toLocaleString(APP_LOCALE, {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    ...CLOCK,
   })
 }
 

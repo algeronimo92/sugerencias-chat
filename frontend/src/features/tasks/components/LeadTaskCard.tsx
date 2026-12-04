@@ -13,6 +13,7 @@ import { QUICK_FOLLOW_UPS, quickFollowUpDue, type QuickFollowUp } from '../domai
 import type { Chat } from '../../leads/types'
 import { useCreateTask, useTasks, useUpdateTask } from '../hooks/useTasks'
 import type { TaskPriority, TaskType } from '../types'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 // Puras y sin estado: viven en ámbito de módulo para no reconstruirse en
 // cada render, lo que además rompía la memoización de los hijos.
@@ -65,7 +66,7 @@ export function LeadTaskCard({ chat }: { chat: Chat }) {
         remind_at: due,
       },
       {
-        onSuccess: (task) => toast.success(`Te recordaremos el ${new Date(task.due_at).toLocaleString('es-PE', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`, {
+        onSuccess: (task) => toast.success(`Te recordaremos el ${new Date(task.due_at).toLocaleString(APP_LOCALE, { weekday: 'short', day: 'numeric', ...CLOCK })}`, {
           action: {
             label: 'Deshacer',
             onClick: () => update({ id: task.id, status: TaskStatusValue.Canceled }, { onError: (err) => toast.error(extractErrorMessage(err)) }),
@@ -106,7 +107,7 @@ export function LeadTaskCard({ chat }: { chat: Chat }) {
           <div className="min-w-0">
             <p className="text-sm font-medium text-fg">{next.title}</p>
             <p className={`text-xs ${next.is_overdue ? 'font-medium text-danger-fg' : 'text-fg-muted'}`}>
-              {next.is_overdue ? 'Vencida' : 'Vence'}: {new Date(next.due_at).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {next.assigned_user_name}
+              {next.is_overdue ? 'Vencida' : 'Vence'}: {new Date(next.due_at).toLocaleString(APP_LOCALE, { day: 'numeric', month: 'short', ...CLOCK })} · {next.assigned_user_name}
             </p>
           </div>
           <Tooltip content="Marcar tarea como completada">

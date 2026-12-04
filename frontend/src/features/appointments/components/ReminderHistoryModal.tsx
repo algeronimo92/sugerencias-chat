@@ -9,6 +9,7 @@ import { describeOffset, reminderState } from '../domain/reminders'
 import type { NoticeTone } from '../domain/noticeStatus'
 import { useReminderHistory, useRetryReminder } from '../queries'
 import type { ReminderStatusFilter } from '../types'
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 const TONES: Record<NoticeTone, string> = {
   success: 'text-green-700 dark:text-green-300',
@@ -17,7 +18,7 @@ const TONES: Record<NoticeTone, string> = {
   warning: 'text-amber-700 dark:text-amber-300',
 }
 
-const DATE = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const DATE = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', ...CLOCK })
 
 /** El historial de recordatorios que tocó mandar, de a una página. Antes
  *  eran los últimos 20 al pie de la tarjeta: alargaban la configuración y los

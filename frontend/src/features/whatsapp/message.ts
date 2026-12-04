@@ -25,6 +25,7 @@ import type { JsonObject, JsonValue } from '../../shared/types';
 import { isJsonObject } from '../../shared/utils/json';
 import { META_CONTRACT } from "./domain/metaContract";
 import type { Message, MessageAnalysis, MessageType } from './types'
+import { APP_LOCALE, formatClockTime } from '../../shared/utils/datetime'
 
 /** Tipo literal de Meta (`messages[].type`). Un tipo que el contrato todavía
  * no conoce llega igual, con su nombre, y se muestra con un renderer genérico. */
@@ -725,8 +726,7 @@ export function splitOnMatch(
 
 export function formatMessageTime(sentAt: string | null): string {
   if (!sentAt) return "";
-  const d = new Date(sentAt);
-  return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  return formatClockTime(sentAt);
 }
 
 export function formatDayLabel(sentAt: string): string {
@@ -736,7 +736,7 @@ export function formatDayLabel(sentAt: string): string {
   yesterday.setDate(yesterday.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return "Hoy";
   if (date.toDateString() === yesterday.toDateString()) return "Ayer";
-  return date.toLocaleDateString("es-AR", {
+  return date.toLocaleDateString(APP_LOCALE, {
     day: "numeric",
     month: "long",
     year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,

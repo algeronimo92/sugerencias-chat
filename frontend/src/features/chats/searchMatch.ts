@@ -1,6 +1,7 @@
 import type { Chat, MessageSearchHit } from '../leads/types'
 import { displayName, displayUsername } from '../leads/public/chat'
 import { highlightSegments, searchTerms } from '../whatsapp/public/message'
+import { formatClockTime } from '../../shared/utils/datetime'
 
 export interface ContactMatch {
   label: string
@@ -63,7 +64,7 @@ export function formatHitDate(sentAt: string | null | undefined, now: Date = new
   const date = new Date(sentAt)
   const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
   const daysAgo = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
-  if (daysAgo <= 0) return date.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  if (daysAgo <= 0) return formatClockTime(date)
   if (daysAgo === 1) return 'Ayer'
   if (daysAgo < 7) return date.toLocaleDateString('es-PE', { weekday: 'long' })
   return date.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: '2-digit' })
