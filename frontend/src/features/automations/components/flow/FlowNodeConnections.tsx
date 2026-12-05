@@ -40,9 +40,9 @@ function ConnectionList({ title, empty, icon, items, onGo, onRemove }: {
   const Icon = icon === 'in' ? ArrowLeft : ArrowRight
   return (
     <section aria-label={title}>
-      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-fg-muted">{title}</p>
-      {items.length === 0 ? <p className="text-[10px] text-fg-muted">{empty}</p> : items.map(item => (
-        <div key={item.edgeId} className="mb-1 flex items-center gap-1 rounded-lg bg-subtle text-[10px] dark:bg-surface-raised">
+      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-fg-muted">{title}</p>
+      {items.length === 0 ? <p className="text-xs text-fg-muted">{empty}</p> : items.map(item => (
+        <div key={item.edgeId} className="mb-1 flex items-center gap-1 rounded-lg bg-subtle text-xs dark:bg-surface-raised">
           <button
             type="button"
             onClick={() => onGo(item.nodeId)}

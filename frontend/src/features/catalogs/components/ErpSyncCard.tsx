@@ -50,7 +50,7 @@ export function ErpSyncCard() {
 
   if (isLoading) {
     return (
-      <div className="mb-4 rounded-xl border border-line bg-white p-4 dark:bg-surface" aria-busy="true">
+      <div className="mb-4 rounded-xl border border-line bg-surface p-4" aria-busy="true">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="mt-2 h-3 w-72" />
       </div>
@@ -60,7 +60,7 @@ export function ErpSyncCard() {
 
   if (!hasFeature('catalogs.erp_sync')) {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-white p-4 dark:bg-surface">
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-surface p-4">
         <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold text-fg ">Precios sincronizados con tu sistema</p>
@@ -75,7 +75,7 @@ export function ErpSyncCard() {
 
   if (!status.configured) {
     return (
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-white p-4 dark:bg-surface">
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-dashed border-line bg-surface p-4">
         <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold text-fg ">Sin ERP conectado</p>
@@ -91,7 +91,7 @@ export function ErpSyncCard() {
 
   const syncedAt = status.synced_at ? new Date(status.synced_at) : null
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-start sm:justify-between dark:bg-surface">
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong dark:text-accent" aria-hidden="true" />
         <div className="min-w-0">
@@ -105,12 +105,12 @@ export function ErpSyncCard() {
             {status.last_summary ? ` · ${describe(status.last_summary)}` : ''}
           </p>
           {status.last_summary?.conflicts.length ? (
-            <p className="mt-1 text-sm leading-6 text-amber-700 dark:text-amber-300">
+            <p className="mt-1 text-sm leading-6 text-warning-fg">
               No se pudieron aplicar (chocan con un servicio cargado a mano): {status.last_summary.conflicts.join(', ')}
             </p>
           ) : null}
           {status.last_error && (
-            <p role="alert" className="mt-1 text-sm leading-6 text-red-700 dark:text-red-300">
+            <p role="alert" className="mt-1 text-sm leading-6 text-danger-fg">
               Último intento fallido: {status.last_error}
             </p>
           )}

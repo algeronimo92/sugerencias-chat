@@ -196,13 +196,13 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
           aria-modal="true"
           aria-labelledby="template-preview-title"
           onKeyDown={handleDialogKeyDown}
-          className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:border-line dark:bg-surface"
+          className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
         >
-          <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 dark:border-line">
+          <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 {isOfficial ? (
-                  <BadgeCheck className="h-5 w-5 shrink-0 text-blue-600" />
+                  <BadgeCheck className="h-5 w-5 shrink-0 text-info-fg" />
                 ) : (
                   <MessageSquareText className="h-5 w-5 shrink-0 text-accent-strong" />
                 )}
@@ -213,7 +213,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                   Vista previa antes de enviar
                 </h2>
               </div>
-              <p className="mt-0.5 truncate pl-7 text-xs text-fg-muted dark:text-fg-muted">
+              <p className="mt-0.5 truncate pl-7 text-xs text-fg-muted">
                 {template.name} ·{" "}
                 {isOfficial
                   ? "Plantilla oficial Meta"
@@ -230,7 +230,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               onClick={closeDialog}
               disabled={send.isPending}
               aria-label="Cerrar vista previa"
-              className="rounded-lg p-2 text-fg-muted hover:bg-subtle hover:text-gray-600 disabled:opacity-40 dark:hover:bg-surface-raised dark:hover:text-fg"
+              className="rounded-lg p-2 text-fg-muted hover:bg-subtle hover:text-fg-muted disabled:opacity-40 dark:hover:bg-surface-raised dark:hover:text-fg"
             >
               <X className="h-5 w-5" />
             </button>
@@ -242,7 +242,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <label
                     htmlFor="template-preview-text"
-                    className="text-xs font-semibold text-gray-700 dark:text-fg"
+                    className="text-xs font-semibold text-fg"
                   >
                     {isOfficial
                       ? "Texto oficial aprobado"
@@ -250,7 +250,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                         ? "Descripción del mensaje interactivo"
                         : "Texto del mensaje"}
                   </label>
-                  <span className="text-[10px] text-fg-muted">
+                  <span className="text-xs text-fg-muted">
                     {text.length} caracteres
                   </span>
                 </div>
@@ -262,9 +262,9 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                   readOnly={isOfficial}
                   disabled={send.isPending}
                   autoFocus
-                  className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-3 text-sm text-fg outline-none focus:border-transparent focus:ring-2 focus:ring-accent/60 read-only:bg-subtle disabled:opacity-60 dark:border-line dark:bg-surface-raised dark:text-fg dark:read-only:bg-surface-raised/60"
+                  className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-3 text-sm text-fg outline-none focus:border-transparent focus:ring-2 focus:ring-accent/60 read-only:bg-subtle disabled:opacity-60 dark:bg-surface-raised dark:read-only:bg-surface-raised/60"
                 />
-                <p className="mt-1.5 text-[11px] text-fg-muted">
+                <p className="mt-1.5 text-xs text-fg-muted">
                   {isOfficial
                     ? "El cuerpo aprobado no puede editarse. Ajusta únicamente los valores de sus variables."
                     : "Las variables ya fueron reemplazadas. Puedes hacer ajustes solo para este envío."}
@@ -273,7 +273,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
 
               {isOfficial && parameters.length > 0 && (
                 <div className="grid gap-2">
-                  <h3 className="text-xs font-semibold text-gray-700 dark:text-fg">
+                  <h3 className="text-xs font-semibold text-fg">
                     Valores para este envío
                   </h3>
                   {parameters.map((value, index) => (
@@ -292,7 +292,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                           )
                         }
                         disabled={send.isPending}
-                        className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-fg dark:border-line dark:bg-surface-raised dark:text-fg"
+                        className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg dark:bg-surface-raised"
                       />
                     </label>
                   ))}
@@ -309,7 +309,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               <TemplateSendSequence view={view} />
 
               {!isOfficial && !isInteractive && (
-                <div className="flex gap-2 rounded-xl bg-green-50 px-3 py-2.5 text-xs text-green-800 dark:bg-green-950/30 dark:text-green-300">
+                <div className="flex gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-xs text-success-fg">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>
                     {captionAttachmentIndex >= 0
@@ -320,7 +320,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
               )}
 
               {send.error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                <div className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
                   {extractErrorMessage(send.error)}
                 </div>
               )}
@@ -329,12 +329,12 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
             <TemplateWhatsAppPreview view={view} onOpenMedia={setOpenMedia} />
           </div>
 
-          <footer className="flex flex-col-reverse gap-3 border-t border-line bg-white px-5 py-3.5 dark:border-line dark:bg-surface sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] text-fg-muted dark:text-fg-muted">
+          <footer className="flex flex-col-reverse gap-3 border-t border-line bg-surface px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-1.5 text-xs text-fg-muted">
               {unresolvedVariables.length === 0 && stepCount > 0 ? (
                 <CheckCircle2 className="h-4 w-4 text-accent-strong" />
               ) : (
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <AlertTriangle className="h-4 w-4 text-warning-fg" />
               )}
               {unresolvedVariables.length === 0 && stepCount > 0
                 ? "Contenido revisado y listo para enviar"
@@ -345,7 +345,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 type="button"
                 onClick={closeDialog}
                 disabled={send.isPending}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-subtle disabled:opacity-40 dark:text-fg-muted dark:hover:bg-surface-raised"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-fg-muted hover:bg-subtle disabled:opacity-40 dark:hover:bg-surface-raised"
               >
                 Cancelar
               </button>
@@ -353,7 +353,7 @@ export function TemplateSendDialog({ chat, template, onClose }: Props) {
                 type="button"
                 onClick={confirmSend}
                 disabled={!canSend}
-                className="flex min-w-40 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-w-40 items-center justify-center gap-2 rounded-lg bg-accent-fill px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {send.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

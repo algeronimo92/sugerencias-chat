@@ -48,20 +48,20 @@ function PuestaEnMarcha({ resumen }: { resumen: UseQueryResult<ResumenNegocio> }
       titulo="Puesta en marcha"
       descripcion="Los primeros pasos del negocio, calculados de sus datos reales. Es lo mismo que ve su administrador."
       accion={setup && (
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${setup.all_done ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${setup.all_done ? 'bg-success/10 text-success-fg' : 'bg-warning/10 text-warning-fg'}`}>
           {setup.completed} de {setup.total}
         </span>
       )}
       className="lg:row-span-2"
     >
       {resumen.isLoading && <p role="status" className="text-xs text-fg-muted ">Cargando resumen…</p>}
-      {resumen.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(resumen.error)}</p>}
+      {resumen.isError && <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(resumen.error)}</p>}
       {setup && (
         <ul className="divide-y divide-line ">
           {setup.steps.map((paso) => (
             <li key={paso.key} className="flex min-h-11 items-center gap-2.5 py-2 text-sm">
               {paso.done
-                ? <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                ? <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-success-fg" aria-hidden="true" />
                 : <Circle className="h-4.5 w-4.5 shrink-0 text-fg-muted/60 " aria-hidden="true" />}
               <span className={paso.done ? 'text-fg ' : 'text-fg-muted '}>
                 {PASOS[paso.key]}
@@ -91,7 +91,7 @@ function EquipoYUso({ organizacion, resumen }: { organizacion: Organization; res
         />
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 ">
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${organizacion.ai_enabled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-gray-500/10 text-gray-600 dark:text-gray-300'}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${organizacion.ai_enabled ? 'bg-success/10 text-success-fg' : 'bg-gray-500/10 text-fg-muted dark:text-fg'}`}>
           {etiquetaIA(organizacion)}
         </span>
         <IrA organizacion={organizacion} apartado="asistente">Configurar asistente</IrA>
@@ -111,7 +111,7 @@ function AccesoYSistema({ organizacion }: { organizacion: Organization }) {
         </div>
         <div>
           <dt className="text-xs font-semibold text-fg-muted ">Esquema</dt>
-          <dd className={`mt-0.5 inline-flex items-center gap-1.5 font-medium ${organizacion.up_to_date ? 'text-fg dark:text-fg' : 'text-red-700 dark:text-red-300'}`}>
+          <dd className={`mt-0.5 inline-flex items-center gap-1.5 font-medium ${organizacion.up_to_date ? 'text-fg' : 'text-danger-fg'}`}>
             {!organizacion.up_to_date && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
             {organizacion.up_to_date ? 'Al día' : 'Pendiente de actualización'}
           </dd>

@@ -82,7 +82,7 @@ export function ChatPeekDialog({
           aria-describedby={undefined}
           className={`${dialogContentPositionClassElevated} flex h-[min(78dvh,42rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden rounded-3xl border border-white/20 bg-thread shadow-2xl dark:border-line`}
         >
-          <header className="shrink-0 border-b border-line bg-white px-4 py-3 dark:bg-surface-raised">
+          <header className="shrink-0 border-b border-line bg-surface px-4 py-3 dark:bg-surface-raised">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-strong text-sm font-semibold text-white">
                 {avatarInitial(chat)}
@@ -102,7 +102,7 @@ export function ChatPeekDialog({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-2 flex items-center justify-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-[11px] font-medium text-accent-strong dark:text-accent">
+            <div className="mt-2 flex items-center justify-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent-strong dark:text-accent">
               <EyeOff className="h-3.5 w-3.5" />
               Vista rápida · no se marcará como leído
             </div>
@@ -115,7 +115,7 @@ export function ChatPeekDialog({
               </div>
             )}
             {error && (
-              <div role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-red-500">
+              <div role="alert" className="flex h-full items-center justify-center px-6 text-center text-sm text-danger-fg">
                 No se pudo cargar la vista rápida.
               </div>
             )}
@@ -128,7 +128,7 @@ export function ChatPeekDialog({
             {!isLoading && !error && messages.map(message => <PeekMessage key={message.id} message={message} />)}
           </div>
 
-          <footer className="flex shrink-0 items-center gap-2 border-t border-line bg-white p-3 dark:bg-surface-raised">
+          <footer className="flex shrink-0 items-center gap-2 border-t border-line bg-surface p-3 dark:bg-surface-raised">
             <button
               type="button"
               onClick={onClose}
@@ -139,7 +139,7 @@ export function ChatPeekDialog({
             <button
               type="button"
               onClick={onOpen}
-              className="h-10 flex-1 rounded-xl bg-accent text-sm font-semibold text-white transition-colors hover:bg-accent-strong"
+              className="h-10 flex-1 rounded-xl bg-accent-fill text-sm font-semibold text-on-accent transition-colors hover:bg-accent-fill/90"
             >
               Abrir chat
             </button>

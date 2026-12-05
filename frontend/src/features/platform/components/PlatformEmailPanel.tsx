@@ -150,7 +150,7 @@ function PlatformEmailForm({ status }: { status: PlatformEmailStatus }) {
         </p>
       )}
 
-      {save.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(save.error)}</p>}
+      {save.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(save.error)}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {saved && !save.isPending && (
@@ -203,7 +203,7 @@ export function PlatformEmailPanel() {
       stateLabel={label}
     >
       {query.isLoading && <p className="text-sm text-fg-muted ">Cargando correo…</p>}
-      {query.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(query.error)}</p>}
+      {query.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(query.error)}</p>}
       {query.data && <PlatformEmailForm status={query.data} />}
     </IntegrationCard>
   )

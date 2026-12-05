@@ -18,7 +18,7 @@ const SuggestionPanel = lazy(() =>
 
 export function ConversationEmptyState() {
   return (
-    <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-white px-8 text-center dark:bg-surface">
+    <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-surface px-8 text-center">
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.025] dark:opacity-[0.045]"
         aria-hidden="true"
@@ -35,7 +35,7 @@ export function ConversationEmptyState() {
             aria-hidden="true"
           />
         </span>
-        <span className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-accent-strong dark:text-accent">
+        <span className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-accent-strong dark:text-accent">
           Centro de conversaciones
         </span>
         <p className="mt-2 max-w-sm text-sm leading-6 text-fg-muted ">
@@ -47,7 +47,7 @@ export function ConversationEmptyState() {
             (label) => (
               <span
                 key={label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-subtle/70 px-3 py-1.5 text-[11px] font-medium text-fg-muted dark:bg-surface-raised "
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-subtle/70 px-3 py-1.5 text-xs font-medium text-fg-muted dark:bg-surface-raised "
               >
                 <CircleCheckBig
                   className="h-3.5 w-3.5 text-accent"
@@ -65,7 +65,7 @@ export function ConversationEmptyState() {
 
 export function SuggestionsEmptyState() {
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-surface">
+    <div className="flex h-full flex-col bg-surface">
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-5 ">
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function SuggestionsEmptyState() {
           <span className="block text-xs font-bold text-fg dark:text-white">
             Copiloto IA
           </span>
-          <span className="block text-[10px] text-fg-muted ">
+          <span className="block text-xs text-fg-muted ">
             Sugerencias para cada conversación
           </span>
         </span>
@@ -199,7 +199,7 @@ export function SuggestionsColumn({ selectedChat, suggestions, canConnect, onUse
   const aiAvailable = useAiAvailable();
   if (!selectedChat && !aiAvailable) return null;
   return (
-    <div className="h-full w-80 shrink-0 overflow-hidden rounded-2xl border border-line bg-white shadow-sm dark:bg-surface 2xl:w-[340px]">
+    <div className="h-full w-80 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm 2xl:w-[340px]">
       {selectedChat ? (
         // Suspense propio: sin él, la primera carga del chunk suspende
         // hasta el boundary de MainLayout y tapa lista y conversación.

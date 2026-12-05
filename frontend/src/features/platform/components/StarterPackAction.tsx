@@ -38,7 +38,7 @@ export function StarterPackAction({ organizacion }: { organizacion: Organization
         </p>
       )}
       {aplicar.isError && (
-        <p role="alert" className="max-w-xs text-right text-xs font-medium text-red-600 dark:text-red-300">
+        <p role="alert" className="max-w-xs text-right text-xs font-medium text-danger-fg">
           {extractErrorMessage(aplicar.error)}
         </p>
       )}

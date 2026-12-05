@@ -41,7 +41,7 @@ export function TagsTab({ data, days, subject, onFilterChats }: Props) {
                 style={{ width: `${(coverage.untagged / coverage.total) * 100}%` }}
               />
             </div>
-            <ul className="mt-2 flex gap-4 text-[11px] text-fg-muted ">
+            <ul className="mt-2 flex gap-4 text-xs text-fg-muted ">
               <li className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm bg-viz-done dark:bg-viz-done-dark" aria-hidden="true" />
                 Etiquetados

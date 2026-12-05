@@ -224,12 +224,12 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
             {leadLabel}{showSender ? ` · ${senderName}` : ''} · {timeLabel(execution.created_at)}
           </span>
           <span className={`mt-0.5 hidden truncate text-xs lg:block ${
- failed ? 'text-red-700 dark:text-red-300' : 'text-fg-muted dark:text-fg-muted'
+ failed ? 'text-danger-fg' : 'text-fg-muted'
  }`}>
             {summary}
           </span>
           {failed && (
-            <span className="mt-0.5 block truncate text-xs text-red-700 dark:text-red-300 lg:hidden">{summary}</span>
+            <span className="mt-0.5 block truncate text-xs text-danger-fg lg:hidden">{summary}</span>
           )}
         </span>
 
@@ -278,7 +278,7 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
         </dl>
 
         {execution.rule_deleted && (
-          <p className="mt-3 text-xs text-amber-800 dark:text-amber-300">
+          <p className="mt-3 text-xs text-warning-fg">
             Esta automatización se eliminó: el envío quedó registrado, pero ya no puedes volver a lanzarla.
           </p>
         )}
@@ -290,7 +290,7 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
               const failed = step.status === AutomationExecutionStatus.Failed
               return (
                 <li key={`${step.node_id ?? 'step'}-${index}`} className="flex items-start gap-2 text-xs">
-                  <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${failed ? 'bg-red-500' : 'bg-accent'}`} aria-hidden="true" />
+                  <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${failed ? 'bg-danger' : 'bg-accent'}`} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="text-fg ">
                       {step.position ?? index + 1}. {automationStepLabel(step.type)}
@@ -304,7 +304,7 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
         )}
 
         {execution.error && (
-          <div role="note" className="mt-4 flex max-w-3xl gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+          <div role="note" className="mt-4 flex max-w-3xl gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs leading-5 text-danger-fg dark:border-danger/60">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               <span className="block font-semibold">
@@ -340,7 +340,7 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
               disabled={isCancelling}
               onConfirm={onCancel}
             >
-              <Button variant="ghost" size="sm" className="h-9 text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-300 dark:hover:bg-red-950/40 dark:hover:text-red-200" disabled={isCancelling}>
+              <Button variant="ghost" size="sm" className="h-9 text-danger-fg hover:bg-danger-soft hover:text-danger-fg" disabled={isCancelling}>
                 {isCancelling
                   ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   : <Ban className="h-4 w-4" aria-hidden="true" />}
@@ -548,7 +548,7 @@ export function MyAutomationExecutionsPage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm dark:bg-surface">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
             {isLoading ? (
               <ul className="divide-y divide-line ">
                 {[0, 1, 2, 3, 4].map(index => (
@@ -564,7 +564,7 @@ export function MyAutomationExecutionsPage() {
               </ul>
             ) : isError ? (
               <div role="alert" className="flex flex-col items-start gap-3 px-5 py-8 sm:px-6">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
                   <AlertTriangle className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>

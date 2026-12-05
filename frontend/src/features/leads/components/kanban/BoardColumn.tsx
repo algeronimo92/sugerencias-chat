@@ -56,9 +56,9 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
         onDragEnd()
       }}
       className={`group relative rounded-lg border bg-surface dark:bg-surface-raised ${
- isSelected ? 'border-accent-strong ring-2 ring-accent-strong/30 dark:border-accent' : 'border-line dark:border-line'
+ isSelected ? 'border-accent-strong ring-2 ring-accent-strong/30 dark:border-accent' : 'border-line'
  } ${
- isMoving || isDragging ? 'opacity-50' : 'cursor-grab hover:border-fg-muted active:cursor-grabbing dark:hover:border-fg-muted'
+ isMoving || isDragging ? 'opacity-50' : 'cursor-grab hover:border-fg-muted active:cursor-grabbing'
  }`}
     >
       <button
@@ -68,7 +68,7 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
         aria-pressed={isSelected}
         className="absolute left-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
       >
-        <span className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:border-fg-muted dark:bg-surface-raised'}`}>
+        <span className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:bg-surface-raised'}`}>
           {isSelected && <Check className="h-3 w-3" aria-hidden="true" />}
         </span>
       </button>
@@ -102,7 +102,7 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
                   </span>
                 )}
                 {chat.automatizacion_pausada && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning-fg">
                     <ZapOff className="h-2.5 w-2.5" /> Sin automatizaciones nuevas
                   </span>
                 )}
@@ -119,7 +119,7 @@ function KanbanCard({ chat, catalog, isMoving, isSelected, onToggleSelect, onOpe
             <span
               title={isBotAttended(chat) ? 'Un bot ya respondió — nadie del equipo vio el mensaje del cliente todavía' : undefined}
               className={`ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold text-white ${
- isBotAttended(chat) ? 'bg-amber-700' : 'bg-accent-strong'
+ isBotAttended(chat) ? 'bg-warning' : 'bg-accent-strong'
  }`}
             >
               {chat.unread_count > 99 ? '99+' : chat.unread_count}
@@ -239,7 +239,7 @@ export function KanbanColumn({
          scroll, para que se lea una etapa por vez en vez de tres cortadas. */
       aria-label={`${stage.name}${stage.is_active ? '' : ' (inactiva)'}, ${total} ${total === 1 ? 'lead' : 'leads'}`}
       className={`flex h-full w-[85vw] max-w-76 shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-subtle sm:w-76 dark:bg-surface ${
- isDragOver ? 'border-accent-strong ring-2 ring-accent-strong/30' : 'border-line dark:border-line'
+ isDragOver ? 'border-accent-strong ring-2 ring-accent-strong/30' : 'border-line'
  }`}
     >
       <header style={stageColorStyle(stage.color)} className={`flex min-h-14 items-center gap-2 border-t-4 border-b border-b-line ${STAGE_HEADER_CLASS} px-3 py-2.5 `}>
@@ -255,7 +255,7 @@ export function KanbanColumn({
 
       <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-2.5">
         {chats.length === 0 && (
-          <div className={`rounded-lg border border-dashed px-3 py-5 text-center text-sm leading-5 ${isDragOver ? 'border-accent-strong text-accent-strong dark:text-accent' : 'border-line bg-surface/60 text-fg-muted dark:border-line dark:bg-surface-raised/50 dark:text-fg-muted'}`}>
+          <div className={`rounded-lg border border-dashed px-3 py-5 text-center text-sm leading-5 ${isDragOver ? 'border-accent-strong text-accent-strong dark:text-accent' : 'border-line bg-surface/60 text-fg-muted dark:bg-surface-raised/50'}`}>
             {isDragOver ? (stage.is_active ? 'Suelta el lead aquí' : 'Esta etapa está desactivada') : search ? 'Sin coincidencias en esta etapa' : 'Mueve un lead a esta etapa'}
           </div>
         )}
@@ -283,7 +283,7 @@ export function KanbanColumn({
             Cargar más
           </button>
         )}
-        {isPageError && <p role="alert" className="text-center text-xs text-red-700 dark:text-red-300">No se cargaron más leads. Vuelve a intentarlo.</p>}
+        {isPageError && <p role="alert" className="text-center text-xs text-danger-fg">No se cargaron más leads. Vuelve a intentarlo.</p>}
       </div>
     </section>
   )

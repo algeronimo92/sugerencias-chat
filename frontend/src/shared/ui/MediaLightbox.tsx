@@ -231,7 +231,7 @@ export function MediaLightbox({ src, kind, alt, filename, onClose, items }: Prop
               </button>
             ))}
           </div>
-          <span className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white">{activeIndex + 1} de {mediaItems.length}</span>
+          <span className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white">{activeIndex + 1} de {mediaItems.length}</span>
         </>
       )}
     </div>

@@ -11,7 +11,7 @@ export function PendingImports({ onReview }: { onReview: (batchId: string) => vo
     <div className="mt-4 space-y-3 sm:mt-6">
       <WhatsAppSyncCard onReview={onReview} />
       {openCsv.map(item => (
-        <div key={item.id} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-surface">
+        <div key={item.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-fg ">
             <strong className="font-semibold">{item.file_name ?? 'CSV'}</strong>: {contactsLabel(item.counts.pending)} sin importar.
           </p>

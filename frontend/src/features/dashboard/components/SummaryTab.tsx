@@ -205,11 +205,11 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           />
           {!isPersonal(subject) && (
             <>
-              <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">Quién registró (monto)</p>
+              <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">Quién registró (monto)</p>
               <BarList items={sellerAmounts} emptyLabel="Nadie registró separaciones en el período" />
             </>
           )}
-          <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">Tratamientos más separados</p>
+          <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">Tratamientos más separados</p>
           <BarList items={topTreatments} emptyLabel="Sin separaciones en el período" />
         </Panel>
 
@@ -224,7 +224,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
               },
             ]}
           />
-          <p className="mt-4 mb-2 text-[11px] font-medium text-fg-muted ">
+          <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">
             Leads sin ningún toque
           </p>
           <BarList
@@ -250,14 +250,14 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
                 const row = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 dark:text-fg">
+                      <span className="block truncate font-medium text-fg">
                         {appointment.name}
                       </span>
                       {appointment.treatment && (
-                        <span className="block truncate text-[11px] text-fg-muted">{appointment.treatment}</span>
+                        <span className="block truncate text-xs text-fg-muted">{appointment.treatment}</span>
                       )}
                     </span>
-                    <span className="shrink-0 text-[11px] text-fg-muted ">
+                    <span className="shrink-0 text-xs text-fg-muted ">
                       {formatAppointmentDate(appointment.date, appointment.time)}
                     </span>
                   </>

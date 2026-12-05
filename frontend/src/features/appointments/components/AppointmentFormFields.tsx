@@ -166,7 +166,7 @@ function ClientSection({ state, fromLead, phoneLocked, compact }: { state: Appoi
 
 function CustomFieldsBody({ state, fields, fromLead, compact }: { state: AppointmentFormState; fields: AppointmentFormState['definitions']; fromLead: FromLead; compact: boolean }) {
   if (state.customFieldsLoading) return <p className="mt-4 text-sm text-fg-muted">Cargando campos…</p>
-  if (state.customFieldsError) return <p className="mt-4 text-sm text-red-600 dark:text-red-400">No se pudieron cargar los campos. <button type="button" className="font-semibold underline" onClick={() => state.refetchCustomFields()}>Reintentar</button></p>
+  if (state.customFieldsError) return <p className="mt-4 text-sm text-danger-fg">No se pudieron cargar los campos. <button type="button" className="font-semibold underline" onClick={() => state.refetchCustomFields()}>Reintentar</button></p>
   if (fields.length === 0) return null
   return (
     <div className={`mt-4 grid gap-4 ${compact ? '' : 'sm:grid-cols-2'}`}>
@@ -231,7 +231,7 @@ function AttachmentField({ state }: { state: AppointmentFormState }) {
       {state.attachment
         ? <div className="flex items-center justify-between gap-2 rounded-lg bg-subtle px-3 py-2 text-sm "><span className="min-w-0 truncate">{state.attachment.name}</span><button type="button" aria-label={`Quitar comprobante ${state.attachment.name}`} onClick={state.removeAttachment} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong "><X className="h-4 w-4" /></button></div>
         : <div className="grid grid-cols-2 gap-2"><button type="button" className={attachmentButtonClass} aria-describedby="appointment-receipt-hint" onClick={() => fileRef.current?.click()}><FileUp className="h-4 w-4" />Subir archivo</button><button type="button" className={attachmentButtonClass} aria-describedby="appointment-receipt-hint" onClick={openCamera}><Camera className="h-4 w-4" />Tomar foto</button></div>}
-      {state.fileError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{state.fileError}</p>}
+      {state.fileError && <p role="alert" className="mt-2 text-sm text-danger-fg">{state.fileError}</p>}
       <input ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png,application/pdf" onChange={state.handleFile} /><input ref={cameraFallbackRef} type="file" className="hidden" accept="image/*" capture="environment" onChange={state.handleFile} />
       {isCameraOpen && <CameraCaptureDialog title="Foto del comprobante" filenamePrefix="cita" cover="viewport" onCapture={file => { setIsCameraOpen(false); state.acceptFile(file) }} onClose={() => setIsCameraOpen(false)} />}
     </div>
@@ -239,7 +239,7 @@ function AttachmentField({ state }: { state: AppointmentFormState }) {
 }
 
 function LeadMark() {
-  return <span className="rounded-full bg-wa-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent-strong dark:text-accent">Del lead</span>
+  return <span className="rounded-full bg-info/15 px-2 py-0.5 text-xs font-semibold text-accent-strong dark:text-accent">Del lead</span>
 }
 
 function FormSection({ icon: Icon, title, description, children }: { icon: typeof CalendarClock; title: string; description?: string; children: ReactNode }) {
@@ -267,7 +267,7 @@ function Field({ id, label, required, fromLead, hint, error, children }: {
     <div className="text-sm font-medium text-fg ">
       <label htmlFor={id} className="mb-1.5 flex items-center gap-2">{label}{required ? ' *' : ''}{fromLead && <LeadMark />}</label>
       {children(describedBy)}
-      {error && <p id={errorId} className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p id={errorId} className="mt-1.5 text-xs font-medium text-danger-fg">{error}</p>}
       {hint && <p id={hintId} className="mt-1.5 text-xs font-normal text-fg-muted">{hint}</p>}
     </div>
   )

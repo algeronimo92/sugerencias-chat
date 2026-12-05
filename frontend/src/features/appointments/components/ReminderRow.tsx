@@ -79,12 +79,12 @@ export function ReminderRow({ row, settings, labels, knownKeys, error, disabled,
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-muted hover:bg-subtle hover:text-red-600 disabled:opacity-50 dark:hover:bg-surface-raised"
+          className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-muted hover:bg-subtle hover:text-danger-fg disabled:opacity-50 dark:hover:bg-surface-raised"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Quitar
         </button>
       </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-xs text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-xs text-danger-fg">{error}</p>}
 
       <div>
         <label htmlFor={`${id}-template`} className={labelClass}>Plantilla oficial</label>

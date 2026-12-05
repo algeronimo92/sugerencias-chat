@@ -17,14 +17,14 @@ export function SeparationRanking({ rows, who, currency, emptyLabel }: Props) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-line text-[11px] text-fg-muted ">
+          <tr className="border-b border-line text-xs text-fg-muted ">
             <th scope="col" className="py-2 pr-2 text-left font-medium">{who}</th>
             <th scope="col" className="px-2 py-2 text-right font-medium">Separaciones</th>
             <th scope="col" className="px-2 py-2 text-right font-medium">Monto</th>
             <th scope="col" className="py-2 pl-2 text-right font-medium">Con adelanto</th>
           </tr>
         </thead>
-        <tbody className="tabular-nums text-gray-800 dark:text-fg">
+        <tbody className="tabular-nums text-fg">
           {rows.map((row) => (
             <tr key={row.name} className="border-b border-line last:border-0 ">
               <td className="py-2 pr-2">{row.name}</td>

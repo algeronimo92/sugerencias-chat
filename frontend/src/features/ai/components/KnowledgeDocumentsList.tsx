@@ -55,7 +55,7 @@ export function DocumentsListStatus({ isLoading, error, empty, filterServiceId, 
   }
   if (error) {
     return (
-      <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-red-600 dark:text-red-300">
+      <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-danger-fg">
         <span>No pudimos cargar los documentos. {extractErrorMessage(error)}</span>
         <Button variant="secondary" size="sm" onClick={onRetry}>Reintentar</Button>
       </div>

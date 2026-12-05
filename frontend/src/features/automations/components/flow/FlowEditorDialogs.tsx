@@ -27,17 +27,17 @@ export function FlowVersionsDialog({ versions, loading, restoring, onRestore, on
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-fg-muted" aria-label="Cargando versiones" /></div>
       ) : versions.length === 0 ? (
-        <p className="py-8 text-center text-sm text-fg-muted dark:text-fg-muted">Esta automatización todavía no se publicó.</p>
+        <p className="py-8 text-center text-sm text-fg-muted">Esta automatización todavía no se publicó.</p>
       ) : (
         <ul className="space-y-2">
           {versions.map(item => (
-            <li key={item.version} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${item.is_current ? 'border-accent/40 bg-accent/5' : 'border-line dark:border-line'}`}>
+            <li key={item.version} className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${item.is_current ? 'border-accent/40 bg-accent/5' : 'border-line'}`}>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   Versión {item.version}
-                  {item.is_current && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white">En uso</span>}
+                  {item.is_current && <span className="rounded-full bg-accent-fill px-1.5 py-0.5 text-xs font-bold text-on-accent">En uso</span>}
                 </p>
-                <p className="text-xs text-fg-muted dark:text-fg-muted">
+                <p className="text-xs text-fg-muted">
                   {item.node_count} pasos · {item.edge_count} conexiones · {new Date(item.created_at).toLocaleString(APP_LOCALE, { dateStyle: 'short', timeStyle: 'short' })}
                 </p>
               </div>
@@ -62,8 +62,8 @@ export function FlowJsonDialog({ tab, onTabChange, draft, published, publishedVe
 }) {
   const text = JSON.stringify(tab === 'published' ? (published ?? draft) : draft, null, 2)
   const tabClass = (active: boolean) => `rounded-md px-3 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-40 ${active
-    ? 'bg-white text-fg shadow-sm dark:bg-selected dark:text-fg'
-    : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'}`
+    ? 'bg-surface text-fg shadow-sm dark:bg-selected'
+    : 'text-fg-muted hover:text-fg'}`
   return (
     <Modal
       title="JSON de la automatización"
@@ -87,7 +87,7 @@ export function FlowJsonDialog({ tab, onTabChange, draft, published, publishedVe
             onClick={() => onTabChange('published')} className={tabClass(tab === 'published')}
           >Publicada{publishedVersion ? ` (v${publishedVersion})` : ''}</button>
         </div>
-        <pre className="max-h-[55dvh] overflow-auto rounded-xl bg-subtle p-3 text-[11px] leading-relaxed text-gray-800 dark:bg-surface-raised dark:text-gray-200"><code>{text}</code></pre>
+        <pre className="max-h-[55dvh] overflow-auto rounded-xl bg-subtle p-3 text-xs leading-relaxed text-fg dark:bg-surface-raised"><code>{text}</code></pre>
       </div>
     </Modal>
   )

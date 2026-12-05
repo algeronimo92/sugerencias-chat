@@ -34,12 +34,12 @@ export function NotificationRow({ notification, isAdmin, onOpen }: Props) {
       >
         <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${style.badge}`}>
           <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          {!isRead && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-violet-600 ring-2 ring-white dark:ring-gray-900" />}
+          {!isRead && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-violet-600 ring-2 ring-white dark:ring-line" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-xs ${isRead ? 'font-medium text-gray-700 dark:text-gray-300' : 'font-semibold text-fg dark:text-white'}`}>{notification.title}</span>
-          <span className="mt-0.5 block line-clamp-2 text-[11px] leading-relaxed text-fg-muted ">{notification.body}</span>
-          <span className="mt-1 block text-[10px] text-fg-muted">
+          <span className={`block text-xs ${isRead ? 'font-medium text-fg' : 'font-semibold text-fg dark:text-white'}`}>{notification.title}</span>
+          <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-fg-muted ">{notification.body}</span>
+          <span className="mt-1 block text-xs text-fg-muted">
             {style.label && <span className={`font-semibold ${style.text}`}>{style.label} · </span>}
             {notificationTime(notification.created_at)}
           </span>

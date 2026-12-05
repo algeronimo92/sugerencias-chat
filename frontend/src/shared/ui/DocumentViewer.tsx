@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void
 }
 
-const actionClass = 'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-accent-strong hover:bg-green-50 dark:text-accent dark:hover:bg-green-950/40'
+const actionClass = 'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-accent-strong hover:bg-success-soft dark:text-accent'
 
 export function DocumentViewer({ src, filename, onClose }: Props) {
   const [loaded, setLoaded] = useState(false)
@@ -25,7 +25,7 @@ export function DocumentViewer({ src, filename, onClose }: Props) {
         <Dialog.Overlay className={`${dialogOverlayClass} bg-black/75`} />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} flex h-[92vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} flex h-[92vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <Dialog.Title className="min-w-0 truncate text-sm font-semibold text-fg ">{filename}</Dialog.Title>

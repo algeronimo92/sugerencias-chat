@@ -46,7 +46,7 @@ export function NoticeCard({ audience }: { audience: NoticeAudience }) {
       {isLoading ? (
         <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando aviso" />
       ) : isError || !data ? (
-        <p className="text-xs text-red-500 dark:text-red-400">No se pudo cargar el aviso.</p>
+        <p className="text-xs text-danger-fg">No se pudo cargar el aviso.</p>
       ) : (
         <NoticeForm audience={audience} settings={data} />
       )}
@@ -136,7 +136,7 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
           {template && (
             <div>
               <p className={labelClass}>{copy.previewLabel}</p>
-              <p className="mb-1 text-[11px] text-fg-muted ">
+              <p className="mb-1 text-xs text-fg-muted ">
                 {settings.preview
                   ? `Con los datos de la última cita: ${settings.preview.label}`
                   : 'Todavía no hay citas: cada dato se muestra por su nombre.'}
@@ -154,7 +154,7 @@ function NoticeForm({ audience, settings }: { audience: NoticeAudience; settings
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {save.isError && (
-          <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>
+          <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(save.error)}</p>
         )}
         {save.isSuccess && !dirty && (
           <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">

@@ -50,7 +50,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
 
   return (
     <form
-      className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface"
+      className="rounded-xl border border-line bg-surface p-4 sm:p-5"
       onSubmit={(evento) => {
         evento.preventDefault();
         guardar.mutate();
@@ -69,7 +69,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
         onChange={(evento) => setNombre(evento.target.value)}
         maxLength={60}
         placeholder={organizacion.name}
-        className="mt-1.5 h-10 border-line bg-white dark:bg-surface-raised"
+        className="mt-1.5 h-10 border-line bg-surface dark:bg-surface-raised"
       />
       <label htmlFor={`${formId}-color`} className="mt-3 block text-xs font-semibold text-fg ">
         Color principal
@@ -80,7 +80,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#00a884"}
           onChange={(evento) => setColor(evento.target.value)}
           aria-label="Elegir color principal"
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-white p-1 dark:bg-surface-raised"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1 dark:bg-surface-raised"
         />
         <Input
           id={`${formId}-color`}
@@ -88,7 +88,7 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           onChange={(evento) => setColor(evento.target.value.trim())}
           maxLength={7}
           aria-invalid={!colorValido}
-          className="h-10 max-w-32 border-line bg-white font-mono dark:bg-surface-raised"
+          className="h-10 max-w-32 border-line bg-surface font-mono dark:bg-surface-raised"
         />
         <span
           className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-white"
@@ -98,12 +98,12 @@ function NombreYColor({ organizacion, marca }: ParteProps) {
           Botón
         </span>
       </div>
-      <p className={`mt-2 text-xs ${colorValido ? "text-fg-muted dark:text-fg-muted" : "text-red-600 dark:text-red-300"}`}>
+      <p className={`mt-2 text-xs ${colorValido ? "text-fg-muted" : "text-danger-fg"}`}>
         {contraste === null
           ? "Usa el formato #RRGGBB."
           : `Contraste con texto blanco: ${contraste.toFixed(1)}:1${colorValido ? "" : ` (mínimo ${CONTRASTE_MINIMO}:1, elige un tono más oscuro)`}`}
       </p>
-      {guardar.isError && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{mensajeDeError(guardar.error)}</p>}
+      {guardar.isError && <p role="alert" className="mt-3 text-xs text-danger-fg">{mensajeDeError(guardar.error)}</p>}
       <div className="mt-4 flex items-center justify-end gap-3">
         {guardar.isSuccess && <span className="text-xs font-semibold text-accent-strong dark:text-accent">Guardado</span>}
         <Button type="submit" size="sm" disabled={guardar.isPending || !colorValido}>
@@ -137,7 +137,7 @@ function LogoNegocio({ organizacion, marca }: ParteProps) {
     (subirLogo.isError ? mensajeDeError(subirLogo.error) : quitarLogo.isError ? mensajeDeError(quitarLogo.error) : null);
 
   return (
-    <div className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface">
+    <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <h3 className="text-sm font-semibold text-fg dark:text-white">Logo</h3>
       <p className="mt-1 text-xs leading-5 text-fg-muted ">
         PNG, JPG o WEBP de hasta 2 MB. Se ajusta a un cuadrado y también es el ícono de la app instalada.
@@ -183,7 +183,7 @@ function LogoNegocio({ organizacion, marca }: ParteProps) {
           )}
         </div>
       </div>
-      {errorLogo && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{errorLogo}</p>}
+      {errorLogo && <p role="alert" className="mt-3 text-xs text-danger-fg">{errorLogo}</p>}
     </div>
   );
 }
@@ -200,7 +200,7 @@ export function BusinessBranding({ organizacion }: { organizacion: Organization 
   });
 
   if (marca.isLoading) return <p className="text-xs text-fg-muted ">Cargando marca…</p>;
-  if (marca.isError) return <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(marca.error)}</p>;
+  if (marca.isError) return <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(marca.error)}</p>;
   if (!marca.data) return null;
 
   return (

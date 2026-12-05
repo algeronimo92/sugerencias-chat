@@ -9,13 +9,13 @@ function outcome(execution: AutomationExecution): { label: string; Icon: LucideI
     case 'completed':
       return { label: 'Completada', Icon: CheckCircle2, tone: 'text-accent-strong dark:text-accent' }
     case 'failed':
-      return { label: 'Con error', Icon: AlertTriangle, tone: 'text-red-600 dark:text-red-400' }
+      return { label: 'Con error', Icon: AlertTriangle, tone: 'text-danger-fg' }
     case 'paused':
-      return { label: 'En pausa', Icon: PauseCircle, tone: 'text-amber-600 dark:text-amber-400' }
+      return { label: 'En pausa', Icon: PauseCircle, tone: 'text-warning-fg' }
     case 'running':
       return { label: 'En curso', Icon: Loader2, tone: 'text-accent-strong dark:text-accent' }
     default:
-      return { label: 'Programada', Icon: Clock3, tone: 'text-amber-600 dark:text-amber-400' }
+      return { label: 'Programada', Icon: Clock3, tone: 'text-warning-fg' }
   }
 }
 
@@ -40,14 +40,14 @@ export function FlowEventCard({ execution }: { execution: AutomationExecution })
 
   return (
     <div className="my-2 flex justify-center" data-testid="flow-event">
-      <div className="max-w-[85%] rounded-xl border border-line bg-white px-3.5 py-2 text-center shadow-sm dark:bg-surface-raised">
+      <div className="max-w-[85%] rounded-xl border border-line bg-surface px-3.5 py-2 text-center shadow-sm dark:bg-surface-raised">
         <p className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-fg ">
           <Workflow aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-fg-muted " />
           <span>
             {starterLabel(execution)} <span className="font-semibold">{execution.rule_name}</span>
           </span>
         </p>
-        <p className={`mt-1 flex items-center justify-center gap-1 text-[11px] font-semibold ${tone}`}>
+        <p className={`mt-1 flex items-center justify-center gap-1 text-xs font-semibold ${tone}`}>
           <Icon aria-hidden="true" className={`h-3 w-3 ${execution.status === 'running' ? 'animate-spin' : ''}`} />
           {label}
           <span className="font-normal text-fg-muted ">
@@ -56,7 +56,7 @@ export function FlowEventCard({ execution }: { execution: AutomationExecution })
           </span>
         </p>
         {execution.status === 'failed' && execution.error && (
-          <p className="mx-auto mt-1 max-w-prose text-[11px] leading-relaxed text-fg-muted ">
+          <p className="mx-auto mt-1 max-w-prose text-xs leading-relaxed text-fg-muted ">
             {execution.error}
           </p>
         )}

@@ -90,7 +90,7 @@ export function ImportFlowJsonDialog({
     >
       <div className="space-y-4">
         {destructiveNotice && (
-          <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="flex gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning-fg">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{destructiveNotice}</span>
           </div>
@@ -119,7 +119,7 @@ export function ImportFlowJsonDialog({
             className="resize-y font-mono text-xs leading-relaxed"
           />
         </div>
-        {error && <p role="alert" className="whitespace-pre-line text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="whitespace-pre-line text-sm text-danger-fg">{error}</p>}
       </div>
     </Modal>
   )

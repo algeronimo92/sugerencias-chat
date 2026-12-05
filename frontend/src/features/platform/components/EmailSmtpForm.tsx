@@ -5,8 +5,8 @@ import { Input, Select, labelClass } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useSaveEmailSettings, type EmailSettingsStatus } from '../hooks/useEmailSettings'
 
-const hintClass = 'text-[11px] text-fg-muted '
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 type Security = 'starttls' | 'ssl'
 

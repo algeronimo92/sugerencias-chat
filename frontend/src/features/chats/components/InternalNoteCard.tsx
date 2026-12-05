@@ -52,18 +52,18 @@ export function InternalNoteCard({ chatId, note, canManage }: Props) {
 
   return (
     <div className="flex justify-center py-1">
-      <article className="w-full max-w-[85%] rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-sm text-amber-950 shadow-sm dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+      <article className="w-full max-w-[85%] rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-fg shadow-sm dark:border-warning">
         <header className="mb-2 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-200"><MessageSquareLock className="h-3.5 w-3.5" /></span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-fg"><MessageSquareLock className="h-3.5 w-3.5" /></span>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold">{note.author_name}</p>
-              <p className="text-[10px] font-medium uppercase tracking-wide text-amber-700/70 dark:text-amber-400/80">Nota interna · Solo equipo</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-warning-fg/70 dark:text-warning-fg/80">Nota interna · Solo equipo</p>
             </div>
           </div>
           {canManage && !editing && (
             <div className="flex shrink-0 items-center gap-0.5">
-              <button type="button" onClick={() => { setContent(note.content); setEditing(true) }} title="Editar nota" aria-label="Editar nota" className="rounded p-1 text-amber-700/60 hover:bg-amber-100 hover:text-amber-800 dark:text-amber-400/70 dark:hover:bg-amber-900/50"><Pencil className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => { setContent(note.content); setEditing(true) }} title="Editar nota" aria-label="Editar nota" className="rounded p-1 text-warning-fg/60 hover:bg-warning-soft hover:text-warning-fg dark:text-warning-fg/70"><Pencil className="h-3.5 w-3.5" /></button>
               <ConfirmDialog
                 title="Eliminar nota interna"
                 description="Esta nota dejará de estar disponible para el equipo. Esta acción no se puede deshacer."
@@ -71,7 +71,7 @@ export function InternalNoteCard({ chatId, note, canManage }: Props) {
                 disabled={remove.isPending}
                 onConfirm={deleteNote}
               >
-                <button type="button" disabled={remove.isPending} aria-busy={remove.isPending} aria-label="Eliminar nota" title={remove.isPending ? 'Eliminando nota…' : 'Eliminar nota'} className="rounded p-1 text-red-500/70 hover:bg-red-100 hover:text-red-700 disabled:cursor-wait disabled:opacity-60 dark:text-red-400/80 dark:hover:bg-red-950/50">{remove.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}</button>
+                <button type="button" disabled={remove.isPending} aria-busy={remove.isPending} aria-label="Eliminar nota" title={remove.isPending ? 'Eliminando nota…' : 'Eliminar nota'} className="rounded p-1 text-danger-fg/70 hover:bg-danger-soft hover:text-danger-fg disabled:cursor-wait disabled:opacity-60 dark:text-danger-fg/80">{remove.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}</button>
               </ConfirmDialog>
             </div>
           )}
@@ -79,18 +79,18 @@ export function InternalNoteCard({ chatId, note, canManage }: Props) {
 
         {editing ? (
           <div>
-            <textarea autoFocus value={content} maxLength={5000} rows={3} onChange={event => setContent(event.target.value)} className="w-full resize-y rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-amber-400 dark:border-amber-800 dark:bg-surface " />
-            {update.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{extractErrorMessage(update.error)}</p>}
+            <textarea autoFocus value={content} maxLength={5000} rows={3} onChange={event => setContent(event.target.value)} className="w-full resize-y rounded-lg border border-warning/30 bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-warning dark:border-warning " />
+            {update.error && <p className="mt-1 text-xs text-danger-fg">{extractErrorMessage(update.error)}</p>}
             <div className="mt-2 flex justify-end gap-1.5">
-              <button type="button" onClick={() => setEditing(false)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"><X className="h-3.5 w-3.5" />Cancelar</button>
-              <button type="button" onClick={save} disabled={!content.trim() || update.isPending} className="flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-xs font-medium text-white hover:bg-amber-600 disabled:opacity-40">{update.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Guardar</button>
+              <button type="button" onClick={() => setEditing(false)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-warning-fg hover:bg-warning-soft"><X className="h-3.5 w-3.5" />Cancelar</button>
+              <button type="button" onClick={save} disabled={!content.trim() || update.isPending} className="flex items-center gap-1 rounded-md bg-warning px-2 py-1 text-xs font-medium text-white hover:bg-warning/90 disabled:opacity-40 dark:text-canvas">{update.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Guardar</button>
             </div>
           </div>
         ) : (
           <p className="whitespace-pre-wrap break-words leading-relaxed"><NoteContent note={note} /></p>
         )}
 
-        <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-amber-700/60 dark:text-amber-400/70">
+        <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-warning-fg/60 dark:text-warning-fg/70">
           <span>{note.mentions.length > 0 ? `Mencionó a ${note.mentions.map(item => item.user_name).join(', ')}` : 'Sin menciones'}</span>
           <span>{note.is_edited && 'Editada · '}{formatMessageTime(note.updated_at)}</span>
         </footer>

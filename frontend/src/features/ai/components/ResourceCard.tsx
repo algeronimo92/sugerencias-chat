@@ -43,7 +43,7 @@ function ResourceHeader({ asset, kind, dirty }: { asset: MediaAsset; kind: Media
     <div className="min-w-0 self-start">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant={status.variant} size="md"><StatusIcon className="h-3 w-3" aria-hidden="true" />{status.label}</Badge>
-        <span className="text-[11px] text-fg-muted ">{MEDIA_KIND_LABELS[kind]} · {formatMediaSize(asset.size_bytes)}</span>
+        <span className="text-xs text-fg-muted ">{MEDIA_KIND_LABELS[kind]} · {formatMediaSize(asset.size_bytes)}</span>
       </div>
       <p className="mt-1 truncate text-sm font-medium text-fg " title={asset.filename}>{asset.filename}</p>
     </div>
@@ -57,7 +57,7 @@ function ResourceAudio({ asset }: { asset: MediaAsset }) {
   const url = resolveMediaUrl(asset.media_url) ?? ''
   if (failed) {
     return (
-      <div role="alert" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-red-600 dark:text-red-300 sm:col-span-1">
+      <div role="alert" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-danger-fg sm:col-span-1">
         <span className="flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />No se pudo cargar el audio. Revisa tu conexión o vuelve a subir el archivo.</span>
         <Button variant="ghost" size="sm" className="h-6 px-1.5" onClick={() => { setFailed(false); setAttempt(n => n + 1) }}>Reintentar</Button>
       </div>
@@ -80,7 +80,7 @@ function SaveStatus({ state, error, onRetry }: { state: DraftState['saveState'];
   if (state === 'saved') return <><Check className="h-3.5 w-3.5 text-accent-strong dark:text-accent" aria-hidden="true" />Guardado</>
   if (state === 'error') {
     return (
-      <span className="flex items-center gap-1.5 text-red-600 dark:text-red-300">
+      <span className="flex items-center gap-1.5 text-danger-fg">
         No se guardó{error ? `: ${extractErrorMessage(error)}` : '.'}
         <Button variant="ghost" size="sm" className="h-6 px-1.5" onClick={onRetry}>Reintentar</Button>
       </span>

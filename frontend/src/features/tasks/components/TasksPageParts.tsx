@@ -26,26 +26,26 @@ export function TaskFilters({ showSearch, canChooseAssignee, search, onSearch, a
   meId: number | undefined
 }) {
   return (
-    <section aria-label="Filtros de tareas" className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-white p-3 sm:mt-6 sm:flex-row sm:items-end sm:p-4 dark:bg-surface">
+    <section aria-label="Filtros de tareas" className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-surface p-3 sm:mt-6 sm:flex-row sm:items-end sm:p-4">
       {showSearch && (
         <label className="block min-w-0 flex-1 text-sm font-medium text-fg ">
           Buscar tarea o lead
           <span className="relative mt-2 block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
-            <Input type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Nombre, lead o tipo de tarea" className="h-10 w-full border-fg-muted bg-white pl-9 dark:bg-surface-raised" />
+            <Input type="search" value={search} onChange={event => onSearch(event.target.value)} placeholder="Nombre, lead o tipo de tarea" className="h-10 w-full border-fg-muted bg-surface pl-9 dark:bg-surface-raised" />
           </span>
         </label>
       )}
       <label className="block min-w-0 text-sm font-medium text-fg sm:w-44">
         Estado
-        <Select value={status} onChange={event => onStatus(event.target.value as TaskStatusFilter)} className="mt-2 min-h-10 w-full border-fg-muted bg-white shadow-none dark:bg-surface-raised">
+        <Select value={status} onChange={event => onStatus(event.target.value as TaskStatusFilter)} className="mt-2 min-h-10 w-full border-fg-muted bg-surface shadow-none dark:bg-surface-raised">
           {STATUS_FILTERS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </Select>
       </label>
       {canChooseAssignee && (
         <label className="block min-w-0 text-sm font-medium text-fg sm:w-60">
           Responsable
-          <Select value={assignee} onChange={event => onAssignee(event.target.value)} className="mt-2 min-h-10 w-full border-fg-muted bg-white shadow-none dark:bg-surface-raised">
+          <Select value={assignee} onChange={event => onAssignee(event.target.value)} className="mt-2 min-h-10 w-full border-fg-muted bg-surface shadow-none dark:bg-surface-raised">
             <option value="mine">Mis tareas</option>
             {people.filter(user => user.is_active && user.id !== meId).map(user => (
               <option key={user.id} value={user.id}>{user.name}</option>
@@ -70,7 +70,7 @@ export function TaskGroupChips({ group, counts, onSelect }: { group: GroupKey; c
 
 export function CompleteAllBar({ total, scopeLabel, pending, onConfirm }: { total: number; scopeLabel: string; pending: boolean; onConfirm: () => void }) {
   return (
-  <div className="mb-3 flex flex-col gap-2 rounded-lg border border-line bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3 dark:bg-surface">
+  <div className="mb-3 flex flex-col gap-2 rounded-lg border border-line bg-surface px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
     <p className="hidden text-sm leading-5 text-fg-muted sm:block ">
       Completar todas afecta las <strong className="font-semibold text-fg ">{total} tareas de {scopeLabel.toLowerCase()}</strong>, incluso las ocultas por filtros.
     </p>
@@ -113,7 +113,7 @@ function TaskListSkeleton() {
 function TaskListError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-3 px-5 py-8 sm:px-6">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </span>
       <div>

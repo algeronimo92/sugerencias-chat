@@ -17,7 +17,7 @@ import { AppointmentHistoryList } from './AppointmentHistoryList'
 // whitespace-nowrap y shrink-0: en el celular "Nueva cita" se partía en dos
 // líneas; si no entran, la barra ya se desliza (overflow-x-auto).
 const tabClass = (active: boolean) =>
-  `inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-strong ${active ? 'bg-surface text-accent-strong dark:bg-selected dark:text-accent' : 'text-fg-muted hover:bg-subtle dark:hover:bg-subtle'}`
+  `inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-strong ${active ? 'bg-surface text-accent-strong dark:bg-selected dark:text-accent' : 'text-fg-muted hover:bg-subtle'}`
 type Tab = 'form' | 'calendar' | 'history'
 const DRAFT_KEY = 'nueva-cita-draft-v2'
 
@@ -46,8 +46,8 @@ function AppointmentFormTab({ state, testMode, canTest }: { state: AppointmentFo
         canConnect={can(me, 'settings.manage')}
       />
     )}
-    {feedback && <div role="status" className={`rounded-lg border px-4 py-3 text-sm ${feedback.tone === 'info' ? 'border-amber-400/40 bg-amber-50 text-amber-800 dark:bg-amber-950/20 dark:text-amber-300' : 'border-green-500/30 bg-green-50 text-green-800 dark:bg-green-950/20 dark:text-green-300'}`}><CheckCircle2 className="mr-2 inline h-4 w-4" />{feedback.text}</div>}
-    {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-50 px-4 py-3 text-sm text-red-700"><Info className="mr-2 inline h-4 w-4" />{error}</div>}
+    {feedback && <div role="status" className={`rounded-lg border px-4 py-3 text-sm ${feedback.tone === 'info' ? 'border-warning/40 bg-warning-soft text-warning-fg' : 'border-success/30 bg-success-soft text-success-fg'}`}><CheckCircle2 className="mr-2 inline h-4 w-4" />{feedback.text}</div>}
+    {error && <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-fg"><Info className="mr-2 inline h-4 w-4" />{error}</div>}
 
     <AppointmentFormFields state={state} />
 

@@ -9,16 +9,16 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
   const { title: interactiveTitle, footer: interactiveFooter, buttons: interactiveButtons, sections: interactiveSections } =
     interactiveParts(interactiveConfig)
   return (
-  <section className="flex min-h-105 flex-col border-t border-line bg-thread dark:border-line lg:min-h-0 lg:border-l lg:border-t-0">
+  <section className="flex min-h-105 flex-col border-t border-line bg-thread lg:min-h-0 lg:border-l lg:border-t-0">
     <div className="flex items-center gap-2 bg-surface px-4 py-3 dark:bg-surface-raised">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-fill text-xs font-semibold text-on-accent">
         {avatarInitial(chat)}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-gray-800 dark:text-fg">
+        <p className="truncate text-sm font-semibold text-fg">
           {chat.name || chat.phone || "Contacto"}
         </p>
-        <p className="text-[10px] text-fg-muted dark:text-fg-muted">
+        <p className="text-xs text-fg-muted">
           Vista aproximada en WhatsApp
         </p>
       </div>
@@ -26,7 +26,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
     <div className="flex-1 space-y-2 overflow-y-auto p-4">
       {isInteractive ? (
         <>
-          <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-fg shadow-sm dark:text-fg">
+          <div className="ml-auto w-full max-w-[88%] overflow-hidden rounded-xl rounded-tr-sm bg-bubble-out text-sm text-fg shadow-sm">
             <div className="px-3 py-2">
               {interactiveTitle && (
                 <p className="font-semibold">{interactiveTitle}</p>
@@ -35,7 +35,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
                 <RichMessage text={text} />
               </p>
               {interactiveFooter && (
-                <p className="mt-2 text-[10px] text-fg-muted dark:text-fg-muted">
+                <p className="mt-2 text-xs text-fg-muted">
                   {interactiveFooter}
                 </p>
               )}
@@ -44,38 +44,38 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
               interactiveButtons.map((button, index) => (
                 <div
                   key={index}
-                  className="border-t border-green-200 px-3 py-2 text-center text-xs font-semibold text-blue-600 dark:border-green-900 dark:text-blue-400"
+                  className="border-t border-success/30 px-3 py-2 text-center text-xs font-semibold text-info-fg"
                 >
                   {button.reply.title}
                 </div>
               ))
             ) : (
-              <div className="border-t border-green-200 px-3 py-2 text-center text-xs font-semibold text-blue-600 dark:border-green-900 dark:text-blue-400">
+              <div className="border-t border-success/30 px-3 py-2 text-center text-xs font-semibold text-info-fg">
                 {interactiveConfig.action?.button}
               </div>
             )}
           </div>
           {template.interactive_type === "list" && (
-            <div className="ml-auto w-full max-w-[88%] rounded-xl bg-white p-3 shadow-lg dark:bg-surface-raised">
-              <p className="mb-2 text-center text-xs font-semibold text-gray-700 dark:text-fg">
+            <div className="ml-auto w-full max-w-[88%] rounded-xl bg-surface p-3 shadow-lg dark:bg-surface-raised">
+              <p className="mb-2 text-center text-xs font-semibold text-fg">
                 Vista de la lista
               </p>
               {interactiveSections.map(
                 (section, sectionIndex) => (
                   <div key={sectionIndex} className="mt-2">
-                    <p className="text-[10px] font-semibold uppercase text-fg-muted">
+                    <p className="text-xs font-semibold uppercase text-fg-muted">
                       {section.title}
                     </p>
                     {section.rows.map((row, rowIndex) => (
                       <div
                         key={rowIndex}
-                        className="border-b border-line py-2 last:border-0 dark:border-line"
+                        className="border-b border-line py-2 last:border-0"
                       >
-                        <p className="text-xs font-medium text-gray-800 dark:text-fg">
+                        <p className="text-xs font-medium text-fg">
                           {row.title}
                         </p>
                         {row.description && (
-                          <p className="text-[10px] text-fg-muted dark:text-fg-muted">
+                          <p className="text-xs text-fg-muted">
                             {row.description}
                           </p>
                         )}
@@ -90,7 +90,7 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
       ) : (
         captionAttachmentIndex < 0 &&
         text.trim() && (
-          <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-fg shadow-sm dark:text-fg">
+          <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out px-3 py-2 text-sm text-fg shadow-sm">
             {isOfficial &&
               template.official_header_type === "text" &&
               template.official_header_text && (
@@ -118,23 +118,23 @@ export function TemplateWhatsAppPreview({ view, onOpenMedia }: { view: TemplateS
               <RichMessage text={text} />
             </p>
             {isOfficial && template.official_footer && (
-              <p className="mt-1 text-[10px] text-fg-muted dark:text-fg-muted">
+              <p className="mt-1 text-xs text-fg-muted">
                 {template.official_footer}
               </p>
             )}
             {isOfficial && template.official_buttons.length > 0 && (
-              <div className="mt-2 -mx-3 -mb-2 border-t border-green-200 dark:border-green-900">
+              <div className="mt-2 -mx-3 -mb-2 border-t border-success/30">
                 {template.official_buttons.map((button, index) => (
                   <div
                     key={index}
-                    className="border-t border-green-200 px-3 py-1.5 text-center text-xs font-semibold text-blue-600 first:border-t-0 dark:border-green-900 dark:text-blue-400"
+                    className="border-t border-success/30 px-3 py-1.5 text-center text-xs font-semibold text-info-fg first:border-t-0"
                   >
                     {button.text}
                   </div>
                 ))}
               </div>
             )}
-            <p className="mt-1 text-right text-[9px] text-fg-muted dark:text-fg-muted">
+            <p className="mt-1 text-right text-xs text-fg-muted">
               Vista previa
             </p>
           </div>

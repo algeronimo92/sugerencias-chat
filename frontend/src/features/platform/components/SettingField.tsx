@@ -35,17 +35,17 @@ function BooleanSetting({ item, form: { draft, setField } }: SettingProps) {
   // apagada y explica desde qué paquete viene (el backend igual no reparte).
   if (item.key === AUTO_ASSIGN_KEY && !hasFeature('leads.auto_assign')) {
     return (
-      <div className="text-xs text-gray-600 dark:text-gray-300">
+      <div className="text-xs text-fg-muted dark:text-fg">
         <label className="flex items-center gap-2 opacity-60">
           <Checkbox checked={false} disabled onCheckedChange={() => {}} />
           {item.label}
         </label>
-        <p className="mt-1 pl-6 text-[11px] text-fg-muted ">{upsell('leads.auto_assign')}</p>
+        <p className="mt-1 pl-6 text-xs text-fg-muted ">{upsell('leads.auto_assign')}</p>
       </div>
     )
   }
   return (
-    <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+    <label className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg">
       <Checkbox checked={(draft[item.key] ?? '') === 'true'} onCheckedChange={(checked) => setField(item.key, checked ? 'true' : 'false')} />
       {item.label}
     </label>
@@ -55,10 +55,10 @@ function BooleanSetting({ item, form: { draft, setField } }: SettingProps) {
 function SecretStatusChip({ configured }: { configured: boolean }) {
   return (
     <span
-      className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+      className={`text-xs px-1.5 py-0.5 rounded font-medium ${
  configured
- ? 'bg-green-100 dark:bg-green-950/50 text-accent-strong dark:text-accent'
- : 'bg-subtle dark:bg-surface-raised text-fg-muted dark:text-fg-muted'
+ ? 'bg-success-soft text-accent-strong dark:text-accent'
+ : 'bg-subtle dark:bg-surface-raised text-fg-muted'
  }`}
     >
       {configured ? 'Configurada' : 'No configurada'}
@@ -76,7 +76,7 @@ function ClearSecretButton({ item, form: { clearSecret, clearingSecretKey, isSav
       aria-label={clearing ? `Borrando ${item.label}` : `Borrar ${item.label}`}
       aria-busy={clearing}
       title={clearing ? 'Borrando valor…' : 'Borrar valor guardado'}
-      className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-fg-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:cursor-wait disabled:opacity-60 transition-colors"
+      className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-fg-muted hover:text-danger-fg hover:bg-danger-soft disabled:cursor-wait disabled:opacity-60 transition-colors"
     >
       {clearing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
     </button>
@@ -92,7 +92,7 @@ function TextSetting({ item, form }: SettingProps) {
   const inputId = `setting-${item.key}`
   return (
     <div>
-      <label htmlFor={inputId} className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 mb-1">
+      <label htmlFor={inputId} className="flex items-center gap-1.5 text-xs text-fg-muted dark:text-fg mb-1">
         {item.label}
         {item.secret && <SecretStatusChip configured={item.configured} />}
       </label>

@@ -131,7 +131,7 @@ export function ChatSearchResults({
           <SectionTitle id={contactsId} title="Contactos" count={isLoadingContacts ? null : String(contactCount)} />
           {isLoadingContacts && <RowsSkeleton rows={2} />}
           {contactsError && (
-            <p className="px-5 py-2 text-xs text-red-600 dark:text-red-400">No se pudieron cargar los contactos.</p>
+            <p className="px-5 py-2 text-xs text-danger-fg">No se pudieron cargar los contactos.</p>
           )}
           {visibleContacts.map(chat => (
             <ChatItem
@@ -174,7 +174,7 @@ export function ChatSearchResults({
           />
           {isLoadingMessages && <RowsSkeleton rows={4} />}
           {messages.isError && hits.length === 0 && (
-            <p className="flex items-center gap-2 px-5 py-2 text-xs text-red-600 dark:text-red-400">
+            <p className="flex items-center gap-2 px-5 py-2 text-xs text-danger-fg">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               No se pudieron buscar los mensajes.
               <button type="button" className="font-semibold underline hover:no-underline" onClick={() => void messages.refetch()}>
@@ -195,7 +195,7 @@ export function ChatSearchResults({
             />
           ))}
           {isFetchNextPageError && (
-            <p className="flex items-center justify-center gap-2 py-3 text-xs text-red-600 dark:text-red-400">
+            <p className="flex items-center justify-center gap-2 py-3 text-xs text-danger-fg">
               <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
               Error al cargar más mensajes.
               <button type="button" className="font-semibold underline hover:no-underline" onClick={() => void fetchNextPage()}>

@@ -17,8 +17,8 @@ export const STATUS_LABELS: Record<MetaConversionItem['status'], string> = {
 
 export const STATUS_ICONS: Record<MetaConversionItem['status'], { Icon: typeof Clock; className: string }> = {
   sent: { Icon: CheckCircle2, className: 'text-accent-strong dark:text-accent' },
-  failed: { Icon: AlertCircle, className: 'text-red-500 dark:text-red-400' },
-  skipped: { Icon: MinusCircle, className: 'text-amber-600 dark:text-amber-400' },
+  failed: { Icon: AlertCircle, className: 'text-danger-fg' },
+  skipped: { Icon: MinusCircle, className: 'text-warning-fg' },
   pending: { Icon: Clock, className: 'text-fg-muted ' },
 }
 

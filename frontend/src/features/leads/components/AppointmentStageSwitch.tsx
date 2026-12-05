@@ -18,7 +18,7 @@ interface Props {
 export function AppointmentStageSwitch({ stageName, checked, available, disabled, onChange }: Props) {
   const id = useId()
   return (
-    <div className={`inline-flex min-h-9 items-center gap-2 text-xs ${available ? 'text-fg dark:text-fg' : 'text-fg-muted dark:text-fg-muted'}`}>
+    <div className={`inline-flex min-h-9 items-center gap-2 text-xs ${available ? 'text-fg' : 'text-fg-muted'}`}>
       <button
         id={id}
         type="button"
@@ -27,7 +27,7 @@ export function AppointmentStageSwitch({ stageName, checked, available, disabled
         aria-label={`Mover a ${stageName} al agendar una cita`}
         disabled={disabled || (!available && !checked)}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-strong disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-accent-strong' : 'bg-fg-muted/40 dark:bg-fg-muted/40'}`}
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-strong disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'bg-accent-strong' : 'bg-fg-muted/40'}`}
       >
         <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
       </button>

@@ -178,14 +178,14 @@ function ConnectAiLink({ code, canConnect }: { code: string | null; canConnect: 
   if (code !== 'ai_key_missing') return null
   return canConnect
     ? <>{' '}<Link to="/integraciones#ia-sugerencias" className="font-semibold underline">Conectar en Integraciones</Link></>
-    : <span className="block text-amber-800/80 dark:text-amber-200/80">Pídele a un administrador que cargue la clave.</span>
+    : <span className="block text-warning-fg/80">Pídele a un administrador que cargue la clave.</span>
 }
 
 /** El negocio no tiene sugerencias: se dice por qué en lugar de mostrar una
  *  sugerencia vieja (las que n8n dejó guardadas antes del corte). */
 function CopilotUnavailable({ reason, canConnect }: { reason: SuggestionUnavailable; canConnect: boolean }) {
   return (
-    <div role="status" className="flex gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+    <div role="status" className="flex gap-2 rounded-xl border border-warning/60 bg-warning-soft px-3 py-2.5 text-sm text-warning-fg">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <p>
         {reason.message}
@@ -206,7 +206,7 @@ function CopilotError({ message, code, canConnect, retryable, onRetry }: {
     // No es una falla pasajera: tono de aviso, sin "Reintentar" porque daría
     // el mismo resultado.
     return (
-      <div role="status" className="flex gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+      <div role="status" className="flex gap-2 rounded-xl border border-warning/60 bg-warning-soft px-3 py-2.5 text-sm text-warning-fg">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
           {message}
@@ -216,7 +216,7 @@ function CopilotError({ message, code, canConnect, retryable, onRetry }: {
     )
   }
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+    <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm text-danger-fg">
       <p className="min-w-0 flex-1">{message}</p>
       <Button variant="secondary" size="sm" onClick={onRetry}>Reintentar</Button>
     </div>
@@ -270,7 +270,7 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
 
       {/* Desactualizada: el cliente escribió después. Informativo, no error. */}
       {isStale && !isGenerating && (
-        <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-300">
+        <div className="flex items-center gap-2 rounded-xl border border-info/30 bg-info-soft px-3 py-2 text-sm text-info-fg">
           <MessageSquareDot className="h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1">El cliente volvió a escribir después.</p>
           {!windowClosed && <Button variant="secondary" size="sm" onClick={() => onGenerate(false)}>Genera nuevas</Button>}
@@ -278,13 +278,13 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="neutral" className="px-2 py-0.5 text-[11px] capitalize">Confianza: {data.confianza}</Badge>
+        <Badge variant="neutral" className="px-2 py-0.5 text-xs capitalize">Confianza: {data.confianza}</Badge>
         {data.senal_compra && (
-          <Badge variant="success" className="gap-1 px-2 py-0.5 text-[11px]">
+          <Badge variant="success" className="gap-1 px-2 py-0.5 text-xs">
             <TrendingUp className="h-3 w-3" aria-hidden="true" /> Señal de compra
           </Badge>
         )}
-        {generatedLabel && <span className="ml-auto text-[11px] text-fg-muted/80 ">{generatedLabel}</span>}
+        {generatedLabel && <span className="ml-auto text-xs text-fg-muted/80 ">{generatedLabel}</span>}
       </div>
 
       {/* `tipo_objecion` ya no viene en la respuesta (el analista lo guarda en
@@ -320,7 +320,7 @@ function SuggestionResults({ chat, data, generatedAt, isStale, isGenerating, ins
 }
 
 const NOTICE_TONES = {
-  red: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400',
+  red: 'border-danger/30 bg-danger-soft text-danger-fg',
 } as const
 
 function Notice({ tone, label, text }: { tone: keyof typeof NOTICE_TONES; label: string; text: string }) {

@@ -117,20 +117,20 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
             const filename = draftFilename(item)
             const kind = kindOf(draftContentType(item))
             return (
-              <li key={item.key} className="flex items-center gap-3 rounded-xl border border-line bg-white p-2 dark:bg-surface">
+              <li key={item.key} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2">
                 <Thumbnail item={item} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium" title={filename}>{filename}</p>
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted ">
                     {kind.label}
-                    {item.source !== 'saved' && <span className="rounded-full bg-accent/10 px-1.5 py-px text-[10px] font-semibold text-accent-strong dark:text-accent">Nuevo</span>}
-                    {index === withCaption && <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-1.5 py-px text-[10px] font-semibold text-fg dark:bg-surface-raised "><MessageSquareText className="h-3 w-3" aria-hidden="true" />Lleva el texto</span>}
+                    {item.source !== 'saved' && <span className="rounded-full bg-accent/10 px-1.5 py-px text-xs font-semibold text-accent-strong dark:text-accent">Nuevo</span>}
+                    {index === withCaption && <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-1.5 py-px text-xs font-semibold text-fg dark:bg-surface-raised "><MessageSquareText className="h-3 w-3" aria-hidden="true" />Lleva el texto</span>}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center">
                   <Button variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === 0} aria-label={`Subir ${filename}`} title="Subir" onClick={() => onChange(moveDraft(items, index, -1))}><ArrowUp className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === items.length - 1} aria-label={`Bajar ${filename}`} title="Bajar" onClick={() => onChange(moveDraft(items, index, 1))}><ArrowDown className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-red-600 dark:hover:text-red-400" disabled={disabled} aria-label={`Quitar ${filename}`} title="Quitar" onClick={() => onChange(items.filter(other => other.key !== item.key))}><X className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-danger-fg" disabled={disabled} aria-label={`Quitar ${filename}`} title="Quitar" onClick={() => onChange(items.filter(other => other.key !== item.key))}><X className="h-4 w-4" /></Button>
                 </div>
               </li>
             )
@@ -145,7 +145,7 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
           onDrop={onDrop}
           className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-4 text-center transition-colors ${dragging
  ? 'border-accent bg-accent/5'
- : 'border-line dark:border-line'}`}
+ : 'border-line'}`}
         >
           <UploadCloud className="h-5 w-5 text-fg-muted" aria-hidden="true" />
           <p className="text-xs text-fg-muted ">Arrastra archivos aquí o</p>

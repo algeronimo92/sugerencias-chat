@@ -57,7 +57,7 @@ export function LeadAnalysisAction({ chatId }: Props) {
           </p>
         )}
         {error && (
-          <p role={retryable ? 'alert' : 'status'} className={`flex items-start gap-1.5 text-xs ${retryable ? 'text-red-600 dark:text-red-400' : 'text-amber-800 dark:text-amber-200'}`}>
+          <p role={retryable ? 'alert' : 'status'} className={`flex items-start gap-1.5 text-xs ${retryable ? 'text-danger-fg' : 'text-warning-fg'}`}>
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {error.message}
           </p>

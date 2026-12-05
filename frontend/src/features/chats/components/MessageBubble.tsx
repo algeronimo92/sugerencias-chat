@@ -78,7 +78,7 @@ export function MessageStatusTicks({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1 font-medium text-red-500 hover:text-red-600"
+          className="inline-flex items-center gap-1 font-medium text-danger-fg hover:text-danger-fg"
           aria-label={ariaLabel}
           title={errorDetail || "Reintentar envío"}
         >
@@ -125,7 +125,7 @@ export function MessageStatusTicks({
       : error ? [error.title, error.details].filter(Boolean).join(": ") : "";
     return (
       <span
-        className="inline-flex items-center gap-1 text-red-500"
+        className="inline-flex items-center gap-1 text-danger-fg"
         aria-label={`Meta no pudo entregar este mensaje${reason ? `: ${reason}` : ""}`}
         title={reason ? `${reason}${error?.code ? ` (${error.code})` : ""}` : "Meta no pudo entregar este mensaje"}
       >
@@ -138,7 +138,7 @@ export function MessageStatusTicks({
       <span aria-label="Leído" title="Leído">
         <CheckCheck
           aria-hidden="true"
-          className="w-3.5 h-3.5 text-wa-accent shrink-0"
+          className="w-3.5 h-3.5 text-bubble-read shrink-0"
         />
       </span>
     );
@@ -468,7 +468,7 @@ export function MessageBubble({
  !canForward
  ? "border-transparent"
  : isSelected
- ? "border-accent bg-accent text-white"
+ ? "border-accent bg-accent-fill text-on-accent"
  : "border-fg-muted/50 dark:border-fg-muted/60"
  }`}
           >
@@ -498,7 +498,7 @@ export function MessageBubble({
  isVendedor
  ? `bg-bubble-out ${isFirstOfGroup ? "rounded-tr-none bubble-tail-out" : ""}`
  : `bg-bubble-in ${isFirstOfGroup ? "rounded-tl-none bubble-tail-in" : ""}`
- } ${isFlashing ? "ring-2 ring-amber-400 dark:ring-amber-500" : "ring-0 ring-transparent"}`}
+ } ${isFlashing ? "ring-2 ring-warning" : "ring-0 ring-transparent"}`}
           >
             {/* En modo selección la burbuja entera deja de ser interactiva: esta
               capa se come el click para que tocar una imagen tilde el mensaje

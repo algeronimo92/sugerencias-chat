@@ -78,7 +78,7 @@ export function StageLeadList({
           como en la bandeja de chats; las acciones van en la barra de abajo.
           La casilla se alinea con las de las filas. */}
       <header style={stageColorStyle(stage.color)} className={`flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-line pr-4 sm:pr-6 md:pl-6 ${
- selectedCount > 0 ? 'bg-accent-strong/5 dark:bg-accent/10' : 'bg-surface dark:bg-surface'
+ selectedCount > 0 ? 'bg-accent-strong/5 dark:bg-accent/10' : 'bg-surface'
  }`}>
         {chats.length > 0 && (
           <button
@@ -88,7 +88,7 @@ export function StageLeadList({
             aria-pressed={allVisibleSelected ? true : selectedCount > 0 ? 'mixed' : false}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
           >
-            <span className={`flex h-5 w-5 items-center justify-center rounded border ${selectedCount > 0 ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:border-fg-muted dark:bg-surface-raised'}`}>
+            <span className={`flex h-5 w-5 items-center justify-center rounded border ${selectedCount > 0 ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:bg-surface-raised'}`}>
               {allVisibleSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : selectedCount > 0 && <Minus className="h-3 w-3" aria-hidden="true" />}
             </span>
           </button>
@@ -128,7 +128,7 @@ export function StageLeadList({
             <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Cargando leads…
           </div>
         ) : isError && chats.length === 0 ? (
-          <div role="alert" className="m-4 flex flex-col items-center gap-3 rounded-lg border border-red-500/30 px-4 py-8 text-center text-sm text-red-700 sm:m-6 dark:text-red-300">
+          <div role="alert" className="m-4 flex flex-col items-center gap-3 rounded-lg border border-danger/30 px-4 py-8 text-center text-sm text-danger-fg sm:m-6">
             No se pudo cargar esta página.
             <button type="button" onClick={() => void refetch()} className="min-h-9 rounded-md border border-line px-3 font-medium text-fg hover:bg-subtle ">
               Reintentar

@@ -101,14 +101,14 @@ export function CatalogPanel<T>({
 
   return (
     <div>
-      <div className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Icon className="h-5 w-5 text-accent-strong dark:text-accent" aria-hidden="true" />
           <h2 className="text-lg font-semibold text-fg ">{title}</h2>
         </div>
         {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-muted ">{description}</p>}
         <div className="mt-4">{createForm}</div>
-        {formError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{formError}</p>}
+        {formError && <p role="alert" className="mt-3 text-sm text-danger-fg">{formError}</p>}
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -127,7 +127,7 @@ export function CatalogPanel<T>({
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder={searchPlaceholder}
-              className="h-10 w-full border-line bg-white pl-9 dark:bg-surface"
+              className="h-10 w-full border-line bg-surface pl-9"
             />
           </label>
         )}
@@ -150,8 +150,8 @@ export function CatalogPanel<T>({
           ))}
         </ul>
       ) : error ? (
-        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-white px-5 py-6 dark:bg-surface">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-surface px-5 py-6">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -167,13 +167,13 @@ export function CatalogPanel<T>({
         </div>
       ) : visible.length === 0 ? (
         normalizedQuery ? (
-          <div className="mt-3 rounded-xl border border-dashed border-line bg-white px-5 py-6 dark:bg-surface">
+          <div className="mt-3 rounded-xl border border-dashed border-line bg-surface px-5 py-6">
             <p className="text-sm font-semibold text-fg ">Sin resultados para “{query.trim()}”</p>
             <p className="mt-1 text-sm text-fg-muted ">Prueba con otro término o borra la búsqueda.</p>
             <Button variant="secondary" className="mt-3 h-10" onClick={() => setQuery('')}><X className="h-4 w-4" aria-hidden="true" />Borrar búsqueda</Button>
           </div>
         ) : (
-          <div className="mt-3 flex items-start gap-3 rounded-xl border border-dashed border-line bg-white px-5 py-5 dark:bg-surface">
+          <div className="mt-3 flex items-start gap-3 rounded-xl border border-dashed border-line bg-surface px-5 py-5">
             <Icon className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
             <div><p className="text-sm font-semibold text-fg ">{emptyTitle}</p><p className="mt-1 text-sm leading-6 text-fg-muted ">{emptyDescription}</p></div>
           </div>
@@ -193,7 +193,7 @@ export function CatalogPanel<T>({
                 key={id}
                 className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center ${
  active
- ? 'border-line dark:border-line'
+ ? 'border-line'
  : 'border-dashed border-line bg-subtle/70 dark:bg-surface-raised/60'
  }`}
               >

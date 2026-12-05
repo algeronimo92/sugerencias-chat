@@ -47,16 +47,16 @@ export function BusinessDomains({ organizacion }: { organizacion: Organization }
         <ul className="divide-y divide-line ">
           {organizacion.domains.map((domain) => (
             <li key={domain.id} className="flex min-h-12 items-center gap-2.5 py-1.5 text-sm font-medium text-fg ">
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${domain.is_primary ? 'bg-emerald-500' : 'bg-gray-400'}`} aria-hidden="true" />
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${domain.is_primary ? 'bg-success' : 'bg-gray-400'}`} aria-hidden="true" />
               <span className="min-w-0 break-all">{domain.hostname}</span>
               {domain.is_primary ? (
-                <span className="ml-auto shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Principal</span>
+                <span className="ml-auto shrink-0 rounded bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success-fg">Principal</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => quitar.mutate(domain.hostname)}
                   disabled={quitar.isPending}
-                  className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-fg-muted transition hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 dark:hover:text-red-300"
+                  className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-fg-muted transition hover:bg-danger/10 hover:text-danger-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
                   aria-label={`Quitar ${domain.hostname}`}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function BusinessDomains({ organizacion }: { organizacion: Organization }
           ))}
         </ul>
         {quitar.isError && (
-          <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-300">{mensajeDeError(quitar.error)}</p>
+          <p role="alert" className="mt-2 text-sm font-medium text-danger-fg">{mensajeDeError(quitar.error)}</p>
         )}
       </Tarjeta>
 
@@ -91,7 +91,7 @@ export function BusinessDomains({ organizacion }: { organizacion: Organization }
             Añadir dominio
           </button>
           {agregar.isError && (
-            <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300">{mensajeDeError(agregar.error)}</p>
+            <p role="alert" className="text-sm font-medium text-danger-fg">{mensajeDeError(agregar.error)}</p>
           )}
         </form>
       </Tarjeta>

@@ -175,13 +175,13 @@ export function ChatComposer({
       <form
         onSubmit={handleSend}
         // relative: en el celular el panel de plantillas se ancla al composer.
-        className="relative border-t border-line dark:border-line bg-surface dark:bg-surface-raised px-3 pt-3 pb-safe-3"
+        className="relative border-t border-line bg-surface dark:bg-surface-raised px-3 pt-3 pb-safe-3"
       >
         <div className="mb-2 flex items-center justify-between gap-3">
           {/* En el celular la franja no da para las tres cosas: mientras se
               confirma un flujo, la pregunta la ocupa entera. */}
           {!(isMobile && confirmingFlow) && (
-            <span className="shrink-0 text-[11px] font-medium text-accent-strong dark:text-accent">Mensaje de WhatsApp</span>
+            <span className="shrink-0 text-xs font-medium text-accent-strong dark:text-accent">Mensaje de WhatsApp</span>
           )}
           {confirmingFlow && (
             <FlowStartConfirmation chatId={chat.chat_id} flow={confirmingFlow} onClose={() => setChosenFlow(null)} />
@@ -190,22 +190,22 @@ export function ChatComposer({
             <button
               type="button"
               onClick={onSwitchToNote}
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold text-amber-700 transition-colors hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40"
+              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-warning-fg transition-colors hover:bg-warning-soft"
             >
               <MessageSquareLock className="h-3.5 w-3.5" /> Cambiar a nota interna
             </button>
           )}
         </div>
         {sendError && (
-          <p className="text-xs text-red-500 dark:text-red-400 mb-2">{extractErrorMessage(sendError)}</p>
+          <p className="text-xs text-danger-fg mb-2">{extractErrorMessage(sendError)}</p>
         )}
-        {audioError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{audioError}</p>}
-        {media.mediaError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{media.mediaError}</p>}
+        {audioError && <p className="text-xs text-danger-fg mb-2">{audioError}</p>}
+        {media.mediaError && <p className="text-xs text-danger-fg mb-2">{media.mediaError}</p>}
         <UploadProgressList uploads={media.uploads} />
-        {location.locationError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{location.locationError}</p>}
-        {stickerError && <p className="text-xs text-red-500 dark:text-red-400 mb-2">{stickerError}</p>}
+        {location.locationError && <p className="text-xs text-danger-fg mb-2">{location.locationError}</p>}
+        {stickerError && <p className="text-xs text-danger-fg mb-2">{stickerError}</p>}
         {replyTo && (
-          <div className="mb-2 flex items-center gap-2 rounded-lg bg-white p-2 dark:bg-subtle">
+          <div className="mb-2 flex items-center gap-2 rounded-lg bg-surface p-2 dark:bg-subtle">
             <div className="min-w-0 flex-1">
               <QuotedMessage
                 sender={replyTo.sender}
@@ -219,7 +219,7 @@ export function ChatComposer({
               onClick={() => onReplyChange(null)}
               aria-label="Cancelar respuesta"
               title="Cancelar respuesta (Esc)"
-              className="shrink-0 rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:text-fg-muted dark:hover:bg-white/10 dark:hover:text-fg"
+              className="shrink-0 rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10"
             >
               <X aria-hidden="true" className="h-4 w-4" />
             </button>

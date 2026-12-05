@@ -71,7 +71,7 @@ function NoticeList({ notices, service }: { notices: ServiceUsageGroup[]; servic
   return (
     <ul aria-label="Avisos" className="mt-3 space-y-2 text-xs">
       {notices.map(notice => (
-        <li key={notice.kind} className="flex items-start gap-1.5 rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <li key={notice.kind} className="flex items-start gap-1.5 rounded-md bg-warning-soft p-2 text-warning-fg">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <p className="leading-5">
             <strong>{notice.label}</strong> («Servicio de interés contiene»): <UsageLinks usage={notice} service={service} />. {notice.detail}
@@ -142,7 +142,7 @@ export function DeleteServiceButton({ service }: { service: LeadService }) {
     >
       {/* Solo ícono: la fila ya tiene Guardar y Desactivar, y con un tercer
           botón con texto los campos del servicio quedaban demasiado angostos. */}
-      <Button variant="ghost" size="sm" className="h-11 w-11 shrink-0 px-0 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40 sm:h-9 sm:w-9" aria-label={`Eliminar ${service.name}`} title="Eliminar servicio">
+      <Button variant="ghost" size="sm" className="h-11 w-11 shrink-0 px-0 text-danger-fg hover:bg-danger-soft sm:h-9 sm:w-9" aria-label={`Eliminar ${service.name}`} title="Eliminar servicio">
         {deleteService.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
       </Button>
     </ConfirmDialog>

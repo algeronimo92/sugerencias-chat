@@ -28,7 +28,7 @@ export function QuotedMessage({
   const isMine = sender === 'vendedor'
   const accent = isMine
     ? 'border-accent text-accent-strong dark:text-accent'
-    : 'border-sky-500 text-sky-600 dark:text-sky-400'
+    : 'border-info text-info-fg'
   return (
     <button
       type="button"
@@ -39,7 +39,7 @@ export function QuotedMessage({
  onJump ? 'hover:bg-black/10 dark:hover:bg-white/15' : 'cursor-default'
  } ${className}`}
     >
-      <span className="text-[11px] font-semibold leading-tight">
+      <span className="text-xs font-semibold leading-tight">
         {isMine ? 'Tú' : contactName}
       </span>
       <span className="flex w-full min-w-0 items-center gap-1 text-xs leading-tight text-fg-muted dark:text-fg/70">

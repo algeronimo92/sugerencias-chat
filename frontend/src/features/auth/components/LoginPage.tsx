@@ -61,7 +61,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
         <span className="block text-[15px] font-bold leading-tight tracking-[-0.02em] text-fg dark:text-white">
           {brand.name}
         </span>
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-muted ">
+        <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted ">
           CRM
         </span>
       </span>
@@ -206,7 +206,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="relative h-full min-h-0 overflow-y-auto bg-[#f3f7f6] text-fg dark:bg-[#07110f] ">
+    <main className="relative h-full min-h-0 overflow-y-auto bg-canvas text-fg ">
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden="true"
@@ -246,7 +246,7 @@ export function LoginPage() {
         </header>
 
         <div className="flex flex-1 items-center py-4 sm:py-5 xl:py-8">
-          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:bg-surface dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
+          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-surface shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
             <div className="relative hidden min-h-[600px] overflow-hidden bg-accent-deep p-12 lg:flex lg:flex-col xl:p-14">
               <div
                 className="pointer-events-none absolute inset-0"
@@ -273,7 +273,7 @@ export function LoginPage() {
               </div>
 
               <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                   <Sparkles
                     className="h-3.5 w-3.5 text-white/80"
                     aria-hidden="true"
@@ -321,11 +321,11 @@ export function LoginPage() {
                       <p className="text-xs font-semibold text-white">
                         Todo listo para continuar
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/55">
+                      <p className="mt-0.5 text-xs text-white/55">
                         Tus conversaciones y tareas te esperan.
                       </p>
                     </div>
-                    <span className="ml-auto h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,0.1)]" />
+                    <span className="ml-auto h-2 w-2 rounded-full bg-success-soft shadow-[0_0_0_5px_rgba(110,231,183,0.1)]" />
                   </div>
                 </div>
               </div>
@@ -519,7 +519,7 @@ export function LoginPage() {
                         {errors.email && (
                           <p
                             id="login-email-error"
-                            className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                            className="mt-1.5 text-xs font-medium text-danger-fg"
                           >
                             {errors.email.message}
                           </p>
@@ -575,7 +575,7 @@ export function LoginPage() {
                         {errors.password && (
                           <p
                             id="login-password-error"
-                            className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                            className="mt-1.5 text-xs font-medium text-danger-fg"
                           >
                             {errors.password.message}
                           </p>
@@ -591,7 +591,7 @@ export function LoginPage() {
 
                       <label
                         htmlFor="remember-device"
-                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-[#f8faf9] p-3.5 transition-colors hover:border-accent/30 dark:bg-surface-raised/55 "
+                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-subtle p-3.5 transition-colors hover:border-accent/30 dark:bg-surface-raised/55 "
                       >
                         <Checkbox
                           id="remember-device"
@@ -605,7 +605,7 @@ export function LoginPage() {
                           <strong className="block text-xs font-semibold text-fg ">
                             Recordar este dispositivo
                           </strong>
-                          <span className="mt-0.5 block text-[11px] leading-4 text-fg-muted ">
+                          <span className="mt-0.5 block text-xs leading-4 text-fg-muted ">
                             Mantén la sesión activa y entra con un PIN la
                             próxima vez. Las cuentas con verificación en dos
                             pasos siempre piden el código.
@@ -655,7 +655,7 @@ export function LoginPage() {
           </section>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-center gap-1.5 pb-1 text-[11px] text-fg-muted/80 ">
+        <footer className="flex shrink-0 items-center justify-center gap-1.5 pb-1 text-xs text-fg-muted/80 ">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           Acceso privado y protegido
         </footer>

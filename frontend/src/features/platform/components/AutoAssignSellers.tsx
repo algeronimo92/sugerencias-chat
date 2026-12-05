@@ -36,7 +36,7 @@ export function AutoAssignSellers({ value, onChange }: Props) {
     return <p className="text-xs text-fg-muted ">Cargando vendedores...</p>
   }
   if (error) {
-    return <p className="text-xs text-red-500 dark:text-red-400">No se pudo cargar la lista de vendedores.</p>
+    return <p className="text-xs text-danger-fg">No se pudo cargar la lista de vendedores.</p>
   }
   if (sellers.length === 0) {
     return (
@@ -56,7 +56,7 @@ export function AutoAssignSellers({ value, onChange }: Props) {
       </p>
       <div className="space-y-1.5">
         {sellers.map((seller) => (
-          <label key={seller.id} className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+          <label key={seller.id} className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg">
             <Checkbox
               checked={!excluded.has(seller.id)}
               onCheckedChange={(checked) => toggle(seller.id, checked)}
@@ -66,7 +66,7 @@ export function AutoAssignSellers({ value, onChange }: Props) {
         ))}
       </div>
       {receiving === 0 && (
-        <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+        <p className="mt-2 text-xs text-warning-fg">
           Nadie recibe leads: los nuevos quedarán sin asignar.
         </p>
       )}

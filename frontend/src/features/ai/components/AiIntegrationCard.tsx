@@ -66,7 +66,7 @@ function useProviderKey(provider: Provider, onSaved: () => void) {
 
 function KeyStatusChip({ configured }: { configured: boolean }) {
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${configured ? 'bg-accent/15 text-accent-strong dark:text-accent' : 'bg-subtle text-fg-muted dark:bg-subtle dark:text-fg-muted'}`}>
+    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${configured ? 'bg-accent/15 text-accent-strong dark:text-accent' : 'bg-subtle text-fg-muted'}`}>
       {configured ? 'Clave guardada' : 'Sin clave'}
     </span>
   )
@@ -74,7 +74,7 @@ function KeyStatusChip({ configured }: { configured: boolean }) {
 
 function KeyTestResult({ result, typed }: { result: AiProviderTestResult; typed: boolean }) {
   if (!result.ok) {
-    return <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{result.error}. La clave no se guardó.</p>
+    return <p role="alert" className="mt-2 text-xs text-danger-fg">{result.error}. La clave no se guardó.</p>
   }
   const latency = result.latency_ms != null ? ` · ${result.latency_ms} ms` : ''
   return (
@@ -98,8 +98,8 @@ function providerRole(provider: string, status: AiProvidersStatus): ProviderRole
 function RoleChip({ role }: { role: ProviderRole }) {
   if (!role) return null
   return role === 'primary'
-    ? <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">1 · Procesa</span>
-    : <span className="rounded border border-line px-1.5 py-0.5 text-[11px] font-medium text-fg-muted ">2 · Respaldo</span>
+    ? <span className="rounded bg-accent-fill px-1.5 py-0.5 text-xs font-semibold text-on-accent">1 · Procesa</span>
+    : <span className="rounded border border-line px-1.5 py-0.5 text-xs font-medium text-fg-muted ">2 · Respaldo</span>
 }
 
 function ProviderKeyRow({ provider, role, onSaved }: { provider: Provider; role: ProviderRole; onSaved: () => void }) {
@@ -136,7 +136,7 @@ function ProviderKeyRow({ provider, role, onSaved }: { provider: Provider; role:
             {key.typed ? 'Probar y guardar' : 'Probar'}
           </Button>
           {configured && (
-            <Button variant="ghost" size="icon" className="h-11 w-11 text-red-600 sm:h-9 sm:w-9 dark:text-red-400" onClick={key.removeKey} disabled={key.busy} aria-label={`Quitar clave de ${provider.label}`}>
+            <Button variant="ghost" size="icon" className="h-11 w-11 text-danger-fg sm:h-9 sm:w-9" onClick={key.removeKey} disabled={key.busy} aria-label={`Quitar clave de ${provider.label}`}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}

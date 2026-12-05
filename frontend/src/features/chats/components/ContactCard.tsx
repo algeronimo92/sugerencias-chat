@@ -128,7 +128,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
             {name}
           </p>
           {phones.length > 0 && (
-            <p className="truncate text-[11px] not-italic text-fg-muted dark:text-fg/60">
+            <p className="truncate text-xs not-italic text-fg-muted dark:text-fg/60">
               {phones.map(formatPhone).join(" · ")}
             </p>
           )}
@@ -156,7 +156,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
       </div>
 
       {phones.length === 0 ? (
-        <p className="border-t border-black/10 px-3 py-1.5 text-[11px] not-italic text-fg-muted dark:border-white/15 dark:text-fg/60">
+        <p className="border-t border-black/10 px-3 py-1.5 text-xs not-italic text-fg-muted dark:border-white/15 dark:text-fg/60">
           No llegó el número de este contacto
         </p>
       ) : (
@@ -179,7 +179,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
       )}
 
       {error && (
-        <p className="border-t border-black/10 px-3 py-1.5 text-[11px] not-italic text-red-600 dark:border-white/15 dark:text-red-400">
+        <p className="border-t border-black/10 px-3 py-1.5 text-xs not-italic text-danger-fg dark:border-white/15">
           {error}
         </p>
       )}
@@ -244,7 +244,7 @@ function PhonePickerDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
-          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl bg-surface shadow-2xl`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <div className="min-w-0">

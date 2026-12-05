@@ -12,10 +12,10 @@ import type { ReminderStatusFilter } from '../types'
 import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
 const TONES: Record<NoticeTone, string> = {
-  success: 'text-green-700 dark:text-green-300',
+  success: 'text-success-fg',
   neutral: 'text-fg ',
-  danger: 'text-red-600 dark:text-red-400',
-  warning: 'text-amber-700 dark:text-amber-300',
+  danger: 'text-danger-fg',
+  warning: 'text-warning-fg',
 }
 
 const DATE = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', ...CLOCK })
@@ -69,12 +69,12 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
         ))}
       </div>
       {retry.isError && (
-        <p role="alert" className="mb-2 text-xs text-red-600 dark:text-red-400">{extractErrorMessage(retry.error)}</p>
+        <p role="alert" className="mb-2 text-xs text-danger-fg">{extractErrorMessage(retry.error)}</p>
       )}
       {isLoading ? (
         <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-fg-muted" aria-label="Cargando historial" />
       ) : isError || !data ? (
-        <p role="alert" className="py-6 text-center text-sm text-red-500 dark:text-red-400">No se pudo cargar el historial.</p>
+        <p role="alert" className="py-6 text-center text-sm text-danger-fg">No se pudo cargar el historial.</p>
       ) : data.items.length === 0 ? (
         <p className="py-6 text-center text-sm text-fg-muted ">
           {status === 'failed' ? 'No hay recordatorios fallidos.' : 'Todavía no salió ningún recordatorio.'}
@@ -96,7 +96,7 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
                     type="button"
                     onClick={() => retry.mutate(item.id)}
                     disabled={retry.isPending}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-accent-strong hover:bg-green-50 disabled:opacity-50 dark:text-accent dark:hover:bg-green-950/30"
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-accent-strong hover:bg-success-soft disabled:opacity-50 dark:text-accent"
                   >
                     <RefreshCw className={cn('h-3.5 w-3.5', retry.isPending && retry.variables === item.id && 'animate-spin')} />
                     Reintentar ahora

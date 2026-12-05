@@ -97,7 +97,7 @@ export function AlbumBubble({
         <span
           aria-hidden="true"
           className={`mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${isVendedor ? 'mr-auto' : ''} ${
- isSelected ? 'border-accent bg-accent text-white' : 'border-fg-muted/50 dark:border-fg-muted/60'
+ isSelected ? 'border-accent bg-accent-fill text-on-accent' : 'border-fg-muted/50 dark:border-fg-muted/60'
  }`}
         >
           {isSelected && <Check className="h-3 w-3" />}

@@ -53,7 +53,7 @@ export function MergeLeadDialog({ chat, onClose, onMerged }: Props) {
     <Dialog.Root open onOpenChange={(open) => { if (!open && !isPending) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-surface`}>
+        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-surface shadow-2xl`}>
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <div className="flex min-w-0 items-center gap-2">
               <GitMerge aria-hidden="true" className="h-5 w-5 shrink-0 text-accent-strong dark:text-accent" />
@@ -148,7 +148,7 @@ export function MergeLeadDialog({ chat, onClose, onMerged }: Props) {
 
           <div className="border-t border-line px-4 py-3 ">
             {selected && (
-              <p className="mb-2 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mb-2 text-xs text-warning-fg">
                 Se moverá el historial de {displayName(selected)} a {displayName(chat)} y se borrará el registro de {displayName(selected)}. No se puede deshacer.
               </p>
             )}

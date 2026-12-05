@@ -30,7 +30,7 @@ function CambiarEstado({ organizacion }: { organizacion: Organization }) {
       type="button"
       onClick={suspendido ? () => cambiar.mutate() : undefined}
       disabled={cambiar.isPending}
-      className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50 ${suspendido ? 'border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300' : 'border-line bg-white text-fg-muted hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-700 dark:border-line dark:bg-surface dark:hover:text-amber-300'}`}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50 ${suspendido ? 'border-success/30 text-success-fg hover:bg-success/10' : 'border-line bg-surface text-fg-muted hover:border-warning/30 hover:bg-warning/10 hover:text-warning-fg'}`}
     >
       {cambiar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : suspendido ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Activity className="h-3.5 w-3.5" aria-hidden="true" />}
       {suspendido ? 'Reactivar' : 'Suspender'}
@@ -50,14 +50,14 @@ function CambiarEstado({ organizacion }: { organizacion: Organization }) {
           {boton}
         </ConfirmDialog>
       )}
-      {cambiar.isError && <p role="alert" className="max-w-xs text-right text-xs font-medium text-red-600 dark:text-red-300">{mensajeDeError(cambiar.error)}</p>}
+      {cambiar.isError && <p role="alert" className="max-w-xs text-right text-xs font-medium text-danger-fg">{mensajeDeError(cambiar.error)}</p>}
     </div>
   )
 }
 
 function Aviso({ tono, children }: { tono: 'aviso' | 'error'; children: string }) {
   return (
-    <p className={`mt-4 flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-sm ${tono === 'aviso' ? 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-200' : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300'}`}>
+    <p className={`mt-4 flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-sm ${tono === 'aviso' ? 'border-warning/25 bg-warning/10 text-warning-fg' : 'border-danger/25 bg-danger/10 text-danger-fg'}`}>
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       {children}
     </p>
@@ -95,7 +95,7 @@ export function BusinessWorkspace({ negocioId, apartado }: { negocioId: string; 
   }
   if (!organizacion) {
     return (
-      <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-white px-6 py-12 text-center dark:bg-surface">
+      <div className="flex flex-col items-center rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center">
         <SearchX className="h-10 w-10 text-fg-muted/50 " strokeWidth={1.25} aria-hidden="true" />
         <h1 className="mt-4 text-base font-bold text-fg dark:text-white">Negocio no encontrado</h1>
         <p className="mt-1 max-w-sm text-sm text-fg-muted ">El enlace apunta a un negocio que ya no existe en la plataforma.</p>
@@ -148,7 +148,7 @@ export function BusinessWorkspace({ negocioId, apartado }: { negocioId: string; 
               aria-label="Cambiar de negocio"
               value={organizacion.id}
               onChange={(evento) => irA(rutaNegocio(evento.target.value, apartado))}
-              className="h-10 max-w-56 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface "
+              className="h-10 max-w-56 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent "
             >
               {organizaciones.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
@@ -173,7 +173,7 @@ export function BusinessWorkspace({ negocioId, apartado }: { negocioId: string; 
                 <PanelLink
                   to={rutaNegocio(organizacion.id, id)}
                   aria-current={elegido ? 'page' : undefined}
-                  className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${elegido ? 'border-accent text-accent-strong dark:text-accent' : 'border-transparent text-fg-muted hover:text-fg dark:hover:text-fg'}`}
+                  className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${elegido ? 'border-accent text-accent-strong dark:text-accent' : 'border-transparent text-fg-muted hover:text-fg'}`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {label}

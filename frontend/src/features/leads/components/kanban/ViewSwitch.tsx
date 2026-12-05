@@ -21,8 +21,8 @@ export function ViewSwitch({ value, onChange }: { value: KanbanView; onChange: (
             onClick={() => onChange(option)}
             className={`flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-strong ${
  active
- ? 'bg-surface text-fg shadow-sm dark:bg-surface dark:text-fg'
- : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+ ? 'bg-surface text-fg shadow-sm'
+ : 'text-fg-muted hover:text-fg'
  }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />

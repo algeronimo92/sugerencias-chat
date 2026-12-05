@@ -57,7 +57,7 @@ function AssetTile({ asset, selected, disabled, canSelect, onSelect }: {
     disabled={selected || disabled || !canSelect}
     onClick={() => onSelect(asset)}
     title={disabled ? 'Este archivo ya está en la plantilla' : selected ? 'Archivo seleccionado' : unavailable ? 'Se alcanzó el límite de adjuntos' : `Agregar ${asset.filename}`}
-    className={`group overflow-hidden rounded-2xl border text-left shadow-sm transition ${selected || disabled ? 'border-accent bg-green-50/80 dark:bg-green-950/20' : 'border-line bg-white/90 hover:-translate-y-0.5 hover:border-accent hover:shadow-md dark:border-line dark:bg-surface-raised/90'} disabled:cursor-default disabled:hover:translate-y-0`}
+    className={`group overflow-hidden rounded-2xl border text-left shadow-sm transition ${selected || disabled ? 'border-accent bg-success-soft' : 'border-line bg-white/90 hover:-translate-y-0.5 hover:border-accent hover:shadow-md dark:bg-surface-raised/90'} disabled:cursor-default disabled:hover:translate-y-0`}
   >
     <span className="relative block h-36 overflow-hidden bg-subtle dark:bg-surface-raised">
       {(isImage || isVideo || isPdf) && !previewFailed ? (
@@ -69,14 +69,14 @@ function AssetTile({ asset, selected, disabled, canSelect, onSelect }: {
         </>
       ) : (
         // Un PDF sin miniatura no es un error: es un documento con su ícono.
-        <span className="flex h-full flex-col items-center justify-center gap-2 text-fg-muted"><TypeIcon className="h-9 w-9 opacity-70" />{previewFailed && !isPdf && <span className="text-[11px] font-semibold">Vista previa no disponible</span>}</span>
+        <span className="flex h-full flex-col items-center justify-center gap-2 text-fg-muted"><TypeIcon className="h-9 w-9 opacity-70" />{previewFailed && !isPdf && <span className="text-xs font-semibold">Vista previa no disponible</span>}</span>
       )}
-      <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">{typeLabel}</span>
+      <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2 py-1 text-xs font-bold text-white backdrop-blur">{typeLabel}</span>
       {(selected || disabled) && <span className="absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full bg-accent-strong text-white"><Check className="h-4 w-4" /></span>}
     </span>
     <span className="block p-3">
       <span className="block truncate text-xs font-bold text-fg dark:text-white">{asset.filename}</span>
-      <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-fg-muted"><span>{formatBytes(asset.size_bytes)}</span><span>{selected ? 'Seleccionado' : disabled ? 'Ya agregado' : unavailable ? 'Límite alcanzado' : 'Agregar archivo'}</span></span>
+      <span className="mt-1.5 flex items-center justify-between gap-2 text-xs text-fg-muted"><span>{formatBytes(asset.size_bytes)}</span><span>{selected ? 'Seleccionado' : disabled ? 'Ya agregado' : unavailable ? 'Límite alcanzado' : 'Agregar archivo'}</span></span>
     </span>
   </button>
 }
@@ -91,7 +91,7 @@ export function MediaLibraryPicker({ selectedIds, disabledIds, canSelect, onSele
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClassElevated} />
-        <Dialog.Content className={`${dialogContentPositionClassElevated} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl border border-line bg-[#f7faf9] shadow-2xl dark:bg-surface`}>
+        <Dialog.Content className={`${dialogContentPositionClassElevated} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl border border-line bg-subtle shadow-2xl dark:bg-surface`}>
         <div className="flex items-center justify-between gap-3 border-b border-line bg-white/80 px-5 py-5 dark:bg-surface-raised sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-strong dark:text-accent"><FolderOpen className="h-5 w-5" /></span>
@@ -106,10 +106,10 @@ export function MediaLibraryPicker({ selectedIds, disabledIds, canSelect, onSele
         <div className="flex flex-col gap-3 border-b border-line bg-white/60 p-4 dark:bg-surface/70 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative min-w-0 flex-1 lg:max-w-md">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-            <input value={search} onChange={event => setSearch(event.target.value)} autoFocus placeholder="Buscar por nombre o tipo" aria-label="Buscar archivos" className="h-11 w-full rounded-xl border border-line bg-[#f7faf9] pl-10 pr-3 text-sm outline-none focus:border-accent dark:bg-surface-raised dark:text-fg" />
+            <input value={search} onChange={event => setSearch(event.target.value)} autoFocus placeholder="Buscar por nombre o tipo" aria-label="Buscar archivos" className="h-11 w-full rounded-xl border border-line bg-subtle pl-10 pr-3 text-sm outline-none focus:border-accent dark:bg-surface-raised dark:text-fg" />
           </div>
           <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-subtle p-1 dark:bg-surface-raised" aria-label="Filtrar por tipo">
-            {FILTERS.map(filter => <button key={filter.value} type="button" onClick={() => setKind(filter.value)} aria-pressed={kind === filter.value} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition ${kind === filter.value ? 'bg-accent-strong text-white shadow-sm' : 'text-fg-muted hover:bg-white dark:text-fg-muted dark:hover:bg-selected'}`}>{filter.label}</button>)}
+            {FILTERS.map(filter => <button key={filter.value} type="button" onClick={() => setKind(filter.value)} aria-pressed={kind === filter.value} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition ${kind === filter.value ? 'bg-accent-strong text-white shadow-sm' : 'text-fg-muted hover:bg-surface dark:hover:bg-selected'}`}>{filter.label}</button>)}
           </div>
         </div>
 

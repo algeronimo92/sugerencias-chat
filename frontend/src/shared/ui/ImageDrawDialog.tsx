@@ -200,19 +200,19 @@ export function ImageDrawDialog({
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => { if (isProcessing) event.preventDefault() }}
         onPointerDownOutside={(event) => { if (isProcessing) event.preventDefault() }}
-        className="absolute inset-0 z-42 flex h-full w-full flex-col overflow-hidden bg-[#0b141a] text-[#e9edef] outline-none"
+        className="absolute inset-0 z-42 flex h-full w-full flex-col overflow-hidden bg-viewer-canvas text-viewer-fg outline-none"
       >
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-white/10 bg-[#111b21] px-3 sm:h-16 sm:px-5">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-white/10 bg-viewer-surface px-3 sm:h-16 sm:px-5">
           <button
             type="button"
             onClick={onCancel}
             disabled={isProcessing}
             aria-label="Cancelar dibujo"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
           >
             <X className="h-6 w-6" />
           </button>
-          <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-[#e9edef] sm:text-base">
+          <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-viewer-fg sm:text-base">
             Dibujar en la foto
           </Dialog.Title>
           <button
@@ -221,7 +221,7 @@ export function ImageDrawDialog({
             disabled={isProcessing || strokes.length === 0}
             aria-label="Deshacer último trazo"
             title="Deshacer"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30"
           >
             <Undo2 className="h-5 w-5" />
           </button>
@@ -231,7 +231,7 @@ export function ImageDrawDialog({
             disabled={isProcessing || strokes.length === 0}
             aria-label="Borrar todos los trazos"
             title="Borrar todo"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30"
           >
             <Trash2 className="h-5 w-5" />
           </button>
@@ -240,16 +240,16 @@ export function ImageDrawDialog({
             onClick={handleConfirm}
             disabled={isProcessing || !isReady}
             aria-label="Confirmar dibujo"
-            className="flex h-10 items-center justify-center gap-1.5 rounded-full px-3 font-semibold text-[#00a884] transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-full px-3 font-semibold text-accent transition-colors hover:bg-white/10 disabled:opacity-50"
           >
             {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}
             <span>Listo</span>
           </button>
         </header>
 
-        <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#0b141a] p-3 sm:p-6">
-          {!isReady && !error && <Loader2 className="h-8 w-8 animate-spin text-[#aebac1]" aria-label="Preparando imagen" />}
-          {error && <p role="alert" className="rounded-lg bg-red-950/60 px-4 py-3 text-sm text-red-200">{error}</p>}
+        <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-viewer-canvas p-3 sm:p-6">
+          {!isReady && !error && <Loader2 className="h-8 w-8 animate-spin text-viewer-muted" aria-label="Preparando imagen" />}
+          {error && <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-red-200">{error}</p>}
           <canvas
             ref={canvasRef}
             aria-label="Lienzo para dibujar sobre la imagen"
@@ -261,7 +261,7 @@ export function ImageDrawDialog({
           />
         </main>
 
-        <footer className="shrink-0 border-t border-white/10 bg-[#111b21] px-4 pb-safe pt-3 sm:px-6">
+        <footer className="shrink-0 border-t border-white/10 bg-viewer-surface px-4 pb-safe pt-3 sm:px-6">
           <div className="mx-auto flex min-h-20 w-full max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-3 pb-3">
             <div className="flex items-center gap-2" aria-label="Colores del lápiz">
               {COLORS.map((option) => (
@@ -274,7 +274,7 @@ export function ImageDrawDialog({
                   aria-pressed={color === option.value}
                   title={option.label}
                   className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 disabled:opacity-50 ${
-                    color === option.value ? 'scale-110 border-[#00a884] ring-2 ring-[#00a884]/35' : 'border-white/25'
+                    color === option.value ? 'scale-110 border-accent ring-2 ring-accent/35' : 'border-white/25'
                   }`}
                   style={{ backgroundColor: option.value }}
                 />
@@ -292,10 +292,10 @@ export function ImageDrawDialog({
                   aria-pressed={brushSize === option.value}
                   title={option.label}
                   className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
-                    brushSize === option.value ? 'bg-white/15 ring-1 ring-[#00a884]' : 'hover:bg-white/10'
+                    brushSize === option.value ? 'bg-white/15 ring-1 ring-accent' : 'hover:bg-white/10'
                   }`}
                 >
-                  <span className="rounded-full bg-[#d1d7db]" style={{ width: option.value, height: option.value }} />
+                  <span className="rounded-full bg-viewer-fg-soft" style={{ width: option.value, height: option.value }} />
                 </button>
               ))}
             </div>

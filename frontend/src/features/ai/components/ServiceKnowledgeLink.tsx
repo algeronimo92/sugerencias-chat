@@ -16,7 +16,7 @@ export function ServiceKnowledgeLink({ serviceId, serviceName }: { serviceId: nu
       aria-label={`${count ? 'Ver' : 'Subir'} fichas para la IA de ${serviceName}`}
       // 24 px de alto para tocarlo bien; verde solo donde ya hay fichas, para
       // que 56 enlaces iguales no compitan con los que importan.
-      className={`mt-2 inline-flex min-h-6 items-center gap-1.5 text-xs font-medium hover:underline ${count ? 'text-accent-strong dark:text-accent' : 'text-fg-muted dark:text-fg-muted'}`}
+      className={`mt-2 inline-flex min-h-6 items-center gap-1.5 text-xs font-medium hover:underline ${count ? 'text-accent-strong dark:text-accent' : 'text-fg-muted'}`}
     >
       <BookText className="h-3.5 w-3.5" aria-hidden="true" />
       {count ? `${count} ${count === 1 ? 'ficha' : 'fichas'} para la IA` : 'Subir ficha para la IA'}

@@ -8,7 +8,7 @@ const MARKS: Record<string, { icon: LucideIcon; label: string; tone: string }> =
   pending: { icon: Clock3, label: 'En cola', tone: 'text-fg-muted' },
   sent: { icon: Check, label: 'Enviado', tone: 'text-fg-muted' },
   delivered: { icon: CheckCheck, label: 'Entregado', tone: 'text-fg-muted' },
-  read: { icon: CheckCheck, label: 'Leído', tone: 'text-sky-600 dark:text-sky-400' },
+  read: { icon: CheckCheck, label: 'Leído', tone: 'text-info-fg' },
   failed: { icon: X, label: 'No se entregó', tone: 'text-danger-fg' },
 }
 

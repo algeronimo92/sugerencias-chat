@@ -31,10 +31,10 @@ function looksLikeUrl(value: string): boolean {
 function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alreadyConnected: boolean }) {
   if (!result.ok) {
     return (
-      <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950/30">
-        <p className="font-semibold text-red-800 dark:text-red-200">No se pudo leer el catálogo</p>
-        <p className="mt-0.5 text-red-700 dark:text-red-300">{result.error}</p>
-        <p className="mt-1 text-xs text-red-700/80 dark:text-red-300/80">Revisa que la URL sea correcta y pública.</p>
+      <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm">
+        <p className="font-semibold text-danger-fg">No se pudo leer el catálogo</p>
+        <p className="mt-0.5 text-danger-fg">{result.error}</p>
+        <p className="mt-1 text-xs text-danger-fg/80">Revisa que la URL sea correcta y pública.</p>
       </div>
     )
   }
@@ -63,7 +63,7 @@ function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alrea
         </>
       )}
       {missing.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-fg">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {missing.length} {missing.length === 1 ? 'servicio sin paquetes' : 'servicios sin paquetes'}: {missing.slice(0, 3).join(', ')}
@@ -221,7 +221,7 @@ export function ErpIntegrationCard() {
       state={erp.state}
       stateLabel={erp.state === 'connected' ? `Conectado · ${hostOf(erp.savedUrl)}` : undefined}
       actions={erp.configured ? (
-        <Button variant="ghost" size="sm" className="h-11 text-red-600 hover:text-red-700 dark:text-red-400 sm:h-9" onClick={() => setDisconnecting(true)} disabled={erp.busy}>
+        <Button variant="ghost" size="sm" className="h-11 text-danger-fg hover:text-danger-fg sm:h-9" onClick={() => setDisconnecting(true)} disabled={erp.busy}>
           <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
           Desconectar
         </Button>

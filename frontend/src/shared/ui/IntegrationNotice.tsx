@@ -19,7 +19,7 @@ interface Props {
  */
 export function IntegrationNotice({ message, anchor, canConnect, tone = 'info', className = '' }: Props) {
   const palette = tone === 'warning'
-    ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200'
+    ? 'border-warning/30 bg-warning-soft text-warning-fg dark:border-warning/60'
     : 'border-line bg-subtle/60 text-fg dark:bg-surface-raised '
   return (
     <div role="status" className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-5 ${palette} ${className}`}>

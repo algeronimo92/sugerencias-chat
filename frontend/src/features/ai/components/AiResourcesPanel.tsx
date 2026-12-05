@@ -26,7 +26,7 @@ const chipClass = (active: boolean) =>
   `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
  active
  ? 'border-accent/40 bg-accent/12 text-accent-strong dark:bg-accent/20 dark:text-accent'
- : 'border-line text-fg-muted hover:bg-subtle hover:text-fg dark:border-line dark:hover:bg-surface-raised dark:hover:text-fg'
+ : 'border-line text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised'
  }`
 
 function LoadingRows() {
@@ -71,7 +71,7 @@ export function AiResourcesPanel() {
 
       {isLoading && <LoadingRows />}
       {error && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-red-600 dark:text-red-300">
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-danger-fg">
           <span>No pudimos cargar la biblioteca. {extractErrorMessage(error)}</span>
           <Button variant="secondary" size="sm" onClick={() => void refetch()}>Reintentar</Button>
         </div>

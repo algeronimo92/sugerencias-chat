@@ -59,14 +59,14 @@ export function FlowStartConfirmation({ chatId, flow, onClose }: Props) {
       }}
       className="flex min-w-0 flex-1 items-center justify-center gap-1.5"
     >
-      <span className="min-w-0 truncate text-[11px] text-fg">
+      <span className="min-w-0 truncate text-xs text-fg">
         ¿Iniciar <span className="font-semibold">«{flow.name}»</span>?
       </span>
       <button
         type="button"
         onClick={onClose}
         disabled={startFlow.isPending}
-        className="shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold text-fg-muted outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-fg-muted outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       >
         Cancelar
       </button>
@@ -75,7 +75,7 @@ export function FlowStartConfirmation({ chatId, flow, onClose }: Props) {
         type="button"
         onClick={confirm}
         disabled={startFlow.isPending}
-        className="flex shrink-0 items-center gap-1 rounded-md bg-accent-fill px-2 py-1 text-[11px] font-semibold text-on-accent outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent-fill),#000_8%)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:cursor-wait disabled:opacity-70"
+        className="flex shrink-0 items-center gap-1 rounded-md bg-accent-fill px-2 py-1 text-xs font-semibold text-on-accent outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent-fill),#000_8%)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:cursor-wait disabled:opacity-70"
       >
         {startFlow.isPending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
         Iniciar

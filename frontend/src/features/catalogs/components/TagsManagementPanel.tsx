@@ -129,7 +129,7 @@ export function TagsManagementPanel() {
               onChange={event => setNewName(event.target.value)}
               maxLength={80}
               placeholder="Ej. Seguimiento"
-              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
           <Button type="submit" disabled={!newName.trim() || createTag.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
@@ -155,7 +155,7 @@ export function TagsManagementPanel() {
                 onChange={event => setDraft(tag, { name: event.target.value })}
                 maxLength={80}
                 aria-label={`Nombre de ${tag.name}`}
-                className="w-full bg-white py-1.5 dark:bg-surface"
+                className="w-full bg-surface py-1.5"
               />
               <p className="mt-1 text-xs text-fg-muted ">
                 Creada por {tag.created_by_name ?? 'Sistema'}

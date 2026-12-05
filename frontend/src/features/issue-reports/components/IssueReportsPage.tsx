@@ -54,7 +54,7 @@ function IssueSummary({ summary, isPending, isError, onRetry }: { summary: Summa
         </section>
         {isPending && <p className="mt-2 text-sm text-fg-muted " role="status">Cargando resumen…</p>}
         {isError && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-700 dark:text-red-300" role="status">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger-fg" role="status">
             <span>No se pudo cargar el resumen.</span>
             <button type="button" onClick={onRetry} className="rounded px-2 py-1 font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Reintentar</button>
           </div>
@@ -157,7 +157,7 @@ function IssueReportCard({ report, changing, canManage, onChangeStatus, onPrevie
                       <span className="inline-flex min-w-0 items-center gap-1.5 break-words font-semibold text-fg "><UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{report.reporter_name}</span>
                       <time dateTime={report.created_at} className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" aria-hidden="true" />{formatDate(report.created_at)}</time>
                       <span className="inline-flex min-w-0 max-w-xs items-center gap-1.5" title={report.current_path}><Route className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{report.current_path}</span></span>
-                      {report.resolved_at && <time dateTime={report.resolved_at} className="inline-flex items-center gap-1.5 font-medium text-green-700 dark:text-green-400"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Resuelto {formatDate(report.resolved_at)}</time>}
+                      {report.resolved_at && <time dateTime={report.resolved_at} className="inline-flex items-center gap-1.5 font-medium text-success-fg"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Resuelto {formatDate(report.resolved_at)}</time>}
                     </div>
                     <button type="button" onClick={() => onOpen(report.id)} aria-label={`${report.comment_count ? `Ver ${report.comment_count} comentarios` : 'Ver seguimiento'} de ${report.public_code}`} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-accent-strong hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong sm:ml-auto dark:text-accent"><MessageSquare className="h-4 w-4" aria-hidden="true" />{report.comment_count ? `${report.comment_count} comentarios` : 'Ver seguimiento'}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></button>
                   </footer>
@@ -181,7 +181,7 @@ function IssueReportList({ reports, isLoading, isError, activeFilters, onRetry, 
     return <div className="mt-4 flex items-center justify-center gap-3 rounded-xl border border-line bg-surface py-20 text-sm text-fg-muted " role="status"><Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" /> Cargando reportes…</div>
   }
   if (isError) {
-    return <div className="mt-4 flex flex-col items-center rounded-xl border border-red-500/20 bg-red-500/10 px-6 py-12 text-center" role="alert"><AlertTriangle className="h-8 w-8 text-red-600 dark:text-red-300" aria-hidden="true" /><p className="mt-3 text-sm font-semibold text-red-700 dark:text-red-300">No se pudieron cargar los reportes</p><p className="mt-1 text-sm text-fg-muted ">Comprueba tu conexión y vuelve a intentarlo.</p><Button variant="secondary" onClick={onRetry} className="mt-4 h-10"><RefreshCw className="h-4 w-4" aria-hidden="true" /> Reintentar</Button></div>
+    return <div className="mt-4 flex flex-col items-center rounded-xl border border-danger/20 bg-danger/10 px-6 py-12 text-center" role="alert"><AlertTriangle className="h-8 w-8 text-danger-fg" aria-hidden="true" /><p className="mt-3 text-sm font-semibold text-danger-fg">No se pudieron cargar los reportes</p><p className="mt-1 text-sm text-fg-muted ">Comprueba tu conexión y vuelve a intentarlo.</p><Button variant="secondary" onClick={onRetry} className="mt-4 h-10"><RefreshCw className="h-4 w-4" aria-hidden="true" /> Reintentar</Button></div>
   }
   if (reports.length === 0) {
     return (

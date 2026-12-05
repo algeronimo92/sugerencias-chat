@@ -62,7 +62,7 @@ function ReadOnlyPackages({ service }: { service: LeadService }) {
       ) : (
         <ul className="mt-2 flex flex-col gap-1" aria-label={`Paquetes de ${service.name}`}>
           {packages.map(pkg => (
-            <li key={pkg.id} className={`flex items-baseline justify-between gap-3 text-sm ${pkg.is_active ? 'text-fg dark:text-fg' : 'text-fg-muted line-through dark:text-fg-muted'}`}>
+            <li key={pkg.id} className={`flex items-baseline justify-between gap-3 text-sm ${pkg.is_active ? 'text-fg' : 'text-fg-muted line-through'}`}>
               <span className="min-w-0 truncate">
                 {pkg.name}
                 <span className="text-fg-muted "> · {pkg.sessions} {pkg.sessions === 1 ? 'sesión' : 'sesiones'}</span>
@@ -185,7 +185,7 @@ function EditablePackages({ service, onError }: Props) {
                   onChange={event => setDraftField(pkg, 'name', event.target.value)}
                   maxLength={80}
                   aria-label={`Nombre del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white py-1 dark:bg-surface"
+                  className="bg-surface py-1"
                 />
                 <Input
                   type="number"
@@ -195,7 +195,7 @@ function EditablePackages({ service, onError }: Props) {
                   value={draft.sessions}
                   onChange={event => setDraftField(pkg, 'sessions', event.target.value)}
                   aria-label={`Sesiones del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white px-2 py-1 dark:bg-surface"
+                  className="bg-surface px-2 py-1"
                 />
                 <Input
                   type="number"
@@ -205,7 +205,7 @@ function EditablePackages({ service, onError }: Props) {
                   value={draft.price}
                   onChange={event => setDraftField(pkg, 'price', event.target.value)}
                   aria-label={`Precio del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white px-2 py-1 dark:bg-surface"
+                  className="bg-surface px-2 py-1"
                 />
                 <div className="flex items-center gap-1">
                   <Button
@@ -247,7 +247,7 @@ function EditablePackages({ service, onError }: Props) {
               maxLength={80}
               placeholder="Ej. Pack x3"
               aria-label={`Nombre del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white py-1 dark:bg-surface"
+              className="mt-1 bg-surface py-1"
             />
           </label>
           <label className="block text-xs text-fg-muted ">
@@ -260,7 +260,7 @@ function EditablePackages({ service, onError }: Props) {
               value={newDraft.sessions}
               onChange={event => setNewDraft(current => ({ ...current, sessions: event.target.value }))}
               aria-label={`Sesiones del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white px-2 py-1 dark:bg-surface"
+              className="mt-1 bg-surface px-2 py-1"
             />
           </label>
           <label className="block text-xs text-fg-muted ">
@@ -274,7 +274,7 @@ function EditablePackages({ service, onError }: Props) {
               onChange={event => setNewDraft(current => ({ ...current, price: event.target.value }))}
               placeholder="0.00"
               aria-label={`Precio del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white px-2 py-1 dark:bg-surface"
+              className="mt-1 bg-surface px-2 py-1"
             />
           </label>
           <div className="flex items-center gap-1">

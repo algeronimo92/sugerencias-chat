@@ -54,7 +54,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
   }
   if (status === 'inactive') {
     return (
-      <Badge variant="neutral" size="md" className="text-wa-faint-strong dark:text-fg">
+      <Badge variant="neutral" size="md" className="text-fg-muted dark:text-fg">
         <UserX className="h-3 w-3" aria-hidden="true" />
         Desactivado
       </Badge>
@@ -62,7 +62,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
   }
   // Verde propio en vez de `success`: la variante compartida queda bajo AA en claro.
   return (
-    <Badge size="md" className="bg-green-50 font-semibold text-green-800 dark:bg-green-950/60 dark:text-green-200">
+    <Badge size="md" className="bg-success-soft font-semibold text-success-fg">
       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
       Activo
     </Badge>
@@ -101,7 +101,7 @@ function NewUserForm({ onSent }: { onSent: () => void }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-subtle p-3 dark:bg-surface-raised/60">
-      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>}
+      {error && <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Correo</span>
@@ -270,7 +270,7 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
     <div className={`space-y-2 rounded-lg border border-line p-3 ${inactive ? 'bg-subtle dark:bg-surface-raised/40' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold break-words ${inactive ? 'text-fg-muted dark:text-fg-muted' : 'text-fg dark:text-fg'}`}>
+          <p className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold break-words ${inactive ? 'text-fg-muted' : 'text-fg'}`}>
             <RoleIcon role={user.role} />
             {user.name}
             {isSelf && <span className="text-xs font-normal text-fg-muted ">(tú)</span>}
@@ -304,7 +304,7 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
         <div className="shrink-0"><StatusBadge status={status} /></div>
       </div>
 
-      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>}
+      {error && <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>}
 
       {isSelf ? (
         <p className="text-xs text-fg-muted ">
@@ -383,7 +383,7 @@ export function UsersPanel() {
         </div>
       )}
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-fg">
           No se pudieron cargar los usuarios.
           <Button variant="secondary" size="sm" onClick={() => refetch()}>Reintentar</Button>
         </div>

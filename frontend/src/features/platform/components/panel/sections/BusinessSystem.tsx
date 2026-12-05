@@ -19,7 +19,7 @@ export function BusinessSystem({ organizacion }: { organizacion: Organization })
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Tarjeta titulo="Espacio del negocio" descripcion="Cada negocio vive aislado en su propio esquema y su propia carpeta de archivos.">
-        <p className={`mb-4 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${organizacion.up_to_date ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
+        <p className={`mb-4 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${organizacion.up_to_date ? 'bg-success/10 text-success-fg' : 'bg-danger/10 text-danger-fg'}`}>
           {organizacion.up_to_date
             ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             : <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}

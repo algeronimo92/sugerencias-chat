@@ -121,14 +121,14 @@ export function SeparationsView({ data, days, subject, onOpenChat }: Props) {
                 const content = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 group-hover:text-accent-strong dark:text-fg">{row.name}</span>
-                      <span className="block truncate text-[11px] text-fg-muted">{row.treatment} · registró {row.seller_name}</span>
+                      <span className="block truncate font-medium text-fg group-hover:text-accent-strong">{row.name}</span>
+                      <span className="block truncate text-xs text-fg-muted">{row.treatment} · registró {row.seller_name}</span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block font-semibold tabular-nums text-gray-800 dark:text-fg">
+                      <span className="block font-semibold tabular-nums text-fg">
                         {row.amount > 0 ? money(row.amount) : 'Sin adelanto'}
                       </span>
-                      <span className="block text-[11px] text-fg-muted ">{formatShortDateTime(row.created_at)}</span>
+                      <span className="block text-xs text-fg-muted ">{formatShortDateTime(row.created_at)}</span>
                     </span>
                   </>
                 )

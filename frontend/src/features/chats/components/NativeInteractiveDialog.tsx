@@ -69,7 +69,7 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
-          className={`${dialogContentPositionClass} flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
           aria-describedby={undefined}
         >
           <div className="flex items-center gap-3 border-b border-line px-4 py-3 ">
@@ -99,7 +99,7 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
                   className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
  form.kind === kind
  ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent'
- : 'border-line text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ : 'border-line text-fg-muted hover:bg-subtle'
  }`}
                 >
                   {NATIVE_INTERACTIVE_LABELS[kind]}
@@ -182,13 +182,13 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
             </label>
 
             {(form.kind === 'product' || form.kind === 'product_list' || form.kind === 'catalog_message') && (
-              <p className="text-[11px] text-fg-muted ">
+              <p className="text-xs text-fg-muted ">
                 Catálogo de la cuenta: <span className="font-mono">{capabilities.catalog_id}</span>
               </p>
             )}
 
             {showErrors && errors.length > 0 && (
-              <ul role="alert" className="space-y-0.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              <ul role="alert" className="space-y-0.5 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-fg">
                 {errors.map(error => <li key={error}>{error}</li>)}
               </ul>
             )}
@@ -199,7 +199,7 @@ export function NativeInteractiveDialog({ chatId, capabilities, replyTo, onSent,
               type="button"
               onClick={submit}
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white shadow hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-accent-fill px-4 py-2 text-sm font-medium text-on-accent shadow hover:bg-accent-fill/90 disabled:cursor-wait disabled:opacity-60"
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Enviar

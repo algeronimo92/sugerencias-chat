@@ -45,12 +45,12 @@ function FilaNegocio({ organizacion }: { organizacion: Organization }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 pl-[3.375rem] sm:pl-0">
         {!organizacion.up_to_date && (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-700 dark:text-red-300">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger-fg">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             Pendiente de actualización
           </span>
         )}
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${organizacion.ai_enabled ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-gray-500/10 text-gray-600 dark:text-gray-300'}`}>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${organizacion.ai_enabled ? 'bg-success/10 text-success-fg' : 'bg-gray-500/10 text-fg-muted dark:text-fg'}`}>
           {etiquetaIA(organizacion)}
         </span>
         <EstadoNegocio status={organizacion.status} />
@@ -71,7 +71,7 @@ function FiltrosEstado({ organizaciones, cargando, filtro, onElegir }: { organiz
             type="button"
             aria-pressed={elegido}
             onClick={() => onElegir(item.id)}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${elegido ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent' : 'border-line bg-white text-fg-muted hover:text-fg dark:border-line dark:bg-surface dark:hover:text-fg'}`}
+            className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${elegido ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent' : 'border-line bg-surface text-fg-muted hover:text-fg'}`}
           >
             {item.label}
             <span className="tabular-nums text-fg dark:text-white">{cargando ? '—' : organizaciones.filter(item.incluye).length}</span>
@@ -96,7 +96,7 @@ function CargandoNegocios() {
 function ListaNegocios({ visibles, hayNegocios, onVerTodos }: { visibles: Organization[]; hayNegocios: boolean; onVerTodos: () => void }) {
   if (visibles.length > 0) {
     return (
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white dark:bg-surface">
+      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {visibles.map((organizacion) => <FilaNegocio key={organizacion.id} organizacion={organizacion} />)}
       </ul>
     )
@@ -110,7 +110,7 @@ function ListaNegocios({ visibles, hayNegocios, onVerTodos }: { visibles: Organi
     )
   }
   return (
-    <div className="mt-3 flex flex-col items-center rounded-xl border border-dashed border-line bg-white px-6 py-12 text-center dark:bg-surface">
+    <div className="mt-3 flex flex-col items-center rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent"><Building2 className="h-6 w-6" aria-hidden="true" /></span>
       <h2 className="mt-4 text-base font-bold text-fg dark:text-white">Aún no hay negocios</h2>
       <p className="mt-1 max-w-sm text-sm text-fg-muted ">Crea el primero para preparar su esquema, dominio y cuenta administradora.</p>
@@ -156,7 +156,7 @@ export function BusinessDirectory() {
           {organizaciones.length > 0 && (
             <div className="relative w-full lg:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
-              <Input aria-label="Buscar negocio o dominio" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar negocio o dominio" className="h-10 border-line bg-white pl-9 dark:bg-surface-raised" />
+              <Input aria-label="Buscar negocio o dominio" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar negocio o dominio" className="h-10 border-line bg-surface pl-9 dark:bg-surface-raised" />
             </div>
           )}
         </div>

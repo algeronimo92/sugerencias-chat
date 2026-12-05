@@ -53,7 +53,7 @@ export function CallButton({ chatId, name }: { chatId: string; name: string | nu
       onClick={act}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
  idle
- ? 'text-fg-muted opacity-60 dark:text-fg-muted'
+ ? 'text-fg-muted opacity-60'
  : 'text-accent-strong hover:bg-black/5 dark:text-accent dark:hover:bg-white/5'
  }`}
     >

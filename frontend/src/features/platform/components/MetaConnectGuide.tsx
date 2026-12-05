@@ -84,7 +84,7 @@ export function MetaConnectGuide({ onContinue, onCancel, disabled = false, pendi
                 {option.title}
               </span>
               <span className="text-xs text-fg-muted ">{option.summary}</span>
-              <ul className="list-disc space-y-1 pl-4 text-[11px] text-fg-muted ">
+              <ul className="list-disc space-y-1 pl-4 text-xs text-fg-muted ">
                 {option.points.map(point => <li key={point}>{point}</li>)}
               </ul>
             </label>

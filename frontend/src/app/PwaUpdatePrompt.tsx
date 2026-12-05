@@ -258,7 +258,7 @@ export function PwaUpdatePrompt() {
       role="status"
       className="fixed inset-0 z-[100] flex items-center justify-center bg-canvas/80 backdrop-blur-sm "
     >
-      <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-5 py-4 text-sm font-medium text-fg shadow-xl dark:bg-surface ">
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 text-sm font-medium text-fg shadow-xl ">
         <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
         <span>Actualizando {currentBrandName()}…</span>
       </div>

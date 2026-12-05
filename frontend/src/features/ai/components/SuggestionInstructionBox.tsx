@@ -63,12 +63,12 @@ export function SuggestionInstructionBox({ value, onChange, disabled = false, cl
 
   return (
     <div
-      className={`rounded-xl border border-line bg-white dark:bg-surface-raised p-3 space-y-2.5 text-left ${className}`}
+      className={`rounded-xl border border-line bg-surface dark:bg-surface-raised p-3 space-y-2.5 text-left ${className}`}
     >
       <div className="flex items-center gap-1.5">
         <label
           htmlFor={inputId}
-          className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted "
+          className="text-xs font-semibold uppercase tracking-wide text-fg-muted "
         >
           Indicación para la IA
         </label>
@@ -117,7 +117,7 @@ export function SuggestionInstructionBox({ value, onChange, disabled = false, cl
         className={pillFieldClass}
       />
 
-      <p className="text-[11px] text-fg-muted/80 ">
+      <p className="text-xs text-fg-muted/80 ">
         Se aplica la próxima vez que generes sugerencias.
       </p>
     </div>

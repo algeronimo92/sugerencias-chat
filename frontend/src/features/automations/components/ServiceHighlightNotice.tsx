@@ -12,7 +12,7 @@ export interface ServiceHighlight {
 }
 
 /** Mismo realce ámbar que el servicio de interés del lead (LeadFormDialog). */
-export const HIGHLIGHT_RING = 'rounded-lg bg-amber-50 p-1.5 ring-2 ring-amber-400 ring-offset-2 ring-offset-white dark:bg-amber-950/30 dark:ring-offset-surface'
+export const HIGHLIGHT_RING = 'rounded-lg bg-warning-soft p-1.5 ring-2 ring-warning ring-offset-2 ring-offset-white dark:ring-offset-surface'
 
 /**
  * Aviso arriba del formulario: qué cambiar, dónde está (marcado en ámbar) y,
@@ -37,7 +37,7 @@ export function ServiceHighlightNotice({ highlight, where, doneHint, children }:
 
   const done = where === ''
   return (
-    <div ref={ref} role="status" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-xs ${done ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'}`}>
+    <div ref={ref} role="status" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-xs ${done ? 'bg-success-soft text-success-fg' : 'bg-warning-soft text-warning-fg'}`}>
       {done ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
       <p className="min-w-0 flex-1 leading-5">
         {done

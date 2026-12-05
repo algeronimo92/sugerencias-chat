@@ -40,7 +40,7 @@ export function LeadAppointmentPanel({ lead, leadReady, onClose }: Props) {
           <PanelHeader lead={lead} flow={flow} />
           <form onSubmit={flow.handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-              {flow.state.error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/20 dark:text-red-300"><Info className="mr-2 inline h-4 w-4" />{flow.state.error}</div>}
+              {flow.state.error && <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-fg"><Info className="mr-2 inline h-4 w-4" />{flow.state.error}</div>}
               <PanelBody lead={lead} flow={flow} />
             </div>
             <PanelFooter flow={flow} />

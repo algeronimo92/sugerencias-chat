@@ -165,8 +165,8 @@ export function KanbanBoard({ onOpenChat }: KanbanBoardProps) {
         </div>
       ) : snapshotError ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-xl border border-red-500/30 bg-surface p-6 text-center " role="alert">
-            <AlertCircle className="mx-auto h-8 w-8 text-red-700 dark:text-red-300" aria-hidden="true" />
+          <div className="w-full max-w-md rounded-xl border border-danger/30 bg-surface p-6 text-center " role="alert">
+            <AlertCircle className="mx-auto h-8 w-8 text-danger-fg" aria-hidden="true" />
             <h2 className="mt-3 text-base font-semibold text-fg ">No se pudo cargar el embudo</h2>
             <p className="mt-1 text-sm text-fg-muted ">Comprueba tu conexión y vuelve a intentarlo.</p>
             <Button variant="secondary" onClick={() => void refetch()} className="mt-4 h-10">Reintentar</Button>

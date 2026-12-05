@@ -13,8 +13,8 @@ import { EmailConnectCard } from './EmailConnectCard'
 import { EmailSmtpForm } from './EmailSmtpForm'
 
 const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
-const hintClass = 'text-[11px] text-fg-muted '
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 function stateOf(status: EmailSettingsStatus | undefined, failed: boolean): { state: IntegrationState; label?: string } {
   if (failed) return { state: 'error' }
@@ -115,20 +115,20 @@ function StatusNote({ status }: { status: EmailSettingsStatus }) {
   if (status.configured) {
     const from = status.mode === 'oauth' ? status.oauth_account_email : status.from_address
     return (
-      <p className="rounded-lg border border-green-200 bg-green-50/60 px-3 py-2 text-[11px] text-accent-strong dark:border-green-900/60 dark:bg-green-950/20 dark:text-accent">
+      <p className="rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-xs text-accent-strong dark:border-success/60 dark:text-accent">
         Se envía desde {from}.
       </p>
     )
   }
   if (status.platform_available) {
     return (
-      <p className="rounded-lg border border-line bg-subtle px-3 py-2 text-[11px] text-fg-muted dark:bg-surface-raised ">
+      <p className="rounded-lg border border-line bg-subtle px-3 py-2 text-xs text-fg-muted dark:bg-surface-raised ">
         Por ahora las invitaciones salen del correo de la plataforma.
       </p>
     )
   }
   return (
-    <p className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+    <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg dark:border-warning/60">
       Todavía no hay correo de envío: hasta conectar uno no se pueden mandar invitaciones.
     </p>
   )

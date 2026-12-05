@@ -86,7 +86,7 @@ export function PieceLine({
         )}
       >
         {pieces.length === 0 && dropIndex === null && (
-          <span className="pointer-events-none px-1 text-[11px] text-fg-muted ">{placeholder}</span>
+          <span className="pointer-events-none px-1 text-xs text-fg-muted ">{placeholder}</span>
         )}
         {pieces.map((piece, index) => {
           const isText = piece.kind === 'text'

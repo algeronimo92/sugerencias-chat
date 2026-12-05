@@ -49,8 +49,8 @@ function Segmented<T extends string>({ label, value, options, onChange }: {
           onClick={() => onChange(option.value)}
           className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
  value === option.value
- ? 'bg-white font-semibold text-fg shadow-sm dark:bg-surface dark:text-white'
- : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+ ? 'bg-surface font-semibold text-fg shadow-sm dark:text-white'
+ : 'text-fg-muted hover:text-fg'
  }`}
         >
           {option.label}
@@ -117,7 +117,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
 
   return (
     <div>
-      {summary && <p className="mb-3 text-sm font-medium text-gray-800 dark:text-fg">{summary}</p>}
+      {summary && <p className="mb-3 text-sm font-medium text-fg">{summary}</p>}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {source.hasRevenue && (
           <Segmented label="Medida" value={metric} onChange={setMetric}
@@ -134,7 +134,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
               type="button"
               aria-pressed={!hidden.has(item.key)}
               onClick={() => toggle(item.key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-gray-700 transition-opacity dark:text-gray-200 ${
+              className={`inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-fg transition-opacity ${
  hidden.has(item.key) ? 'opacity-45' : ''
  }`}
             >
@@ -194,7 +194,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
         </div>
 
         <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-medium text-fg-muted ">Participación del período</p>
+          <p className="mb-1 text-xs font-medium text-fg-muted ">Participación del período</p>
           <div className="mx-auto h-40 max-w-[200px]" role="img" aria-label="Participación de cada tratamiento en el período">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -210,10 +210,10 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
               <li key={item.key} className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: item.color }} aria-hidden="true" />
-                  <span className="truncate text-gray-700 dark:text-gray-200">{item.name}</span>
+                  <span className="truncate text-fg">{item.name}</span>
                 </span>
                 <span className="shrink-0 tabular-nums">
-                  <span className="font-medium text-gray-800 dark:text-fg">{format(item.value)}</span>
+                  <span className="font-medium text-fg">{format(item.value)}</span>
                   <span className="ml-1.5 text-fg-muted ">{item.share}%</span>
                 </span>
               </li>
@@ -223,7 +223,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
       </div>
 
       {partial && (
-        <p className="mt-2 text-[11px] text-fg-muted ">
+        <p className="mt-2 text-xs text-fg-muted ">
           * La primera {unit} del período tiene solo {partial.partialDays} {partial.partialDays === 1 ? 'día' : 'días'}: su barra es más corta por eso.
         </p>
       )}
@@ -232,7 +232,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
         <summary className="cursor-pointer text-fg-muted ">Ver como tabla</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full whitespace-nowrap text-right tabular-nums">
-            <thead className="text-[11px] text-fg-muted ">
+            <thead className="text-xs text-fg-muted ">
               <tr>
                 <th scope="col" className="py-1 pr-3 text-left font-medium">Tratamiento</th>
                 {visibleBuckets.map((bucket) => (
@@ -241,7 +241,7 @@ export function ServiceBreakdownPanel({ data, days }: { data: DashboardMetrics; 
                 <th scope="col" className="py-1 pl-2 font-medium">Total</th>
               </tr>
             </thead>
-            <tbody className="text-gray-700 dark:text-gray-300">
+            <tbody className="text-fg">
               {series.map((item) => (
                 <tr key={item.key} className="border-t border-line ">
                   <th scope="row" className="py-1 pr-3 text-left font-normal">{item.name}</th>

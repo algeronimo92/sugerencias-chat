@@ -23,7 +23,7 @@ export function AppToaster() {
         classNames: {
           toast: 'font-sans !rounded-xl !border-line !shadow-xl dark:!bg-surface-raised dark:!text-fg',
           description: '!text-fg-muted ',
-          actionButton: '!bg-accent !text-white',
+          actionButton: '!bg-accent-fill !text-on-accent',
           cancelButton: '!bg-subtle !text-fg-muted ',
         },
       }}
