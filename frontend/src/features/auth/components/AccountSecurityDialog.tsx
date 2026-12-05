@@ -140,7 +140,7 @@ export function AccountSecurityDialog({ onClose }: Props) {
                 </div>
 
                 {recoveryCodes ? (
-                  <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-3 dark:border-warning">
+                  <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-3 dark:border-warning/40">
                     <p className="text-sm font-semibold">Guarda estos códigos de recuperación ahora</p>
                     <p className="text-xs text-fg-muted">Cada código sirve una sola vez. No se volverán a mostrar. Se cerraron las sesiones anteriores; al terminar, ingresa con tu contraseña y código.</p>
                     <ul className="grid grid-cols-2 gap-1 font-mono text-xs">{recoveryCodes.map(code => <li key={code}>{code}</li>)}</ul>
