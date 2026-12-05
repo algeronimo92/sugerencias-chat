@@ -42,7 +42,9 @@ from app.modules.appointments.application.ports import appointment_ports
 from app.db.uow import collect, unit_of_work
 from app.modules.appointments.domain.events import AppointmentRemindersBlocked
 from app.modules.appointments.domain.errors import CalendarUnavailable, ReminderNotFound, ReminderNotRetryable
-from app.modules.appointments.domain.notice import Audience, InvalidNotice, as_template, parameter_values, validate_parameters
+from app.modules.appointments.domain.notice import (
+    Audience, InvalidNotice, as_template, parameter_values, readable_name, validate_parameters,
+)
 from app.modules.appointments.domain.reminders import (
     REMINDER_FIELDS,
     REMINDER_SAMPLES,
@@ -366,7 +368,7 @@ async def _target(
     if match.e164 is None:
         return {"appointment": scheduled(base, event), "skip": f"El teléfono {raw} no es válido"}
     lead = await ports.leads.snapshot(match.lead_id) if match.lead_id else None
-    name = str((lead or {}).get("nombre") or "").strip()
+    name = readable_name((lead or {}).get("nombre"))
     # El título lo escribe el equipo a mano y suele traer el nombre, la fecha
     # y el precio. La paciente puede no ser el lead (un familiar agendó por
     # ella): el saludo usa el nombre del título y el lead no se toca.
@@ -385,7 +387,7 @@ async def _attempt(
     appointment = target["appointment"]
     lead = target.get("lead") or {}
     result = {
-        "recipient_name": appointment.get("nombre_completo") or str(lead.get("nombre") or "") or "Paciente",
+        "recipient_name": readable_name(appointment.get("nombre_completo")) or readable_name(lead.get("nombre")) or "Paciente",
         "phone": target.get("phone") or appointment.get("telefono") or None,
         "template_id": reminder.template_id,
     }
