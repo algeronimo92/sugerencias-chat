@@ -22,7 +22,7 @@ export function BrandLogo({ sizeClass, iconClass }: Props) {
     )
   }
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-sm ${sizeClass}`}>
+    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-accent-fill text-on-accent shadow-sm ${sizeClass}`}>
       <MessagesSquare className={iconClass} strokeWidth={2.2} aria-hidden="true" />
     </span>
   )

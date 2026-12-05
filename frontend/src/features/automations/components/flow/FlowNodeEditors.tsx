@@ -79,20 +79,20 @@ export function ConditionGroupsEditor({ groups, users, tags, onChange }: Conditi
 
   return <div className="space-y-3">
     {groups.map((group, groupIndex) => <div key={group.id}>
-      {groupIndex > 0 && <div className="my-2 flex items-center gap-2 text-[9px] font-bold uppercase text-amber-600"><span className="h-px flex-1 bg-amber-200 dark:bg-amber-900" />O<span className="h-px flex-1 bg-amber-200 dark:bg-amber-900" /></div>}
+      {groupIndex > 0 && <div className="my-2 flex items-center gap-2 text-xs font-bold uppercase text-amber-600"><span className="h-px flex-1 bg-amber-200 dark:bg-amber-900" />O<span className="h-px flex-1 bg-amber-200 dark:bg-amber-900" /></div>}
       <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/50 p-2.5 dark:border-amber-900 dark:bg-amber-950/20">
-        <p className="text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Salida {groupIndex + 1}</p>
-        {group.conditions.map((condition, conditionIndex) => <div key={condition.id} className="rounded-lg border border-line bg-white p-2 dark:border-line dark:bg-surface-raised">
-          {conditionIndex > 0 && <p className="mb-1 text-center text-[9px] font-bold uppercase text-accent-strong">Y</p>}
+        <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Salida {groupIndex + 1}</p>
+        {group.conditions.map((condition, conditionIndex) => <div key={condition.id} className="rounded-lg border border-line bg-surface p-2 dark:bg-surface-raised">
+          {conditionIndex > 0 && <p className="mb-1 text-center text-xs font-bold uppercase text-accent-strong">Y</p>}
           <div className="flex items-start gap-1.5">
             <div className="min-w-0 flex-1 space-y-2">
               <Select value={condition.condition_type} onChange={event => { const value = event.target.value; if (isFlowConditionType(value)) changeConditionType(group.id, condition.id, value) }} className={fieldClass}>{Object.entries(CONDITION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
               {condition.condition_type === ConditionType.BusinessHours && <BusinessHoursHint />}
               {condition.condition_type === ConditionType.StageEquals && <Select value={String(condition.value ?? INITIAL_LEAD_STAGE)} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} className={fieldClass}>{conditionStageOptions(stageCatalog, String(condition.value ?? INITIAL_LEAD_STAGE)).map(stage => <option key={stage.key} value={stage.key}>{stage.is_active ? stage.name : `${stage.name} (inactiva)`}</option>)}</Select>}
-              {condition.condition_type === ConditionType.OriginContains && <label className="grid gap-1 text-[10px] text-fg-muted">Origen a buscar<input maxLength={120} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. Facebook" className={fieldClass} /></label>}
-              {condition.condition_type === ConditionType.ServiceContains && <label className="grid gap-1 text-[10px] text-fg-muted">Servicio a buscar<input maxLength={120} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. Limpieza" className={fieldClass} /></label>}
-              {MESSAGE_CONDITION_TYPES.has(condition.condition_type) && <label className="grid gap-1 text-[10px] text-fg-muted">{condition.condition_type === ConditionType.MediaAnalysisContains ? 'Texto en la descripción del archivo' : 'Contenido del mensaje'}<input maxLength={500} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder={condition.condition_type === ConditionType.MediaAnalysisContains ? 'Ej. comprobante de pago' : 'Ej. Hollywood Peel'} className={fieldClass} /></label>}
-              {condition.condition_type === ConditionType.ReplyIdEquals && <label className="grid gap-1 text-[10px] text-fg-muted">ID del botón u opción<input maxLength={REPLY_ID_MAX_LENGTH} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. reply_1" className={`${fieldClass} font-mono`} /><span className="text-[10px] leading-snug">El ID del botón, no el texto que ve el cliente.</span></label>}
+              {condition.condition_type === ConditionType.OriginContains && <label className="grid gap-1 text-xs text-fg-muted">Origen a buscar<input maxLength={120} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. Facebook" className={fieldClass} /></label>}
+              {condition.condition_type === ConditionType.ServiceContains && <label className="grid gap-1 text-xs text-fg-muted">Servicio a buscar<input maxLength={120} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. Limpieza" className={fieldClass} /></label>}
+              {MESSAGE_CONDITION_TYPES.has(condition.condition_type) && <label className="grid gap-1 text-xs text-fg-muted">{condition.condition_type === ConditionType.MediaAnalysisContains ? 'Texto en la descripción del archivo' : 'Contenido del mensaje'}<input maxLength={500} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder={condition.condition_type === ConditionType.MediaAnalysisContains ? 'Ej. comprobante de pago' : 'Ej. Hollywood Peel'} className={fieldClass} /></label>}
+              {condition.condition_type === ConditionType.ReplyIdEquals && <label className="grid gap-1 text-xs text-fg-muted">ID del botón u opción<input maxLength={REPLY_ID_MAX_LENGTH} value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} placeholder="Ej. reply_1" className={`${fieldClass} font-mono`} /><span className="text-xs leading-snug">El ID del botón, no el texto que ve el cliente.</span></label>}
               {condition.condition_type === ConditionType.MessageTypeEquals && <Select value={String(condition.value ?? INBOUND_MESSAGE_TYPE_OPTIONS[0].value)} onChange={event => updateCondition(group.id, condition.id, { value: event.target.value })} className={fieldClass}>{INBOUND_MESSAGE_TYPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Select>}
               {condition.condition_type === ConditionType.SellerEquals && <Select value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona vendedor</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select>}
               {condition.condition_type === ConditionType.TagPresent && <Select value={String(condition.value ?? '')} onChange={event => updateCondition(group.id, condition.id, { value: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona etiqueta</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</Select>}
@@ -100,11 +100,11 @@ export function ConditionGroupsEditor({ groups, users, tags, onChange }: Conditi
             {(group.conditions.length > 1 || groups.length > 1) && <button type="button" title="Quitar condición" aria-label="Quitar condición" onClick={() => removeCondition(group.id, condition.id)} className="mt-1 rounded p-1 text-fg-muted hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"><X className="h-3.5 w-3.5" /></button>}
           </div>
         </div>)}
-        <button type="button" disabled={group.conditions.length >= 10 || totalConditions >= 30} onClick={() => addAnd(group.id)} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-amber-300 px-2 py-1.5 text-[10px] font-semibold text-amber-700 disabled:opacity-40 dark:border-amber-800 dark:text-amber-300"><Plus className="h-3 w-3" />Agregar condición (Y)</button>
+        <button type="button" disabled={group.conditions.length >= 10 || totalConditions >= 30} onClick={() => addAnd(group.id)} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-amber-300 px-2 py-1.5 text-xs font-semibold text-amber-700 disabled:opacity-40 dark:border-amber-800 dark:text-amber-300"><Plus className="h-3 w-3" />Agregar condición (Y)</button>
       </div>
     </div>)}
-    <button type="button" disabled={groups.length >= 10 || totalConditions >= 30} onClick={addOrGroup} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-accent px-2 py-2 text-[10px] font-semibold text-accent-strong disabled:opacity-40"><Plus className="h-3 w-3" />Agregar otra salida (O)</button>
-    <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[10px] font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300">Si no se cumple ninguna → «Ninguna de las condiciones»</div>
+    <button type="button" disabled={groups.length >= 10 || totalConditions >= 30} onClick={addOrGroup} className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-accent px-2 py-2 text-xs font-semibold text-accent-strong disabled:opacity-40"><Plus className="h-3 w-3" />Agregar otra salida (O)</button>
+    <div className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/20 dark:text-red-300">Si no se cumple ninguna → «Ninguna de las condiciones»</div>
   </div>
 }
 
@@ -117,9 +117,9 @@ function WaitDurationEditor({ seconds, onChange }: { seconds: number; onChange: 
     onChange(Math.max(1, Math.min(604800, total)))
   }
   return <div className="grid grid-cols-3 gap-2">
-    <label className="grid gap-1 text-[10px] text-fg-muted">Horas<input type="number" min={0} max={168} value={hours} onChange={event => commit({ h: Number(event.target.value) || 0 })} className={fieldClass} /></label>
-    <label className="grid gap-1 text-[10px] text-fg-muted">Minutos<input type="number" min={0} max={59} value={minutes} onChange={event => commit({ m: Number(event.target.value) || 0 })} className={fieldClass} /></label>
-    <label className="grid gap-1 text-[10px] text-fg-muted">Segundos<input type="number" min={0} max={59} value={secs} onChange={event => commit({ s: Number(event.target.value) || 0 })} className={fieldClass} /></label>
+    <label className="grid gap-1 text-xs text-fg-muted">Horas<input type="number" min={0} max={168} value={hours} onChange={event => commit({ h: Number(event.target.value) || 0 })} className={fieldClass} /></label>
+    <label className="grid gap-1 text-xs text-fg-muted">Minutos<input type="number" min={0} max={59} value={minutes} onChange={event => commit({ m: Number(event.target.value) || 0 })} className={fieldClass} /></label>
+    <label className="grid gap-1 text-xs text-fg-muted">Segundos<input type="number" min={0} max={59} value={secs} onChange={event => commit({ s: Number(event.target.value) || 0 })} className={fieldClass} /></label>
   </div>
 }
 
@@ -140,7 +140,7 @@ export function WaitAnyEditor({ conditions, onChange }: { conditions: WaitAnyCon
 
   return <div className="space-y-3">
     <div>
-      <p className="mb-1 text-[10px] font-semibold text-fg-muted">Temporizador (obligatorio)</p>
+      <p className="mb-1 text-xs font-semibold text-fg-muted">Temporizador (obligatorio)</p>
       <WaitDurationEditor
         seconds={timer?.seconds ?? 1800}
         onChange={seconds => onChange(conditions.map(c => c.kind === WaitAnyConditionKind.Timer ? { ...c, seconds } : c))}
@@ -149,27 +149,27 @@ export function WaitAnyEditor({ conditions, onChange }: { conditions: WaitAnyCon
     {extra.length > 0 && <div className="space-y-1.5">
       {extra.map(condition => (
         <div key={condition.id} className="space-y-1.5">
-        <div className="flex items-center justify-between rounded-lg border border-line px-2.5 py-2 text-[11px] text-gray-700 dark:border-line dark:text-gray-300">
+        <div className="flex items-center justify-between rounded-lg border border-line px-2.5 py-2 text-xs text-fg">
           <span>{WAIT_ANY_CONDITION_LABELS[condition.kind]}</span>
           <button type="button" onClick={() => toggle(condition.kind as typeof WAIT_ANY_OPTIONAL_KINDS[number])} title="Quitar condición" aria-label={`Quitar «${WAIT_ANY_CONDITION_LABELS[condition.kind]}»`} className="text-fg-muted hover:text-red-500"><X className="h-3.5 w-3.5" /></button>
         </div>
         {/* Esta rama no espera al temporizador ni a un mensaje: si al
             terminar la pausa el negocio está cerrado, el flujo sale por acá. */}
         {condition.kind === WaitAnyConditionKind.BusinessHours && <>
-          <p className="text-[11px] leading-4 text-fg-muted">Tiene prioridad: si la espera termina con el negocio cerrado, la automatización sigue por esta salida aunque haya llegado un mensaje o vencido el temporizador.</p>
+          <p className="text-xs leading-4 text-fg-muted">Tiene prioridad: si la espera termina con el negocio cerrado, la automatización sigue por esta salida aunque haya llegado un mensaje o vencido el temporizador.</p>
           <BusinessHoursHint />
         </>}
         </div>
       ))}
     </div>}
     <div className="relative">
-      <button type="button" onClick={() => setMenuOpen(current => !current)} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-2 text-[11px] font-semibold text-accent-strong hover:bg-subtle dark:border-line dark:hover:bg-surface-raised">
+      <button type="button" onClick={() => setMenuOpen(current => !current)} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-2 text-xs font-semibold text-accent-strong hover:bg-subtle dark:hover:bg-surface-raised">
         <Plus className="h-3.5 w-3.5" />Agregar condición
       </button>
-      {menuOpen && <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-lg dark:border-line dark:bg-surface">
+      {menuOpen && <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
         {WAIT_ANY_OPTIONAL_KINDS.map(kind => {
           const active = conditions.some(c => c.kind === kind)
-          return <button key={kind} type="button" onClick={() => { toggle(kind); setMenuOpen(false) }} className="flex w-full items-center justify-between px-3 py-2 text-left text-[11px] text-gray-700 hover:bg-subtle dark:text-gray-300 dark:hover:bg-surface-raised">
+          return <button key={kind} type="button" onClick={() => { toggle(kind); setMenuOpen(false) }} className="flex w-full items-center justify-between px-3 py-2 text-left text-xs text-fg hover:bg-subtle dark:hover:bg-surface-raised">
             {WAIT_ANY_CONDITION_LABELS[kind]}
             {active && <Check className="h-3.5 w-3.5 text-accent-strong" />}
           </button>
@@ -188,7 +188,7 @@ export function QuestionEditor({ text, buttons, timeoutSeconds, updateText, upda
   updateButtons: (buttons: QuestionButton[], removedIndex?: number) => void
 }) {
   return <div className="space-y-3">
-    <label className="grid gap-1 text-[10px] text-fg-muted">Mensaje
+    <label className="grid gap-1 text-xs text-fg-muted">Mensaje
       <textarea rows={3} value={text} onChange={event => updateText(event.target.value)} placeholder="Escribe la pregunta..." className={fieldClass} />
     </label>
     <div className="space-y-1.5">
@@ -203,13 +203,13 @@ export function QuestionEditor({ text, buttons, timeoutSeconds, updateText, upda
       <button
         type="button" disabled={buttons.length >= 3}
         onClick={() => updateButtons(withPositionalButtonIds([...buttons.map(item => item.label), '']))}
-        className="flex items-center gap-1 text-[11px] font-semibold text-accent-strong disabled:opacity-40"
+        className="flex items-center gap-1 text-xs font-semibold text-accent-strong disabled:opacity-40"
       ><Plus className="h-3 w-3" />Agregar botón</button>
     </div>
     <div>
-      <p className="mb-1 text-[10px] font-semibold text-fg-muted">Tiempo máximo para responder (obligatorio)</p>
+      <p className="mb-1 text-xs font-semibold text-fg-muted">Tiempo máximo para responder (obligatorio)</p>
       <WaitDurationEditor seconds={timeoutSeconds} onChange={updateTimeout} />
-      <p className="mt-1 text-[10px] text-fg-muted dark:text-fg-muted">{NO_REPLY_HELP}</p>
+      <p className="mt-1 text-xs text-fg-muted">{NO_REPLY_HELP}</p>
     </div>
   </div>
 }
@@ -222,7 +222,7 @@ export function RoundRobinEditor({ outputs, updateOutputs }: {
   return <div className="space-y-3">
     <div className="space-y-1.5">
       {outputs.map((output, index) => <div key={output.id} className="flex items-center gap-1.5">
-        <span className="w-4 shrink-0 text-center text-[10px] font-bold text-teal-700 dark:text-teal-300">{index + 1}</span>
+        <span className="w-4 shrink-0 text-center text-xs font-bold text-teal-700 dark:text-teal-300">{index + 1}</span>
         <input
           value={output.label} maxLength={40}
           onChange={event => updateOutputs(withPositionalOutputIds(labels.map((label, labelIndex) => labelIndex === index ? event.target.value : label)))}
@@ -238,7 +238,7 @@ export function RoundRobinEditor({ outputs, updateOutputs }: {
       <button
         type="button" disabled={outputs.length >= MAX_ROUND_ROBIN_OUTPUTS}
         onClick={() => updateOutputs(withPositionalOutputIds([...labels, `Salida ${labels.length + 1}`]))}
-        className="flex items-center gap-1 text-[11px] font-semibold text-accent-strong disabled:opacity-40"
+        className="flex items-center gap-1 text-xs font-semibold text-accent-strong disabled:opacity-40"
       ><Plus className="h-3 w-3" />Agregar salida</button>
     </div>
   </div>
@@ -263,42 +263,42 @@ export function EntryConditionsEditor({ conditions, updateConditions, users, tag
       <BlockHelpToggle open={helpOpen} onToggle={() => setHelpOpen(current => !current)} controls="entry-conditions-help" />
     </div>
     {helpOpen && <BlockHelpPanel id="entry-conditions-help" lines={ENTRY_CONDITIONS_HELP} />}
-    <label className="grid gap-1 text-[10px] text-fg-muted">Etapa
+    <label className="grid gap-1 text-xs text-fg-muted">Etapa
       <Select value={conditions.stage ?? ''} onChange={event => updateConditions({ ...conditions, stage: event.target.value || null })} className={fieldClass}>
         <option value="">Cualquiera</option>
         {conditionStageOptions(stageCatalog, conditions.stage).map(stage => <option key={stage.key} value={stage.key}>{stage.is_active ? stage.name : `${stage.name} (inactiva)`}</option>)}
       </Select>
     </label>
-    <label className="grid gap-1 text-[10px] text-fg-muted">Origen contiene
+    <label className="grid gap-1 text-xs text-fg-muted">Origen contiene
       <input maxLength={120} value={conditions.origin_contains ?? ''} onChange={event => updateConditions({ ...conditions, origin_contains: event.target.value })} placeholder="Ej. Facebook" className={fieldClass} />
     </label>
-    <label data-highlighted={serviceHighlighted || undefined} className={`grid gap-1 text-[10px] text-fg-muted ${serviceHighlighted ? HIGHLIGHT_RING : ''}`}>Servicio de interés contiene
+    <label data-highlighted={serviceHighlighted || undefined} className={`grid gap-1 text-xs text-fg-muted ${serviceHighlighted ? HIGHLIGHT_RING : ''}`}>Servicio de interés contiene
       <input maxLength={120} value={conditions.service_contains ?? ''} onChange={event => updateConditions({ ...conditions, service_contains: event.target.value })} placeholder="Ej. Limpieza" className={fieldClass} />
-      <span className="text-[10px] text-fg-muted">Se aplica si el servicio de interés del lead incluye este texto, sin importar mayúsculas.</span>
+      <span className="text-xs text-fg-muted">Se aplica si el servicio de interés del lead incluye este texto, sin importar mayúsculas.</span>
     </label>
-    <label className="grid gap-1 text-[10px] text-fg-muted">Vendedor
+    <label className="grid gap-1 text-xs text-fg-muted">Vendedor
       <Select value={conditions.seller_id ?? ''} onChange={event => updateConditions({ ...conditions, seller_id: event.target.value ? Number(event.target.value) : null })} className={fieldClass}>
         <option value="">Cualquiera</option>
         {users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
       </Select>
     </label>
-    <label className="grid gap-1 text-[10px] text-fg-muted">Etiqueta
+    <label className="grid gap-1 text-xs text-fg-muted">Etiqueta
       <Select value={conditions.tag_id ?? ''} onChange={event => updateConditions({ ...conditions, tag_id: event.target.value ? Number(event.target.value) : null })} className={fieldClass}>
         <option value="">Cualquiera</option>
         {tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
       </Select>
     </label>
-    <div className="space-y-2 rounded-xl border border-line p-3 dark:border-line">
-      <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300"><Checkbox checked={!!conditions.require_open_window} onChange={event => updateConditions({ ...conditions, require_open_window: event.target.checked })} />Ventana de 24 h abierta (el cliente escribió hace menos de 24 h)</label>
-      <label className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-300"><Checkbox checked={!!conditions.business_hours_only} onChange={event => updateConditions({ ...conditions, business_hours_only: event.target.checked })} />Solo en el horario de atención</label>
+    <div className="space-y-2 rounded-xl border border-line p-3">
+      <label className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg"><Checkbox checked={!!conditions.require_open_window} onChange={event => updateConditions({ ...conditions, require_open_window: event.target.checked })} />Ventana de 24 h abierta (el cliente escribió hace menos de 24 h)</label>
+      <label className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg"><Checkbox checked={!!conditions.business_hours_only} onChange={event => updateConditions({ ...conditions, business_hours_only: event.target.checked })} />Solo en el horario de atención</label>
       {conditions.business_hours_only && <BusinessHoursHint />}
-      <label className="flex items-start gap-2 text-[11px] text-gray-600 dark:text-gray-300"><Checkbox checked={!!conditions.stop_when_team_replies} onChange={event => updateConditions({ ...conditions, stop_when_team_replies: event.target.checked })} /><span>Detener si alguien del equipo le escribe al cliente<span className="mt-0.5 block text-[10px] text-fg-muted">Los pasos que falten no se envían: la conversación ya la tomó una persona. No aplica cuando la automatización la lanzó alguien a mano.</span></span></label>
+      <label className="flex items-start gap-2 text-xs text-fg-muted dark:text-fg"><Checkbox checked={!!conditions.stop_when_team_replies} onChange={event => updateConditions({ ...conditions, stop_when_team_replies: event.target.checked })} /><span>Detener si alguien del equipo le escribe al cliente<span className="mt-0.5 block text-xs text-fg-muted">Los pasos que falten no se envían: la conversación ya la tomó una persona. No aplica cuando la automatización la lanzó alguien a mano.</span></span></label>
     </div>
-    <label className="grid gap-1 text-[10px] text-fg-muted">No repetir para el mismo lead durante (minutos)
+    <label className="grid gap-1 text-xs text-fg-muted">No repetir para el mismo lead durante (minutos)
       <input type="number" min={1} max={43200} placeholder="Sin límite" value={conditions.cooldown_minutes ?? ''} onChange={event => updateConditions({ ...conditions, cooldown_minutes: event.target.value ? Number(event.target.value) : null })} className={fieldClass} />
-      <span className="font-normal text-[10px] text-fg-muted">Evita que la automatización se repita para el mismo lead si escribe varias veces seguidas. Muy recomendable en las que empiezan con "Mensaje recibido".</span>
+      <span className="font-normal text-xs text-fg-muted">Evita que la automatización se repita para el mismo lead si escribe varias veces seguidas. Muy recomendable en las que empiezan con "Mensaje recibido".</span>
     </label>
-    <button type="button" onClick={() => updateConditions({})} className="w-full rounded-lg border border-line px-3 py-2 text-[11px] font-semibold text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-surface-raised">Limpiar condiciones</button>
+    <button type="button" onClick={() => updateConditions({})} className="w-full rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised">Limpiar condiciones</button>
   </div>
 }
 
@@ -316,8 +316,8 @@ interface ActionEditorProps {
 }
 
 function TemplatePreview({ template }: { template: MessageTemplate }) {
-  return <div className="space-y-1.5 rounded-lg border border-line bg-subtle p-2 dark:border-line dark:bg-surface-raised">
-    <p className="whitespace-pre-wrap text-[11px] text-fg dark:text-fg">{automaticTemplatePreviewText(template) || <span className="italic text-fg-muted">(sin texto, solo adjuntos)</span>}</p>
+  return <div className="space-y-1.5 rounded-lg border border-line bg-subtle p-2 dark:bg-surface-raised">
+    <p className="whitespace-pre-wrap text-xs text-fg">{automaticTemplatePreviewText(template) || <span className="italic text-fg-muted">(sin texto, solo adjuntos)</span>}</p>
     {template.attachments.length > 0 && <div className="flex flex-wrap gap-1.5">
       {template.attachments.map(attachment => <AttachmentPreview key={attachment.id} attachment={attachment} />)}
     </div>}
@@ -331,8 +331,8 @@ export function ActionEditor({ action, updateAction, reply, updateReply, users, 
   const selectedTemplate = action.type === ActionType.SendTemplate
     ? templates.find(template => template.id === action.template_id) ?? null
     : null
-  return <div className="space-y-3"><label className="grid gap-1 text-[10px] text-fg-muted">Acción<Select value={action.type} onChange={event => { if (isAutomationActionType(event.target.value)) updateAction(defaultAction(event.target.value)) }} className={fieldClass}>{actionTypeOptions()}</Select></label>
-    {action.type === ActionType.CreateTask && <><label className="grid gap-1 text-[10px] text-fg-muted">Título<input value={action.title} onChange={event => updateAction({ ...action, title: event.target.value })} className={fieldClass} /></label><label className="grid gap-1 text-[10px] text-fg-muted">Descripción<textarea rows={2} value={action.description ?? ''} onChange={event => updateAction({ ...action, description: event.target.value })} className={fieldClass} /></label><div className="grid grid-cols-2 gap-2"><label className="grid gap-1 text-[10px] text-fg-muted">Tipo<Select value={action.task_type} onChange={event => { const value = event.target.value; if (isTaskType(value)) updateAction({ ...action, task_type: value }) }} className={fieldClass}>{TASK_TYPES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-[10px] text-fg-muted">Prioridad<Select value={action.priority} onChange={event => { const value = event.target.value; if (isTaskPriority(value)) updateAction({ ...action, priority: value }) }} className={fieldClass}>{TASK_PRIORITY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-[10px] text-fg-muted">Vence en (minutos)<input type="number" min={1} max={43200} value={action.due_minutes} onChange={event => updateAction({ ...action, due_minutes: Number(event.target.value) })} className={fieldClass} /></label><label className="grid gap-1 text-[10px] text-fg-muted">Recordar antes (minutos)<input type="number" min={0} value={action.remind_minutes_before} onChange={event => updateAction({ ...action, remind_minutes_before: Number(event.target.value) })} className={fieldClass} /></label></div><label className="grid gap-1 text-[10px] text-fg-muted">Responsable<Select value={action.assigned_user_id ?? ''} onChange={event => updateAction({ ...action, assigned_user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Vendedor del lead</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select></label></>}
+  return <div className="space-y-3"><label className="grid gap-1 text-xs text-fg-muted">Acción<Select value={action.type} onChange={event => { if (isAutomationActionType(event.target.value)) updateAction(defaultAction(event.target.value)) }} className={fieldClass}>{actionTypeOptions()}</Select></label>
+    {action.type === ActionType.CreateTask && <><label className="grid gap-1 text-xs text-fg-muted">Título<input value={action.title} onChange={event => updateAction({ ...action, title: event.target.value })} className={fieldClass} /></label><label className="grid gap-1 text-xs text-fg-muted">Descripción<textarea rows={2} value={action.description ?? ''} onChange={event => updateAction({ ...action, description: event.target.value })} className={fieldClass} /></label><div className="grid grid-cols-2 gap-2"><label className="grid gap-1 text-xs text-fg-muted">Tipo<Select value={action.task_type} onChange={event => { const value = event.target.value; if (isTaskType(value)) updateAction({ ...action, task_type: value }) }} className={fieldClass}>{TASK_TYPES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-xs text-fg-muted">Prioridad<Select value={action.priority} onChange={event => { const value = event.target.value; if (isTaskPriority(value)) updateAction({ ...action, priority: value }) }} className={fieldClass}>{TASK_PRIORITY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-xs text-fg-muted">Vence en (minutos)<input type="number" min={1} max={43200} value={action.due_minutes} onChange={event => updateAction({ ...action, due_minutes: Number(event.target.value) })} className={fieldClass} /></label><label className="grid gap-1 text-xs text-fg-muted">Recordar antes (minutos)<input type="number" min={0} value={action.remind_minutes_before} onChange={event => updateAction({ ...action, remind_minutes_before: Number(event.target.value) })} className={fieldClass} /></label></div><label className="grid gap-1 text-xs text-fg-muted">Responsable<Select value={action.assigned_user_id ?? ''} onChange={event => updateAction({ ...action, assigned_user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Vendedor del lead</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select></label></>}
     {action.type === ActionType.AssignSeller && <Select value={action.user_id ?? ''} onChange={event => updateAction({ ...action, user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona vendedor</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select>}
     {(action.type === ActionType.AddTag || action.type === ActionType.RemoveTag) && <Select value={action.tag_id ?? ''} onChange={event => updateAction({ ...action, tag_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona etiqueta</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</Select>}
     {action.type === ActionType.ChangeStage && <Select value={action.stage} onChange={event => updateAction({ ...action, stage: event.target.value })} className={fieldClass}>{stageOptions(stageCatalog, action.stage).map(stage => <option key={stage.key} value={stage.key} disabled={!stage.is_active}>{stage.is_active ? stage.name : `${stage.name} (inactiva)`}</option>)}</Select>}
@@ -340,20 +340,20 @@ export function ActionEditor({ action, updateAction, reply, updateReply, users, 
     {action.type === ActionType.SetConversationState && <><Select value={action.state} onChange={event => updateAction({ ...action, state: event.target.value === 'open' ? 'open' : 'closed' })} className={fieldClass}><option value="open">Abrir conversación</option><option value="closed">Cerrar conversación</option></Select></>}
     {action.type === ActionType.SendAudio && <MediaAssetField mediaAssetId={action.media_asset_id} mediaAssets={mediaAssets} kind="audio" onChange={id => updateAction({ ...action, media_asset_id: id })} />}
     {action.type === ActionType.SendAttachment && <MediaAssetField mediaAssetId={action.media_asset_id} mediaAssets={mediaAssets} onChange={id => updateAction({ ...action, media_asset_id: id })} />}
-    {action.type === ActionType.SendMedia && <><MediaAssetField mediaAssetId={action.media_asset_id} mediaAssets={mediaAssets} onChange={id => updateAction({ ...action, media_asset_id: id })} /><label className="grid gap-1 text-[10px] text-fg-muted">Texto que acompaña al archivo<textarea rows={4} maxLength={1024} value={action.caption} onChange={event => updateAction({ ...action, caption: event.target.value })} placeholder="Ej. Hola {{nombre}}, mira este contenido…" className={fieldClass} /></label></>}
+    {action.type === ActionType.SendMedia && <><MediaAssetField mediaAssetId={action.media_asset_id} mediaAssets={mediaAssets} onChange={id => updateAction({ ...action, media_asset_id: id })} /><label className="grid gap-1 text-xs text-fg-muted">Texto que acompaña al archivo<textarea rows={4} maxLength={1024} value={action.caption} onChange={event => updateAction({ ...action, caption: event.target.value })} placeholder="Ej. Hola {{nombre}}, mira este contenido…" className={fieldClass} /></label></>}
     {action.type === ActionType.ReactToLastCustomerMessage && <AutomationReactionPicker emoji={action.emoji} onChange={emoji => updateAction({ ...action, emoji })} />}
     {action.type === ActionType.Notify && <><Select value={action.recipient} onChange={event => updateAction({ ...action, recipient: event.target.value === AutomationRecipient.Specific ? AutomationRecipient.Specific : AutomationRecipient.Seller, user_id: null })} className={fieldClass}><option value={AutomationRecipient.Seller}>Vendedor del lead</option><option value={AutomationRecipient.Specific}>Usuario específico</option></Select>{action.recipient === AutomationRecipient.Specific && <Select value={action.user_id ?? ''} onChange={event => updateAction({ ...action, user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona usuario</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select>}<input value={action.title} onChange={event => updateAction({ ...action, title: event.target.value })} placeholder="Título" className={fieldClass} /><textarea rows={3} value={action.body} onChange={event => updateAction({ ...action, body: event.target.value })} placeholder="Contenido" className={fieldClass} /></>}
     {action.type === ActionType.SendMessage && <textarea rows={4} value={action.text} onChange={event => updateAction({ ...action, text: event.target.value })} placeholder="Escribe el mensaje a enviar..." className={fieldClass} />}
     {action.type === ActionType.SendTemplate && <>
       <div className="flex items-center gap-1.5">
         <Select value={action.template_id ?? ''} onChange={event => updateAction({ ...action, template_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona plantilla</option>{templateOptions(templates)}</Select>
-        <button type="button" onClick={() => setCreatingTemplate(true)} title="Crear plantilla nueva sin salir de la automatización" className="flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-2 text-[10px] font-semibold text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-surface-raised"><Plus className="h-3 w-3" />Nueva</button>
+        <button type="button" onClick={() => setCreatingTemplate(true)} title="Crear plantilla nueva sin salir de la automatización" className="flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-2 text-xs font-semibold text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"><Plus className="h-3 w-3" />Nueva</button>
       </div>
       {selectedTemplate && <TemplatePreview template={selectedTemplate} />}
-      {selectedTemplate && <button type="button" onClick={() => setEditingTemplate(true)} className="flex items-center gap-1 text-[10px] font-semibold text-accent-strong hover:underline dark:text-accent"><Pencil className="h-3 w-3" />Editar esta plantilla</button>}
+      {selectedTemplate && <button type="button" onClick={() => setEditingTemplate(true)} className="flex items-center gap-1 text-xs font-semibold text-accent-strong hover:underline dark:text-accent"><Pencil className="h-3 w-3" />Editar esta plantilla</button>}
       {action.template_id != null && !selectedTemplate
-        ? <p role="alert" className="text-[10px] text-red-600">Esta plantilla ya no se puede enviar (desactivada o en revisión de Meta). Elige otra.</p>
-        : <p className="text-[10px] text-fg-muted">{templateSendHint(selectedTemplate)}</p>}
+        ? <p role="alert" className="text-xs text-red-600">Esta plantilla ya no se puede enviar (desactivada o en revisión de Meta). Elige otra.</p>
+        : <p className="text-xs text-fg-muted">{templateSendHint(selectedTemplate)}</p>}
       <TemplateReplyField template={selectedTemplate} reply={reply} onChange={updateReply}>
         {reply && <WaitDurationEditor seconds={reply.timeout_seconds} onChange={timeout_seconds => updateReply({ ...reply, timeout_seconds })} />}
       </TemplateReplyField>
@@ -367,6 +367,6 @@ export function ActionEditor({ action, updateAction, reply, updateReply, users, 
         onCreated={template => { updateAction({ ...action, template_id: template.id }); setCreatingTemplate(false) }}
       />}
     </>}
-    {TEXT_ACTIONS.has(action.type) && <p className="text-[10px] text-fg-muted">Variables: {'{{nombre}}'} {'{{telefono}}'} {'{{servicio}}'} {'{{vendedor}}'} {'{{fecha_actual}}'}</p>}
+    {TEXT_ACTIONS.has(action.type) && <p className="text-xs text-fg-muted">Variables: {'{{nombre}}'} {'{{telefono}}'} {'{{servicio}}'} {'{{vendedor}}'} {'{{fecha_actual}}'}</p>}
   </div>
 }

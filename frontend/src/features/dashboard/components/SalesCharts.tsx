@@ -14,7 +14,7 @@ const PREVIOUS_STROKE = '#8696a0'
 
 const CHANGE_CLASSES = {
   good: 'text-accent-strong dark:text-accent',
-  bad: 'text-red-600 dark:text-red-400',
+  bad: 'text-danger-fg',
   // Para un descuento que sube: alerta, no error.
   warn: 'text-viz-3 dark:text-viz-3-dark',
   neutral: 'text-fg-muted ',
@@ -70,10 +70,10 @@ interface StatTileProps {
  *  serie. La sparkline no lleva ejes: el detalle está en el gráfico grande. */
 export function StatTile({ label, value, change, upIsBad, hint, trend }: StatTileProps) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm dark:bg-surface">
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-sm">
       <p className="text-xs font-medium text-fg-muted ">{label}</p>
       <p className="mt-1 truncate text-2xl font-semibold text-fg dark:text-white">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-fg-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-fg-muted">{hint}</p>}
       <div className="mt-2 flex items-end justify-between gap-2">
         <ChangeLabel change={change} upIsBad={upIsBad} suffix="vs. anterior" />
         {trend && <Sparkline values={trend} />}
@@ -118,7 +118,7 @@ export function SalesTrendChart({ current, previous, days, currency, labels = DE
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-fg-muted ">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted ">
           <li className="flex items-center gap-1.5">
             <span className="h-0.5 w-3.5 rounded-full bg-viz-1 dark:bg-viz-1-dark" aria-hidden="true" />
             Últimos {days} días
@@ -143,8 +143,8 @@ export function SalesTrendChart({ current, previous, days, currency, labels = DE
               onClick={() => setMetric(option)}
               className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
  metric === option
- ? 'bg-white font-semibold text-fg shadow-sm dark:bg-surface dark:text-white'
- : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+ ? 'bg-surface font-semibold text-fg shadow-sm dark:text-white'
+ : 'text-fg-muted hover:text-fg'
  }`}
             >
               {labels[option]}
@@ -217,7 +217,7 @@ export function SalesTrendChart({ current, previous, days, currency, labels = DE
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex justify-between pl-[52px] text-[10px] text-fg-muted">
+      <div className="flex justify-between pl-[52px] text-xs text-fg-muted">
         <span>{points[0] ? formatDayLabel(points[0].date) : ''}</span>
         <span>{points.at(-1) ? formatDayLabel(points.at(-1)!.endDate ?? points.at(-1)!.date) : ''}</span>
       </div>
@@ -226,14 +226,14 @@ export function SalesTrendChart({ current, previous, days, currency, labels = DE
         <summary className="cursor-pointer text-fg-muted ">Ver como tabla</summary>
         <div className="mt-2 max-h-64 overflow-auto">
           <table className="w-full text-left">
-            <thead className="text-[11px] text-fg-muted ">
+            <thead className="text-xs text-fg-muted ">
               <tr>
                 <th scope="col" className="py-1 font-medium">{weekly ? 'Semana' : 'Día'}</th>
                 <th scope="col" className="py-1 text-right font-medium">Período</th>
                 <th scope="col" className="py-1 text-right font-medium">Anterior</th>
               </tr>
             </thead>
-            <tbody className="tabular-nums text-gray-700 dark:text-gray-300">
+            <tbody className="tabular-nums text-fg">
               {points.map((point) => (
                 <tr key={point.date} className="border-t border-line ">
                   <td className="py-1">{rangeLabel(point.date, point.endDate)}</td>

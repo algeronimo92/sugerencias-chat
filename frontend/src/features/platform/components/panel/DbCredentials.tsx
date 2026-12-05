@@ -36,8 +36,8 @@ function CopyRow({ label, value, secret = false }: { label: string; value: strin
  */
 export function DbCredentials({ credenciales }: { credenciales: CredencialesBase }) {
   return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
-      <p className="mb-3 flex items-start gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200" role="status">
+    <div className="rounded-xl border border-warning/30 bg-warning-soft p-4 dark:border-warning">
+      <p className="mb-3 flex items-start gap-2 text-sm font-semibold text-warning-fg" role="status">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         Guarda la contraseña ahora: no se vuelve a mostrar. Si se pierde, genera una nueva.
       </p>

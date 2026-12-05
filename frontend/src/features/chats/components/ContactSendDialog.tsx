@@ -84,7 +84,7 @@ export function ContactSendDialog({ chatId, targetName, replyTo, onSent, onClose
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
-          className={`${dialogContentPositionClass} flex h-[85vh] max-h-[44rem] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} flex h-[85vh] max-h-[44rem] w-[calc(100%-2rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
           aria-describedby={undefined}
         >
           {step === 'select' ? (
@@ -146,7 +146,7 @@ export function ContactSendDialog({ chatId, targetName, replyTo, onSent, onClose
                             <span
                               aria-hidden="true"
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
- checked ? 'border-accent bg-accent text-white' : 'border-fg-muted/70 dark:border-fg-muted'
+ checked ? 'border-accent bg-accent-fill text-on-accent' : 'border-fg-muted/70 dark:border-fg-muted'
  }`}
                             >
                               {checked && <Check className="h-3.5 w-3.5" />}
@@ -191,7 +191,7 @@ export function ContactSendDialog({ chatId, targetName, replyTo, onSent, onClose
                   onClick={() => setStep('confirm')}
                   disabled={!selected.length}
                   aria-label="Continuar"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-md hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-md hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send className="h-5 w-5" />
                 </button>
@@ -224,7 +224,7 @@ export function ContactSendDialog({ chatId, targetName, replyTo, onSent, onClose
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-fg ">{displayName(contact)}</p>
                         <div className="mt-2 flex items-center gap-2">
-                          <span className="flex h-5 w-5 items-center justify-center rounded bg-accent text-white">
+                          <span className="flex h-5 w-5 items-center justify-center rounded bg-accent-fill text-on-accent">
                             <Check className="h-3.5 w-3.5" />
                           </span>
                           <div>
@@ -244,7 +244,7 @@ export function ContactSendDialog({ chatId, targetName, replyTo, onSent, onClose
                   onClick={submit}
                   disabled={isPending}
                   aria-label={`Enviar ${countLabel}`}
-                  className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg hover:bg-accent-strong disabled:cursor-wait disabled:opacity-60"
+                  className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-lg hover:bg-accent-fill/90 disabled:cursor-wait disabled:opacity-60"
                 >
                   {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-6 w-6" />}
                 </button>

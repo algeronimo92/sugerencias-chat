@@ -43,7 +43,7 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
   }
 
   return (
-    <div className="bg-white dark:bg-surface-raised rounded-xl border border-accent/30 dark:border-accent/25 shadow-sm overflow-hidden">
+    <div className="bg-surface dark:bg-surface-raised rounded-xl border border-accent/30 dark:border-accent/25 shadow-sm overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 bg-accent/5 dark:bg-accent/10 border-b border-accent/15 dark:border-accent/20">
         <div className="flex items-center gap-2 min-w-0">
@@ -68,7 +68,7 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
               className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
  used
  ? 'bg-accent/15 text-accent-strong dark:bg-accent/25 dark:text-accent'
- : 'bg-accent text-white hover:bg-accent-strong'
+ : 'bg-accent-fill text-on-accent hover:bg-accent-fill/90'
  }`}
             >
               {used ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <PenLine className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -101,7 +101,7 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="block text-xs text-accent-strong dark:text-wa-accent hover:underline truncate"
+                className="block text-xs text-accent-strong dark:text-info-fg hover:underline truncate"
               >
                 {url}
               </a>

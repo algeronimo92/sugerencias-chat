@@ -128,7 +128,7 @@ export function EditTemplateDialog({ template, onClose, onSaved, leadOnlyVariabl
           </fieldset>
         )}
         {goesBackToReview && (
-          <div role="alert" className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <div role="alert" className="flex gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning-fg">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Al guardar, Meta vuelve a revisar la plantilla. Hasta que la apruebe no se podrá enviar, ni desde el chat ni desde las automatizaciones.</span>
           </div>
@@ -142,7 +142,7 @@ export function EditTemplateDialog({ template, onClose, onSaved, leadOnlyVariabl
             Encabezado, pie y botones se cambian en Plantillas.
           </p>
         )}
-        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       </form>
     </Modal>
   )

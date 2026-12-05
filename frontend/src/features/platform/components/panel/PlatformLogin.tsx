@@ -10,7 +10,7 @@ import { mensajeDeError } from './errors'
 import { AvisoError, MarcaPlataforma } from './PanelUi'
 
 const campoClass =
-  "h-12 rounded-xl border-line bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-fg-muted/80 hover:border-gray-300 focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/10 dark:bg-surface-raised dark:hover:border-fg-muted/50 dark:focus:bg-surface-raised";
+  "h-12 rounded-xl border-line bg-surface pl-11 pr-4 text-[15px] shadow-sm placeholder:text-fg-muted/80 hover:border-line-control focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/10 dark:bg-surface-raised dark:hover:border-fg-muted/50 dark:focus:bg-surface-raised";
 
 function Capacidad({
   icon: Icon,
@@ -50,10 +50,10 @@ export function PlatformLogin() {
   });
 
   return (
-    <main className="relative h-full overflow-x-hidden overflow-y-auto bg-[#f5f6fb] text-fg dark:bg-[#0a0b14] ">
+    <main className="relative h-full overflow-x-hidden overflow-y-auto bg-canvas text-fg ">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-accent/10 blur-3xl" />
-        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-wa-accent/15 blur-3xl dark:bg-accent/10" />
+        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-info/15 blur-3xl dark:bg-accent/10" />
         <div
           className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
           style={{
@@ -81,18 +81,18 @@ export function PlatformLogin() {
         </header>
 
         <div className="flex flex-1 items-center py-4 sm:py-5 xl:py-8">
-          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_80px_-28px_rgba(23,23,54,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:bg-surface dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
+          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-surface shadow-[0_24px_80px_-28px_rgba(23,23,54,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
             {/* El panel izquierdo va en índigo y no en el verde del CRM a
                 propósito: es la señal de que esto administra negocios, no de
                 que sea el CRM de alguno. */}
             <div className="relative hidden min-h-[560px] overflow-hidden bg-accent-deep p-12 lg:flex lg:flex-col xl:p-14">
               <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[70px] border-white/[0.045]" />
-                <div className="absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-wa-accent/20 blur-2xl" />
+                <div className="absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-info/20 blur-2xl" />
               </div>
 
               <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                   <ShieldCheck className="h-3.5 w-3.5 text-white/80" aria-hidden="true" />
                   Acceso restringido a operadores
                 </span>

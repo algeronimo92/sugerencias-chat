@@ -19,8 +19,8 @@ const DEFAULT_TIMEZONE = 'America/Lima'
 
 const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
 const titleClass = 'flex items-center gap-2 text-sm font-medium text-fg '
-const hintClass = 'text-[11px] text-fg-muted '
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 // "Conectar con Google": el negocio autoriza su cuenta con el cliente OAuth de
 // la plataforma y elige el calendario de una lista. Reemplaza pegar Calendar
@@ -58,7 +58,7 @@ export function GoogleCalendarPanel({ eventEditor }: { eventEditor?: ReactNode }
             Conectar con Google
           </Button>
         ) : (
-          <p className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+          <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg dark:border-warning/60">
             El operador de la plataforma todavía no habilitó la conexión con Google.
           </p>
         )}
@@ -107,8 +107,8 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
       </p>
 
       {needsReconnect ? (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 dark:border-amber-900/60 dark:bg-amber-950/20">
-          <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+        <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 dark:border-warning/60">
+          <p className="flex items-start gap-1.5 text-xs text-warning-fg">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Google ya no acepta esta conexión (expiró o se quitó el acceso). Las citas nuevas no llegarán al calendario
             hasta que reconectes.
@@ -158,7 +158,7 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
         </Select>
       </div>
 
-      <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+      <label className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg">
         <Checkbox
           checked={status.enabled}
           disabled={save.isPending}

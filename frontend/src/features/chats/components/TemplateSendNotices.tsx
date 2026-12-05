@@ -18,7 +18,7 @@ export function TemplateSendNotices({ view, capabilities, isLoadingCapabilities,
     <>
     {isOfficial && (
       <div
-        className={`flex gap-2 rounded-xl border px-3 py-2.5 text-xs ${capabilities?.official_sending_supported ? "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300" : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"}`}
+        className={`flex gap-2 rounded-xl border px-3 py-2.5 text-xs ${capabilities?.official_sending_supported ? "border-info/30 bg-info-soft text-info-fg" : "border-danger/30 bg-danger-soft text-danger-fg"}`}
       >
         {capabilities?.official_sending_supported ? (
           <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -45,7 +45,7 @@ export function TemplateSendNotices({ view, capabilities, isLoadingCapabilities,
     )}
 
     {isInteractive && (
-      <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-xs text-green-800 dark:border-green-900 dark:bg-green-950/30 dark:text-green-300">
+      <div className="rounded-xl border border-success/30 bg-success-soft px-3 py-2.5 text-xs text-success-fg">
         {interactiveTitle && <p className="font-semibold">{interactiveTitle}</p>}
         <p className="mt-1">
           {template.interactive_type === "button"
@@ -57,7 +57,7 @@ export function TemplateSendNotices({ view, capabilities, isLoadingCapabilities,
     )}
 
     {unresolvedVariables.length > 0 && (
-      <div className="flex gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+      <div className="flex gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <p className="font-semibold">Hay variables sin resolver</p>

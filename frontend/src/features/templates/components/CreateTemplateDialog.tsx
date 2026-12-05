@@ -86,7 +86,7 @@ export function CreateTemplateDialog({ onClose, onCreated }: Props) {
           <Textarea id="create-template-content" ref={contentField} rows={5} value={content} onChange={event => setContent(event.target.value)} placeholder="Hola {{nombre}}, ..." className="resize-y leading-relaxed" />
           <TemplateVariableChips field={contentField} value={content} onChange={setContent} />
         </div>
-        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       </form>
     </Modal>
   )

@@ -62,7 +62,7 @@ function UsageBanner() {
   if (!data) return null
   if (!data.enabled) {
     return (
-      <p role="status" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-800 dark:text-amber-200">
+      <p role="status" className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3.5 py-3 text-sm text-warning-fg">
         {data.unavailable_reason ?? 'Tu paquete no incluye el asistente IA.'} Puedes dejar todo preparado: las sugerencias se activan solas al cambiar de paquete.
       </p>
     )
@@ -78,7 +78,7 @@ function UsageBanner() {
         <span className="text-xs text-fg-muted ">Quedan {data.remaining}</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle " role="progressbar" aria-valuenow={data.used_this_month} aria-valuemin={0} aria-valuemax={data.monthly_quota} aria-label="Uso mensual del asistente">
-        <div className={`h-full rounded-full ${percent >= 90 ? 'bg-amber-500' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
+        <div className={`h-full rounded-full ${percent >= 90 ? 'bg-warning' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
       </div>
     </div>
   )
@@ -97,7 +97,7 @@ function ProfilePanel() {
   }, [data])
 
   if (isLoading) return <p className="text-sm text-fg-muted ">Cargando perfil…</p>
-  if (error) return <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(error)}</p>
+  if (error) return <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(error)}</p>
 
   return (
     <form
@@ -170,7 +170,7 @@ export function AiAssistantPage() {
           <div
             role="group"
             aria-label="Secciones del asistente"
-            className="mt-5 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-white p-1 dark:bg-surface sm:w-fit"
+            className="mt-5 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-surface p-1 sm:w-fit"
           >
             {TABS.map(({ key, label, icon: Icon }) => (
               <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className={tabClass(tab === key)}>

@@ -119,10 +119,10 @@ function PauseToggleButton({ execution }: { execution: AutomationExecution }) {
         ),
         onError: error => toast.error(extractErrorMessage(error)),
       })}
-      className={`flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
  isPaused
- ? 'border-accent-strong text-accent-strong hover:bg-green-50 dark:border-accent dark:text-accent dark:hover:bg-green-950/30'
- : 'border-amber-600 text-amber-700 hover:bg-amber-50 dark:border-amber-400 dark:text-amber-400 dark:hover:bg-amber-950/30'
+ ? 'border-accent-strong text-accent-strong hover:bg-success-soft dark:border-accent dark:text-accent'
+ : 'border-warning text-warning-fg hover:bg-warning-soft'
  }`}
     >
       {isPending
@@ -137,10 +137,10 @@ function PauseToggleButton({ execution }: { execution: AutomationExecution }) {
 
 function StepIcon({ status }: { status?: string }) {
   if (status === AutomationExecutionStatus.Failed) {
-    return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-500" />
+    return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-danger-fg" />
   }
   if (status === AutomationExecutionStatus.Scheduled) {
-    return <Clock3 className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+    return <Clock3 className="h-3.5 w-3.5 shrink-0 text-warning-fg" />
   }
   return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accent-strong" />
 }
@@ -188,16 +188,16 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
         className="flex w-full items-center gap-2 px-3 py-2 text-left text-fg-muted transition-colors hover:bg-black/5 dark:hover:bg-white/5"
       >
         {paused === active.length
-          ? <PauseCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+          ? <PauseCircle className="h-3.5 w-3.5 shrink-0 text-warning-fg" />
           : <Workflow className="h-3.5 w-3.5 shrink-0 text-accent-strong" />}
         <span className="min-w-0 flex-1 truncate">
           <span className="font-semibold text-fg ">{summary}</span>
-          {pausedNote && <span className="text-amber-700 dark:text-amber-400">{pausedNote}</span>}
+          {pausedNote && <span className="text-warning-fg">{pausedNote}</span>}
           {/* El único sitio donde conviven los dos estados: automatizaciones
               nuevas apagadas y algo que sigue en marcha. Sin esta frase parece
               que el interruptor falló. */}
           {botDisabled && moving > 0 && (
-            <span className="text-amber-700 dark:text-amber-400">
+            <span className="text-warning-fg">
               {' · '}
               <ZapOff className="inline h-3 w-3 align-[-2px]" aria-hidden="true" /> Sin automatizaciones nuevas: {moving === 1 ? 'esta sigue' : 'estas siguen'} en marcha
             </span>
@@ -211,14 +211,14 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
           {active.map(execution => (
             <article
               key={execution.id}
-              className="rounded-xl border border-line bg-white px-3 py-2 dark:bg-surface"
+              className="rounded-xl border border-line bg-surface px-3 py-2"
             >
               <header className="flex items-start gap-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg ">
                     {execution.rule_name}
                   </span>
-                  <span className="block truncate text-[10px] text-fg-muted ">
+                  <span className="block truncate text-xs text-fg-muted ">
                     {executionSourceLabel(execution)}
                   </span>
                 </span>
@@ -232,7 +232,7 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
                     onSuccess: () => toast.success('Automatización cancelada'),
                     onError: error => toast.error(extractErrorMessage(error)),
                   })}
-                  className="flex h-6 shrink-0 items-center gap-1 rounded-lg border border-red-500 px-2 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-wait disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950/30"
+                  className="flex h-6 shrink-0 items-center gap-1 rounded-lg border border-danger px-2 text-xs font-semibold text-danger-fg transition-colors hover:bg-danger-soft disabled:cursor-wait disabled:opacity-40"
                 >
                   {cancelExecution.isPending && cancelExecution.variables === execution.id
                     ? <Loader2 className="h-3 w-3 animate-spin" />
@@ -246,7 +246,7 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
                   {execution.action_results.map((step, index) => {
                     const detail = stepDetail(step)
                     return (
-                      <li key={index} className="flex items-start gap-1.5 text-[11px] text-fg-muted ">
+                      <li key={index} className="flex items-start gap-1.5 text-xs text-fg-muted ">
                         <StepIcon status={step.status} />
                         <span className="min-w-0 flex-1">
                           <span className="text-fg ">
@@ -260,9 +260,9 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
                 </ol>
               )}
 
-              <p className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${
+              <p className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${
  execution.status === AutomationExecutionStatus.Paused
- ? 'text-amber-700 dark:text-amber-400'
+ ? 'text-warning-fg'
  : 'text-accent-strong dark:text-accent'
  }`}>
                 {execution.status === AutomationExecutionStatus.Running

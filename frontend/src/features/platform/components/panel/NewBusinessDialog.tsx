@@ -45,7 +45,7 @@ export function NewBusinessDialog() {
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
-        <DialogPrimitive.Content className={`${dialogContentPositionClass} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl sm:p-8 dark:bg-surface`} onOpenAutoFocus={(evento) => { evento.preventDefault(); nombreRef.current?.focus(); }} onEscapeKeyDown={(evento) => { if (crear.isPending) evento.preventDefault(); }} onPointerDownOutside={(evento) => { if (crear.isPending) evento.preventDefault(); }}>
+        <DialogPrimitive.Content className={`${dialogContentPositionClass} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xl sm:p-8`} onOpenAutoFocus={(evento) => { evento.preventDefault(); nombreRef.current?.focus(); }} onEscapeKeyDown={(evento) => { if (crear.isPending) evento.preventDefault(); }} onPointerDownOutside={(evento) => { if (crear.isPending) evento.preventDefault(); }}>
       {credenciales ? (
         <div>
           <DialogPrimitive.Title className="text-xl font-bold tracking-[-0.025em] text-fg dark:text-white">Negocio creado</DialogPrimitive.Title>
@@ -91,7 +91,7 @@ export function NewBusinessDialog() {
         {crear.isError && <div className="mt-5"><AvisoError mensaje={mensajeDeError(crear.error)} /></div>}
 
         <div className="mt-7 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end dark:border-white/10">
-          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} className="h-11 rounded-xl border border-line px-5 text-sm font-semibold text-fg-muted transition hover:bg-gray-50 hover:text-fg disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">Cancelar</button>
+          <button type="button" onClick={() => setAbierto(false)} disabled={crear.isPending} className="h-11 rounded-xl border border-line px-5 text-sm font-semibold text-fg-muted transition hover:bg-subtle/90 hover:text-fg disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">Cancelar</button>
           <button type="submit" disabled={crear.isPending} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
             {crear.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {crear.isPending ? "Preparando negocio…" : "Crear negocio"}
@@ -120,7 +120,7 @@ function CampoNegocio({ label, icon: Icon, optional = false, ref, ...input }: Ca
         {label}
         {optional && <span className="text-xs font-medium text-fg-muted ">Opcional</span>}
       </label>
-      <span className="flex overflow-hidden rounded-xl border border-line bg-gray-50/70 transition focus-within:border-accent focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10 dark:border-white/10 dark:bg-[#0b0e18] dark:focus-within:bg-[#0b0e18]">
+      <span className="flex overflow-hidden rounded-xl border border-line bg-subtle/70 transition focus-within:border-accent focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10 dark:border-white/10 dark:bg-subtle dark:focus-within:bg-subtle">
         <span className="flex w-11 shrink-0 items-center justify-center border-r border-line text-fg-muted dark:border-white/10 "><Icon className="h-4 w-4" aria-hidden="true" /></span>
         <input id={id} ref={ref} className="h-11 w-full bg-transparent px-3 text-sm text-fg outline-none placeholder:text-fg-muted/70 dark:text-white" {...input} />
       </span>

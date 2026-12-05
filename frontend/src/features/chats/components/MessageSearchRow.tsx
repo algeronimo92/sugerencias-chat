@@ -39,7 +39,7 @@ export function MessageSearchRow({ hit, search, isSelected, onClick }: Props) {
       className={`mx-2 my-0.5 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${
  isSelected
  ? 'bg-accent/10 ring-1 ring-inset ring-accent/15 dark:bg-accent/15 dark:ring-accent/20'
- : 'hover:bg-subtle dark:hover:bg-subtle'
+ : 'hover:bg-subtle'
  }`}
     >
       <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-sm font-bold text-white shadow-sm">
@@ -48,7 +48,7 @@ export function MessageSearchRow({ hit, search, isSelected, onClick }: Props) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate text-sm font-medium text-fg ">{hitName(hit)}</span>
-          <time dateTime={hit.sent_at ?? undefined} className="shrink-0 text-[11px] text-fg-muted ">
+          <time dateTime={hit.sent_at ?? undefined} className="shrink-0 text-xs text-fg-muted ">
             {formatHitDate(hit.sent_at)}
           </time>
         </div>

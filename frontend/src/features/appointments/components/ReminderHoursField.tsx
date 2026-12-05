@@ -46,7 +46,7 @@ export function ReminderHoursField({ value, disabled, onChange }: Props) {
             />
           </div>
           {invalid && (
-            <p id="reminder-hours-error" role="alert" className="text-xs text-red-500 dark:text-red-400">
+            <p id="reminder-hours-error" role="alert" className="text-xs text-danger-fg">
               La hora de fin tiene que ser posterior a la de inicio.
             </p>
           )}

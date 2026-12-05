@@ -23,10 +23,10 @@ interface Props {
 // En el celular el chip mide 32 px y su botón lo ocupa entero (self-stretch):
 // antes el área tocable era el texto, de 17 px de alto.
 const chipClass = (active: boolean) =>
-  `flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium outline-none md:min-h-0 md:px-2.5 md:py-1 md:text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 ${
+  `flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium outline-none md:min-h-0 md:px-2.5 md:py-1 md:text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 ${
  active
  ? 'border-accent/50 bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent'
- : 'border-line text-fg-muted hover:bg-subtle hover:text-fg dark:border-line dark:hover:text-fg'
+ : 'border-line text-fg-muted hover:bg-subtle hover:text-fg'
  }`
 
 /** Fila de vistas de un click sobre la lista de chats. */
@@ -106,7 +106,7 @@ export function ChatViewChips({ filters, onChange, canSave }: Props) {
             maxLength={30}
             placeholder="Nombre de la vista"
             aria-label="Nombre de la vista"
-            className="h-8 w-36 rounded-full border border-accent/50 bg-white px-2.5 text-xs text-fg outline-none md:h-6 md:text-[11px] dark:bg-surface-raised "
+            className="h-8 w-36 rounded-full border border-accent/50 bg-surface px-2.5 text-xs text-fg outline-none md:h-6 md:text-xs dark:bg-surface-raised "
           />
         </form>
       )}

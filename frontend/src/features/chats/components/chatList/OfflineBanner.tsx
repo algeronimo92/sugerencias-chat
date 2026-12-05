@@ -39,14 +39,14 @@ export function OfflineBanner({ onRefresh }: { onRefresh: () => Promise<void> })
   if (!showOfflineBanner) return null;
 
   return (
-    <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+    <div className="flex items-center gap-2 border-b border-warning/30 bg-warning-soft px-4 py-2 text-xs text-warning-fg dark:border-warning/60">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">Sin conexión en tiempo real</span>
       <button
         type="button"
         onClick={handleRefresh}
         disabled={isManualRefreshing}
-        className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-semibold transition-colors hover:bg-amber-100 disabled:opacity-50 dark:hover:bg-amber-900/40"
+        className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-semibold transition-colors hover:bg-warning-soft disabled:opacity-50"
       >
         <RefreshCw
           className={`h-3 w-3 ${isManualRefreshing ? "animate-spin" : ""}`}

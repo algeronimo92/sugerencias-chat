@@ -21,7 +21,7 @@ const tabClass = (active: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent/60 sm:min-h-9 ${
  active
  ? 'bg-accent/12 text-accent-strong dark:bg-accent/20 dark:text-accent'
- : 'text-fg-muted hover:bg-subtle hover:text-fg dark:text-fg-muted dark:hover:bg-surface-raised dark:hover:text-fg'
+ : 'text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised'
  }`
 
 export function CatalogsPage() {
@@ -36,7 +36,7 @@ export function CatalogsPage() {
           <div
             role="group"
             aria-label="Catálogos disponibles"
-            className="mt-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-white p-1 dark:bg-surface sm:w-fit"
+            className="mt-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-surface p-1 sm:w-fit"
           >
             {TABS.map(({ key, label, icon: Icon }) => (
               <button

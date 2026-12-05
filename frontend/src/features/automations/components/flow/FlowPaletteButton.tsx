@@ -16,14 +16,14 @@ export function FlowPaletteButton({ item, onAdd }: { item: FlowPaletteItem; onAd
   return (
     <Tooltip
       side="right"
-      content={<><span className="block">{description}</span><span className="mt-1 block text-[11px] font-normal opacity-75">Clic para agregarlo o arrástralo al lienzo.</span></>}
+      content={<><span className="block">{description}</span><span className="mt-1 block text-xs font-normal opacity-75">Clic para agregarlo o arrástralo al lienzo.</span></>}
     >
       <button
         type="button"
         draggable
         onDragStart={event => event.dataTransfer.setData('application/x-flow-palette', type)}
         onClick={() => onAdd(type)}
-        className="group mb-2 flex min-h-12 w-full cursor-grab items-center gap-3 rounded-xl border border-line bg-subtle px-3 py-3 text-left text-sm font-semibold text-gray-800 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing dark:bg-white/[0.03] dark:text-fg dark:transition-colors dark:hover:bg-white/5"
+        className="group mb-2 flex min-h-12 w-full cursor-grab items-center gap-3 rounded-xl border border-line bg-subtle px-3 py-3 text-left text-sm font-semibold text-fg hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing dark:bg-white/[0.03] dark:transition-colors dark:hover:bg-white/5"
       >
         <Icon className={`h-5 w-5 shrink-0 ${FLOW_TONES[flowTone(type)].icon}`} aria-hidden="true" />
         <span className="min-w-0 flex-1 leading-snug">{label}</span>

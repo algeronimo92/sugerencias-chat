@@ -24,7 +24,7 @@ import { useCalendarEventTemplate, useSaveCalendarEventTemplate } from '../queri
 import type { CalendarEventTemplate } from '../types'
 import { PieceLine, type MoveDirection } from '../../../shared/ui/PieceLine'
 
-const sectionLabel = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted '
+const sectionLabel = 'text-xs font-semibold uppercase tracking-wide text-fg-muted '
 // Neutro a propósito: el acento queda solo para foco y destino del arrastre.
 const paletteClass = 'inline-flex h-7 cursor-grab items-center gap-1 rounded-md border border-line px-2 text-xs text-fg outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing '
 
@@ -38,7 +38,7 @@ export function CalendarEventTemplateEditor() {
     return <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando plantilla" />
   }
   if (isError || !data) {
-    return <p className="text-xs text-red-500 dark:text-red-400">No se pudo cargar la plantilla del evento.</p>
+    return <p className="text-xs text-danger-fg">No se pudo cargar la plantilla del evento.</p>
   }
   // El borrador nace de la primera plantilla leída y sigue vivo al guardar:
   // la respuesta es la misma plantilla y "sin cambios" sale de comparar.
@@ -148,7 +148,7 @@ function TemplateEditor({ template }: { template: CalendarEventTemplate }) {
     <div className="space-y-3">
       <div className="space-y-1.5">
         <p className={sectionLabel}>Piezas</p>
-        <p className="text-[11px] text-fg-muted ">
+        <p className="text-xs text-fg-muted ">
           Arrastra un campo a una línea, o tócalo para sumarlo a la línea marcada. Las líneas cuyos campos quedan vacíos
           no aparecen en el evento.
         </p>
@@ -157,7 +157,7 @@ function TemplateEditor({ template }: { template: CalendarEventTemplate }) {
           { label: 'Personalizados', fields: template.fields.filter((field) => field.custom), withText: false },
         ].filter((group) => group.fields.length > 0).map((group) => (
           <div key={group.label} className="flex flex-wrap items-center gap-1">
-            <span className="w-full text-[11px] text-fg-muted ">{group.label}</span>
+            <span className="w-full text-xs text-fg-muted ">{group.label}</span>
             {group.fields.map((field) => (
               <button
                 key={field.key}
@@ -230,12 +230,12 @@ function TemplateEditor({ template }: { template: CalendarEventTemplate }) {
 
       <div className="space-y-1.5">
         <p className={sectionLabel}>Así se verá (con una cita de ejemplo)</p>
-        <div className="rounded-xl border border-line bg-white p-3 dark:bg-surface-raised">
+        <div className="rounded-xl border border-line bg-surface p-3 dark:bg-surface-raised">
           <div className="flex items-start gap-2.5">
-            <span className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-wa-accent" aria-hidden="true" />
+            <span className="mt-1 h-3 w-3 shrink-0 rounded-sm bg-info" aria-hidden="true" />
             <div className="min-w-0">
               <p className="break-words text-sm font-medium text-fg ">{preview.title}</p>
-              <p className="text-[11px] text-fg-muted ">Miércoles, 21 de octubre · 10:00 – 11:00</p>
+              <p className="text-xs text-fg-muted ">Miércoles, 21 de octubre · 10:00 – 11:00</p>
             </div>
           </div>
           {preview.description && (
@@ -248,7 +248,7 @@ function TemplateEditor({ template }: { template: CalendarEventTemplate }) {
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {save.isError && <p className="mr-auto text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>}
+        {save.isError && <p className="mr-auto text-xs text-danger-fg">{extractErrorMessage(save.error)}</p>}
         {save.isSuccess && !dirty && (
           <p className="mr-auto flex items-center gap-1 text-xs text-accent-strong dark:text-accent">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />

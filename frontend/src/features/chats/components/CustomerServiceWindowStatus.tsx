@@ -134,7 +134,7 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   // gratis, y pasado el plazo ya no se puede recuperar.
   if (data && adReplyRemaining > 0) {
     return (
-      <div className="flex gap-2 border-t border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+      <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2 text-xs text-info-fg">
         <Megaphone className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
           <span className="font-semibold">Llegó por un anuncio.</span> Si le respondes en los próximos{' '}
@@ -146,11 +146,11 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   }
   if (data && !isOpen && freeEntryRemaining > 0) {
     return (
-      <div className="flex gap-2 border-t border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
+      <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2.5 text-xs text-info-fg">
         <BadgePercent className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <p className="font-semibold">Venció la ventana de 24 h, pero las plantillas son gratis</p>
-          <p className="mt-0.5 text-[11px] opacity-80">
+          <p className="mt-0.5 text-xs opacity-80">
             WhatsApp solo acepta plantillas aprobadas hasta que el cliente vuelva a escribir. Como llegó por un anuncio,
             Meta no cobra ningún mensaje hasta el {formatExpiry(data.free_entry_point_expires_at as string)}, ni siquiera
             los de marketing.
@@ -166,7 +166,7 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
         <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <p className="font-semibold text-fg ">Todavía no te escribió</p>
-          <p className="mt-0.5 text-[11px] opacity-80">
+          <p className="mt-0.5 text-xs opacity-80">
             Inicia tú la conversación. Si el mensaje no llega, usa una plantilla aprobada de WhatsApp.
           </p>
         </div>
@@ -175,11 +175,11 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   }
   if (!isOpen) {
     return (
-      <div className="flex gap-2 border-t border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+      <div className="flex gap-2 border-t border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
         <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <p className="font-semibold">Venció el plazo de 24 h para responder</p>
-          <p className="mt-0.5 text-[11px] opacity-80">
+          <p className="mt-0.5 text-xs opacity-80">
             Pasó más de un día desde el último mensaje del cliente. Puedes intentar enviar igual, pero WhatsApp podría
             limitarlo o rechazarlo. Para que llegue seguro, usa una plantilla oficial aprobada.
           </p>
@@ -188,7 +188,7 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
     )
   }
   return (
-    <div className="flex gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+    <div className="flex gap-2 border-t border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg">
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <p>
         <span className="font-semibold">Quedan {formatRemaining(remaining)} para responder.</span> Envía el seguimiento

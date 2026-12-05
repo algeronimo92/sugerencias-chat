@@ -106,7 +106,7 @@ export function StageColorPicker({ value, onChange, label }: Props) {
         spellCheck={false}
         maxLength={7}
         placeholder="#0EA5E9"
-        className="h-10 bg-white font-mono uppercase dark:bg-surface-raised"
+        className="h-10 bg-surface font-mono uppercase dark:bg-surface-raised"
       />
     </div>
   )

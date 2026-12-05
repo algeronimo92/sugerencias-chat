@@ -33,7 +33,7 @@ export function ReminderCard() {
       {isLoading ? (
         <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando recordatorios" />
       ) : isError || !data ? (
-        <p className="text-xs text-red-500 dark:text-red-400">No se pudieron cargar los recordatorios.</p>
+        <p className="text-xs text-danger-fg">No se pudieron cargar los recordatorios.</p>
       ) : (
         <ReminderForm settings={data} />
       )}
@@ -180,7 +180,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
         <Button variant="ghost" size="sm" className="mr-auto" onClick={() => setHistoryOpen(true)}>
           <History className="h-3.5 w-3.5" aria-hidden="true" /> Ver historial
         </Button>
-        {save.isError && <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>}
+        {save.isError && <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(save.error)}</p>}
         {save.isSuccess && !dirty && (
           <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">
             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
@@ -204,7 +204,7 @@ function Readiness({ settings }: { settings: ReminderSettings }) {
   ].filter(Boolean) as string[]
   if (missing.length === 0) return null
   return (
-    <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+    <ul className="space-y-1 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg">
       {missing.map(text => <li key={text}>{text}</li>)}
     </ul>
   )

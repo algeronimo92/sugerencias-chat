@@ -16,7 +16,7 @@ export function AttachmentPreview({ attachment }: { attachment: PreviewableMedia
   if (attachment.content_type.startsWith('video/')) {
     return <video src={url} preload="metadata" className="h-16 w-16 rounded-lg border border-line bg-black object-contain " />
   }
-  return <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[9px] text-fg-muted dark:bg-surface">
+  return <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-fg-muted">
     <Paperclip className="h-2.5 w-2.5" />{attachment.filename || attachment.content_type}
   </span>
 }
@@ -37,7 +37,7 @@ export function MediaAssetField({ mediaAssetId, mediaAssets, kind, onChange }: {
     </button>
     {selected && <div className="flex items-center gap-2">
       <AttachmentPreview attachment={selected} />
-      <span className="min-w-0 flex-1 truncate text-[11px] text-fg-muted">{selected.filename}</span>
+      <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{selected.filename}</span>
     </div>}
     {picking && <MediaLibraryPicker
       selectedIds={new Set(mediaAssetId ? [mediaAssetId] : [])}

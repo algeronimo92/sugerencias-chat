@@ -95,7 +95,7 @@ function ParamField({ param, value, disabledReason, disabled, onChange }: {
     <div>
       <label htmlFor={id} className={labelClass}>{param.label}</label>
       <Field id={id} param={param} value={value} disabled={disabled || Boolean(disabledReason)} onChange={onChange} />
-      {hint && <p className="mt-1 text-[11px] text-fg-muted ">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-muted ">{hint}</p>}
     </div>
   )
 }
@@ -124,7 +124,7 @@ export function ModelParamsEditor({ title, schema, overrides, disabled, onSave }
     <section aria-label={title} className="space-y-3 rounded-lg border border-line/70 p-3 ">
       <div>
         <h4 className="text-xs font-semibold text-fg ">{title} · {schema.label}</h4>
-        <p className="text-[11px] text-fg-muted ">
+        <p className="text-xs text-fg-muted ">
           {customized ? `${customized} ajuste${customized === 1 ? '' : 's'} personalizado${customized === 1 ? '' : 's'}` : 'Valores por defecto'}
           {schema.note ? ` · ${schema.note}` : ''}
         </p>

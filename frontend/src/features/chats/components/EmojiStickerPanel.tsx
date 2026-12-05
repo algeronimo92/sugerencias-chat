@@ -67,7 +67,7 @@ export function EmojiStickerPanel({
         <div
           role="dialog"
           aria-label="Emojis y stickers"
-          className="absolute bottom-full left-0 z-30 mb-2 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-line bg-white shadow-xl animate-[ui-popover-in_140ms_ease-out] dark:bg-surface-raised"
+          className="absolute bottom-full left-0 z-30 mb-2 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-line bg-surface shadow-xl animate-[ui-popover-in_140ms_ease-out] dark:bg-surface-raised"
         >
           <div className="border-b border-line p-1.5 " role="tablist" aria-label="Emojis o stickers">
             <div className="flex rounded-lg bg-subtle p-0.5 dark:bg-surface">
@@ -80,8 +80,8 @@ export function EmojiStickerPanel({
                   onClick={() => setTab(id)}
                   className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
  tab === id
- ? 'bg-white text-fg shadow-sm dark:bg-subtle dark:text-fg'
- : 'text-fg-muted dark:text-fg-muted'
+ ? 'bg-surface text-fg shadow-sm dark:bg-subtle'
+ : 'text-fg-muted'
  }`}
                 >
                   {id === 'emoji' ? 'Emojis' : 'Stickers'}
@@ -175,7 +175,7 @@ function StickerGrid({ onSelect }: { onSelect: (asset: MediaAsset) => void }) {
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={upload.isPending}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-strong disabled:opacity-60"
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-accent-fill px-3 py-1.5 text-sm font-medium text-on-accent transition-colors hover:bg-accent-fill/90 disabled:opacity-60"
                 >
                   {upload.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Subir sticker

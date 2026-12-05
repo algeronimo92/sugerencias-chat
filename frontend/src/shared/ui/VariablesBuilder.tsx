@@ -14,7 +14,7 @@ import {
 import { cn } from '../utils/cn'
 import { PieceLine, type MoveDirection } from './PieceLine'
 
-const paletteClass = 'inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs text-fg outline-none transition-colors hover:border-accent/50 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:bg-surface '
+const paletteClass = 'inline-flex h-7 cursor-grab items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs text-fg outline-none transition-colors hover:border-accent/50 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 '
 
 export interface VariableFieldGroup {
   id: string
@@ -117,7 +117,7 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
         </button>
         {groups.filter(group => group.fields.length > 0).map(group => (
           <div key={group.id} className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted ">{group.label}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted ">{group.label}</p>
             <div className="flex flex-wrap gap-1">
               {group.fields.map(field => (
                 <button
@@ -169,7 +169,7 @@ export function VariablesBuilder({ groups, labels, variables, draft, rendered, r
                 onTextChange={(index, text) => onChange(updatePiece(draft, { zone, index }, text))}
                 onMove={moveWithKeys(zone)}
               />
-              <p className="mt-1.5 text-[11px] text-fg-muted ">
+              <p className="mt-1.5 text-xs text-fg-muted ">
                 {renderedLabel}:{' '}
                 <span className={rendered[zone] ? 'font-medium text-fg ' : 'italic'}>
                   {rendered[zone] || 'falta armarla'}

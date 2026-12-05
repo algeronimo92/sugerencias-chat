@@ -20,7 +20,7 @@ function StageBadge({ stage }: { stage: string }) {
   // con su clave legible y en gris.
   const definition = useLeadStageCatalog().get(stage)
   return (
-    <span style={stageColorStyle(definition.color)} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STAGE_BADGE_CLASS}`}>
+    <span style={stageColorStyle(definition.color)} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${STAGE_BADGE_CLASS}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${STAGE_DOT_CLASS}`} />
       {definition.name}
     </span>
@@ -53,30 +53,30 @@ export function StageChangeCard({ activity }: { activity: LeadActivity }) {
 
   return (
     <div className="my-2 flex justify-center">
-      <div className="max-w-[85%] rounded-xl border border-line bg-white px-3.5 py-2 text-center shadow-sm dark:bg-surface-raised">
+      <div className="max-w-[85%] rounded-xl border border-line bg-surface px-3.5 py-2 text-center shadow-sm dark:bg-surface-raised">
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <GitCommitHorizontal className="h-3.5 w-3.5 text-fg-muted " />
           {oldStage && <StageBadge stage={oldStage} />}
           {oldStage && <ArrowRight className="h-3 w-3 text-bubble-faint" />}
           <StageBadge stage={newStage} />
         </div>
-        <p className="mt-1 text-[11px] text-fg-muted ">
+        <p className="mt-1 text-xs text-fg-muted ">
           Movido por {actorLabel(activity)} · {formatMessageTime(activity.created_at)}
         </p>
         {triggerParsed && (triggerParsed.text || triggerParsed.label) && (
-          <p className="mx-auto mt-1.5 max-w-prose border-l-2 border-accent/50 pl-2 text-left text-[11px] italic leading-relaxed text-gray-600 dark:text-gray-300">
+          <p className="mx-auto mt-1.5 max-w-prose border-l-2 border-accent/50 pl-2 text-left text-xs italic leading-relaxed text-fg-muted dark:text-fg">
             {triggerParsed.kind === 'text'
               ? `«${triggerParsed.text}»`
               : `${triggerParsed.label}${triggerParsed.text ? ` · «${triggerParsed.text}»` : ''}`}
           </p>
         )}
         {reason && (
-          <p className={`mx-auto mt-1.5 max-w-prose text-left text-[11px] leading-relaxed text-fg-muted ${!expanded && isLongReason ? 'line-clamp-2' : ''}`}>
+          <p className={`mx-auto mt-1.5 max-w-prose text-left text-xs leading-relaxed text-fg-muted ${!expanded && isLongReason ? 'line-clamp-2' : ''}`}>
             {reason}
           </p>
         )}
         {isLongReason && (
-          <Button variant="ghost" size="sm" className="mt-1 !h-6 text-[11px]" onClick={() => setExpanded((v) => !v)}>
+          <Button variant="ghost" size="sm" className="mt-1 !h-6 text-xs" onClick={() => setExpanded((v) => !v)}>
             {expanded ? 'Ver menos' : 'Ver razón completa'}
           </Button>
         )}

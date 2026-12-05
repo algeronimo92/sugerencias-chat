@@ -102,9 +102,9 @@ export function ExportMenu({ isAdmin, days }: Props) {
           ref={menuRef}
           role="menu"
           aria-label="Exportar a Excel"
-          className="absolute right-0 top-full z-30 mt-1 w-80 sm:top-11 sm:mt-0 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-2 shadow-xl dark:bg-surface-raised"
+          className="absolute right-0 top-full z-30 mt-1 w-80 sm:top-11 sm:mt-0 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-2 shadow-xl dark:bg-surface-raised"
         >
-          <p className="px-2 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-fg-muted ">
+          <p className="px-2 pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-fg-muted ">
             Exportar a Excel · últimos {days} días
           </p>
           {reports.map((report) => (
@@ -128,11 +128,11 @@ export function ExportMenu({ isAdmin, days }: Props) {
             </button>
           ))}
           {!withReports && (
-            <p className="px-2 pb-1 pt-1.5 text-[11px] text-fg-muted ">
+            <p className="px-2 pb-1 pt-1.5 text-xs text-fg-muted ">
               {upsell('dashboard.reports_export')}
             </p>
           )}
-          <p className="px-2 pb-1 pt-1.5 text-[11px] text-fg-muted ">
+          <p className="px-2 pb-1 pt-1.5 text-xs text-fg-muted ">
             {isAdmin
               ? 'Siempre de todo el equipo. Queda registrado quién descarga cada archivo.'
               : 'Siempre de todo el equipo, sin teléfonos ni DNI. Queda registrado quién descarga cada archivo.'}

@@ -85,7 +85,7 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
   return (
     <section
       aria-label="Primeros pasos"
-      className="shrink-0 border-b border-line bg-white px-3 py-2 sm:px-5 dark:bg-surface"
+      className="shrink-0 border-b border-line bg-surface px-3 py-2 sm:px-5"
     >
       <div className="flex items-center gap-3">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent">
@@ -102,7 +102,7 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
             <span className="block truncate text-xs font-semibold text-fg ">
               Primeros pasos
             </span>
-            <span className="block text-[11px] text-fg-muted ">
+            <span className="block text-xs text-fg-muted ">
               {data.completed} de {data.total} listos
             </span>
           </span>
@@ -154,12 +154,12 @@ export function OnboardingChecklist({ enabled, pathname, onOpenSettings, onNavig
                 )}
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block text-xs font-medium ${step.done ? 'text-fg-muted line-through dark:text-fg-muted' : 'text-fg dark:text-fg'}`}
+                    className={`block text-xs font-medium ${step.done ? 'text-fg-muted line-through' : 'text-fg'}`}
                   >
                     {meta.title}
                     {step.optional && <span className="ml-1 font-normal text-fg-muted ">(opcional)</span>}
                   </span>
-                  <span className="block text-[11px] leading-snug text-fg-muted ">
+                  <span className="block text-xs leading-snug text-fg-muted ">
                     {meta.description}
                   </span>
                 </span>

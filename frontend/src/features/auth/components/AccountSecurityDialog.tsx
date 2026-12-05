@@ -87,13 +87,13 @@ export function AccountSecurityDialog({ onClose }: Props) {
     <Dialog.Root open onOpenChange={open => { if (!open && !recoveryCodes) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content onEscapeKeyDown={event => { if (recoveryCodes) event.preventDefault() }} onPointerDownOutside={event => { if (recoveryCodes) event.preventDefault() }} className={`${dialogContentPositionClass} flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-white shadow-xl dark:bg-surface`}>
+        <Dialog.Content onEscapeKeyDown={event => { if (recoveryCodes) event.preventDefault() }} onPointerDownOutside={event => { if (recoveryCodes) event.preventDefault() }} className={`${dialogContentPositionClass} flex max-h-[85vh] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl`}>
           <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3 ">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-accent" />
               <Dialog.Title className="text-sm font-semibold text-fg ">Acceso y seguridad</Dialog.Title>
             </div>
-            <button type="button" onClick={onClose} disabled={!!recoveryCodes} aria-label="Cerrar" className="text-fg-muted hover:text-gray-600 disabled:opacity-40 dark:hover:text-gray-300"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onClose} disabled={!!recoveryCodes} aria-label="Cerrar" className="text-fg-muted hover:text-fg-muted disabled:opacity-40 dark:hover:text-fg"><X className="h-4 w-4" /></button>
           </div>
 
           <div className="flex-1 space-y-6 overflow-y-auto p-4">
@@ -103,23 +103,23 @@ export function AccountSecurityDialog({ onClose }: Props) {
                   <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg "><KeyRound className="h-4 w-4" /> PIN rápido</h2>
                   <p className="mt-0.5 text-xs text-fg-muted">Sólo funciona en este dispositivo.</p>
                 </div>
-                {pinStatus?.available && <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-700 dark:bg-green-950 dark:text-green-300">Activo</span>}
+                {pinStatus?.available && <span className="rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success-fg">Activo</span>}
               </div>
 
               {isLoadingPin ? <Loader2 className="h-4 w-4 animate-spin text-fg-muted" /> : (
                 <form onSubmit={submitPin} className="space-y-3 rounded-lg bg-subtle p-3 dark:bg-surface-raised/60">
-                  {invalid && <p className="text-xs text-red-500">{invalid}</p>}
-                  {setupPin.error && <p className="text-xs text-red-500">{extractErrorMessage(setupPin.error)}</p>}
-                  {removePin.error && <p className="text-xs text-red-500">{extractErrorMessage(removePin.error)}</p>}
-                  {saved && <p className="text-xs text-green-600 dark:text-green-400">PIN configurado correctamente.</p>}
+                  {invalid && <p className="text-xs text-danger-fg">{invalid}</p>}
+                  {setupPin.error && <p className="text-xs text-danger-fg">{extractErrorMessage(setupPin.error)}</p>}
+                  {removePin.error && <p className="text-xs text-danger-fg">{extractErrorMessage(removePin.error)}</p>}
+                  {saved && <p className="text-xs text-success-fg">PIN configurado correctamente.</p>}
                   <div className="grid grid-cols-2 gap-2">
                     <div><label htmlFor="security-pin" className={labelClass}>{pinStatus?.available ? 'Nuevo PIN' : 'PIN'}</label><Input id="security-pin" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))} inputMode="numeric" autoComplete="new-password" maxLength={PIN_LENGTH} placeholder={`${PIN_LENGTH} dígitos`} /></div>
                     <div><label htmlFor="security-pin-confirm" className={labelClass}>Repetir PIN</label><Input id="security-pin-confirm" value={confirmPin} onChange={event => setConfirmPin(event.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH))} inputMode="numeric" autoComplete="new-password" maxLength={PIN_LENGTH} placeholder={`${PIN_LENGTH} dígitos`} /></div>
                   </div>
-                  {confirmPin && pin !== confirmPin && <p className="text-[11px] text-red-500">Los PIN no coinciden.</p>}
+                  {confirmPin && pin !== confirmPin && <p className="text-xs text-danger-fg">Los PIN no coinciden.</p>}
                   <div><label htmlFor="security-password" className={labelClass}>Contraseña actual para confirmar</label><Input id="security-password" name="current_password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" /></div>
                   <div className="flex items-center justify-between gap-2">
-                    {pinStatus?.available ? <button type="button" disabled={removePin.isPending} onClick={() => removePin.mutate()} className="text-xs text-red-600 hover:underline dark:text-red-400">Quitar PIN</button> : <span />}
+                    {pinStatus?.available ? <button type="button" disabled={removePin.isPending} onClick={() => removePin.mutate()} className="text-xs text-danger-fg hover:underline">Quitar PIN</button> : <span />}
                     <Button type="submit" disabled={setupPin.isPending}>
                       {setupPin.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       {pinStatus?.available ? 'Cambiar PIN' : 'Crear PIN'}
@@ -136,11 +136,11 @@ export function AccountSecurityDialog({ onClose }: Props) {
                     <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg "><ShieldCheck className="h-4 w-4" /> Verificación en dos pasos</h2>
                     <p className="mt-1 text-xs text-fg-muted">Usa una app de autenticación con códigos de 6 dígitos. El PIN no reemplaza este paso.</p>
                   </div>
-                  {mfaStatus?.enabled && <span className="rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-700 dark:bg-green-950 dark:text-green-300">Activo</span>}
+                  {mfaStatus?.enabled && <span className="rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success-fg">Activo</span>}
                 </div>
 
                 {recoveryCodes ? (
-                  <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950/30">
+                  <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-3 dark:border-warning">
                     <p className="text-sm font-semibold">Guarda estos códigos de recuperación ahora</p>
                     <p className="text-xs text-fg-muted">Cada código sirve una sola vez. No se volverán a mostrar. Se cerraron las sesiones anteriores; al terminar, ingresa con tu contraseña y código.</p>
                     <ul className="grid grid-cols-2 gap-1 font-mono text-xs">{recoveryCodes.map(code => <li key={code}>{code}</li>)}</ul>
@@ -152,7 +152,7 @@ export function AccountSecurityDialog({ onClose }: Props) {
                     <p className="text-xs text-fg-muted">Para desactivar 2FA, confirma tu contraseña y un código de tu app o de recuperación.</p>
                     <Input aria-label="Contraseña para desactivar 2FA" type="password" autoComplete="current-password" value={mfaPassword} onChange={event => setMfaPassword(event.target.value)} placeholder="Contraseña actual" />
                     <Input aria-label="Código para desactivar 2FA" autoComplete="one-time-code" value={mfaCode} onChange={event => setMfaCode(event.target.value.trim())} placeholder="Código de verificación" />
-                    {disableMfa.error && <p className="text-xs text-red-500">{extractErrorMessage(disableMfa.error)}</p>}
+                    {disableMfa.error && <p className="text-xs text-danger-fg">{extractErrorMessage(disableMfa.error)}</p>}
                     <Button type="button" variant="secondary" disabled={disableMfa.isPending || !mfaPassword || !mfaCode} onClick={() => disableMfa.mutate({ currentPassword: mfaPassword, code: mfaCode }, { onSuccess: () => { setMfaPassword(''); setMfaCode('') } })}>Desactivar 2FA</Button>
                   </div>
                 ) : startMfa.data ? (
@@ -169,18 +169,18 @@ export function AccountSecurityDialog({ onClose }: Props) {
                     <details className="text-xs text-fg-muted">
                       <summary className="cursor-pointer font-semibold text-accent-strong dark:text-accent">¿No puedes escanearlo? Escribe la clave a mano</summary>
                       <p className="mt-2">Agrega una cuenta en tu app con esta clave (TOTP, SHA-1, 30 segundos):</p>
-                      <code className="mt-1 block break-all rounded bg-white p-2 text-sm text-fg select-all dark:bg-surface ">{startMfa.data.secret}</code>
+                      <code className="mt-1 block break-all rounded bg-surface p-2 text-sm text-fg select-all ">{startMfa.data.secret}</code>
                     </details>
                     <p className="text-xs text-fg-muted">2. Ingresa el código de 6 dígitos que muestra la app.</p>
                     <Input aria-label="Código para activar 2FA" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Código de 6 dígitos" />
-                    {confirmMfa.error && <p className="text-xs text-red-500">{extractErrorMessage(confirmMfa.error)}</p>}
+                    {confirmMfa.error && <p className="text-xs text-danger-fg">{extractErrorMessage(confirmMfa.error)}</p>}
                     <Button type="button" disabled={confirmMfa.isPending || mfaCode.length !== 6} onClick={() => confirmMfa.mutate(mfaCode, { onSuccess: data => { setMfaCode(''); setMfaPassword(''); setRecoveryCodes(data.recovery_codes) } })}>Activar 2FA</Button>
                   </div>
                 ) : (
                   <div className="space-y-3 rounded-lg bg-subtle p-3 dark:bg-surface-raised/60">
                     <p className="text-xs text-fg-muted">Confirma tu contraseña para comenzar. Activar 2FA cerrará las sesiones y PIN existentes.</p>
                     <Input aria-label="Contraseña para activar 2FA" type="password" autoComplete="current-password" value={mfaPassword} onChange={event => setMfaPassword(event.target.value)} placeholder="Contraseña actual" />
-                    {startMfa.error && <p className="text-xs text-red-500">{extractErrorMessage(startMfa.error)}</p>}
+                    {startMfa.error && <p className="text-xs text-danger-fg">{extractErrorMessage(startMfa.error)}</p>}
                     <Button type="button" disabled={startMfa.isPending || !mfaPassword} onClick={() => startMfa.mutate(mfaPassword, { onSuccess: () => setMfaPassword('') })}>Configurar 2FA</Button>
                   </div>
                 )}
@@ -196,20 +196,20 @@ export function AccountSecurityDialog({ onClose }: Props) {
                   <div key={session.id} className="flex items-center gap-3 rounded-lg border border-line p-3 ">
                     <Laptop className="h-4 w-4 shrink-0 text-fg-muted" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-fg ">{session.device_name} {session.current && <span className="text-accent">· actual</span>}</p>
-                      <p className="text-[10px] text-fg-muted">Último uso: {formatDate(session.last_used_at)} · {session.auth_method === 'pin' ? 'PIN' : 'contraseña'}</p>
+                      <p className="truncate text-xs font-medium text-fg ">{session.device_name} {session.current && <span className="text-accent-strong">· actual</span>}</p>
+                      <p className="text-xs text-fg-muted">Último uso: {formatDate(session.last_used_at)} · {session.auth_method === 'pin' ? 'PIN' : 'contraseña'}</p>
                     </div>
-                    {!session.current && <button type="button" disabled={revokeSession.isPending} onClick={() => revokeSession.mutate(session.id)} aria-label={`Cerrar sesión en ${session.device_name}`} title="Cerrar esta sesión" className="rounded-md p-2 text-fg-muted hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>}
+                    {!session.current && <button type="button" disabled={revokeSession.isPending} onClick={() => revokeSession.mutate(session.id)} aria-label={`Cerrar sesión en ${session.device_name}`} title="Cerrar esta sesión" className="rounded-md p-2 text-fg-muted hover:bg-danger-soft hover:text-danger-fg"><Trash2 className="h-3.5 w-3.5" /></button>}
                   </div>
                 ))}
               </div>
             </section>
 
-            <section className="rounded-lg border border-red-200 p-3 dark:border-red-900">
-              <h2 className="text-sm font-semibold text-red-700 dark:text-red-300">¿Perdiste un equipo?</h2>
+            <section className="rounded-lg border border-danger/30 p-3">
+              <h2 className="text-sm font-semibold text-danger-fg">¿Perdiste un equipo?</h2>
               <p className="mb-3 mt-1 text-xs text-fg-muted">Cierra todas las sesiones y elimina los PIN de todos tus dispositivos.</p>
-              {logoutAll.error && <p className="mb-2 text-xs text-red-500">{extractErrorMessage(logoutAll.error)}</p>}
-              <Button variant="secondary" disabled={logoutAll.isPending} onClick={() => logoutAll.mutate()} className="text-red-600 dark:text-red-400">
+              {logoutAll.error && <p className="mb-2 text-xs text-danger-fg">{extractErrorMessage(logoutAll.error)}</p>}
+              <Button variant="secondary" disabled={logoutAll.isPending} onClick={() => logoutAll.mutate()} className="text-danger-fg">
                 {logoutAll.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}
                 Cerrar sesión en todos los dispositivos
               </Button>

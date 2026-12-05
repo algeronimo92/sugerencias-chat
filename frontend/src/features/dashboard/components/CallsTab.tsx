@@ -35,7 +35,7 @@ function CauseList({ causes, total }: { causes: Cause[]; total: number }) {
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
             <div className="h-full rounded-full bg-viz-failed dark:bg-viz-failed-dark" style={{ width: `${(cause.count / max) * 100}%` }} />
           </div>
-          <p className="mt-1 text-[11px] text-fg-muted ">
+          <p className="mt-1 text-xs text-fg-muted ">
             <span className="font-medium">{GROUP_LABELS[cause.group] ?? cause.group}</span>
             {cause.action ? ` · ${cause.action}` : ''}
           </p>
@@ -51,7 +51,7 @@ function HoursBars({ hours }: { hours: Calls['by_hour'] }) {
   return (
     <ul className="space-y-1.5" aria-label="Llamadas de clientes por hora">
       {hours.map(slot => (
-        <li key={slot.hour} className="flex items-center gap-2 text-[11px] text-fg-muted ">
+        <li key={slot.hour} className="flex items-center gap-2 text-xs text-fg-muted ">
           <span className="w-10 shrink-0 tabular-nums">{String(slot.hour).padStart(2, '0')}:00</span>
           <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
             <span className="h-full bg-accent-strong" style={{ width: `${(slot.answered / max) * 100}%` }} />
@@ -88,7 +88,7 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {accountIssues.length > 0 && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 lg:col-span-2 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-xs text-warning-fg lg:col-span-2 dark:border-warning/60">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             {accountIssues.map(cause => (
@@ -99,7 +99,7 @@ export function CallsTab({ data, days, onOpenChat }: Props) {
       )}
 
       {isAnswerRateLow(calls) && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 lg:col-span-2 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-xs text-warning-fg lg:col-span-2 dark:border-warning/60">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
             <span className="font-semibold">Se están perdiendo muchas llamadas.</span> Si sigue así, WhatsApp puede ocultar el botón de llamar a tus clientes. Revisa el horario de llamadas y quiénes atienden, en Integraciones.

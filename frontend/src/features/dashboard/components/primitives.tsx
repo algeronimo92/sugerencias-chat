@@ -19,15 +19,15 @@ export function MetricCard({ label, value, hint, icon: Icon, danger = false, onC
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium text-fg-muted ">{label}</p>
-          <p className={`mt-1 text-2xl font-semibold ${danger ? 'text-red-600 dark:text-red-400' : 'text-fg dark:text-white'}`}>
+          <p className={`mt-1 text-2xl font-semibold ${danger ? 'text-danger-fg' : 'text-fg dark:text-white'}`}>
             {typeof value === 'number' ? formatNumber(value) : value}
           </p>
         </div>
-        <span className={`rounded-lg p-2 ${danger ? 'bg-red-50 text-red-600 dark:bg-red-950/50' : 'bg-green-50 text-accent-strong dark:bg-green-950/50'}`}>
+        <span className={`rounded-lg p-2 ${danger ? 'bg-danger-soft text-danger-fg' : 'bg-success-soft text-accent-strong'}`}>
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-2 text-[11px] text-fg-muted">{hint}</p>
+      <p className="mt-2 text-xs text-fg-muted">{hint}</p>
     </>
   )
 
@@ -36,7 +36,7 @@ export function MetricCard({ label, value, hint, icon: Icon, danger = false, onC
       <button
         type="button"
         onClick={onClick}
-        className="rounded-xl border border-line bg-white p-3 text-left shadow-sm transition-colors sm:p-4 hover:border-accent/40 hover:shadow-md dark:bg-surface dark:hover:border-green-800"
+        className="rounded-xl border border-line bg-surface p-3 text-left shadow-sm transition-colors sm:p-4 hover:border-accent/40 hover:shadow-md dark:hover:border-success"
       >
         {content}
       </button>
@@ -44,7 +44,7 @@ export function MetricCard({ label, value, hint, icon: Icon, danger = false, onC
   }
 
   return (
-    <div className="rounded-xl border border-line bg-white p-3 shadow-sm sm:p-4 dark:bg-surface">
+    <div className="rounded-xl border border-line bg-surface p-3 shadow-sm sm:p-4">
       {content}
     </div>
   )
@@ -72,12 +72,12 @@ export function Panel({
       id={sectionElementId(anchor)}
       aria-labelledby={`${sectionElementId(anchor)}-titulo`}
       // scroll-mt: al llegar por un enlace, el título no queda pegado al borde.
-      className={`scroll-mt-4 rounded-xl border border-line bg-white p-5 shadow-sm transition-shadow dark:bg-surface ${className}`}
+      className={`scroll-mt-4 rounded-xl border border-line bg-surface p-5 shadow-sm transition-shadow ${className}`}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={`${sectionElementId(anchor)}-titulo`} className="text-sm font-semibold text-gray-800 dark:text-fg">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-[11px] text-fg-muted ">{subtitle}</p>}
+          <h2 id={`${sectionElementId(anchor)}-titulo`} className="text-sm font-semibold text-fg">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-xs text-fg-muted ">{subtitle}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {action}
@@ -135,8 +135,8 @@ export function BarList({ items, labels, hints, colors, onSelect, emptyLabel }: 
         )
         const header = (
           <div className="mb-1 flex justify-between gap-3 text-xs">
-            <span className="truncate text-gray-600 dark:text-gray-300">{label}</span>
-            <span className="font-medium text-gray-800 dark:text-fg">{formatNumber(item.value)}</span>
+            <span className="truncate text-fg-muted dark:text-fg">{label}</span>
+            <span className="font-medium text-fg">{formatNumber(item.value)}</span>
           </div>
         )
 
@@ -158,7 +158,7 @@ export function BarList({ items, labels, hints, colors, onSelect, emptyLabel }: 
           <div key={item.name}>
             {header}
             {bar}
-            {hints?.[item.name] && <p className="mt-1 text-[11px] text-fg-muted ">{hints[item.name]}</p>}
+            {hints?.[item.name] && <p className="mt-1 text-xs text-fg-muted ">{hints[item.name]}</p>}
           </div>
         )
       })}
@@ -181,9 +181,9 @@ export function TagBarList({ items, onSelect }: { items: DashboardTagRow[]; onSe
             <div className="mb-1 flex items-center justify-between gap-3 text-xs">
               <span className="flex min-w-0 items-center gap-1.5">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
-                <span className="truncate text-gray-600 dark:text-gray-300">{item.name}</span>
+                <span className="truncate text-fg-muted dark:text-fg">{item.name}</span>
               </span>
-              <span className="font-medium text-gray-800 dark:text-fg">{formatNumber(item.value)}</span>
+              <span className="font-medium text-fg">{formatNumber(item.value)}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised">
               <div
@@ -239,7 +239,7 @@ export function StackedBarList({
     <div className="space-y-4">
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {segments.map((segment) => (
-          <li key={segment.key} className="flex items-center gap-1.5 text-[11px] text-fg-muted ">
+          <li key={segment.key} className="flex items-center gap-1.5 text-xs text-fg-muted ">
             <span className={`h-2 w-2 rounded-sm ${segment.color}`} aria-hidden="true" />
             {segment.label}
           </li>
@@ -251,11 +251,11 @@ export function StackedBarList({
           const content = (
             <>
               <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
-                <span className="truncate text-gray-600 dark:text-gray-300">{row.label}</span>
+                <span className="truncate text-fg-muted dark:text-fg">{row.label}</span>
                 <span className="flex shrink-0 items-baseline gap-2">
                   {segments.map((segment) =>
                     row.parts[segment.key] ? (
-                      <span key={segment.key} title={segment.label} className="text-[11px] tabular-nums text-fg-muted ">
+                      <span key={segment.key} title={segment.label} className="text-xs tabular-nums text-fg-muted ">
                         <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-sm ${segment.color}`} aria-hidden="true" />
                         {formatNumber(row.parts[segment.key])}
                         {/* La cifra sola dependía del color del punto para saber de qué era. */}
@@ -263,7 +263,7 @@ export function StackedBarList({
                       </span>
                     ) : null,
                   )}
-                  <span className="font-medium text-gray-800 dark:text-fg">{formatNumber(row.total)}</span>
+                  <span className="font-medium text-fg">{formatNumber(row.total)}</span>
                 </span>
               </div>
               <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-subtle dark:bg-surface-raised" style={{ width: `${(row.total / max) * 100}%` }}>
@@ -279,7 +279,7 @@ export function StackedBarList({
                   )
                 })}
               </div>
-              {row.sublabel && <p className="mt-1 text-[10px] text-fg-muted">{row.sublabel}</p>}
+              {row.sublabel && <p className="mt-1 text-xs text-fg-muted">{row.sublabel}</p>}
             </>
           )
 
@@ -317,11 +317,11 @@ export function FunnelList({ steps }: { steps: DashboardFunnelStep[] }) {
         return (
           <div key={step.name}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
-              <span className="truncate text-gray-600 dark:text-gray-300">{step.name}</span>
+              <span className="truncate text-fg-muted dark:text-fg">{step.name}</span>
               <span className="flex shrink-0 items-baseline gap-2">
-                <span className="font-medium text-gray-800 dark:text-fg">{formatNumber(step.value)}</span>
+                <span className="font-medium text-fg">{formatNumber(step.value)}</span>
                 {step.rate != null && (
-                  <span className="text-[11px] text-fg-muted ">{step.rate}%</span>
+                  <span className="text-xs text-fg-muted ">{step.rate}%</span>
                 )}
               </span>
             </div>
@@ -345,9 +345,9 @@ export function StatGrid({ stats }: { stats: { label: string; value: string; hin
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {stats.map((stat) => (
         <div key={stat.label} className="rounded-lg bg-canvas p-3 dark:bg-surface-raised">
-          <dt className="text-[11px] text-fg-muted ">{stat.label}</dt>
+          <dt className="text-xs text-fg-muted ">{stat.label}</dt>
           <dd className="mt-0.5 text-lg font-semibold text-fg dark:text-white">{stat.value}</dd>
-          {stat.hint && <p className="text-[10px] text-fg-muted">{stat.hint}</p>}
+          {stat.hint && <p className="text-xs text-fg-muted">{stat.hint}</p>}
         </div>
       ))}
     </dl>
@@ -378,7 +378,7 @@ export function TrendChart({ points, label }: { points: DashboardPoint[]; label:
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex justify-between text-[10px] text-fg-muted">
+      <div className="flex justify-between text-xs text-fg-muted">
         <span>{points[0] ? formatDayLabel(points[0].date) : ''}</span>
         <span>{points.at(-1) ? formatDayLabel(points.at(-1)!.date) : ''}</span>
       </div>

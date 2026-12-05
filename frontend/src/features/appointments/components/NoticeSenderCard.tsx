@@ -43,7 +43,7 @@ export function NoticeSenderCard() {
       ) : isLoading ? (
         <Loader2 className="mx-auto h-4 w-4 animate-spin text-fg-muted" aria-label="Cargando números" />
       ) : isError || !data ? (
-        <p role="alert" className="text-xs text-red-500 dark:text-red-400">
+        <p role="alert" className="text-xs text-danger-fg">
           No se pudieron leer los números: {extractErrorMessage(error)}
         </p>
       ) : (
@@ -94,7 +94,7 @@ function SenderForm({ sender }: { sender: NoticeSender }) {
       </p>
       <div className="flex flex-wrap items-center justify-end gap-3">
         {save.isError && (
-          <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(save.error)}</p>
+          <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(save.error)}</p>
         )}
         {save.isSuccess && !dirty && (
           <p role="status" className="inline-flex items-center gap-1 text-xs text-fg-muted ">
@@ -144,9 +144,9 @@ function AccountTemplates({ sender }: { sender: NoticeSender }) {
               <span
                 className={
                   item.status === 'APPROVED'
-                    ? 'text-xs text-emerald-700 dark:text-emerald-300'
+                    ? 'text-xs text-success-fg'
                     : item.status === 'REJECTED' || item.status === 'MISSING'
-                      ? 'text-xs text-red-500 dark:text-red-400'
+                      ? 'text-xs text-danger-fg'
                       : 'text-xs text-fg-muted '
                 }
               >
@@ -157,7 +157,7 @@ function AccountTemplates({ sender }: { sender: NoticeSender }) {
         </ul>
       )}
       {copy.isError && (
-        <p role="alert" className="text-xs text-red-500 dark:text-red-400">{extractErrorMessage(copy.error)}</p>
+        <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(copy.error)}</p>
       )}
       {missing && (
         <div className="flex justify-end">
@@ -207,7 +207,7 @@ function LinkWithMeta() {
         </Button>
       )}
       {signup.error && (
-        <p role="alert" className="text-xs text-red-500 dark:text-red-400">{signup.error}</p>
+        <p role="alert" className="text-xs text-danger-fg">{signup.error}</p>
       )}
     </div>
   )

@@ -12,7 +12,7 @@ export function RichMessage({ text }: { text: string }) {
           return (
             <span
               key={index}
-              className="break-all text-blue-600 underline dark:text-blue-400"
+              className="break-all text-info-fg underline"
             >
               {segment.text}
             </span>
@@ -59,7 +59,7 @@ export function AttachmentBubble({
   const isAudio = attachment.content_type.startsWith("audio/");
 
   return (
-    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out p-1.5 text-fg shadow-sm dark:text-fg">
+    <div className="ml-auto w-fit max-w-[88%] rounded-xl rounded-tr-sm bg-bubble-out p-1.5 text-fg shadow-sm">
       {isImage && (
         <button
           type="button"
@@ -104,14 +104,14 @@ export function AttachmentBubble({
             <span className="block truncate text-sm font-medium">
               {attachment.filename}
             </span>
-            <span className="block text-[10px] uppercase text-fg-muted dark:text-fg-muted">
+            <span className="block text-xs uppercase text-fg-muted">
               {kind} · Abrir archivo
             </span>
           </span>
         </a>
       )}
       {(isImage || isVideo || isAudio) && (
-        <div className="flex items-center gap-1.5 px-1.5 pb-0.5 pt-1.5 text-[11px] text-gray-700 dark:text-gray-300">
+        <div className="flex items-center gap-1.5 px-1.5 pb-0.5 pt-1.5 text-xs text-fg">
           <Icon className="h-3 w-3 shrink-0" />
           <span className="truncate">{attachment.filename}</span>
         </div>
@@ -121,7 +121,7 @@ export function AttachmentBubble({
           <RichMessage text={caption} />
         </p>
       )}
-      <div className="px-1.5 text-right text-[9px] text-fg-muted dark:text-fg-muted">
+      <div className="px-1.5 text-right text-xs text-fg-muted">
         Vista previa
       </div>
     </div>

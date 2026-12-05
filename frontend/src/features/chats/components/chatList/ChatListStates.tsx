@@ -56,7 +56,7 @@ export function ChatListEmpty({
           <button
             type="button"
             onClick={onConnectWhatsapp}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-strong"
+            className="rounded-lg bg-accent-fill px-3 py-1.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-fill/90"
           >
             Conectar WhatsApp
           </button>
@@ -77,13 +77,13 @@ export function LoadMoreRow({
 }) {
   if (hasNextPageError) {
     return (
-      <div className="py-3 flex items-center justify-center gap-2 text-xs text-red-500 dark:text-red-400">
+      <div className="py-3 flex items-center justify-center gap-2 text-xs text-danger-fg">
         <AlertCircle className="w-3.5 h-3.5" />
         <span>Error al cargar más leads.</span>
         <button
           type="button"
           onClick={onRetry}
-          className="font-medium underline hover:no-underline text-red-600 dark:text-red-400"
+          className="font-medium underline hover:no-underline text-danger-fg"
         >
           Reintentar
         </button>

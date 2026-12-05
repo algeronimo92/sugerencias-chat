@@ -114,7 +114,7 @@ La percepción de velocidad es parte del diseño:
 - No agregues librerías de UI ni CSS-in-JS sin que el usuario lo pida.
 - Documenta componentes nuevos en Storybook (`UI.stories.tsx` como referencia).
 
-**Tokens de diseño**: ver la sección 12. Los `wa-*` (`bg-wa-panel`, `text-wa-muted`…) son un **puente temporal** que apunta a los semánticos: no los uses en código nuevo, y los que toques pásalos a semánticos. El hilo del chat tiene sus propios semánticos con los valores de WhatsApp (`bg-thread`, `bg-bubble-out`, `bg-bubble-in`, `text-bubble-meta`, `text-bubble-faint`, `rounded-bubble`); el editor de flujos (`flow-*`) y los gráficos (`viz-*`) siguen aparte.
+**Tokens de diseño**: ver la sección 12. El puente `wa-*` ya no existe (se borró de `index.css`); `frontend/src/test/design-tokens.test.ts` impide que vuelva y congela la paleta cruda, los hex sueltos y `bg-white` en listas que solo se achican. El hilo del chat tiene sus propios semánticos con los valores de WhatsApp (`bg-thread`, `bg-bubble-out`, `bg-bubble-in`, `text-bubble-meta`, `text-bubble-faint`, `text-bubble-read`, `rounded-bubble`); los visores de imagen, video, cámara y dibujo usan `viewer-*`; el editor de flujos (`flow-*`) y los gráficos (`viz-*`) siguen aparte.
 - El modo oscuro se activa con la clase `.dark` (`@custom-variant dark`).
 - La app es **PWA instalable**: respeta las áreas seguras (notch, barra de gestos) con `pt-safe` / `pb-safe` / `pb-safe-3`, y en el celular la navegación es una barra inferior.
 
@@ -146,15 +146,20 @@ El detalle y el porqué están en `docs/analisis/18-rediseno-ui-sistema-visual.m
 | Hover de fila / seleccionado (pastilla gris) | `bg-subtle` / `bg-selected` | verde de marca para seleccionar |
 | Texto principal / secundario / deshabilitado | `text-fg` / `text-fg-muted` / `text-fg-disabled` | grises con opacidad (no llegan a 4,5:1) |
 | Separadores / borde de campos y controles | `border-line` / `border-line-control` (3:1) | campos sin borde sobre gris |
-| Botón primario y contadores | `bg-accent-fill text-on-accent` | `bg-wa-primary` con texto blanco (3:1) |
+| Botón primario y contadores | `bg-accent-fill text-on-accent` | `bg-accent` con texto blanco (3:1; lo bloquea el test de tokens) |
 | Texto o icono de acento / punto decorativo | `text-accent-strong` / `bg-accent` | |
 | Fondo suave de acento y su texto | `bg-accent-soft text-accent-deep` | |
 | Estados | `danger`, `warning`, `success`, `info` con `-fg` (texto) y `-soft` (fondo), siempre con icono o texto | rojo/ámbar como único portador |
 | Foco / velo de modal / sombras | `ring-ring` / `bg-scrim` / `shadow-popover`, `shadow-overlay` | `shadow-xl` en tarjetas |
-| Hilo del chat: fondo / burbuja enviada / recibida | `bg-thread` / `bg-bubble-out` / `bg-bubble-in` (valores de WhatsApp, con su oscuro) | `bg-white` en burbujas, `bg-wa-out dark:bg-wa-out-dark` |
+| Hilo del chat: fondo / burbuja enviada / recibida | `bg-thread` / `bg-bubble-out` / `bg-bubble-in` (valores de WhatsApp, con su oscuro) | `bg-white` en burbujas |
 | Hora, ticks y "Editado" en la burbuja / iconos menores | `text-bubble-meta` (12 px, 5:1) / `text-bubble-faint` | el gris de WhatsApp `#8696a0` para texto |
+| Doble check de "Leído" | `text-bubble-read` (3,2:1 sobre la burbuja enviada; en oscuro el celeste de WhatsApp) | `#53bdeb` en claro: 1,9:1, y solo el color lo distingue de "Entregado" |
+| Visores de imagen, video, cámara y dibujo (oscuros en los dos temas) | `bg-viewer-canvas` / `-surface` / `-raised`, `text-viewer-fg` / `-muted` | hex de WhatsApp sueltos (`bg-[#111b21]`) |
+| Enlaces dentro de mensajes | `text-info-fg` | `text-sky-600`, el celeste de WhatsApp (2:1) |
 
-- La marca de cada negocio llega por `--brand*` (la escribe `applyBrand()` en `shared/branding.ts`); `brandShades()` garantiza 4,5:1 con cualquier color. No escribas `--color-wa-primary` a mano.
+- La marca de cada negocio llega por `--brand*` (la escribe `applyBrand()` en `shared/branding.ts`); `brandShades()` garantiza 4,5:1 con cualquier color. No escribas `--brand*` a mano.
+- Un mismo token en claro y en `dark:` sobra (`text-fg dark:text-fg`): el semántico ya cambia con el tema. Un sólido de estado con texto blanco lleva `dark:text-canvas`, como el `Button` danger.
+- El violeta (menciones de nota interna, plantillas, documentos, audio, especialista) es categórico y no tiene token: está congelado en `KNOWN_RAW_COLORS` y no se usa para estados.
 - Tipografía: fuente del sistema. Nada por debajo de 12 px. `text-xl` 600 para el h1 de página, `text-base` 600 para títulos de sección, `text-md` (15 px) para el nombre en listas, `text-sm` para cuerpo, `text-xs` para metadatos; `tabular-nums` en números.
 - Radios: `rounded-lg` botones, campos e ítems; `rounded-xl` tarjetas, menús y modales; `rounded-full` avatares, contadores y píldoras.
 - Iconos: solo `lucide-react`, trazo 1,75. Lo activo cambia de color y peso del texto, no de trazo. Sin emojis en la UI.

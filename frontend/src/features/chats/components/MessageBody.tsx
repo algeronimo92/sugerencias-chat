@@ -21,15 +21,15 @@ import { RichText } from './RichText'
 import { TemplateMessagePreview } from './TemplateMessageCard'
 
 const DOCUMENT_COLORS: Record<string, string> = {
-  pdf: 'bg-red-500',
-  doc: 'bg-blue-500',
-  docx: 'bg-blue-500',
+  pdf: 'bg-danger',
+  doc: 'bg-info',
+  docx: 'bg-info',
   xls: 'bg-accent',
   xlsx: 'bg-accent',
-  ppt: 'bg-orange-500',
-  pptx: 'bg-orange-500',
+  ppt: 'bg-warning',
+  pptx: 'bg-warning',
   txt: 'bg-gray-500',
-  zip: 'bg-yellow-600',
+  zip: 'bg-warning',
 }
 
 function documentExtension(filename: string): string {
@@ -76,7 +76,7 @@ function AttachmentChip({ parsed }: { parsed: ParsedContent }) {
   const { icon: Icon, label } = parsed
   if (!Icon) return null
   return (
-    <div className="inline-flex items-center gap-1 bg-black/5 dark:bg-white/10 rounded px-1.5 py-0.5 mb-1 text-[11px] font-medium text-fg-muted dark:text-fg/70 uppercase tracking-wide">
+    <div className="inline-flex items-center gap-1 bg-black/5 dark:bg-white/10 rounded px-1.5 py-0.5 mb-1 text-xs font-medium text-fg-muted dark:text-fg/70 uppercase tracking-wide">
       <Icon className="w-3 h-3" />
       <span>{label}</span>
     </div>
@@ -108,9 +108,9 @@ function Card({ icon: Icon, title, badge, children }: {
     <div className="min-w-0 overflow-hidden rounded-lg border border-black/5 bg-black/5 text-fg dark:border-white/10 dark:bg-white/10 sm:min-w-64">
       <div className="flex items-center gap-2 border-b border-black/5 px-3 py-2 dark:border-white/10">
         <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-        <p className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.12em]">{title}</p>
+        <p className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-[0.12em]">{title}</p>
         {badge && (
-          <span className="max-w-32 truncate rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent-strong dark:text-accent">
+          <span className="max-w-32 truncate rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent-strong dark:text-accent">
             {badge}
           </span>
         )}
@@ -253,7 +253,7 @@ function DocumentBody(ctx: MessageBodyContext) {
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium not-italic text-fg">{name}</p>
-            <p className="text-[11px] not-italic text-fg-muted dark:text-fg/60">{documentExtension(name)}</p>
+            <p className="text-xs not-italic text-fg-muted dark:text-fg/60">{documentExtension(name)}</p>
           </div>
         </a>
         <MediaDownloadButton onClick={onDownloadMedia} label={`Descargar ${name}`} />
@@ -304,7 +304,7 @@ function ReplyBody({ parsed }: MessageBodyContext) {
           <p className="text-xs text-fg-muted dark:text-fg/70">{reply.description}</p>
         )}
         {reply.id && reply.id !== reply.title && (
-          <p className="truncate text-[10px] text-bubble-faint" title="Id que recibe la automatización">
+          <p className="truncate text-xs text-bubble-faint" title="Id que recibe la automatización">
             {parsed.kind === 'button' ? 'Payload' : 'Id'}: {reply.id}
           </p>
         )}
@@ -348,7 +348,7 @@ function ProductReferences({ parsed, title }: { parsed: ParsedContent; title: st
           ))}
         </ul>
         {products[0].catalogId && (
-          <p className="text-[10px] text-bubble-faint">Catálogo {products[0].catalogId}</p>
+          <p className="text-xs text-bubble-faint">Catálogo {products[0].catalogId}</p>
         )}
       </Card>
     </div>
@@ -389,7 +389,7 @@ function InteractiveText({ parsed, withTitle = true }: { parsed: ParsedContent; 
       )}
       <Caption parsed={parsed} />
       {template?.footer && (
-        <p className="mt-0.5 text-[11px] text-fg-muted dark:text-fg/60">{template.footer}</p>
+        <p className="mt-0.5 text-xs text-fg-muted dark:text-fg/60">{template.footer}</p>
       )}
     </>
   )
@@ -455,7 +455,7 @@ function TemplateBody({ parsed }: MessageBodyContext) {
       {template && <TemplateMessagePreview template={template} />}
       <Caption parsed={parsed} />
       {template?.footer && (
-        <p className="mt-0.5 text-[11px] text-fg-muted dark:text-fg/60">{template.footer}</p>
+        <p className="mt-0.5 text-xs text-fg-muted dark:text-fg/60">{template.footer}</p>
       )}
     </>
   )
@@ -503,7 +503,7 @@ function UnrenderedBody({ parsed }: MessageBodyContext) {
   const errors = metaErrors(parsed.meta)
   return (
     <div className="space-y-1">
-      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-fg-muted dark:text-fg/70">
+      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg-muted dark:text-fg/70">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         {parsed.label}
       </p>
@@ -552,7 +552,7 @@ export function MessageAnalysis({ summary }: { summary: string }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-accent-strong transition-colors hover:bg-black/5 dark:text-accent dark:hover:bg-white/10"
+        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-xs font-medium text-accent-strong transition-colors hover:bg-black/5 dark:text-accent dark:hover:bg-white/10"
       >
         <Sparkles className="h-3 w-3" />
         Análisis IA

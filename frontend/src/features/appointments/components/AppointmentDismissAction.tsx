@@ -49,7 +49,7 @@ export function AppointmentDismissAction({ item }: { item: AppointmentListItem }
             maxLength={300}
             rows={2}
             placeholder="Ej.: prueba del permiso de eventos de Meta"
-            className="mt-1 w-full resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent dark:bg-subtle"
+            className="mt-1 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent dark:bg-subtle"
           />
         </label>
       )}

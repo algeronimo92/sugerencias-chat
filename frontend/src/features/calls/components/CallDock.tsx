@@ -7,7 +7,7 @@ import { isDevicePrepared, prepareDevice } from '../devicePreparation'
 import { endMessage, formatDuration } from '../domain/callSession'
 import type { Call } from '../types'
 
-const card = 'pointer-events-auto w-full rounded-2xl border border-line bg-white p-4 shadow-xl dark:bg-surface sm:w-80'
+const card = 'pointer-events-auto w-full rounded-2xl border border-line bg-surface p-4 shadow-xl sm:w-80'
 const roundButton = 'inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white outline-none transition-transform focus-visible:ring-4 active:scale-95 sm:h-11 sm:w-11'
 
 function callerLabel(name: string | null | undefined): string {
@@ -28,7 +28,7 @@ function IncomingCall({ call, busy, onAnswer, onDismiss }: { call: Call; busy: b
         </button>
         {/* Con una llamada en curso no se puede atender otra: se avisa sin sonido. */}
         {!busy && (
-          <button type="button" onClick={onAnswer} aria-label="Atender" className={`${roundButton} bg-green-600 focus-visible:ring-green-300`}>
+          <button type="button" onClick={onAnswer} aria-label="Atender" className={`${roundButton} bg-success focus-visible:ring-success`}>
             <Phone className="h-6 w-6 sm:h-5 sm:w-5" aria-hidden="true" />
           </button>
         )}
@@ -79,12 +79,12 @@ function CurrentCall() {
         {active ? <Timer startedAt={session.startedAt} /> : session.outbound ? 'Llamando…' : 'Conectando…'}
       </p>
       {active && session.muted && (
-        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-warning-fg">
           <MicOff className="h-3.5 w-3.5" aria-hidden="true" /> Micrófono apagado
         </p>
       )}
       {active && session.unstable && (
-        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+        <p className="mt-1 flex items-center gap-1 text-xs font-medium text-warning-fg">
           <WifiOff className="h-3.5 w-3.5" aria-hidden="true" /> Conexión inestable
         </p>
       )}
@@ -96,7 +96,7 @@ function CurrentCall() {
         >
           {active && session.muted ? <MicOff className="h-6 w-6 sm:h-5 sm:w-5" aria-hidden="true" /> : <Mic className="h-6 w-6 sm:h-5 sm:w-5" aria-hidden="true" />}
         </button>
-        <button type="button" onClick={hangUp} aria-label="Colgar" className={`${roundButton} bg-red-600 focus-visible:ring-red-300`}>
+        <button type="button" onClick={hangUp} aria-label="Colgar" className={`${roundButton} bg-danger focus-visible:ring-danger`}>
           <PhoneOff className="h-6 w-6 sm:h-5 sm:w-5" aria-hidden="true" />
         </button>
       </div>
@@ -118,7 +118,7 @@ function PrepareDevice() {
         onClick={() => setCollapsed(false)}
         aria-label="Preparar este dispositivo para llamadas"
         title="Las llamadas todavía no suenan en este dispositivo"
-        className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center self-end rounded-full sm:mt-5 border border-line bg-white text-amber-600 shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-amber-500/40 dark:bg-surface dark:text-amber-400"
+        className="pointer-events-auto inline-flex h-11 w-11 items-center justify-center self-end rounded-full sm:mt-5 border border-line bg-surface text-warning-fg shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-warning/40"
       >
         <PhoneOff className="h-5 w-5" aria-hidden="true" />
       </button>

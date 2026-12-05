@@ -57,7 +57,7 @@ export function WhatsAppSyncCard({ onReview }: { onReview: (batchId: string) => 
   }
 
   return (
-    <section aria-label="Contactos del celular" className="rounded-xl border border-line bg-white p-4 dark:bg-surface">
+    <section aria-label="Contactos del celular" className="rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
           <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />

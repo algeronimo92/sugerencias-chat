@@ -34,7 +34,7 @@ function PageButton({ label, disabled, current, onClick, children, className = '
       className={`${className} h-8 min-w-8 items-center justify-center rounded-md border px-2 text-sm font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-40 ${
  current
  ? 'border-accent-strong bg-accent-strong/10 text-accent-strong dark:border-accent dark:bg-accent/15 dark:text-accent'
- : 'border-line text-fg hover:bg-subtle disabled:hover:bg-transparent dark:border-line dark:hover:bg-subtle'
+ : 'border-line text-fg hover:bg-subtle disabled:hover:bg-transparent'
  }`}
     >
       {children}

@@ -80,7 +80,7 @@ export function MessageActionsMenu({
     <div
       ref={popoverRef}
       role="menu"
-      className="fixed z-[90] min-w-[11rem] overflow-hidden rounded-lg border border-line bg-white py-1 shadow-lg dark:bg-surface-raised"
+      className="fixed z-[90] min-w-[11rem] overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg dark:bg-surface-raised"
       style={{ top: position.top, left: position.left, visibility: position.ready ? 'visible' : 'hidden' }}
     >
       {actions.map(action => (
@@ -92,8 +92,8 @@ export function MessageActionsMenu({
           onClick={() => run(action)}
           className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
  action.danger
- ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40'
- : 'text-fg hover:bg-subtle dark:text-fg dark:hover:bg-subtle'
+ ? 'text-danger-fg hover:bg-danger-soft'
+ : 'text-fg hover:bg-subtle'
  }`}
         >
           <action.icon aria-hidden="true" className="h-4 w-4 shrink-0" />

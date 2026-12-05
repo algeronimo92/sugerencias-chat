@@ -84,7 +84,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
           Mostrar números
         </button>
       </div>
-      {reading.hint && <p className="mb-3 text-[11px] text-fg-muted ">{reading.hint}</p>}
+      {reading.hint && <p className="mb-3 text-xs text-fg-muted ">{reading.hint}</p>}
 
       {!grid.hasData ? <NoData label="Sin movimiento en el período" /> : (
         <>
@@ -93,7 +93,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
               <tr>
                 <th scope="col" className="w-9"><span className="sr-only">Día</span></th>
                 {grid.slots.map(slot => (
-                  <th key={slot} scope="col" className="text-center text-[10px] font-normal tabular-nums text-fg-muted ">
+                  <th key={slot} scope="col" className="text-center text-xs font-normal tabular-nums text-fg-muted ">
                     {slot}<span className="sr-only"> horas</span>
                   </th>
                 ))}
@@ -102,7 +102,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
             <tbody>
               {grid.rows.map(row => (
                 <tr key={row.weekday}>
-                  <th scope="row" className="pr-1 text-left text-[11px] font-normal text-fg-muted ">{row.weekday}</th>
+                  <th scope="row" className="pr-1 text-left text-xs font-normal text-fg-muted ">{row.weekday}</th>
                   {row.cells.map((cell, slot) => {
                     const heat = cell.value === null ? { className: FEW_CASES_CLASS } : heatCell(cell.intensity)
                     return (
@@ -118,7 +118,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
                           // El número va dentro (si se pidió) porque el color solo no
                           // alcanza para comparar dos franjas parecidas; la frase
                           // completa sigue en la lectura de abajo.
-                          className={`block h-7 w-full overflow-hidden rounded-[3px] text-[10px] font-semibold leading-7 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent-strong sm:text-[11px] ${heat.className}`}
+                          className={`block h-7 w-full overflow-hidden rounded-[3px] text-xs font-semibold leading-7 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent-strong sm:text-xs ${heat.className}`}
                         >
                           {showNumbers ? cell.text : null}
                         </button>
@@ -130,7 +130,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
             </tbody>
           </table>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-fg-muted ">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-muted ">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="flex items-center gap-1.5">
                 {grid.isRate ? '0 %' : 'Menos'}

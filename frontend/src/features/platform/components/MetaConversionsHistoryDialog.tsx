@@ -25,11 +25,11 @@ function EventRow({ item }: { item: MetaConversionItem }) {
           {item.lead_name || 'Lead'} · {eventLabel(item.event_name)}
           <span className={muted}>{amount}</span>
         </p>
-        <p className={`text-[11px] ${muted}`}>
+        <p className={`text-xs ${muted}`}>
           {STATUS_LABELS[item.status]}{reason} · {new Date(item.sent_at ?? item.created_at).toLocaleString(APP_LOCALE)}
         </p>
         {item.status === 'failed' && item.last_error && (
-          <p className="break-words text-[11px] text-red-600 dark:text-red-400">{item.last_error}</p>
+          <p className="break-words text-xs text-danger-fg">{item.last_error}</p>
         )}
       </div>
     </li>
@@ -45,7 +45,7 @@ export function MetaConversionsHistoryDialog({ onClose }: { onClose: () => void 
 
   let body
   if (isLoading) body = <p className={`py-6 text-center text-xs ${muted}`}>Cargando…</p>
-  else if (isError || !data) body = <p className="py-6 text-center text-xs text-red-600 dark:text-red-400">No se pudo cargar el historial.</p>
+  else if (isError || !data) body = <p className="py-6 text-center text-xs text-danger-fg">No se pudo cargar el historial.</p>
   else if (data.items.length === 0) body = <p className={`py-6 text-center text-xs ${muted}`}>Todavía no hay eventos de leads que llegaron por un anuncio.</p>
   else {
     body = (
@@ -61,12 +61,12 @@ export function MetaConversionsHistoryDialog({ onClose }: { onClose: () => void 
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-2xl border border-line bg-white text-fg shadow-2xl dark:bg-surface `}
+          className={`${dialogContentPositionClass} flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-2xl border border-line bg-surface text-fg shadow-2xl `}
         >
           <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 ">
             <div className="min-w-0">
               <DialogPrimitive.Title className="text-sm font-semibold">Historial de eventos</DialogPrimitive.Title>
-              <p className={`text-[11px] ${muted}`}>
+              <p className={`text-xs ${muted}`}>
                 Leads que llegaron por un anuncio{data ? ` · ${data.total} eventos` : ''}
               </p>
             </div>

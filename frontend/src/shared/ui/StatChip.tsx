@@ -35,7 +35,7 @@ export function StatChip({ icon: Icon, label, count, tone, selected, loading = f
         'focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ',
         selected
           ? STAT_TONE_SELECTED[tone]
-          : 'border-line bg-white text-fg hover:border-fg-muted/40 hover:bg-subtle dark:bg-surface dark:hover:bg-surface-raised',
+          : 'border-line bg-surface text-fg hover:border-fg-muted/40 hover:bg-subtle dark:hover:bg-surface-raised',
         className,
       )}
     >

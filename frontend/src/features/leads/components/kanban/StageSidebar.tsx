@@ -55,14 +55,14 @@ function StageItem({ stage, total, isSelected, draggedChat, compact, onSelect, o
       aria-current={isSelected ? 'true' : undefined}
       aria-label={label}
       className={`group relative flex shrink-0 items-center gap-2.5 rounded-lg text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong ${
- compact ? 'min-h-9 border border-line px-3 dark:border-line' : 'min-h-10 w-full px-3 py-1.5'
+ compact ? 'min-h-9 border border-line px-3' : 'min-h-10 w-full px-3 py-1.5'
  } ${stateClass} ${dropClass}`}
     >
       {!compact && isSelected && <span className={`absolute inset-y-2 left-0 w-0.5 rounded-full ${STAGE_DOT_CLASS}`} aria-hidden="true" />}
       <span className={`h-2 w-2 shrink-0 rounded-full ${STAGE_DOT_CLASS} ${total === 0 && !isSelected ? 'opacity-40' : ''}`} aria-hidden="true" />
       <span
         className={`min-w-0 flex-1 truncate ${isSelected ? 'font-semibold' : 'font-medium'} ${
- !stage.is_active || (total === 0 && !isSelected) ? 'text-fg-muted dark:text-fg-muted' : ''
+ !stage.is_active || (total === 0 && !isSelected) ? 'text-fg-muted' : ''
  }`}
       >
         {stage.name}
@@ -75,8 +75,8 @@ function StageItem({ stage, total, isSelected, draggedChat, compact, onSelect, o
  isSelected
  ? STAGE_BADGE_CLASS
  : total === 0
- ? 'text-fg-muted dark:text-fg-muted'
- : 'bg-subtle text-fg dark:bg-subtle dark:text-fg'
+ ? 'text-fg-muted'
+ : 'bg-subtle text-fg'
  }`}
       >
         {total}
@@ -120,7 +120,7 @@ export function StageSidebar({ stages, counts, selected, draggedChat, onSelect, 
       <nav ref={navRef} aria-label="Etapas del embudo" className="hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-2 py-3 md:flex lg:w-64 ">
         {groups.map((group) => (
           <div key={group.title} className="mb-3 border-b border-line pb-3 last:mb-0 last:border-b-0 last:pb-0 ">
-            <h2 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg-muted ">{group.title}</h2>
+            <h2 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-fg-muted ">{group.title}</h2>
             <div className="space-y-0.5">{group.items.map((stage) => renderItem(stage, false))}</div>
           </div>
         ))}

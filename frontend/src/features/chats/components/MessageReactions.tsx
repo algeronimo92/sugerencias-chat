@@ -56,13 +56,13 @@ export function ReactionBadge({
         <button
           type="button"
           aria-label={`Ver ${reactionCountLabel(reactions.length)}`}
-          className={`absolute -bottom-2.5 z-10 flex items-center gap-1 rounded-full border border-line bg-white px-1.5 py-0.5 text-xs leading-none shadow-sm transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface-raised ${
+          className={`absolute -bottom-2.5 z-10 flex items-center gap-1 rounded-full border border-line bg-surface px-1.5 py-0.5 text-xs leading-none shadow-sm transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface-raised ${
  isVendedor ? 'right-2' : 'left-2'
  }`}
         >
           <span aria-hidden="true">{grouped.map(group => group.emoji).join('')}</span>
           {reactions.length > 1 && (
-            <span className="text-[10px] text-fg-muted dark:text-fg/70">{reactions.length}</span>
+            <span className="text-xs text-fg-muted dark:text-fg/70">{reactions.length}</span>
           )}
         </button>
       </DialogPrimitive.Trigger>
@@ -70,7 +70,7 @@ export function ReactionBadge({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
-          className={`${dialogContentPositionClass} w-[calc(100vw-2rem)] max-w-md overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} w-[calc(100vw-2rem)] max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
           aria-describedby={undefined}
         >
           <div className="flex items-center justify-between px-5 pb-2 pt-4">
@@ -97,7 +97,7 @@ export function ReactionBadge({
               className={`flex h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm font-medium transition-colors ${
  selectedEmoji === null
  ? 'border-accent bg-accent/10 text-accent-strong dark:text-accent'
- : 'border-line text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ : 'border-line text-fg-muted hover:bg-subtle'
  }`}
             >
               {reactions.length}
@@ -112,7 +112,7 @@ export function ReactionBadge({
                 className={`flex h-10 items-center gap-1.5 rounded-full border px-3 text-base transition-colors ${
  selectedEmoji === group.emoji
  ? 'border-accent bg-accent/10'
- : 'border-line hover:bg-subtle dark:border-line dark:hover:bg-subtle'
+ : 'border-line hover:bg-subtle'
  }`}
               >
                 <span aria-hidden="true">{group.emoji}</span>
@@ -130,7 +130,7 @@ export function ReactionBadge({
                     aria-hidden="true"
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
  isOwn
- ? 'bg-[#7c4937] text-[#ffd4bd]'
+ ? 'bg-selected text-fg-muted'
  : 'bg-accent/15 font-semibold text-accent-strong dark:text-accent'
  }`}
                   >
@@ -246,7 +246,7 @@ export function ReactionMenu({
       className="fixed z-[90]"
       style={{ top: position.top, left: position.left, visibility: position.ready ? 'visible' : 'hidden' }}
     >
-      <div className="flex items-center gap-0.5 rounded-full border border-line bg-white p-1 shadow-lg dark:bg-surface-raised">
+      <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface p-1 shadow-lg dark:bg-surface-raised">
         {QUICK_REACTIONS.map(emoji => (
           <button
             key={emoji}

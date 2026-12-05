@@ -38,12 +38,12 @@ const isFromErp = (service: LeadService) => Boolean(service.external_id)
  *  el nombre de algunos no se podía cambiar. */
 function OriginBadge({ service }: { service: LeadService }) {
   return isFromErp(service) ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+    <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-fg">
       <Database className="h-3 w-3" aria-hidden="true" />
       ERP · solo lectura
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-0.5 text-[11px] font-semibold text-fg-muted dark:bg-surface-raised ">
+    <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-fg-muted dark:bg-surface-raised ">
       <PencilLine className="h-3 w-3" aria-hidden="true" />
       Manual · editable
     </span>
@@ -57,14 +57,14 @@ function OriginFilter({ value, counts, onChange }: { value: Origin; counts: Reco
     { key: 'manual', label: 'Manuales' },
   ]
   return (
-    <div role="group" aria-label="Filtrar por origen" className="inline-flex rounded-lg border border-line bg-white p-0.5 dark:bg-surface">
+    <div role="group" aria-label="Filtrar por origen" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
       {options.map(option => (
         <button
           key={option.key}
           type="button"
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
-          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${value === option.key ? 'bg-accent/10 text-accent-strong dark:text-accent' : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'}`}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${value === option.key ? 'bg-accent/10 text-accent-strong dark:text-accent' : 'text-fg-muted hover:text-fg'}`}
         >
           {option.label} <span className="tabular-nums opacity-70">{counts[option.key]}</span>
         </button>
@@ -190,7 +190,7 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
               onChange={event => setNewName(event.target.value)}
               maxLength={120}
               placeholder="Ej. Limpieza facial"
-              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
           <Button type="submit" disabled={!newName.trim() || createService.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
@@ -214,7 +214,7 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
               onChange={event => setDraftField(service, 'name', event.target.value)}
               maxLength={120}
               aria-label={`Nombre de ${service.name}`}
-              className="w-full bg-white py-1.5 dark:bg-surface"
+              className="w-full bg-surface py-1.5"
             />
           )}
           <ServicePackagesEditor service={service} onError={setError} />

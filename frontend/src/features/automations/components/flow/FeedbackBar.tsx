@@ -21,7 +21,7 @@ export function FeedbackBar({ error, notice, blockNumber, onGoToBlock }: {
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <p className="min-w-0 flex-1">{aboutBlock ? <><strong>Paso #{blockNumber}:</strong> {error}</> : error}</p>
         {aboutBlock && (
-          <button type="button" onClick={onGoToBlock} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-300 bg-white/70 px-2 py-1 font-semibold hover:bg-white dark:border-red-800 dark:bg-red-900/40 dark:hover:bg-red-900/70">
+          <button type="button" onClick={onGoToBlock} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-red-300 bg-white/70 px-2 py-1 font-semibold hover:bg-surface dark:border-red-800 dark:bg-red-900/40 dark:hover:bg-red-900/70">
             <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />Ver paso #{blockNumber}
           </button>
         )}

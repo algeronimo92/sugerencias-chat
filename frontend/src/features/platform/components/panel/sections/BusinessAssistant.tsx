@@ -55,7 +55,7 @@ export function BusinessAssistant({ organizacion }: { organizacion: Organization
         }}
       >
         {asistente.isLoading && <p className="text-xs text-fg-muted ">Cargando uso…</p>}
-        {asistente.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(asistente.error)}</p>}
+        {asistente.isError && <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(asistente.error)}</p>}
         {asistente.data && (
           <p className="text-sm text-fg ">
             Este mes: <span className="font-semibold">{asistente.data.used_this_month}</span>
@@ -87,7 +87,7 @@ export function BusinessAssistant({ organizacion }: { organizacion: Organization
           className={`mt-1.5 max-w-40 ${campoPanelClass}`}
         />
         {(errorCuota || guardar.isError) && (
-          <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">
+          <p role="alert" className="mt-3 text-xs text-danger-fg">
             {errorCuota ?? mensajeDeError(guardar.error)}
           </p>
         )}

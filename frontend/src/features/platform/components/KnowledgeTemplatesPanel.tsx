@@ -104,7 +104,7 @@ export function KnowledgeTemplatesPanel() {
   const typeLabel = (key: string | null) => TYPES.find(type => type.key === key)?.label ?? 'Sin tipo'
 
   return (
-    <section className="mt-8 rounded-xl border border-line bg-white p-5 dark:bg-surface" aria-labelledby="plantillas-conocimiento">
+    <section className="mt-8 rounded-xl border border-line bg-surface p-5" aria-labelledby="plantillas-conocimiento">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 id="plantillas-conocimiento" className="flex items-center gap-2 text-lg font-bold text-fg dark:text-white">
@@ -126,7 +126,7 @@ export function KnowledgeTemplatesPanel() {
       {editing === 'new' && <TemplateForm template={null} onDone={() => setEditing(null)} />}
 
       {isLoading && <p className="mt-4 text-sm text-fg-muted ">Cargando…</p>}
-      {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-300">{extractErrorMessage(error)}</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-danger-fg">{extractErrorMessage(error)}</p>}
       {!isLoading && !error && templates.length === 0 && editing !== 'new' && (
         <p className="mt-4 rounded-lg border border-dashed border-line p-6 text-center text-sm text-fg-muted ">
           Todavía no hay plantillas. Crea la primera, por ejemplo la ficha del Hollywood Peel.
@@ -142,7 +142,7 @@ export function KnowledgeTemplatesPanel() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-fg ">
                     {template.title}
-                    {!template.is_active && <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-fg-muted ">Oculta</span>}
+                    {!template.is_active && <span className="ml-2 rounded bg-subtle px-1.5 py-0.5 text-xs font-medium text-fg-muted ">Oculta</span>}
                   </p>
                   <p className="text-xs text-fg-muted ">
                     {typeLabel(template.document_type)}

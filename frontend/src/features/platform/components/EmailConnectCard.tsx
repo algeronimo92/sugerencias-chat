@@ -10,8 +10,8 @@ import {
 
 const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
 const titleClass = 'flex items-center gap-2 text-sm font-medium text-fg '
-const hintClass = 'text-[11px] text-fg-muted '
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 const OAUTH_PROVIDERS: { id: EmailOAuthProvider; label: string; hint: string }[] = [
   { id: 'google', label: 'Google', hint: 'Gmail y Google Workspace' },
@@ -77,7 +77,7 @@ export function EmailConnectCard({ status }: { status: EmailSettingsStatus }) {
               {connect.isPending && connect.variables === provider.id && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
               Conectar con {provider.label}
             </span>
-            <span className="text-[11px] font-normal text-fg-muted ">{provider.hint}</span>
+            <span className="text-xs font-normal text-fg-muted ">{provider.hint}</span>
           </Button>
         ))}
       </div>

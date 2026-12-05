@@ -26,7 +26,7 @@ export function PinnedMessagesBar({
   const { icon: Icon, label, text } = quotePreview({ content: message.content, message_type: message.message_type, message_subtype: message.message_subtype })
 
   return (
-    <div className="flex items-center gap-2 border-b border-line bg-white px-3 py-2 dark:bg-surface-raised">
+    <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2 dark:bg-surface-raised">
       <Pin aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-strong dark:text-accent" />
       <button
         type="button"
@@ -35,7 +35,7 @@ export function PinnedMessagesBar({
         className="flex min-w-0 flex-1 flex-col items-start gap-0.5 overflow-hidden rounded px-1 py-0.5 text-left hover:bg-subtle "
       >
         {pinned.length > 1 && (
-          <span className="text-[11px] font-semibold leading-tight text-accent-strong dark:text-accent">
+          <span className="text-xs font-semibold leading-tight text-accent-strong dark:text-accent">
             {index + 1} de {pinned.length} fijados
           </span>
         )}

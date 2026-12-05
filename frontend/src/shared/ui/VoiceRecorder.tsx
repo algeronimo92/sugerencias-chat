@@ -314,7 +314,7 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
     const paused = mode === 'paused'
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-subtle px-2.5 py-1.5 dark:bg-surface-raised">
-        <button type="button" onClick={discardRecording} aria-label="Descartar grabación" title="Descartar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400">
+        <button type="button" onClick={discardRecording} aria-label="Descartar grabación" title="Descartar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-danger-soft hover:text-danger-fg">
           <Trash2 className="h-4 w-4" />
         </button>
 
@@ -356,12 +356,12 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
         </div>
 
         {paused && (
-          <button type="button" onClick={resumeRecording} aria-label="Continuar grabación" title="Continuar grabando" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-rose-500 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+          <button type="button" onClick={resumeRecording} aria-label="Continuar grabación" title="Continuar grabando" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger-fg transition-colors hover:bg-danger-soft">
             <Mic className="h-4 w-4" />
           </button>
         )}
 
-        <button type="button" onClick={sendRecording} aria-label="Finalizar y enviar audio" title="Enviar audio" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm transition-colors hover:bg-accent-strong active:bg-accent-deep">
+        <button type="button" onClick={sendRecording} aria-label="Finalizar y enviar audio" title="Enviar audio" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-sm transition-colors hover:bg-accent-fill/90 active:bg-accent-deep">
           <Send className="h-4 w-4" />
         </button>
 

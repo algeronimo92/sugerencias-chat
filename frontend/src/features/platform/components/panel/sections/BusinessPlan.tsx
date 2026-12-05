@@ -57,7 +57,7 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
       className="max-w-3xl"
     >
       {(catalogo.isError || actual.isError) && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(catalogo.error ?? actual.error)}</p>
+        <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(catalogo.error ?? actual.error)}</p>
       )}
       {catalogo.isLoading && <p className="text-xs text-fg-muted ">Cargando paquetes…</p>}
       <form
@@ -75,8 +75,8 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
                 key={paquete.id}
                 className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-sm transition-colors ${
  activo
- ? 'border-accent bg-accent/5 dark:border-accent'
- : 'border-line hover:border-accent/60 dark:border-line'
+ ? 'border-accent bg-accent/5'
+ : 'border-line hover:border-accent/60'
  }`}
               >
                 <span className="flex items-center gap-2 font-semibold text-fg ">
@@ -90,7 +90,7 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
                   />
                   {paquete.name}
                   {actual.data?.plan === paquete.id && (
-                    <span className="ml-auto rounded bg-line px-1.5 py-0.5 text-[11px] font-medium text-fg-muted ">
+                    <span className="ml-auto rounded bg-line px-1.5 py-0.5 text-xs font-medium text-fg-muted ">
                       Actual
                     </span>
                   )}
@@ -103,7 +103,7 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
           })}
         </fieldset>
         {guardar.isError && (
-          <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{mensajeDeError(guardar.error)}</p>
+          <p role="alert" className="mt-3 text-xs text-danger-fg">{mensajeDeError(guardar.error)}</p>
         )}
         <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4 ">
           {guardar.isSuccess && sinCambios && (

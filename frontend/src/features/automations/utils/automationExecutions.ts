@@ -17,13 +17,13 @@ export function executionTriggerLabel(value: AutomationTrigger) {
 }
 
 export function executionTone(status: string) {
-  if (status === AutomationExecutionStatus.Completed) return 'bg-green-100 text-accent-strong dark:bg-green-950 dark:text-green-300'
-  if (status === AutomationExecutionStatus.Failed || status === 'undelivered') return 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-  if (status === AutomationExecutionStatus.Skipped) return 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+  if (status === AutomationExecutionStatus.Completed) return 'bg-success-soft text-accent-strong dark:text-success-fg'
+  if (status === AutomationExecutionStatus.Failed || status === 'undelivered') return 'bg-danger-soft text-danger-fg'
+  if (status === AutomationExecutionStatus.Skipped) return 'bg-warning-soft text-warning-fg'
   // Neutro: cancelar fue una decisión de alguien, no un problema que atender.
-  if (status === AutomationExecutionStatus.Cancelled) return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-  if (status === AutomationExecutionStatus.Paused) return 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-  return 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+  if (status === AutomationExecutionStatus.Cancelled) return 'bg-subtle text-fg dark:bg-surface-raised'
+  if (status === AutomationExecutionStatus.Paused) return 'bg-warning-soft text-warning-fg'
+  return 'bg-info-soft text-info-fg'
 }
 
 export const EXECUTION_STATUS_LABELS: Record<AutomationExecutionStatusValue, string> = {

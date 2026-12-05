@@ -103,7 +103,7 @@ export function TemplateCategoriesManagementPanel() {
               onChange={event => setNewName(event.target.value)}
               maxLength={60}
               placeholder="Ej. Promociones"
-              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
           <Button type="submit" disabled={!newName.trim() || createCategory.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
@@ -119,7 +119,7 @@ export function TemplateCategoriesManagementPanel() {
             onChange={event => setDrafts(current => ({ ...current, [category.id]: event.target.value }))}
             maxLength={60}
             aria-label={`Nombre de ${category.name}`}
-            className="w-full bg-white py-1.5 dark:bg-surface"
+            className="w-full bg-surface py-1.5"
           />
           <p className="mt-1 text-xs text-fg-muted ">
             Creada por {category.created_by_name ?? 'Sistema'}

@@ -90,7 +90,7 @@ export function UserPhoneField({ user }: { user: AppUser }) {
         <Button variant="ghost" size="sm" onClick={close} disabled={isPending} className="h-8">Cancelar</Button>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>
+        <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>
       ) : (
         <p className="text-xs text-fg-muted ">Le llega el aviso de venta de sus citas (y de todas, si es admin). Déjalo vacío para que no le llegue.</p>
       )}

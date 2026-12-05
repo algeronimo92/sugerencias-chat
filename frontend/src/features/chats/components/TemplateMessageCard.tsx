@@ -45,7 +45,7 @@ export function TemplateMessageButtons({
             href={button.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${base} text-sky-600 transition-colors hover:brightness-95 dark:text-wa-accent`}
+            className={`${base} text-info-fg transition-colors hover:brightness-95`}
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{button.text}</span>
@@ -54,7 +54,7 @@ export function TemplateMessageButtons({
           <p
             key={index}
             title="Botón que ve el cliente en WhatsApp"
-            className={`${base} text-sky-600 dark:text-wa-accent`}
+            className={`${base} text-info-fg`}
           >
             <CornerUpLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{button.text}</span>

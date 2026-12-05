@@ -66,7 +66,7 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
         value={reading.key}
         onChange={(key) => { setReadingKey(key); setPicked(null) }}
       />
-      <p className="mb-4 text-[11px] text-fg-muted ">
+      <p className="mb-4 text-xs text-fg-muted ">
         {reading.hint} {team.dated ? 'Cada fila es un día.' : 'Cada fila suma todos los días de ese nombre en el período.'}
       </p>
 
@@ -76,7 +76,7 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
             <li key={person.userId} className="min-w-0">
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
                 <span className="truncate text-xs font-semibold text-fg ">{person.name}</span>
-                <span className="shrink-0 text-[11px] tabular-nums text-fg-muted ">
+                <span className="shrink-0 text-xs tabular-nums text-fg-muted ">
                   {person.total > 0 ? `${formatNumber(person.total)} ${reading.unit[person.total === 1 ? 0 : 1]}` : reading.none}
                 </span>
               </div>
@@ -103,11 +103,11 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
             <div className="mb-1.5 flex items-baseline justify-between gap-2">
               <h3 id={whatsappId} className="flex min-w-0 items-baseline gap-2 text-xs font-semibold text-fg ">
                 <span className="truncate">WhatsApp, fuera del CRM</span>
-                <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-medium text-fg-muted ">
+                <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-xs font-medium text-fg-muted ">
                   Sin autor
                 </span>
               </h3>
-              <span className="shrink-0 text-[11px] tabular-nums text-fg-muted ">
+              <span className="shrink-0 text-xs tabular-nums text-fg-muted ">
                 {formatNumber(whatsapp.total)} {whatsapp.total === 1 ? 'mensaje' : 'mensajes'}
               </span>
             </div>
@@ -122,7 +122,7 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
         </section>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-fg-muted ">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-muted ">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {team.people.length > 0 && (
             <span className="flex items-center gap-1.5">

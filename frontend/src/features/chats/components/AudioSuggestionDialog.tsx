@@ -55,13 +55,13 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-line bg-white shadow-xl dark:bg-surface`}>
+        <Dialog.Content className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-xl`}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-line ">
           <Dialog.Title className="text-sm font-semibold text-fg ">Enviar como nota de voz</Dialog.Title>
           <button type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="text-fg-muted hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            className="text-fg-muted hover:text-fg-muted dark:hover:text-fg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,12 +79,12 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
               autoFocus
               className="w-full text-sm bg-subtle dark:bg-surface-raised text-fg border border-line rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-accent/60 focus:border-transparent resize-none"
             />
-            <p className="text-[11px] text-fg-muted mt-1">
+            <p className="text-xs text-fg-muted mt-1">
               Ajusta abreviaturas o números (ej. "min." → "minutos") para que se escuche natural.
             </p>
           </div>
 
-          {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
+          {error && <p className="text-xs text-danger-fg">{error}</p>}
 
           {!ttsReady && (
             <IntegrationNotice
@@ -112,14 +112,14 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
         <div className="flex border-t border-line ">
           <button type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-subtle dark:hover:bg-surface-raised transition-colors"
+            className="flex-1 py-2.5 text-sm font-medium text-fg-muted dark:text-fg hover:bg-subtle dark:hover:bg-surface-raised transition-colors"
           >
             Cancelar
           </button>
           <button type="button"
             onClick={handleSend}
             disabled={!audio || isSending}
-            className="flex-1 py-2.5 text-sm font-medium text-white bg-accent hover:bg-accent-strong disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 border-l border-line "
+            className="flex-1 py-2.5 text-sm font-medium text-on-accent bg-accent-fill hover:bg-accent-fill/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 border-l border-line "
           >
             {isSending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Enviar audio

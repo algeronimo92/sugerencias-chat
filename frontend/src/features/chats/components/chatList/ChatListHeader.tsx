@@ -12,8 +12,8 @@ import { NewLeadButton } from "./NewLeadButton";
 const segmentClass = (active: boolean) =>
   `flex-1 whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold outline-none md:py-1.5 transition-[color,background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-accent/50 ${
  active
- ? "bg-white text-accent-strong shadow-sm ring-1 ring-black/[0.03] dark:bg-selected dark:text-accent dark:ring-white/[0.04]"
- : "text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg"
+ ? "bg-surface text-accent-strong shadow-sm ring-1 ring-black/[0.03] dark:bg-selected dark:text-accent dark:ring-white/[0.04]"
+ : "text-fg-muted hover:text-fg"
  }`;
 
 interface Props {
@@ -88,7 +88,7 @@ export function ChatListHeader({
               resultado: acá este número eran las filas cargadas ("30") y
               se leía como el total de resultados. */}
           {!isLoading && !searchTerm && (
-            <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-bold text-fg-muted ">
+            <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-bold text-fg-muted ">
               {chatCount}
             </span>
           )}
@@ -151,13 +151,13 @@ export function ChatListHeader({
         title="Filtros avanzados"
         className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 ${
  showFilters || activeAdvancedFilterCount > 0
- ? "border-accent/40 bg-accent/10 text-accent-strong dark:border-accent/40 dark:bg-accent/15 dark:text-accent"
- : "border-line text-fg-muted hover:bg-subtle dark:border-line dark:hover:bg-subtle"
+ ? "border-accent/40 bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent"
+ : "border-line text-fg-muted hover:bg-subtle"
  }`}
       >
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
         {activeAdvancedFilterCount > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">
+          <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-accent-fill px-1 text-xs font-semibold leading-4 text-on-accent">
             {activeAdvancedFilterCount}
           </span>
         )}
@@ -188,7 +188,7 @@ export function ChatListHeader({
         >
           No leídos
           {unreadCount > 0 && (
-            <span className="min-w-4 rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">
+            <span className="min-w-4 rounded-full bg-accent-fill px-1 text-xs font-semibold leading-4 text-on-accent">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}

@@ -82,7 +82,7 @@ export function ForwardMessageDialog({ chatId, messageIds, onClose, onForwarded 
     <Dialog.Root open onOpenChange={open => { if (!open && !isPending) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-surface`}>
+        <Dialog.Content className={`${dialogContentPositionClass} flex h-[85vh] max-h-[42rem] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-xl bg-surface shadow-2xl`}>
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <div className="flex min-w-0 items-center gap-2">
               <Forward aria-hidden="true" className="h-5 w-5 shrink-0 text-accent-strong dark:text-accent" />

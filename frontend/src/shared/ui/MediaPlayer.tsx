@@ -81,7 +81,7 @@ function AudioPlayButton({ isPlaying, isLoading, onClick, label }: { isPlaying: 
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-sm transition-colors hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-sm transition-colors hover:bg-accent-fill/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2"
     >
       {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isPlaying ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
     </button>
@@ -140,7 +140,7 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
   }
 
   const surfaces: Record<PlayerVariant, string> = {
-    default: 'border border-line bg-white shadow-sm dark:bg-surface-raised',
+    default: 'border border-line bg-surface shadow-sm dark:bg-surface-raised',
     bubble: 'border border-white/45 bg-white/55 dark:border-white/10 dark:bg-black/15',
     minimal: 'bg-transparent',
   }
@@ -174,9 +174,9 @@ export function AudioPlayer({ src, className = '', onError, autoPlay = false, ar
           aria-label="Progreso del audio"
           aria-valuetext={progressText(currentTime, duration)}
           onChange={event => seek(Number(event.target.value))}
-          className="block h-1.5 w-full cursor-pointer accent-emerald-500 disabled:cursor-default disabled:opacity-45"
+          className="block h-1.5 w-full cursor-pointer accent-success disabled:cursor-default disabled:opacity-45"
         />
-        <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-fg-muted ">
+        <div className="mt-1 flex justify-between text-xs font-medium tabular-nums text-fg-muted ">
           <span>{formatTime(currentTime)}</span>
           <span>{duration ? formatTime(duration) : '—:—'}</span>
         </div>
@@ -316,9 +316,9 @@ export function VideoPlayer({ src, className = '', videoClassName = '', style, o
           aria-valuetext={progressText(currentTime, duration)}
           onClick={event => event.stopPropagation()}
           onChange={event => seek(Number(event.target.value))}
-          className="h-1 min-w-0 flex-1 cursor-pointer accent-emerald-400 disabled:cursor-default disabled:opacity-45"
+          className="h-1 min-w-0 flex-1 cursor-pointer accent-success disabled:cursor-default disabled:opacity-45"
         />
-        <span className="hidden shrink-0 text-[10px] font-medium tabular-nums sm:inline">{formatTime(currentTime)} / {duration ? formatTime(duration) : '—:—'}</span>
+        <span className="hidden shrink-0 text-xs font-medium tabular-nums sm:inline">{formatTime(currentTime)} / {duration ? formatTime(duration) : '—:—'}</span>
         <button type="button" onClick={event => { event.stopPropagation(); toggleMute() }} aria-label={isMuted ? 'Activar sonido' : 'Silenciar video'} title={isMuted ? 'Activar sonido' : 'Silenciar'} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-white/15">
           {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>

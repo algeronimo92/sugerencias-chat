@@ -122,7 +122,7 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} !top-[15%] !translate-y-0 w-[calc(100vw-2rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-white shadow-2xl dark:bg-surface`}
+          className={`${dialogContentPositionClass} !top-[15%] !translate-y-0 w-[calc(100vw-2rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
         >
           <DialogPrimitive.Title className="sr-only">Buscar leads y pantallas</DialogPrimitive.Title>
           <div className="flex items-center gap-2 border-b border-line px-4 ">
@@ -155,12 +155,12 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => runItem(item)}
                   className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${
- index === active ? 'bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent' : 'text-fg dark:text-fg'
+ index === active ? 'bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent' : 'text-fg'
  }`}
                 >
                   <Icon className="h-4 w-4 shrink-0 opacity-70" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="shrink-0 text-[11px] text-fg-muted ">{item.hint}</span>}
+                  {item.hint && <span className="shrink-0 text-xs text-fg-muted ">{item.hint}</span>}
                 </li>
               )
             })}
@@ -172,10 +172,10 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
           </ul>
 
           <div className="border-t border-line bg-subtle/50 px-4 py-2.5 dark:bg-subtle/40">
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-muted ">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted ">
               <Keyboard className="h-3.5 w-3.5" /> Atajos
             </p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
               {SHORTCUTS.map(([keys, description]) => (
                 <div key={keys} className="contents">
                   <dt className="font-mono text-fg ">{keys}</dt>

@@ -27,8 +27,8 @@ export function ReadingToggle<Key extends string>({
           onClick={() => onChange(option.key)}
           className={`min-h-9 rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
  option.key === value
- ? 'bg-white font-semibold text-fg shadow-sm dark:bg-surface-raised dark:text-fg'
- : 'text-fg-muted hover:text-fg dark:text-fg-muted dark:hover:text-fg'
+ ? 'bg-surface font-semibold text-fg shadow-sm dark:bg-surface-raised'
+ : 'text-fg-muted hover:text-fg'
  }`}
         >
           {option.label}

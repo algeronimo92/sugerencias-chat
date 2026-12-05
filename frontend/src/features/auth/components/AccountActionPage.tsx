@@ -21,17 +21,17 @@ export function AccountActionPage() {
   const canSubmit = password.length >= 10 && password === confirmation
 
   return (
-    <main className="relative flex min-h-full items-center justify-center overflow-y-auto bg-[#f3f7f6] px-4 py-10 dark:bg-[#07110f]">
+    <main className="relative flex min-h-full items-center justify-center overflow-y-auto bg-canvas px-4 py-10">
       <button
         type="button"
         onClick={toggleTheme}
         aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
-        className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-fg-muted dark:bg-surface "
+        className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-fg-muted "
       >
         {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </button>
 
-      <section className="w-full max-w-md rounded-[24px] border border-white/80 bg-white p-7 shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] sm:p-9 dark:border-white/10 dark:bg-surface">
+      <section className="w-full max-w-md rounded-[24px] border border-white/80 bg-surface p-7 shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] sm:p-9 dark:border-white/10">
         <div className="flex items-center gap-3">
           <BrandLogo sizeClass="h-10 w-10" iconClass="h-5 w-5" />
           <span className="font-bold text-fg dark:text-white">{brand.name}</span>
@@ -76,7 +76,7 @@ export function AccountActionPage() {
             </div>
 
             {complete.error && (
-              <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/35 dark:text-red-300">
+              <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger-fg">
                 {extractErrorMessage(complete.error)}
               </p>
             )}
@@ -111,7 +111,7 @@ export function AccountActionPage() {
                 className="mt-2 h-12"
                 required
               />
-              {mismatch && <span className="mt-1.5 block text-xs font-normal text-red-600">Las contraseñas no coinciden.</span>}
+              {mismatch && <span className="mt-1.5 block text-xs font-normal text-danger-fg">Las contraseñas no coinciden.</span>}
             </label>
 
             <Button type="submit" disabled={!canSubmit || complete.isPending} className="h-12 w-full">

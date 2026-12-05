@@ -21,13 +21,13 @@ export function BusinessHoursHint() {
   const [editing, setEditing] = useState(false)
 
   if (!canManage) {
-    return <p className="text-[11px] leading-4 text-fg-muted">El horario de atención lo define un administrador en Configuración.</p>
+    return <p className="text-xs leading-4 text-fg-muted">El horario de atención lo define un administrador en Configuración.</p>
   }
   if (!data) return null
   const openNow = isOpenAt(data.days, data.timezone, new Date())
 
   return (
-    <div className="space-y-1 rounded-lg bg-subtle px-2.5 py-2 text-[11px] leading-4 text-fg-muted">
+    <div className="space-y-1 rounded-lg bg-subtle px-2.5 py-2 text-xs leading-4 text-fg-muted">
       <p>
         <span className="font-semibold text-fg">{describeBusinessHours(data.days)}</span>
         {openNow !== null && <> · ahora {openNow ? 'dentro' : 'fuera'} del horario</>}

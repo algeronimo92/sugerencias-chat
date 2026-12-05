@@ -28,8 +28,8 @@ function describe(call: Call): { text: string; tone: 'ok' | 'bad' | 'live'; icon
 
 const TONES = {
   ok: 'bg-subtle text-fg-muted ',
-  bad: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
-  live: 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-200',
+  bad: 'bg-danger-soft text-danger-fg',
+  live: 'bg-success-soft text-success-fg',
 }
 
 /** Una llamada dentro del hilo del chat, en el momento en que ocurrió. */

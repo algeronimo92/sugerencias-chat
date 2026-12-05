@@ -39,7 +39,7 @@ const meta = {
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <div className="w-[960px] max-w-full rounded-xl border border-line bg-white p-5 dark:bg-surface">
+      <div className="w-[960px] max-w-full rounded-xl border border-line bg-surface p-5">
         <Story />
       </div>
     ),

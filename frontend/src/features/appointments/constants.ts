@@ -8,8 +8,8 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
 }
 
 export const APPOINTMENT_STATUS_COLORS: Record<AppointmentStatus, string> = {
-  created: 'bg-green-100 text-green-800 dark:bg-green-950/50 dark:text-green-300',
-  duplicate: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-  created_with_errors: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
-  error: 'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300',
+  created: 'bg-success-soft text-success-fg',
+  duplicate: 'bg-subtle text-fg dark:bg-surface-raised',
+  created_with_errors: 'bg-warning-soft text-warning-fg',
+  error: 'bg-danger-soft text-danger-fg',
 }

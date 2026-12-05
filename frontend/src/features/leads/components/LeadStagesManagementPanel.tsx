@@ -58,7 +58,7 @@ function KindSelect({ value, onChange, id, label }: { value: LeadStageKind; onCh
         const kind = KINDS.find(item => item === event.target.value)
         if (kind) onChange(kind)
       }}
-      className="h-10 w-full border-line bg-white dark:bg-surface-raised"
+      className="h-10 w-full border-line bg-surface dark:bg-surface-raised"
     >
       {KINDS.map(kind => <option key={kind} value={kind}>{LEAD_STAGE_KIND_LABELS[kind]}</option>)}
     </Select>
@@ -167,7 +167,7 @@ export function LeadStagesManagementPanel() {
 
   return (
     <div>
-      <div className="rounded-xl border border-line bg-white p-4 sm:p-5 dark:bg-surface">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex items-center gap-2">
           <Columns3 className="h-5 w-5 text-accent-strong dark:text-accent" aria-hidden="true" />
           <h2 className="text-lg font-semibold text-fg ">Administrar etapas del embudo</h2>
@@ -181,7 +181,7 @@ export function LeadStagesManagementPanel() {
               onChange={event => setNewStage(current => ({ ...current, name: event.target.value }))}
               maxLength={60}
               placeholder="Ej. Cita pagada"
-              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
           <div className="text-sm font-medium text-fg ">
@@ -197,7 +197,7 @@ export function LeadStagesManagementPanel() {
               onChange={event => setNewStage(current => ({ ...current, description: event.target.value }))}
               maxLength={500}
               placeholder="Ej. Pagó la reserva de su primera cita"
-              className="mt-2 h-10 border-line bg-white dark:bg-surface-raised"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
           <div className="sm:col-span-2">
@@ -211,7 +211,7 @@ export function LeadStagesManagementPanel() {
             </Button>
           </div>
         </form>
-        {error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger-fg">{error}</p>}
       </div>
 
       <div className="mt-6">
@@ -231,8 +231,8 @@ export function LeadStagesManagementPanel() {
           ))}
         </ul>
       ) : loadError ? (
-        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-white px-5 py-6 dark:bg-surface">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-surface px-5 py-6">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -256,7 +256,7 @@ export function LeadStagesManagementPanel() {
                 key={stage.key}
                 className={`rounded-xl border p-3 ${
  stage.is_active
- ? 'border-line bg-white dark:bg-surface'
+ ? 'border-line bg-surface'
  : 'border-dashed border-line bg-subtle/70 dark:bg-surface-raised/60'
  }`}
               >
@@ -277,7 +277,7 @@ export function LeadStagesManagementPanel() {
                         onChange={event => setDraft(stage, { name: event.target.value })}
                         maxLength={60}
                         aria-label={`Nombre de ${stage.name}`}
-                        className="h-10 w-full bg-white dark:bg-surface"
+                        className="h-10 w-full bg-surface"
                       />
                       {stage.is_system ? (
                         <p className="flex h-10 items-center text-xs text-fg-muted ">{LEAD_STAGE_KIND_LABELS.open} · etapa inicial</p>
@@ -291,7 +291,7 @@ export function LeadStagesManagementPanel() {
                       maxLength={500}
                       placeholder="Cuándo un lead está en esta etapa (lo usa el analista IA)"
                       aria-label={`Criterio de ${stage.name}`}
-                      className="h-10 w-full bg-white dark:bg-surface"
+                      className="h-10 w-full bg-surface"
                     />
                     <StageColorPicker label={`Color de ${stage.name}`} value={draft.color} onChange={color => setDraft(stage, { color })} />
                     <AppointmentStageSwitch stageName={stage.name} checked={stage.on_appointment} available={stage.is_active} disabled={pending} onChange={value => handleAppointmentStage(stage, value)} />
@@ -318,7 +318,7 @@ export function LeadStagesManagementPanel() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-11 text-red-700 hover:text-red-800 sm:h-9 dark:text-red-300 dark:hover:text-red-200"
+                        className="h-11 text-danger-fg hover:text-danger-fg sm:h-9"
                         onClick={() => setPendingDelete(stage)}
                         disabled={deleteStage.isPending}
                         aria-label={`Eliminar ${stage.name}`}

@@ -35,19 +35,19 @@ export function MoveToCrmOnly({ onContinue, onCancel, disabled = false, pending 
   const [confirmed, setConfirmed] = useState(false);
   const checkboxId = useId();
   return (
-    <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/60 dark:bg-amber-950/20">
+    <section className="space-y-3 rounded-xl border border-warning/30 bg-warning-soft p-3 dark:border-warning/60">
       <h3 className="text-sm font-medium text-fg ">
         Pasar este número a solo CRM
       </h3>
       <div className="space-y-1">
         <p className="text-xs font-medium text-fg ">Qué cambia</p>
-        <ul className="list-disc space-y-1 pl-4 text-[11px] text-fg-muted ">
+        <ul className="list-disc space-y-1 pl-4 text-xs text-fg-muted ">
           {MOVE_CONSEQUENCES.map(item => <li key={item}>{item}</li>)}
         </ul>
       </div>
       <div className="space-y-1">
         <p className="text-xs font-medium text-fg ">Pasos</p>
-        <ol className="list-decimal space-y-1 pl-4 text-[11px] text-fg-muted ">
+        <ol className="list-decimal space-y-1 pl-4 text-xs text-fg-muted ">
           {MOVE_STEPS.map(item => <li key={item}>{item}</li>)}
         </ol>
       </div>
@@ -77,7 +77,7 @@ export function MoveToCrmOnly({ onContinue, onCancel, disabled = false, pending 
  *  explica el camino. */
 export function BackToPhoneHint() {
   return (
-    <details className="text-[11px] text-fg-muted ">
+    <details className="text-xs text-fg-muted ">
       <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-fg ">
         <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
         ¿Quieres volver a usar este número en el celular?

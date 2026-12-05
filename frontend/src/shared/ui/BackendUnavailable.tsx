@@ -18,9 +18,9 @@ export function BackendUnavailable({
       <div
         role="alert"
         aria-live="polite"
-        className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-6 text-center shadow-xl dark:border-red-900 dark:bg-surface"
+        className="w-full max-w-md rounded-2xl border border-danger/30 bg-surface p-6 text-center shadow-xl"
       >
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger-fg">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />
         </span>
         <h1 className="mt-4 text-lg font-semibold text-fg ">

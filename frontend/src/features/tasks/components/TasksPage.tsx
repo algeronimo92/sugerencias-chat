@@ -209,7 +209,7 @@ export function TasksPage({ onOpenChat }: { onOpenChat: (chatId: string) => void
             <CompleteAllBar total={pendingTotal} scopeLabel={scopeLabel} pending={completeAll.isPending} onConfirm={handleCompleteAll} />
           )}
 
-          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm dark:bg-surface">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
             <TaskListBody
               isLoading={isLoading} isError={isError} error={error} sections={sections} isEmpty={isEmpty}
               isFiltered={isFiltered} query={query} search={search} group={activeGroup} scopeLabel={scopeLabel} status={status}

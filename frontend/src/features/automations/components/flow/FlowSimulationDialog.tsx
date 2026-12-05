@@ -76,7 +76,7 @@ export function FlowSimulationDialog({ isSimulating, onSimulate, onClose, number
                   role="option"
                   aria-selected={active}
                   onClick={() => setSelectedLead(lead)}
-                  className={`flex w-full items-center gap-2.5 border-b border-line px-3 py-2.5 text-left outline-none last:border-0 focus-visible:bg-subtle ${active ? 'bg-accent/10' : 'hover:bg-subtle dark:hover:bg-subtle'}`}
+                  className={`flex w-full items-center gap-2.5 border-b border-line px-3 py-2.5 text-left outline-none last:border-0 focus-visible:bg-subtle ${active ? 'bg-accent/10' : 'hover:bg-subtle'}`}
                 >
                   <UserRound className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
@@ -96,8 +96,8 @@ export function FlowSimulationDialog({ isSimulating, onSimulate, onClose, number
                 const number = step.node_id ? numbers.get(step.node_id) : undefined
                 const failed = step.status === 'would_fail'
                 return (
-                  <li key={index} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${failed ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200' : 'border-line bg-subtle text-fg dark:border-line dark:bg-surface-raised dark:text-fg'}`}>
-                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-line px-1 text-[10px] font-bold tabular-nums dark:bg-selected">{number != null ? `#${number}` : index + 1}</span>
+                  <li key={index} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-xs ${failed ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200' : 'border-line bg-subtle text-fg dark:bg-surface-raised'}`}>
+                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-line px-1 text-xs font-bold tabular-nums dark:bg-selected">{number != null ? `#${number}` : index + 1}</span>
                     <span className="min-w-0 flex-1 leading-relaxed">
                       <strong className="font-semibold">{automationStepLabel(String(step.type))}</strong>
                       {step.status ? ` · ${stepStatusLabel(step.status)}` : ''}

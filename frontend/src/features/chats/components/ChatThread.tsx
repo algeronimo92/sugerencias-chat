@@ -68,7 +68,7 @@ interface Props {
 function DaySeparator({ sentAt }: { sentAt: string }) {
   return (
     <div className="pointer-events-none sticky top-0 z-10 flex justify-center py-2">
-      <span className="rounded-bubble bg-white px-3 py-1 text-[11px] font-medium text-fg-muted shadow-sm dark:bg-surface-raised ">
+      <span className="rounded-bubble bg-surface px-3 py-1 text-xs font-medium text-fg-muted shadow-sm dark:bg-surface-raised ">
         {formatDayLabel(sentAt)}
       </span>
     </div>
@@ -403,7 +403,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
           <p className="text-sm text-fg-muted text-center py-8">Cargando mensajes...</p>
         )}
         {error && (
-          <p className="text-sm text-red-500 dark:text-red-400 text-center py-8">Error al cargar mensajes.</p>
+          <p className="text-sm text-danger-fg text-center py-8">Error al cargar mensajes.</p>
         )}
         {!isLoading && !error && timeline.length === 0 && (
           <p className="text-sm text-fg-muted text-center py-8">Sin mensajes en este chat.</p>
@@ -412,7 +412,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
           <button type="button"
             onClick={() => { if (!isFetchingNextPage) loadOlder(fetchNextPage) }}
             disabled={isFetchingNextPage}
-            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm hover:bg-subtle disabled:cursor-wait dark:bg-surface-raised dark:hover:bg-selected"
+            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm hover:bg-subtle disabled:cursor-wait dark:bg-surface-raised dark:hover:bg-selected"
           >
             {isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isFetchingNextPage ? 'Cargando anteriores...' : 'Cargar mensajes anteriores'}
@@ -535,7 +535,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
         title="Ir al último mensaje"
         aria-hidden={!showScrollToBottom}
         tabIndex={showScrollToBottom ? 0 : -1}
-        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-fg-muted shadow-md transition-all duration-200 ease-out hover:bg-subtle active:bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:bg-surface-raised dark:hover:bg-selected ${
+        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-fg-muted shadow-md transition-all duration-200 ease-out hover:bg-subtle active:bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:bg-surface-raised dark:hover:bg-selected ${
  showScrollToBottom ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
  }`}
       >
