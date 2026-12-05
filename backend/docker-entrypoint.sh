@@ -15,6 +15,12 @@ if [ "$(id -u)" = "0" ] && [ "${RUN_AS_ROOT:-0}" != "1" ]; then
         # Solo lo que no es de `app`: en arranques siguientes no toca nada.
         find /app/media ! -user app -exec chown app:app {} +
     fi
+    # setpriv cambia el usuario pero no HOME, que seguía en /root. asyncpg
+    # busca ~/.postgresql/root.crt en cada conexión TLS y tolera que no
+    # exista, no que no se pueda leer: con /root cerrado para `app` toda
+    # conexión a la base fallaba con PermissionError y el primer deploy no
+    # pasó de las migraciones (2026-12-04).
+    export HOME=/app
     exec setpriv --reuid=app --regid=app --init-groups -- "$@"
 fi
 

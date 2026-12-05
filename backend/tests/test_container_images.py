@@ -63,3 +63,6 @@ def test_the_api_drops_root_before_starting() -> None:
     assert "useradd --system --uid 10001" in dockerfile
     # Lo último que hace como root es entregar el proceso al usuario `app`.
     assert re.search(r"exec setpriv --reuid=app --regid=app --init-groups -- \"\$@\"", entrypoint)
+    # Con HOME=/root, asyncpg no puede leer ~/.postgresql/root.crt y ninguna
+    # conexión TLS a la base abre (el deploy del 2026-12-04 falló así).
+    assert re.search(r"export HOME=/app\n\s*exec setpriv", entrypoint)
