@@ -48,4 +48,6 @@ class ChatsUpdateReason(StrEnum):
     TAG_CHANGED = "tag_changed"
     CONVERSATION_OPENED = "conversation_opened"
     CONVERSATION_CLOSED = "conversation_closed"
+    # La conversación pasó a otra aplicación conectada al número, o volvió.
+    THREAD_CONTROL = "thread_control"
     # Se registró o se eliminó una compra del lead.

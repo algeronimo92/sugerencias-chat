@@ -12,7 +12,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from app.modules.conversations.domain.errors import ServiceWindowClosed
+from app.modules.conversations.domain.errors import ServiceWindowClosed, ThreadControlledByOtherApp
+from app.modules.conversations.domain.service_window import THREAD_CONTROL_DETAIL, closed_window_detail
 
 from app.modules.conversations import api as chats
 from app.modules.conversations.schemas import SendMessageRequest
@@ -47,6 +48,30 @@ async def test_a_manual_send_with_the_window_closed_is_refused_before_queueing(m
     assert exc.value.status_code == 409
     assert exc.value.detail == SERVICE_WINDOW_CLOSED_DETAIL
     enqueue.assert_not_awaited()
+
+
+async def test_a_manual_send_is_refused_while_another_app_handles_the_conversation(monkeypatch):
+    """Número conectado a dos aplicaciones: Meta le dio la conversación a la
+    otra y rechaza el texto libre del CRM (131070) aunque queden horas de
+    ventana. Se corta antes de encolar y se dice el motivo real, no "venció"."""
+    patch_chats(monkeypatch, "_require_existing_lead", AsyncMock())
+    open_service_window(monkeypatch, other_app_in_control=True)
+    enqueue = AsyncMock()
+    patch_chats(monkeypatch, "queue_messages", enqueue)
+
+    with pytest.raises(ThreadControlledByOtherApp) as exc:
+        await chats.send_message(CHAT_ID, SendMessageRequest(text="Hola"), SELLER)
+
+    assert exc.value.status_code == 409
+    assert exc.value.code == "thread_controlled_by_other_app"
+    assert exc.value.detail == THREAD_CONTROL_DETAIL
+    enqueue.assert_not_awaited()
+
+
+def test_a_scheduled_message_fails_with_the_real_reason():
+    assert closed_window_detail({"is_open": False, "other_app_in_control": True}) == THREAD_CONTROL_DETAIL
+    assert closed_window_detail({"is_open": False, "other_app_in_control": False}) == SERVICE_WINDOW_CLOSED_DETAIL
+    assert closed_window_detail(None) == SERVICE_WINDOW_CLOSED_DETAIL
 
 
 def test_nobody_reimplements_the_window_on_their_own():

@@ -219,6 +219,31 @@ class WhatsAppEntryPointWindow(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
+class WhatsAppThreadControl(Base):
+    """Chats que en este momento atiende otra aplicación conectada al número.
+
+    Cuando el negocio conecta el mismo número a un segundo proveedor, Meta
+    reparte las conversaciones (Conversation Routing) y solo quien tiene el
+    control puede mandar texto libre: a los demás les rechaza el envío
+    (131070). Meta no deja consultar quién lo tiene; lo avisa por webhook. Que
+    exista la fila significa "lo tiene otra aplicación"; se borra cuando el
+    control vuelve al CRM.
+    """
+
+    __tablename__ = "whatsapp_thread_control"
+
+    chat_id: Mapped[str] = mapped_column(
+        PG_UUID(as_uuid=False), ForeignKey("leads.id", ondelete="CASCADE"), primary_key=True
+    )
+    taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Rol de enrutamiento de quien lo tomó (``escalation``, ``marketing``…),
+    # cuando Meta lo dice. Solo para diagnóstico.
+    owner_role: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class MessageOutbox(Base):
     """Trabajo durable para enviar mensajes sin bloquear el request HTTP."""
 

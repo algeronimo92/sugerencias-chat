@@ -73,7 +73,13 @@ async def backfill_customer_response_deadlines(rule_id: int) -> int:
     return scheduled
 
 
-async def trigger_inbound_message(message: dict) -> None:
+async def trigger_inbound_message(message: dict, *, handled_by_other_app: bool = False) -> None:
+    """``handled_by_other_app``: el mensaje llegó como copia porque el número
+    está conectado a otra aplicación y es ella la que atiende esta
+    conversación. Cuenta como respuesta del cliente (corta los plazos de "no
+    respondió" y abre la conversación), pero no arranca ninguna automatización: la bienvenida o la
+    respuesta automática del CRM se sumarían a las de la otra aplicación y el
+    cliente recibiría dos."""
     sender = message.get("sender")
     if sender not in {"cliente", "vendedor"} or not message.get("chat_id"):
         return
@@ -98,6 +104,10 @@ async def trigger_inbound_message(message: dict) -> None:
         "reply_id": message.get("reply_id"),
     }
     conversation = await open_conversation_from_inbound(lead_id, message_key, message.get("content"))
+    if handled_by_other_app:
+        # La conversación queda abierta en la bandeja (el cliente escribió),
+        # pero sin avisarle a ningún flujo.
+        return
     if conversation is not None:
         await schedule_automation_event(
             AutomationTrigger.CONVERSATION_STARTED,

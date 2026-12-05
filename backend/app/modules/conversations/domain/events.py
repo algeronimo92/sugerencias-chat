@@ -52,6 +52,17 @@ class ProviderMessageStored(ConversationEvent):
     # Los avisos de sistema de Meta no son algo que dijo una persona: no
     # disparan automatizaciones.
     conversational: bool
+    # Llegó como copia: la conversación la atiende otra aplicación conectada
+    # al mismo número, que es la que le va a contestar al cliente.
+    standby: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThreadControlChanged(ConversationEvent):
+    """Meta avisó que la conversación pasó a otra aplicación conectada al
+    número, o que volvió al CRM. Cambia si se puede mandar texto libre."""
+
+    other_app: bool
 
 
 @dataclass(frozen=True, kw_only=True)

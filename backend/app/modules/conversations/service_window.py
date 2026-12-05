@@ -7,6 +7,8 @@ from app.modules.conversations.domain.service_window import (
     SERVICE_WINDOW_CLOSED_DETAIL,
     SERVICE_WINDOW_CLOSED_ERROR,
     SERVICE_WINDOW_ERROR_CODE,
+    THREAD_CONTROL_ERROR,
+    other_app_in_control,
     window_is_open,
 )
 
@@ -15,10 +17,15 @@ __all__ = [
     "SERVICE_WINDOW_CLOSED_DETAIL",
     "SERVICE_WINDOW_CLOSED_ERROR",
     "SERVICE_WINDOW_ERROR_CODE",
-    "service_window_is_open",
+    "THREAD_CONTROL_ERROR",
+    "free_text_window",
+    "other_app_in_control",
     "window_is_open",
 ]
 
 
-async def service_window_is_open(chat_id: str) -> bool:
-    return window_is_open(await get_customer_service_window(chat_id))
+async def free_text_window(chat_id: str) -> dict | None:
+    """La ventana del chat para decidir un envío libre. Devuelve la ventana y
+    no solo sí o no: cuando está cerrada hay que poder decir por qué (venció
+    el plazo, o la conversación la atiende otra aplicación)."""
+    return await get_customer_service_window(chat_id)
