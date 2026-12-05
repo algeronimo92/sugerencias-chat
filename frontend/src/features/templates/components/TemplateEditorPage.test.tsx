@@ -1,7 +1,7 @@
 import { configure, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { saveTemplateDraft, templateIdsWithDraft } from '../domain/templateDraftStorage'
 import { EMPTY_TEMPLATE_FORM } from '../domain/templateForm'
@@ -194,6 +194,12 @@ describe('TemplateEditorPage', { timeout: 20_000 }, () => {
   })
 
   it('con el cupo de 24 horas gastado avisa desde cuándo se puede y bloquea el mensaje', () => {
+    // Mediodía fijo: con el reloj real, entre las 00:00 y las 00:05 la edición
+    // de «hace 5 minutos» caía ayer y el aviso no decía «hoy». Así falló el
+    // CI de main del 2026-12-05 a las 00:05 UTC y frenó un deploy.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 5, 10, 12, 0))
+    onTestFinished(() => { vi.useRealTimers() })
     const lastEdit = new Date(Date.now() - 5 * 60_000)
     mocks.templates = [template({
       template_type: 'official', name: 'Desde Instagram', official_name: 'desde_instagram', official_language: 'es',
