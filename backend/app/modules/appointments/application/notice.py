@@ -34,6 +34,7 @@ from app.modules.appointments.domain.notice import (
     field_values,
     from_template_parameter,
     parameter_values,
+    readable_name,
     validate_parameters,
 )
 from app.modules.catalogs.ports.custom_fields import list_definitions
@@ -235,7 +236,7 @@ async def _client_attempt(appointment: dict, config: NoticeConfig, *, dedupe_key
     ports = appointment_ports()
     appointment_id = appointment["id"]
     notice = {
-        "audience": Audience.CLIENT.value, "recipient_name": appointment.get("nombre_completo") or "Cliente",
+        "audience": Audience.CLIENT.value, "recipient_name": readable_name(appointment.get("nombre_completo")) or "Cliente",
         "phone": appointment.get("telefono") or None, "template_id": config.template_id,
     }
     if not appointment.get("lead_id"):

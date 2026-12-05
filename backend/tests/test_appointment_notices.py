@@ -14,6 +14,7 @@ from app.modules.appointments.domain.notice import (
     InvalidNotice,
     NoticeConfig,
     parameter_values,
+    readable_name,
 )
 from app.modules.appointments.infrastructure.integrations import TeamDirectory
 from app.modules.appointments.infrastructure import integrations
@@ -78,6 +79,19 @@ def test_an_empty_optional_field_goes_as_a_dash():
     # Meta rechaza una variable vacía: un DNI o un detalle sin llenar no
     # puede frenar el aviso de la venta.
     assert parameter_values(APPOINTMENT, ("dni", "detalle", "custom.sede")) == ["-", "-", "Miraflores"]
+
+
+def test_a_name_without_letters_does_not_greet_the_patient():
+    # Perfiles de WhatsApp como "." o un emoji: el recordatorio salía "Hola .".
+    greeting = ("Hola {nombre_completo}", "Hola {lead.nombre}")
+    lead = {"nombre": "Rosa"}
+    assert parameter_values({**APPOINTMENT, "nombre_completo": "."}, greeting, lead) == ["Hola Rosa", "Hola Rosa"]
+    assert parameter_values(APPOINTMENT, greeting, {"nombre": "\u270c\ufe0f"}) == [
+        f"Hola {APPOINTMENT['nombre_completo']}", f"Hola {APPOINTMENT['nombre_completo']}",
+    ]
+    assert parameter_values({**APPOINTMENT, "nombre_completo": "."}, ("{nombre_completo}",), {"nombre": " "}) == ["-"]
+    assert readable_name("1\ufe0f\u20e3") == ""
+    assert readable_name("  Ana  ") == "Ana"
 
 
 def test_unreadable_settings_count_as_not_configured():
