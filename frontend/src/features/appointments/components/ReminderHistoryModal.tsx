@@ -5,7 +5,7 @@ import { Modal } from '../../../shared/ui/Modal'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { cn } from '../../../shared/utils/cn'
 import { extractErrorMessage } from '../../../shared/utils/errors'
-import { describeOffset, reminderState } from '../domain/reminders'
+import { describeOffset, reminderRecipient, reminderState } from '../domain/reminders'
 import type { NoticeTone } from '../domain/noticeStatus'
 import { useReminderHistory, useRetryReminder } from '../queries'
 import type { ReminderStatusFilter } from '../types'
@@ -46,7 +46,9 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
           onPageChange={setPage}
           onPageSizeChange={size => { setPageSize(size); setPage(0) }}
           noun={{ one: 'recordatorio', many: 'recordatorios' }}
-          className="w-full border-0 bg-transparent px-0 py-0 sm:px-0 "
+          // flex-wrap: con resumen, filas por página y siete botones el pie
+          // es más ancho que el modal y los botones se salían por la derecha.
+          className="w-full flex-wrap gap-y-2 border-0 bg-transparent px-0 py-0 sm:px-0"
         />
       )}
     >
@@ -83,8 +85,8 @@ export function ReminderHistoryModal({ onClose }: { onClose: () => void }) {
             const state = reminderState(item)
             return (
               <li key={item.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2">
-                <span className="font-medium text-fg ">{item.recipient_name || item.event_summary || 'Evento'}</span>
-                <span className="text-xs text-fg-muted ">
+                <span className="font-medium text-fg">{reminderRecipient(item)}</span>
+                <span className="text-xs text-fg-muted">
                   {describeOffset(item.offset_minutes)} antes de la cita del {DATE.format(new Date(item.starts_at))}
                 </span>
                 <span className={cn('ml-auto text-xs font-semibold', TONES[state.tone])}>{state.label}</span>

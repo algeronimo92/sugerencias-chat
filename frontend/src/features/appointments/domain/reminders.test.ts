@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeOffset, joinOffset, nextOffset, offsetError, reminderState, splitOffset } from './reminders'
+import { describeOffset, joinOffset, nextOffset, offsetError, reminderRecipient, reminderState, splitOffset } from './reminders'
 
 describe('anticipación de los recordatorios', () => {
   it('se edita en la unidad más grande que la expresa entera', () => {
@@ -26,5 +26,12 @@ describe('anticipación de los recordatorios', () => {
     const base = { id: 1, offset_minutes: 60, starts_at: '', appointment_id: null, event_summary: '', recipient_name: '', reason: null, delivery_status: null, created_at: '' }
     expect(reminderState({ ...base, status: 'sent', delivery_status: 'read' }).label).toBe('Leído')
     expect(reminderState({ ...base, status: 'skipped', reason: 'El evento no trae un teléfono' }).label).toBe('No enviado')
+  })
+
+  it('nombra a la paciente solo si el nombre se puede leer', () => {
+    expect(reminderRecipient({ recipient_name: 'Ariana Rivera', event_summary: 'Ariana HIFU' })).toBe('Ariana Rivera')
+    expect(reminderRecipient({ recipient_name: '.', event_summary: 'Rosa Pérez limpieza facial' })).toBe('Rosa Pérez limpieza facial')
+    expect(reminderRecipient({ recipient_name: '\u270C\uFE0F', event_summary: '' })).toBe('Paciente sin nombre')
+    expect(reminderRecipient({ recipient_name: '1\uFE0F\u20E3', event_summary: ' ' })).toBe('Paciente sin nombre')
   })
 })
