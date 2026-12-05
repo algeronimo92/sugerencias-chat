@@ -102,18 +102,20 @@
   --on-accent: #0b141a; /* texto oscuro sobre verde, como WhatsApp oscuro */
   --ring: var(--brand-dark, var(--brand));
 
+  /* Los -soft se mezclan con surface y no con transparent: son opacos, así
+     un aviso o un menú flotante no deja ver lo que tiene detrás. */
   --danger: #f07167;
   --danger-fg: #f07167;
-  --danger-soft: color-mix(in srgb, #f07167 14%, transparent);
+  --danger-soft: color-mix(in srgb, #f07167 14%, var(--surface));
   --warning: #e5a43a;
   --warning-fg: #e5a43a;
-  --warning-soft: color-mix(in srgb, #e5a43a 14%, transparent);
+  --warning-soft: color-mix(in srgb, #e5a43a 14%, var(--surface));
   --success: #4cc38a;
   --success-fg: #4cc38a;
-  --success-soft: color-mix(in srgb, #4cc38a 14%, transparent);
+  --success-soft: color-mix(in srgb, #4cc38a 14%, var(--surface));
   --info: #6aa8f5;
   --info-fg: #6aa8f5;
-  --info-soft: color-mix(in srgb, #6aa8f5 14%, transparent);
+  --info-soft: color-mix(in srgb, #6aa8f5 14%, var(--surface));
 
   --elev-popover: 0 0 0 1px var(--line);
   --elev-overlay: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / 0.5);

@@ -52,7 +52,7 @@ export function InternalNoteCard({ chatId, note, canManage }: Props) {
 
   return (
     <div className="flex justify-center py-1">
-      <article className="w-full max-w-[85%] rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-fg shadow-sm dark:border-warning">
+      <article className="w-full max-w-[85%] rounded-xl border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-fg shadow-sm dark:border-warning/40">
         <header className="mb-2 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-fg"><MessageSquareLock className="h-3.5 w-3.5" /></span>
@@ -79,7 +79,7 @@ export function InternalNoteCard({ chatId, note, canManage }: Props) {
 
         {editing ? (
           <div>
-            <textarea autoFocus value={content} maxLength={5000} rows={3} onChange={event => setContent(event.target.value)} className="w-full resize-y rounded-lg border border-warning/30 bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-warning dark:border-warning " />
+            <textarea autoFocus value={content} maxLength={5000} rows={3} onChange={event => setContent(event.target.value)} className="w-full resize-y rounded-lg border border-warning/30 bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-warning dark:border-warning/40 " />
             {update.error && <p className="mt-1 text-xs text-danger-fg">{extractErrorMessage(update.error)}</p>}
             <div className="mt-2 flex justify-end gap-1.5">
               <button type="button" onClick={() => setEditing(false)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-warning-fg hover:bg-warning-soft"><X className="h-3.5 w-3.5" />Cancelar</button>

@@ -221,7 +221,7 @@ export function VisualFlowBuilder({ rule, highlight, initialBlock, starter, onCl
     </header>
 
     {highlight && serviceReferences && <div className="border-b border-line px-4 py-2 dark:border-flow-border-dark"><ServiceHighlightNotice highlight={highlight} where={flowServiceSummary(serviceReferences)} doneHint="Publica la automatización (la versión publicada todavía lo usa)">
-      {serviceReferences.nodeIds.map(nodeId => <button key={nodeId} type="button" onClick={() => goToNode(nodeId)} className="rounded-md border border-warning/30 bg-white/70 px-2 py-0.5 font-semibold hover:bg-white dark:border-warning dark:bg-warning-soft">Ver paso #{numbers.get(nodeId)}</button>)}
+      {serviceReferences.nodeIds.map(nodeId => <button key={nodeId} type="button" onClick={() => goToNode(nodeId)} className="rounded-md border border-warning/30 bg-white/70 px-2 py-0.5 font-semibold hover:bg-white dark:border-warning/40 dark:bg-warning-soft">Ver paso #{numbers.get(nodeId)}</button>)}
     </ServiceHighlightNotice></div>}
     {(error || notice) && <FeedbackBar error={error} notice={notice} blockNumber={errorTarget ? numbers.get(errorTarget) : undefined} onGoToBlock={errorTarget ? () => goToNode(errorTarget) : undefined} />}
 

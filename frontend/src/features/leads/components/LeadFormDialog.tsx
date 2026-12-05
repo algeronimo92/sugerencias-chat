@@ -303,7 +303,7 @@ export function LeadFormDialog({
               </p>
             )}
             {canEditPhone && phoneEditIsRisky && (
-              <div className="mt-2 flex gap-2 rounded-lg border border-warning/30 dark:border-warning bg-warning-soft px-3 py-2">
+              <div className="mt-2 flex gap-2 rounded-lg border border-warning/30 dark:border-warning/40 bg-warning-soft px-3 py-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-warning-fg" />
                 <p className="text-xs text-warning-fg">
                   Este chat ya tiene conversación, pero WhatsApp todavía no reveló el teléfono
@@ -332,7 +332,7 @@ export function LeadFormDialog({
               )
             )}
             {canEditPhone && duplicateBlocks && duplicate && (
-              <div className="mt-2 rounded-lg border border-warning/30 dark:border-warning bg-warning-soft px-3 py-2">
+              <div className="mt-2 rounded-lg border border-warning/30 dark:border-warning/40 bg-warning-soft px-3 py-2">
                 <p className="text-xs text-warning-fg mb-1.5">
                   Este número ya está cargado: <span className="font-semibold">{duplicate.name || duplicate.phone}</span>
                 </p>
