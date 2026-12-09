@@ -42,6 +42,11 @@ export function useLibraryUpload() {
       for (const file of files) {
         setUploadingName(file.name)
         setIsConvertingVideo(file.type.startsWith('video/'))
+        // Uno por vez a propósito: cada archivo viaja entero en base64 dentro
+        // del JSON (un video, hasta 100 MB que el servidor recomprime), y el
+        // aviso dice cuál se está subiendo. En paralelo quedarían todos en
+        // memoria a la vez, acá y en el servidor.
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop
         uploaded.push(await upload.mutateAsync({
           contentType: file.type || 'application/octet-stream',
           dataBase64: await fileToBase64(file),

@@ -1,12 +1,10 @@
 import { Check, FileText, Film, FolderOpen, Images, Loader2, Music2, Search, UploadCloud, X } from 'lucide-react'
-import { useCallback, useDeferredValue, useRef, useState, type DragEvent } from 'react'
-import { toast } from 'sonner'
-import { useCan } from '../../../shared/permissions'
+import { useCallback, useDeferredValue, useRef, useState, type ReactNode } from 'react'
 import { DialogPrimitive as Dialog, dialogContentPositionClassElevated, dialogOverlayClassElevated } from '../../../shared/ui/Dialog'
 import { resolveMediaUrl } from '../../whatsapp/public/message'
 import { useImageThumbnail } from '../hooks/useImageThumbnail'
-import { useLibraryUpload } from '../hooks/useLibraryUpload'
-import { fileKind, isPdfAsset, mediaAssetKind } from '../domain/assets'
+import { usePickerUpload, type PickerUpload } from '../hooks/usePickerUpload'
+import { isPdfAsset, MEDIA_KIND_UPLOAD } from '../domain/assets'
 import { useMediaLibrary } from '../queries'
 import type { MediaAsset, MediaAssetKind } from '../types'
 import { PreviewLoading } from './PreviewLoading'
@@ -25,17 +23,6 @@ interface Props {
   /** Se elige un solo archivo (un paso de automatización) en vez de sumar
    *  adjuntos a una plantilla: cambian los textos, no el comportamiento. */
   single?: boolean
-}
-
-/** Cómo se nombra cada tipo al pedirlo y qué deja elegir el explorador de
- *  archivos. Los audios suman extensiones porque algunos sistemas entregan un
- *  `.ogg` o un `.m4a` sin tipo y `audio/*` no los mostraría. */
-const KIND_COPY: Record<MediaAssetKind | '', { one: string; other: string; noun: string; accept: string }> = {
-  '': { one: 'un archivo', other: 'otro', noun: 'archivo', accept: 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip' },
-  image: { one: 'una imagen', other: 'otra', noun: 'imagen', accept: 'image/*' },
-  video: { one: 'un video', other: 'otro', noun: 'video', accept: 'video/*' },
-  audio: { one: 'un audio', other: 'otro', noun: 'audio', accept: 'audio/*,.mp3,.wav,.ogg,.m4a,.weba' },
-  document: { one: 'un documento', other: 'otro', noun: 'documento', accept: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip' },
 }
 
 const FILTERS: { value: MediaAssetKind | ''; label: string }[] = [
@@ -103,74 +90,83 @@ function AssetTile({ asset, selected, disabled, canSelect, single, onSelect }: {
   </button>
 }
 
+/** La franja para subir: dónde soltar el archivo y el botón que abre el
+ *  explorador. Solo se dibuja para quien puede subir a la biblioteca. */
+function UploadZone({ upload, kind, onlyKind }: { upload: PickerUpload; kind: MediaAssetKind | ''; onlyKind: MediaAssetKind | undefined }) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const { dragging, uploadingName, isConvertingVideo, uploadAndSelect } = upload
+  const copy = MEDIA_KIND_UPLOAD[onlyKind ?? '']
+  const title = uploadingName
+    ? `${isConvertingVideo ? 'Subiendo y convirtiendo' : 'Subiendo'} ${uploadingName}…`
+    : dragging ? 'Suéltalo aquí para subirlo' : `Arrastra aquí ${copy.one} de tu equipo`
+  return <div className={`mb-5 flex flex-col items-start justify-between gap-3 rounded-2xl border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center ${dragging ? 'border-accent bg-success-soft' : 'border-line bg-white/75 dark:bg-surface-raised/60'}`}>
+    <div className="flex items-center gap-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-strong dark:text-accent">{uploadingName ? <Loader2 className="h-5 w-5 animate-spin" /> : <UploadCloud className="h-5 w-5" aria-hidden="true" />}</span>
+      <div aria-live="polite">
+        <p className="text-sm font-bold text-fg dark:text-white">{title}</p>
+        <p className="mt-0.5 text-xs text-fg-muted">Queda guardado en la biblioteca y se elige al terminar · máximo {kind === 'video' ? '100 MB' : '25 MB'}</p>
+      </div>
+    </div>
+    <button type="button" disabled={!!uploadingName} onClick={() => fileInput.current?.click()} className="shrink-0 rounded-xl bg-accent-strong px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-accent disabled:opacity-60">Subir {copy.noun}</button>
+    <input ref={fileInput} type="file" accept={copy.accept} className="hidden" aria-label={`Subir ${copy.noun}`} onChange={event => { void uploadAndSelect(Array.from(event.target.files ?? [])); event.target.value = '' }} />
+  </div>
+}
+
+/** Los textos del selector según para qué se abre. Elegir el archivo de un
+ *  paso no habla de plantillas ni de adjuntos: antes decía «adjuntarlos a esta
+ *  plantilla» también ahí. */
+function pickerTexts({ single, canSelect, canUpload, onlyKind }: { single: boolean; canSelect: boolean; canUpload: boolean; onlyKind: MediaAssetKind | undefined }) {
+  const { one, other } = MEDIA_KIND_UPLOAD[onlyKind ?? '']
+  const emptyHint = onlyKind
+    ? `Prueba otra búsqueda${canUpload ? ` o sube ${one}` : ''}.`
+    : 'Prueba otra búsqueda o cambia el tipo de archivo.'
+  if (single) {
+    return {
+      subtitle: `Elige ${one} de la biblioteca${canUpload ? ` o sube ${other} desde tu equipo` : ''}.`,
+      hint: 'Haz clic en una tarjeta para elegirla.',
+      emptyHint,
+      footer: 'Al elegir un archivo se cierra esta ventana.',
+      close: 'Cerrar',
+    }
+  }
+  return {
+    subtitle: `Selecciona archivos existentes para adjuntarlos a esta plantilla${canUpload ? ', o sube otro desde tu equipo' : ''}.`,
+    hint: 'Haz clic en una tarjeta para agregarla.',
+    emptyHint,
+    footer: canSelect ? 'Los archivos seleccionados se agregarán a la plantilla al guardar.' : 'Alcanzaste el límite de adjuntos de esta plantilla.',
+    close: 'Listo',
+  }
+}
+
+function Results({ assets, isLoading, emptyHint, tile }: { assets: MediaAsset[]; isLoading: boolean; emptyHint: string; tile: (asset: MediaAsset) => ReactNode }) {
+  if (isLoading) return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-accent-strong" /></div>
+  if (assets.length === 0) {
+    return <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-line bg-white/70 px-5 py-12 text-center dark:bg-surface-raised/70"><FolderOpen className="h-9 w-9 text-fg-muted" /><p className="text-sm font-bold text-fg dark:text-white">No hay archivos que coincidan</p><p className="text-xs text-fg-muted">{emptyHint}</p></div>
+  }
+  return <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))' }}>{assets.map(tile)}</div>
+}
+
 export function MediaLibraryPicker({ selectedIds, disabledIds, canSelect, onSelect, onClose, onlyKind, single = false }: Props) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<MediaAssetKind | ''>('')
   const kind = onlyKind ?? filter
   const deferredSearch = useDeferredValue(search.trim())
   const { data = [], isLoading } = useMediaLibrary(deferredSearch, kind)
-  const copy = KIND_COPY[onlyKind ?? '']
-  const { uploadFiles, uploadingName, isConvertingVideo, error, setError } = useLibraryUpload()
-  const canUpload = useCan()('media_library.manage') && canSelect
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [dragging, setDragging] = useState(false)
-  // Los hijos también disparan enter/leave: se cuenta la profundidad para que
-  // el aviso no parpadee al pasar el archivo por encima de una tarjeta.
-  const dragDepth = useRef(0)
-
-  /** Sube el archivo a la biblioteca y lo elige: quien lo sube acá es porque
-   *  lo quiere usar, no para volver a buscarlo en la lista. */
-  async function uploadAndSelect(files: File[]) {
-    if (!canUpload || uploadingName || files.length === 0) return
-    if (files.length > 1) return setError('Sube un archivo a la vez: aquí se elige uno.')
-    const [file] = files
-    if (onlyKind && fileKind(file) !== onlyKind) return setError(`«${file.name}» no es ${copy.one}. Aquí solo se puede elegir ${copy.one}.`)
-    const [asset] = await uploadFiles([file])
-    if (!asset) return
-    if (onlyKind && mediaAssetKind(asset) !== onlyKind) return setError(`«${asset.filename}» quedó en la biblioteca, pero no es ${copy.one}.`)
-    toast.success(`«${asset.filename}» se subió a la biblioteca`)
-    onSelect(asset)
-  }
-
-  // Sin permiso para subir igual se ataja el archivo: si no, el navegador lo
-  // abre y se pierde el editor que hay detrás.
-  const drop = {
-    onDragEnter: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes('Files')) return
-      event.preventDefault()
-      dragDepth.current += 1
-      if (canUpload) setDragging(true)
-    },
-    onDragOver: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes('Files')) return
-      event.preventDefault()
-      event.dataTransfer.dropEffect = canUpload ? 'copy' : 'none'
-    },
-    onDragLeave: () => {
-      dragDepth.current = Math.max(0, dragDepth.current - 1)
-      if (dragDepth.current === 0) setDragging(false)
-    },
-    onDrop: (event: DragEvent) => {
-      event.preventDefault()
-      dragDepth.current = 0
-      setDragging(false)
-      void uploadAndSelect(Array.from(event.dataTransfer.files))
-    },
-  }
+  const upload = usePickerUpload({ onlyKind, canSelect, onSelect })
+  const { canUpload, dragging } = upload
+  const texts = pickerTexts({ single, canSelect, canUpload, onlyKind })
 
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClassElevated} />
-        <Dialog.Content {...drop} className={`${dialogContentPositionClassElevated} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl border bg-subtle shadow-2xl dark:bg-surface ${dragging ? 'border-accent ring-2 ring-accent/40' : 'border-line'}`}>
+        <Dialog.Content {...upload.dropHandlers} className={`${dialogContentPositionClassElevated} flex max-h-[88vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden rounded-3xl border bg-subtle shadow-2xl dark:bg-surface ${dragging ? 'border-accent ring-2 ring-accent/40' : 'border-line'}`}>
         <div className="flex items-center justify-between gap-3 border-b border-line bg-white/80 px-5 py-5 dark:bg-surface-raised sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-strong dark:text-accent"><FolderOpen className="h-5 w-5" /></span>
             <div>
               <Dialog.Title className="text-lg font-bold text-fg dark:text-white">Elegir de la biblioteca</Dialog.Title>
-              <Dialog.Description className="mt-1 text-xs text-fg-muted">{single
-                ? `Elige ${copy.one} de la biblioteca${canUpload ? ` o sube ${copy.other} desde tu equipo` : ''}.`
-                : `Selecciona archivos existentes para adjuntarlos a esta plantilla${canUpload ? ', o sube otro desde tu equipo' : ''}.`}</Dialog.Description>
+              <Dialog.Description className="mt-1 text-xs text-fg-muted">{texts.subtitle}</Dialog.Description>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar biblioteca" className="rounded-xl p-2 text-fg-muted hover:bg-subtle dark:hover:bg-selected"><X className="h-5 w-5" /></button>
@@ -187,30 +183,12 @@ export function MediaLibraryPicker({ selectedIds, disabledIds, canSelect, onSele
         </div>
 
         <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
-          {canUpload && <div className={`mb-5 flex flex-col items-start justify-between gap-3 rounded-2xl border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center ${dragging ? 'border-accent bg-success-soft' : 'border-line bg-white/75 dark:bg-surface-raised/60'}`}>
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-strong dark:text-accent">{uploadingName ? <Loader2 className="h-5 w-5 animate-spin" /> : <UploadCloud className="h-5 w-5" aria-hidden="true" />}</span>
-              <div aria-live="polite">
-                <p className="text-sm font-bold text-fg dark:text-white">{uploadingName ? `${isConvertingVideo ? 'Subiendo y convirtiendo' : 'Subiendo'} ${uploadingName}…` : dragging ? 'Suéltalo aquí para subirlo' : `Arrastra aquí ${copy.one} de tu equipo`}</p>
-                <p className="mt-0.5 text-xs text-fg-muted">Queda guardado en la biblioteca y se elige al terminar · máximo {kind === 'video' ? '100 MB' : '25 MB'}</p>
-              </div>
-            </div>
-            <button type="button" disabled={!!uploadingName} onClick={() => fileInput.current?.click()} className="shrink-0 rounded-xl bg-accent-strong px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-accent disabled:opacity-60">Subir {copy.noun}</button>
-            <input ref={fileInput} type="file" accept={copy.accept} className="hidden" aria-label={`Subir ${copy.noun}`} onChange={event => { void uploadAndSelect(Array.from(event.target.files ?? [])); event.target.value = '' }} />
-          </div>}
-          {error && <p role="alert" className="mb-5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-fg">{error}</p>}
-          <div className="mb-4 flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-fg dark:text-white">Archivos disponibles</h3><p className="mt-1 text-xs text-fg-muted">Haz clic en una tarjeta para {single ? 'elegirla' : 'agregarla'}.</p></div><span className="rounded-full border border-line bg-white/75 px-3 py-1.5 text-xs font-semibold text-fg-muted dark:bg-surface-raised">{data.length} {data.length === 1 ? 'resultado' : 'resultados'}</span></div>
-          {isLoading ? (
-            <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-accent-strong" /></div>
-          ) : data.length === 0 ? (
-            <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-line bg-white/70 px-5 py-12 text-center dark:bg-surface-raised/70"><FolderOpen className="h-9 w-9 text-fg-muted" /><p className="text-sm font-bold text-fg dark:text-white">No hay archivos que coincidan</p><p className="text-xs text-fg-muted">{onlyKind ? `Prueba otra búsqueda${canUpload ? ` o sube ${copy.one}` : ''}.` : 'Prueba otra búsqueda o cambia el tipo de archivo.'}</p></div>
-          ) : (
-            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))' }}>
-              {data.map(asset => <AssetTile key={asset.id} asset={asset} selected={selectedIds.has(asset.id)} disabled={disabledIds.has(asset.id)} canSelect={canSelect} single={single} onSelect={onSelect} />)}
-            </div>
-          )}
+          {canUpload && <UploadZone upload={upload} kind={kind} onlyKind={onlyKind} />}
+          {upload.error && <p role="alert" className="mb-5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-fg">{upload.error}</p>}
+          <div className="mb-4 flex items-end justify-between gap-3"><div><h3 className="text-sm font-bold text-fg dark:text-white">Archivos disponibles</h3><p className="mt-1 text-xs text-fg-muted">{texts.hint}</p></div><span className="rounded-full border border-line bg-white/75 px-3 py-1.5 text-xs font-semibold text-fg-muted dark:bg-surface-raised">{data.length} {data.length === 1 ? 'resultado' : 'resultados'}</span></div>
+          <Results assets={data} isLoading={isLoading} emptyHint={texts.emptyHint} tile={asset => <AssetTile key={asset.id} asset={asset} selected={selectedIds.has(asset.id)} disabled={disabledIds.has(asset.id)} canSelect={canSelect} single={single} onSelect={onSelect} />} />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white/80 px-5 py-3 dark:bg-surface-raised sm:px-6"><p className="text-xs text-fg-muted">{single ? 'Al elegir un archivo se cierra esta ventana.' : !canSelect ? 'Alcanzaste el límite de adjuntos de esta plantilla.' : 'Los archivos seleccionados se agregarán a la plantilla al guardar.'}</p><button type="button" onClick={onClose} className="rounded-xl bg-accent-strong px-4 py-2 text-xs font-bold text-white hover:bg-accent">{single ? 'Cerrar' : 'Listo'}</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white/80 px-5 py-3 dark:bg-surface-raised sm:px-6"><p className="text-xs text-fg-muted">{texts.footer}</p><button type="button" onClick={onClose} className="rounded-xl bg-accent-strong px-4 py-2 text-xs font-bold text-white hover:bg-accent">{texts.close}</button></div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -9,6 +9,18 @@ export const MEDIA_KIND_LABELS: Record<MediaAssetKind, string> = {
   document: 'Documento',
 }
 
+/** Cómo se nombra cada tipo al pedirlo y qué deja elegir el explorador de
+ *  archivos; `''` es "cualquiera". Los audios suman extensiones porque algunos
+ *  sistemas entregan un `.ogg` o un `.m4a` sin tipo y `audio/*` no los
+ *  mostraría. */
+export const MEDIA_KIND_UPLOAD: Record<MediaAssetKind | '', { one: string; other: string; noun: string; accept: string }> = {
+  '': { one: 'un archivo', other: 'otro', noun: 'archivo', accept: 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip' },
+  image: { one: 'una imagen', other: 'otra', noun: 'imagen', accept: 'image/*' },
+  video: { one: 'un video', other: 'otro', noun: 'video', accept: 'video/*' },
+  audio: { one: 'un audio', other: 'otro', noun: 'audio', accept: 'audio/*,.mp3,.wav,.ogg,.m4a,.weba' },
+  document: { one: 'un documento', other: 'otro', noun: 'documento', accept: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip' },
+}
+
 export function mediaAssetKind(asset: Pick<MediaAsset, 'content_type'>): MediaAssetKind {
   if (asset.content_type.startsWith('image/')) return 'image'
   if (asset.content_type.startsWith('video/')) return 'video'
