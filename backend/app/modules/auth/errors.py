@@ -23,3 +23,14 @@ class LastCallAgentError(Exception):
 class UserAlreadyActiveError(Exception):
     """La cuenta ya fue activada alguna vez: no hay invitación pendiente que
     reenviar, copiar ni cuyo correo corregir."""
+
+
+class MfaNotEnabledError(Exception):
+    """La cuenta no tiene la verificación en dos pasos activa: no hay nada
+    que restablecer."""
+
+
+class MfaBlocksRoleChangeError(Exception):
+    """Solo un administrador puede tener (y administrar) el segundo factor.
+    Bajarle el rol a quien lo tiene activo lo dejaría con un 2FA que no puede
+    ver ni quitar, así que primero se restablece."""

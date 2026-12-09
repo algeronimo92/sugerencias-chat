@@ -83,6 +83,17 @@ async def mfa_status(user_id: int) -> dict:
     return {"enabled": enabled, "recovery_codes_remaining": remaining}
 
 
+async def users_with_mfa() -> set[int]:
+    """Cuentas con el segundo factor activo, para marcarlas en Usuarios."""
+    async with session_scope() as session:
+        rows = await session.scalars(
+            select(AdminTotp.user_id).where(
+                AdminTotp.enabled_at.is_not(None), AdminTotp.secret_ciphertext.is_not(None)
+            )
+        )
+        return set(rows)
+
+
 async def start_enrollment(user_id: int, email: str) -> dict:
     secret = base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
     now = datetime.now(timezone.utc)
@@ -156,6 +167,26 @@ async def disable_mfa(user_id: int, code: str) -> bool:
     if not await verify_mfa(user_id, code):
         return False
     async with session_scope() as session:
+        await session.execute(
+            delete(AdminTotpRecoveryCode).where(AdminTotpRecoveryCode.user_id == user_id)
+        )
+        await session.execute(delete(AdminTotp).where(AdminTotp.user_id == user_id))
+    return True
+
+
+async def clear_mfa(user_id: int) -> bool:
+    """Borra el segundo factor y sus códigos sin pedir un código.
+
+    Solo para el restablecimiento que hace otra persona (``mfa_reset``): quien
+    perdió el teléfono y los códigos no tiene con qué pasar ``disable_mfa``.
+    Devuelve si estaba activo.
+    """
+    async with session_scope() as session:
+        row = await session.scalar(
+            select(AdminTotp).where(AdminTotp.user_id == user_id).with_for_update()
+        )
+        if not row or not row.enabled_at or not row.secret_ciphertext:
+            return False
         await session.execute(
             delete(AdminTotpRecoveryCode).where(AdminTotpRecoveryCode.user_id == user_id)
         )

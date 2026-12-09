@@ -9,7 +9,7 @@ const readiness = (overrides: Partial<CallingReadiness> = {}): CallingReadiness 
 
 const user = (overrides: Partial<AppUser> = {}): AppUser => ({
   id: 1, email: 'a@example.com', name: 'Ana', role: 'vendedor', is_active: true,
-  invitation_pending: false, phone: null, can_handle_calls: false, ...overrides,
+  invitation_pending: false, phone: null, can_handle_calls: false, mfa_enabled: false, ...overrides,
 })
 
 describe('messagingLimitLabel', () => {

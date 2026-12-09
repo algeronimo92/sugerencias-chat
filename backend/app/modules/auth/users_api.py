@@ -1,7 +1,7 @@
 import re
 
-from app.modules.auth.schemas import InvitationLinkOut, UserItem, CreateUserRequest, UpdateUserRequest
-from fastapi import APIRouter, Depends, HTTPException
+from app.modules.auth.schemas import InvitationLinkOut, MfaResetOut, MfaResetRequest, UserItem, CreateUserRequest, UpdateUserRequest
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.db.models.auth import User
 from app.modules.auth.account_actions import (
@@ -11,9 +11,18 @@ from app.modules.auth.account_actions import (
     request_password_reset,
     revoke_pending_invitations,
 )
-from app.modules.auth.auth_service import invalidate_user_cache, require_permission
+from app.modules.auth.admin_totp import mfa_status, verify_mfa
+from app.modules.auth.auth_service import invalidate_user_cache, require_permission, verify_password
+from app.modules.auth.login_throttle import LoginThrottledError, clear_account_attempts, reserve_login_attempt
+from app.modules.auth.mfa_reset import UserNotFoundError, reset_user_mfa
 from app.modules.auth.permissions import Permission
-from app.modules.auth.errors import AnalystCannotHandleCallsError, LastCallAgentError, UserAlreadyActiveError
+from app.modules.auth.errors import (
+    AnalystCannotHandleCallsError,
+    LastCallAgentError,
+    MfaBlocksRoleChangeError,
+    MfaNotEnabledError,
+    UserAlreadyActiveError,
+)
 from app.modules.auth.users_service import (
     ensure_seat_for_invite,
     EmailAlreadyExistsError,
@@ -141,6 +150,11 @@ async def patch_user(user_id: int, body: UpdateUserRequest, current: User = Depe
         )
     except AnalystCannotHandleCallsError:
         raise HTTPException(status_code=400, detail="Ese rol no tiene permiso para atender llamadas")
+    except MfaBlocksRoleChangeError:
+        raise HTTPException(
+            status_code=409,
+            detail="Tiene la verificación en dos pasos activa. Restablécela antes de cambiarle el rol.",
+        )
 
     if user is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
@@ -160,6 +174,45 @@ async def send_password_reset(user_id: int):
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     await request_password_reset(user.email)
     return {"status": "ok"}
+
+
+@router.post("/{user_id}/reset-mfa", response_model=MfaResetOut)
+async def reset_mfa(user_id: int, body: MfaResetRequest, request: Request, current: User = Depends(require_users_manage)):
+    """Quita el segundo factor de otra persona que perdió el teléfono y los
+    códigos. Quien lo hace confirma su contraseña (y su propio código si tiene
+    2FA): con una sesión abierta ajena no alcanza para dejar una cuenta de
+    administrador entrando solo con contraseña."""
+    if user_id == current.id:
+        raise HTTPException(
+            status_code=400,
+            detail="Tu propia verificación en dos pasos se desactiva desde Acceso y seguridad",
+        )
+    email = current.email.strip().lower()
+    try:
+        await reserve_login_attempt(
+            email, request.client.host if request.client else "unknown", scope="mfa_reset"
+        )
+    except LoginThrottledError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="Demasiados intentos. Espera antes de volver a probar.",
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
+    # 400 y no 401: la sesión sigue siendo válida y el interceptor global
+    # trata un 401 como sesión vencida.
+    if not await verify_password(body.current_password, current.password_hash):
+        raise HTTPException(status_code=400, detail="La contraseña actual es incorrecta")
+    if (await mfa_status(current.id))["enabled"] and not (
+        body.code and await verify_mfa(current.id, body.code)
+    ):
+        raise HTTPException(status_code=400, detail="Ingresa un código válido de tu app de autenticación")
+    await clear_account_attempts(email, scope="mfa_reset")
+    try:
+        return await reset_user_mfa(user_id, actor=f"{current.name} ({current.email})")
+    except UserNotFoundError:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    except MfaNotEnabledError:
+        raise HTTPException(status_code=409, detail="Esa cuenta no tiene la verificación en dos pasos activa")
 
 
 @router.post("/{user_id}/resend-invitation", response_model=UserItem)

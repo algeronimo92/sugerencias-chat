@@ -101,7 +101,11 @@ async def login(body: LoginRequest, response: Response, request: Request):
     if user is None or not user.is_active or not await verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email o contraseña incorrectos")
 
-    mfa_enabled = user.role == "admin" and (await mfa_status(user.id))["enabled"]
+    # Lo decide tener el segundo factor activo, no el rol de hoy: una cuenta
+    # que lo activó siendo administradora lo sigue debiendo aunque le hayan
+    # cambiado el rol. Con la condición por rol bastaba ese cambio para que
+    # entrara solo con contraseña.
+    mfa_enabled = (await mfa_status(user.id))["enabled"]
     if mfa_enabled:
         # El código se pide en un segundo paso: el formulario no lo muestra
         # hasta que el backend dice que esta cuenta lo necesita. Con el campo
@@ -170,8 +174,9 @@ async def pin_login(body: PinLoginRequest, response: Response, request: Request)
     except PinInvalidError:
         raise HTTPException(status_code=401, detail="PIN incorrecto")
 
-    if user.role == "admin" and (await mfa_status(user.id))["enabled"]:
-        raise HTTPException(status_code=403, detail="Este administrador debe ingresar con contraseña y código de verificación")
+    # Igual que en el login: manda el segundo factor activo, no el rol.
+    if (await mfa_status(user.id))["enabled"]:
+        raise HTTPException(status_code=403, detail="Esta cuenta debe ingresar con contraseña y código de verificación")
 
     auth_session = await create_session(
         user.id,

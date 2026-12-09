@@ -75,6 +75,18 @@ async def authenticate(email: str, password: str) -> str | None:
     return token
 
 
+async def operator_password_is_valid(user: PlatformUser, password: str) -> bool:
+    """Reconfirma la contraseña del operador sin crear otra sesión.
+
+    Para lo más delicado del panel (quitarle el segundo factor a un
+    administrador de un negocio): una sesión abierta ajena no alcanza.
+    """
+    try:
+        return await verify_password(password, user.password_hash)
+    except ValueError:
+        return False
+
+
 async def resolve_platform_session(token: str | None) -> PlatformUser | None:
     if not token:
         return None

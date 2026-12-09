@@ -27,6 +27,12 @@ def _user(user_id: int, role: str) -> dict:
     }
 
 
+@pytest.fixture(autouse=True)
+def nobody_has_mfa(monkeypatch):
+    # El cambio de rol consulta quién tiene 2FA; acá nadie (lo cubre test_mfa_reset.py).
+    monkeypatch.setattr(users_service, "users_with_mfa", AsyncMock(return_value=set()))
+
+
 def _pending(user_id: int) -> dict:
     return {**_user(user_id, "vendedor"), "is_active": False, "invitation_pending": True}
 

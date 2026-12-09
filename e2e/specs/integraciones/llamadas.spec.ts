@@ -6,9 +6,9 @@ import { expect, test } from '../../fixtures/test'
 type Users = ApiResponse<'/api/users', 'get'>
 
 const EQUIPO: Users = [
-  { id: ADMIN.id, email: ADMIN.email, name: ADMIN.name, role: 'admin', is_active: true, invitation_pending: false, phone: null, can_handle_calls: false },
-  { id: 2, email: 'ana@clinica.test', name: 'Ana', role: 'vendedor', is_active: true, invitation_pending: false, phone: null, can_handle_calls: true },
-  { id: 3, email: 'caro@clinica.test', name: 'Caro', role: 'analista', is_active: true, invitation_pending: false, phone: null, can_handle_calls: false },
+  { id: ADMIN.id, email: ADMIN.email, name: ADMIN.name, role: 'admin', is_active: true, invitation_pending: false, phone: null, can_handle_calls: false, mfa_enabled: false },
+  { id: 2, email: 'ana@clinica.test', name: 'Ana', role: 'vendedor', is_active: true, invitation_pending: false, phone: null, can_handle_calls: true, mfa_enabled: false },
+  { id: 3, email: 'caro@clinica.test', name: 'Caro', role: 'analista', is_active: true, invitation_pending: false, phone: null, can_handle_calls: false, mfa_enabled: false },
 ]
 
 test('con el número en la app de WhatsApp Business, la admin ve que hay que mudarlo y elige quién atiende', async ({ page, api }) => {

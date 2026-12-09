@@ -21,6 +21,9 @@ import { AccountSecurityDialog } from './components/AccountSecurityDialog'
 import { LoginPage } from './components/LoginPage'
 import { authKeys } from './keys'
 
+const toastMock = vi.hoisted(() => ({ warning: vi.fn(), success: vi.fn(), error: vi.fn(), info: vi.fn() }))
+vi.mock('sonner', () => ({ toast: toastMock }))
+
 const api = installFakeApi()
 let queryClient: QueryClient
 
@@ -35,6 +38,7 @@ function mfaRequired(message = 'Ingresa el código de tu app de autenticación')
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   queryClient = createTestQueryClient()
   // Sin PIN en este dispositivo, salvo que el test diga otra cosa.
   api.current.on('get', '/api/auth/pin/status', { data: { available: false, locked_seconds: 0 } })
@@ -105,6 +109,8 @@ describe('verificación en dos pasos', () => {
     expect(api.current.calls('post', '/api/auth/login').at(-1)?.body).toEqual({
       email: 'ana@clinica.com', password: 'secreta-123', remember_device: true, mfa_code: '123456',
     })
+    expect(api.current.calls('get', '/api/auth/mfa/status')).toEqual([])
+    expect(toastMock.warning).not.toHaveBeenCalled()
   })
 
   it('dice que el código no sirve y deja corregirlo', async () => {
@@ -138,6 +144,35 @@ describe('verificación en dos pasos', () => {
 
     expect(field).toHaveValue('ABCDE-12345-FFFFF-00009')
     expect(screen.getByRole('button', { name: 'Verificar e ingresar' })).toBeEnabled()
+  })
+
+  it('entrar con un código de recuperación avisa cuántos quedan; con el de la app, no', async () => {
+    api.current
+      .on('post', '/api/auth/login', request =>
+        (request.body as { mfa_code: string | null }).mfa_code ? { data: ANA } : mfaRequired())
+      .on('get', '/api/auth/mfa/status', { data: { enabled: true, recovery_codes_remaining: 3 } })
+    mount(<LoginPage />)
+    await fillCredentials()
+    await userEvent.click(screen.getByRole('button', { name: /Ingresar a/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /usar un código de recuperación/ }))
+    await userEvent.type(screen.getByLabelText('Código de recuperación'), 'abcde12345fffff00009')
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar e ingresar' }))
+
+    await waitFor(() => expect(toastMock.warning).toHaveBeenCalledTimes(1))
+    expect(toastMock.warning.mock.calls[0][0]).toBe('Entraste con un código de recuperación: te quedan 3')
+    expect(toastMock.warning.mock.calls[0][1].description).toMatch(/desactiva la verificación en dos pasos y actívala de nuevo/)
+  })
+
+  it('sin teléfono ni códigos, dice a quién pedirle el restablecimiento', async () => {
+    api.current.on('post', '/api/auth/login', mfaRequired())
+    mount(<LoginPage />)
+    await fillCredentials()
+    await userEvent.click(screen.getByRole('button', { name: /Ingresar a/ }))
+
+    await userEvent.click(await screen.findByText('¿No tienes tu teléfono ni tus códigos?'))
+
+    expect(screen.getByText(/otro administrador de tu negocio.*Configuración → Usuarios/s)).toBeVisible()
+    expect(screen.getByText(/soporte del sistema/)).toBeVisible()
   })
 
   it('«Usar otra cuenta» vuelve al formulario y borra la contraseña', async () => {
@@ -332,5 +367,50 @@ describe('acceso y seguridad de la cuenta', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ya guardé los códigos' }))
     expect(onClose).toHaveBeenCalled()
     expect(queryClient.getQueryData(authKeys.me)).toBeNull()
+  })
+
+  it('los códigos recién generados se pueden copiar y descargar', async () => {
+    api.current
+      .on('post', '/api/auth/mfa/start', { data: { secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/CRM:ana?secret=JBSWY3DPEHPK3PXP' } })
+      .on('post', '/api/auth/mfa/confirm', { data: { recovery_codes: ['AAAAA-11111-BBBBB-22222', 'CCCCC-33333-DDDDD-44444'] } })
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const blobs: Blob[] = []
+    // jsdom no trae las URL de blobs.
+    URL.createObjectURL = (blob: Blob) => { blobs.push(blob); return 'blob:codigos' }
+    URL.revokeObjectURL = vi.fn()
+    const downloads: string[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { downloads.push(this.download) })
+    mount(<AccountSecurityDialog onClose={() => {}} />)
+
+    await userEvent.type(await screen.findByLabelText('Contraseña para activar 2FA'), 'secreta-123')
+    await userEvent.click(screen.getByRole('button', { name: 'Configurar 2FA' }))
+    await userEvent.type(await screen.findByLabelText('Código para activar 2FA'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Activar 2FA' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Copiar' }))
+    expect(await screen.findByRole('button', { name: 'Copiados' })).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith('AAAAA-11111-BBBBB-22222\nCCCCC-33333-DDDDD-44444')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar' }))
+    expect(downloads).toEqual(['codigos-de-recuperacion.txt'])
+    expect(await blobs[0].text()).toContain('AAAAA-11111-BBBBB-22222\nCCCCC-33333-DDDDD-44444')
+  })
+
+  it('con pocos códigos de recuperación avisa y dice cómo conseguir nuevos', async () => {
+    api.current.on('get', '/api/auth/mfa/status', { data: { enabled: true, recovery_codes_remaining: 2 } })
+    mount(<AccountSecurityDialog onClose={() => {}} />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Te quedan 2 códigos de recuperación. Para tener códigos nuevos, desactiva la verificación en dos pasos y vuelve a activarla.',
+    )
+  })
+
+  it('con códigos de sobra solo dice cuántos hay', async () => {
+    api.current.on('get', '/api/auth/mfa/status', { data: { enabled: true, recovery_codes_remaining: 8 } })
+    mount(<AccountSecurityDialog onClose={() => {}} />)
+
+    expect(await screen.findByText('Códigos de recuperación disponibles: 8')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
