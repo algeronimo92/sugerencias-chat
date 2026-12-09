@@ -123,11 +123,17 @@ async def test_a_reset_still_happens_when_the_notice_cannot_be_sent(reset_deps):
     reset_deps.revoke.assert_awaited_once()
 
 
-async def test_the_operator_email_stays_in_the_log_not_in_the_notice(reset_deps, caplog):
-    with caplog.at_level("WARNING", logger=mfa_reset.logger.name):
-        await mfa_reset.reset_user_mfa(2, actor="El equipo de soporte", audit="operador de plataforma op@plataforma.com")
+async def test_the_operator_email_stays_in_the_log_not_in_the_notice(reset_deps, monkeypatch):
+    # Se mira lo que el módulo manda a registrar, no `caplog`: en la suite
+    # contra PostgreSQL alembic ya reconfiguró el registro y `caplog` llega
+    # vacío (así falló migrations-check con esta prueba).
+    logged: list[str] = []
+    monkeypatch.setattr(mfa_reset.logger, "warning", lambda message, *args: logged.append(message % args))
 
-    assert "op@plataforma.com" in caplog.text
+    await mfa_reset.reset_user_mfa(2, actor="El equipo de soporte", audit="operador de plataforma op@plataforma.com")
+
+    [line] = logged
+    assert "op@plataforma.com" in line
     assert "op@plataforma.com" not in reset_deps.alert.await_args.kwargs["message"]
 
 
