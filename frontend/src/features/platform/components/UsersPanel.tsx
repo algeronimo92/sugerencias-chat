@@ -1,8 +1,6 @@
 import {
   BarChart3,
   CheckCircle2,
-  KeyRound,
-  Link2,
   Loader2,
   Mail,
   MailWarning,
@@ -17,30 +15,20 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { UserRole } from '../../../shared/types'
 import { Badge, Button, ConfirmDialog, EmptyState, Select, Skeleton, labelClass } from '../../../shared/ui'
-import { copyText } from '../../../shared/utils/clipboard'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useMe } from '../../auth/public/queries'
-import {
-  useCreateInvitationLink,
-  useCreateUser,
-  useResendInvitation,
-  useSendPasswordReset,
-  useUpdateUser,
-  useUsers,
-} from '../hooks/useUsers'
+import { useCreateUser, useUpdateUser, useUsers } from '../hooks/useUsers'
 import type { AppUser } from '../types'
 import { settingInputClass } from './SettingField'
 import { UserCallsSwitch } from './UserCallsSwitch'
+import { UserEmailActions } from './UserEmailActions'
+import { UserMfaReset } from './UserMfaReset'
 import { UserPhoneField } from './UserPhoneField'
-import { formatDateTime } from '../../../shared/utils/datetime'
+import { statusOf, type UserStatus } from './userStatus'
 
 const ROLE_LABEL: Record<UserRole, string> = { admin: 'Admin', vendedor: 'Vendedor', analista: 'Analista' }
 const ANALYST_HELP = 'Solo verá el dashboard: sin chats, leads ni tareas.'
 
-/** Los tres estados reales de una cuenta. `is_active` solo no alcanza: una
- *  invitación que nadie aceptó y una persona desactivada comparten `false`. */
-type UserStatus = 'pending' | 'active' | 'inactive'
-const statusOf = (u: AppUser): UserStatus => (u.invitation_pending ? 'pending' : u.is_active ? 'active' : 'inactive')
 const STATUS_RANK: Record<UserStatus, number> = { pending: 0, active: 1, inactive: 2 }
 
 function StatusBadge({ status }: { status: UserStatus }) {
@@ -164,73 +152,6 @@ function EmailEditor({ user, onSave, onCancel, isPending }: { user: AppUser; onS
   )
 }
 
-/** Acciones de correo por estado: reenviar o copiar enlace mientras la
- *  invitación está pendiente; enlace para nueva contraseña cuando ya entró. */
-function EmailActions({ user, status }: { user: AppUser; status: UserStatus }) {
-  const resend = useResendInvitation()
-  const reset = useSendPasswordReset()
-  const link = useCreateInvitationLink()
-  const fail = (err: unknown) => toast.error(extractErrorMessage(err))
-
-  async function copyLink() {
-    let issued: { url: string; expires_at: string }
-    try {
-      issued = await link.mutateAsync(user.id)
-    } catch (err) {
-      fail(err)
-      return
-    }
-    const description = `Vence el ${formatDateTime(issued.expires_at)}. El enlace que se mandó antes por correo dejó de valer.`
-    if (await copyText(issued.url)) {
-      toast.success('Enlace de invitación copiado', { description })
-      return
-    }
-    // Sin portapapeles, el enlace se muestra entero para seleccionarlo a mano.
-    toast.error('No se pudo copiar el enlace', { description: issued.url, duration: 15000 })
-  }
-
-  if (status === 'inactive') return null
-  if (status === 'active') {
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-9 px-3"
-        disabled={reset.isPending}
-        onClick={() => reset.mutate(user.id, { onSuccess: () => toast.success(`Enlace para nueva contraseña enviado a ${user.email}`), onError: fail })}
-      >
-        {reset.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
-        Enviar enlace para nueva contraseña
-      </Button>
-    )
-  }
-  return (
-    <>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="h-9 px-3"
-        disabled={resend.isPending}
-        onClick={() => resend.mutate(user.id, { onSuccess: () => toast.success(`Invitación reenviada a ${user.email}`), onError: fail })}
-      >
-        {resend.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-        Reenviar invitación
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-9 px-3"
-        disabled={link.isPending}
-        onClick={copyLink}
-        title="Crea un enlace nuevo y lo copia. El que se mandó antes deja de valer."
-      >
-        {link.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
-        Copiar enlace nuevo
-      </Button>
-    </>
-  )
-}
-
 function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
   const status = statusOf(user)
   const { mutate: updateUser, isPending, error, reset } = useUpdateUser()
@@ -300,6 +221,12 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
             <p className="mt-1 text-xs text-fg-muted ">Todavía no creó su contraseña. Si no le llegó el correo, reenvíale la invitación o pásale el enlace por WhatsApp.</p>
           )}
           {inactive && <p className="mt-1 text-xs text-fg-muted ">Sin acceso al CRM. Puedes reactivarlo cuando quieras.</p>}
+          {user.mfa_enabled && (
+            <p className="mt-1 flex items-center gap-1 text-xs text-fg-muted">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Verificación en dos pasos activa
+            </p>
+          )}
         </div>
         <div className="shrink-0"><StatusBadge status={status} /></div>
       </div>
@@ -333,7 +260,11 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
         </div>
       )}
       {status !== 'inactive' && (
-        <div className="flex flex-wrap gap-2"><EmailActions user={user} status={status} /></div>
+        <div className="flex flex-wrap gap-2">
+          <UserEmailActions user={user} status={status} />
+          {/* La propia se desactiva en Acceso y seguridad, con un código. */}
+          {!isSelf && user.mfa_enabled && <UserMfaReset user={user} />}
+        </div>
       )}
     </div>
   )

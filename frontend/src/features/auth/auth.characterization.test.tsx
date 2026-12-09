@@ -140,6 +140,18 @@ describe('verificación en dos pasos', () => {
     expect(screen.getByRole('button', { name: 'Verificar e ingresar' })).toBeEnabled()
   })
 
+  it('sin teléfono ni códigos, dice a quién pedirle el restablecimiento', async () => {
+    api.current.on('post', '/api/auth/login', mfaRequired())
+    mount(<LoginPage />)
+    await fillCredentials()
+    await userEvent.click(screen.getByRole('button', { name: /Ingresar a/ }))
+
+    await userEvent.click(await screen.findByText('¿No tienes tu teléfono ni tus códigos?'))
+
+    expect(screen.getByText(/otro administrador de tu negocio.*Configuración → Usuarios/s)).toBeVisible()
+    expect(screen.getByText(/soporte del sistema/)).toBeVisible()
+  })
+
   it('«Usar otra cuenta» vuelve al formulario y borra la contraseña', async () => {
     api.current.on('post', '/api/auth/login', mfaRequired())
     mount(<LoginPage />)

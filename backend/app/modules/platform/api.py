@@ -8,7 +8,7 @@ CRM comprometido no pueda alcanzarlas (ver app/tenancy/middleware.py).
 from __future__ import annotations
 
 import logging
-from app.modules.platform.schemas import (DbAccessCredentials, DbAccessStatus, NewOrganizationResult, LoginBody, DomainBody, NewOrganizationBody, StarterPackResult, PlatformSettingItem, UpdatePlatformSettingsBody, OrganizationAIBody, OrganizationAIItem, OrganizationPlanBody, OrganizationPlanItem, PlanItem, BrandingBody, BrandingLogoBody, BrandingItem, OperatorItem, OrganizationList, KnowledgeTemplateBody, KnowledgeTemplateItem, KnowledgeTemplateUpdate, EmailTestResult, OrganizationOverview, PlatformEmailStatus, PlatformEmailUpdate)
+from app.modules.platform.schemas import (DbAccessCredentials, DbAccessStatus, MfaResetResult, OperatorConfirmation, OrganizationAdminItem, NewOrganizationResult, LoginBody, DomainBody, NewOrganizationBody, StarterPackResult, PlatformSettingItem, UpdatePlatformSettingsBody, OrganizationAIBody, OrganizationAIItem, OrganizationPlanBody, OrganizationPlanItem, PlanItem, BrandingBody, BrandingLogoBody, BrandingItem, OperatorItem, OrganizationList, KnowledgeTemplateBody, KnowledgeTemplateItem, KnowledgeTemplateUpdate, EmailTestResult, OrganizationOverview, PlatformEmailStatus, PlatformEmailUpdate)
 
 import base64
 import binascii
@@ -19,15 +19,18 @@ from pydantic import BaseModel, Field
 from app.db.models.control import PlatformUser
 from app.modules.auth.public import BusinessLoginError, cookie_is_secure, hash_password_async, reset_business_login, sync_db_privileges
 from app.modules.auth.public import LoginThrottledError, clear_account_attempts, reserve_login_attempt
+from app.modules.auth.public import MfaNotEnabledError, UserNotFoundError
 from app.modules.platform import branding as branding_service
 from app.modules.platform import knowledge_templates
 from app.modules.ai.public import AIEntitlement
 from app.modules.platform.platform_organizations import (
     OrganizationNotFoundError,
     apply_organization_starter_pack,
+    organization_admins,
     organization_ai,
     organization_db_access,
     organization_overview,
+    reset_organization_admin_mfa,
     reset_organization_db_access,
     update_organization_ai,
 )
@@ -54,6 +57,7 @@ from app.modules.platform.platform_auth import (
     SESSION_HOURS,
     authenticate,
     get_current_platform_user,
+    operator_password_is_valid,
     revoke_platform_session,
 )
 from app.tenancy.context import tenant_context
@@ -304,6 +308,67 @@ async def post_organization_db_access_reset(organization_id: UUID):
         raise _organization_not_found() from exc
     except BusinessLoginError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get(
+    "/organizations/{organization_id}/admins",
+    dependencies=protected,
+    response_model=list[OrganizationAdminItem],
+)
+async def get_organization_admins(organization_id: UUID):
+    """Administradores del negocio y si tienen la verificación en dos pasos."""
+    try:
+        return await organization_admins(organization_id)
+    except OrganizationNotFoundError as exc:
+        raise _organization_not_found() from exc
+
+
+@router.post(
+    "/organizations/{organization_id}/admins/{user_id}/reset-mfa",
+    response_model=MfaResetResult,
+)
+async def post_organization_admin_mfa_reset(
+    organization_id: UUID,
+    user_id: int,
+    body: OperatorConfirmation,
+    request: Request,
+    operator: PlatformUser = Depends(get_current_platform_user),
+):
+    """Quita el segundo factor de un administrador que perdió el teléfono y
+    los códigos y no tiene otro administrador a quién pedírselo. El operador
+    verifica la identidad por otro canal antes y reconfirma su contraseña acá:
+    es la única acción del panel que le abre una cuenta ajena a quien solo
+    tenga su contraseña."""
+    email = operator.email.strip().lower()
+    try:
+        await reserve_login_attempt(
+            email, request.client.host if request.client else "unknown", scope="platform_mfa_reset"
+        )
+    except LoginThrottledError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="Demasiados intentos. Espera antes de volver a probar.",
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
+    # 400 y no 401: la sesión del panel sigue siendo válida.
+    if not await operator_password_is_valid(operator, body.current_password):
+        raise HTTPException(status_code=400, detail="La contraseña es incorrecta")
+    await clear_account_attempts(email, scope="platform_mfa_reset")
+    try:
+        return await reset_organization_admin_mfa(
+            organization_id,
+            user_id,
+            # Al negocio se le dice quién fue sin exponer el correo del
+            # operador; ese queda en el log del servidor.
+            actor="El equipo de soporte",
+            audit=f"operador de plataforma {operator.email}",
+        )
+    except OrganizationNotFoundError as exc:
+        raise _organization_not_found() from exc
+    except UserNotFoundError:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    except MfaNotEnabledError:
+        raise HTTPException(status_code=409, detail="Esa cuenta no tiene la verificación en dos pasos activa")
 
 
 @router.get(

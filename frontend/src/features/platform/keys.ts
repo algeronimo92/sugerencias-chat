@@ -49,6 +49,7 @@ export const platformKeys = {
   email: ['platform', 'email'] as const,
   overview: (organizationId: string) => ['platform', 'organizations', organizationId, 'overview'] as const,
   dbAccess: (organizationId: string) => ['platform', 'organizations', organizationId, 'db-access'] as const,
+  admins: (organizationId: string) => ['platform', 'organizations', organizationId, 'admins'] as const,
   branding: (organizationId: string) => ['platform', 'organizations', organizationId, 'branding'] as const,
   ai: (organizationId: string) => ['platform', 'organizations', organizationId, 'ai'] as const,
   plan: (organizationId: string) => ['platform', 'organizations', organizationId, 'plan'] as const,

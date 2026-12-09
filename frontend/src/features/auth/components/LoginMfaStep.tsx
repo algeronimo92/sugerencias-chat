@@ -110,6 +110,23 @@ export function LoginMfaStep({
               ? "Usar el código de la app"
               : "No tengo mi teléfono: usar un código de recuperación"}
           </button>
+          {/* Sin teléfono y sin códigos esta pantalla era un callejón: no
+              decía que alguien más puede restablecer la verificación. */}
+          <details className="mt-2 text-xs leading-5 text-fg-muted">
+            <summary className="cursor-pointer rounded-md font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent">
+              ¿No tienes tu teléfono ni tus códigos?
+            </summary>
+            <p className="mt-2">
+              Pídele a otro administrador de tu negocio que restablezca tu
+              verificación en dos pasos desde Configuración → Usuarios. Si eres
+              la única persona administradora, escribe al soporte del sistema:
+              lo hace después de confirmar tu identidad.
+            </p>
+            <p className="mt-1">
+              En los dos casos vuelves a entrar con tu contraseña y la activas
+              de nuevo desde Acceso y seguridad.
+            </p>
+          </details>
         </div>
 
         <Button

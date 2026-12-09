@@ -1,7 +1,7 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
 import type { AccesoBase, CredencialesBase, DbPrivileges, RolesMatrix } from './types'
-import type { AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
+import type { AdminNegocio, AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
 
 export async function fetchUsers(): Promise<AppUser[]> {
   const { data } = await client.get<ApiResponse<'/api/users', 'get'>>('/api/users')
@@ -24,6 +24,13 @@ export async function fetchSellers(): Promise<SellerOption[]> {
 
 export async function sendPasswordReset(id: number) {
   await client.post<ApiResponse<'/api/users/{user_id}/send-password-reset', 'post'>>(`/api/users/${id}/send-password-reset`)
+}
+
+/** Quita el segundo factor de otra persona. `code` solo si quien lo hace tiene el suyo activo. */
+export async function resetUserMfa({ id, currentPassword, code }: { id: number; currentPassword: string; code?: string }): Promise<{ notified: boolean }> {
+  return (
+      await client.post<ApiResponse<'/api/users/{user_id}/reset-mfa', 'post'>>(`/api/users/${id}/reset-mfa`, { current_password: currentPassword, code: code?.trim() || null })
+    ).data
 }
 
 export async function resendInvitation(id: number): Promise<AppUser> {
@@ -362,5 +369,17 @@ export async function fetchOrganizationDbAccess(organizacion: Organization): Pro
 export async function resetOrganizationDbAccess(organizacion: Organization): Promise<CredencialesBase> {
   return (
     await client.post<ApiResponse<'/api/platform/organizations/{organization_id}/db-access/reset', 'post'>>(`/api/platform/organizations/${organizacion.id}/db-access/reset`)
+  ).data
+}
+
+export async function fetchOrganizationAdmins(organizacion: Organization): Promise<AdminNegocio[]> {
+  return (
+    await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/admins', 'get'>>(`/api/platform/organizations/${organizacion.id}/admins`)
+  ).data
+}
+
+export async function resetOrganizationAdminMfa(organizacion: Organization, userId: number, currentPassword: string): Promise<{ notified: boolean }> {
+  return (
+    await client.post<ApiResponse<'/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa', 'post'>>(`/api/platform/organizations/${organizacion.id}/admins/${userId}/reset-mfa`, { current_password: currentPassword })
   ).data
 }

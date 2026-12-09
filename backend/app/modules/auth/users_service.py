@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from app.db.models.auth import User
 from app.modules.auth import users_repository
-from app.modules.auth.errors import AnalystCannotHandleCallsError
+from app.modules.auth.admin_totp import users_with_mfa
+from app.modules.auth.errors import AnalystCannotHandleCallsError, MfaBlocksRoleChangeError
 from app.modules.auth.permissions import Permission
 from app.modules.auth.roles_service import permissions_for_role, roles_with_permission
 from app.modules.auth.users_repository import EmailAlreadyExistsError
@@ -18,7 +19,8 @@ async def get_user_by_id(user_id: int) -> User | None:
     return await users_repository.get_user_by_id(user_id)
 
 async def list_users() -> list[dict]:
-    return await users_repository.list_users()
+    with_mfa = await users_with_mfa()
+    return [{**user, "mfa_enabled": user["id"] in with_mfa} for user in await users_repository.list_users()]
 
 
 def _takes_seat(role: str, *, is_active: bool, activated_at) -> bool:
@@ -58,8 +60,14 @@ async def role_handles_calls(role: str) -> bool:
 async def update_user(user_id: int, values: dict) -> dict | None:
     """El permiso de llamadas sigue al rol: pasar a alguien a un rol sin
     ``calls.handle`` se lo quita, y dárselo a quien tiene ese rol se rechaza
-    con AnalystCannotHandleCallsError."""
+    con AnalystCannotHandleCallsError.
+
+    A quien tiene el segundo factor activo no se le baja el rol: se levanta
+    MfaBlocksRoleChangeError y antes hay que restablecérselo."""
     new_role = values.get("role")
+    has_mfa = user_id in await users_with_mfa()
+    if has_mfa and new_role is not None and new_role != UserRole.ADMIN:
+        raise MfaBlocksRoleChangeError()
     if new_role is not None and not await role_handles_calls(new_role):
         if values.get("can_handle_calls") is True:
             raise AnalystCannotHandleCallsError()
@@ -69,7 +77,8 @@ async def update_user(user_id: int, values: dict) -> dict | None:
         if user is not None and not await role_handles_calls(user.role):
             raise AnalystCannotHandleCallsError()
     await ensure_seat_for_update(user_id, values)
-    return await users_repository.update_user(user_id, values)
+    updated = await users_repository.update_user(user_id, values)
+    return updated and {**updated, "mfa_enabled": has_mfa}
 
 
 async def list_call_agents() -> list[dict]:

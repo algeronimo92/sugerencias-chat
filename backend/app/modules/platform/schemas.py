@@ -330,6 +330,25 @@ class OnboardingStatus(BaseModel):
     dismissed: bool
 
 
+class OrganizationAdminItem(BaseModel):
+    id: int
+    name: str
+    email: str
+    is_active: bool
+    mfa_enabled: bool
+
+
+class OperatorConfirmation(BaseModel):
+    """El operador reconfirma su contraseña antes de una acción delicada."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+
+
+class MfaResetResult(BaseModel):
+    # Si el aviso por correo a los administradores del negocio salió.
+    notified: bool
+
+
 class DbAccessStatus(BaseModel):
     """El login propio del negocio en PostgreSQL: administra los datos de su
     schema y nada más (rol ``cv_<id>_negocio``)."""

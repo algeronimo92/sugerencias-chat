@@ -13,7 +13,13 @@ from sqlalchemy import select
 from app.db.models.control import Organization, OrganizationDomain, TenantSchemaVersion
 from app.db.session import control_session
 from app.modules.ai.public import AIEntitlement, count_usage_this_month, get_entitlement
-from app.modules.auth.public import business_db_access, reset_business_login, team_summary
+from app.modules.auth.public import (
+    business_db_access,
+    list_admins_with_mfa,
+    reset_business_login,
+    reset_user_mfa,
+    team_summary,
+)
 from app.modules.platform.entitlements import invalidate_plan_cache
 from app.modules.platform.onboarding import onboarding_status
 from app.modules.platform.plans import PlanId, plan_spec
@@ -212,3 +218,18 @@ async def reset_organization_db_access(organization_id: UUID) -> dict:
     context = await organization_context(organization_id)
     with tenant_context(context):
         return await reset_business_login()
+
+
+async def organization_admins(organization_id: UUID) -> list[dict]:
+    """Administradores del negocio y si tienen la verificación en dos pasos."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await list_admins_with_mfa()
+
+
+async def reset_organization_admin_mfa(organization_id: UUID, user_id: int, *, actor: str, audit: str) -> dict:
+    """Quita el segundo factor de una cuenta del negocio. Es la salida para el
+    negocio con un solo administrador, que no tiene a quién pedírselo."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await reset_user_mfa(user_id, actor=actor, audit=audit)

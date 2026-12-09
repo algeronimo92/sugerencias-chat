@@ -630,6 +630,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/organizations/{organization_id}/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Organization Admins
+         * @description Administradores del negocio y si tienen la verificación en dos pasos.
+         */
+        get: operations["get_organization_admins_api_platform_organizations__organization_id__admins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Organization Admin Mfa Reset
+         * @description Quita el segundo factor de un administrador que perdió el teléfono y
+         *     los códigos y no tiene otro administrador a quién pedírselo. El operador
+         *     verifica la identidad por otro canal antes y reconfirma su contraseña acá:
+         *     es la única acción del panel que le abre una cuenta ajena a quien solo
+         *     tenga su contraseña.
+         */
+        post: operations["post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/organizations/{organization_id}/ai": {
         parameters: {
             query?: never;
@@ -831,6 +875,29 @@ export interface paths {
         put?: never;
         /** Send Password Reset */
         post: operations["send_password_reset_api_users__user_id__send_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Mfa
+         * @description Quita el segundo factor de otra persona que perdió el teléfono y los
+         *     códigos. Quien lo hace confirma su contraseña (y su propio código si tiene
+         *     2FA): con una sesión abierta ajena no alcanza para dejar una cuenta de
+         *     administrador entrando solo con contraseña.
+         */
+        post: operations["reset_mfa_api_users__user_id__reset_mfa_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8261,6 +8328,26 @@ export interface components {
             /** Otpauth Uri */
             otpauth_uri: string;
         };
+        /** MfaResetOut */
+        MfaResetOut: {
+            /** Notified */
+            notified: boolean;
+        };
+        /**
+         * MfaResetRequest
+         * @description Quien restablece el 2FA de otra persona confirma que es quien dice ser.
+         */
+        MfaResetRequest: {
+            /** Current Password */
+            current_password: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** MfaResetResult */
+        MfaResetResult: {
+            /** Notified */
+            notified: boolean;
+        };
         /** MfaStartRequest */
         MfaStartRequest: {
             /** Current Password */
@@ -8525,6 +8612,14 @@ export interface components {
             /** Optional */
             optional: boolean;
         };
+        /**
+         * OperatorConfirmation
+         * @description El operador reconfirma su contraseña antes de una acción delicada.
+         */
+        OperatorConfirmation: {
+            /** Current Password */
+            current_password: string;
+        };
         /** OperatorItem */
         OperatorItem: {
             /** Id */
@@ -8549,6 +8644,19 @@ export interface components {
             monthly_quota?: number | null;
             /** Used This Month */
             used_this_month: number;
+        };
+        /** OrganizationAdminItem */
+        OrganizationAdminItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
         };
         /** OrganizationDomainItem */
         OrganizationDomainItem: {
@@ -9883,6 +9991,11 @@ export interface components {
              * @default false
              */
             can_handle_calls: boolean;
+            /**
+             * Mfa Enabled
+             * @default false
+             */
+            mfa_enabled: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -11204,6 +11317,73 @@ export interface operations {
             };
         };
     };
+    get_organization_admins_api_platform_organizations__organization_id__admins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationAdminItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_organization_ai_api_platform_organizations__organization_id__ai_get: {
         parameters: {
             query?: never;
@@ -11744,6 +11924,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_mfa_api_users__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetOut"];
                 };
             };
             /** @description Validation Error */
