@@ -17,7 +17,7 @@ import type { MediaAsset } from '../../../media/types'
 import { TemplateReplyField } from './TemplateReplyField'
 import { BusinessHoursHint } from '../../../platform/public/BusinessHoursHint'
 import type { AppUser } from '../../../platform/types'
-import { AutomationActionType as ActionType, AutomationRecipient, FLOW_CONDITION_LABELS as CONDITION_LABELS, FlowConditionType as ConditionType, isAutomationActionType, isFlowConditionType, MAX_ROUND_ROBIN_OUTPUTS, NO_REPLY_HELP, WAIT_ANY_CONDITION_LABELS, WaitAnyConditionKind } from '../../domain/automationCatalog'
+import { AutomationActionType as ActionType, AutomationRecipient, BUTTONS_MESSAGE_OPTION, FLOW_CONDITION_LABELS as CONDITION_LABELS, FlowConditionType as ConditionType, isAutomationActionType, isFlowConditionType, MAX_ROUND_ROBIN_OUTPUTS, NO_REPLY_HELP, WAIT_ANY_CONDITION_LABELS, WaitAnyConditionKind } from '../../domain/automationCatalog'
 import { isTaskPriority, isTaskType, TASK_PRIORITY_OPTIONS, TASK_TYPE_OPTIONS as TASK_TYPES } from '../../../tasks/public/taskCatalog'
 import { actionNamesService, conditionsNameService } from '../../domain/serviceReferences'
 import { HIGHLIGHT_RING } from '../ServiceHighlightNotice'
@@ -305,6 +305,8 @@ export function EntryConditionsEditor({ conditions, updateConditions, users, tag
 interface ActionEditorProps {
   action: AutomationAction
   updateAction: (action: AutomationAction) => void
+  /** El paso deja de ser una acción y pasa a ser una Pregunta con botones. */
+  convertToQuestion: () => void
   reply: TemplateReply | undefined
   updateReply: (reply: TemplateReply | undefined) => void
   users: Array<{ id: number; name: string }>
@@ -324,14 +326,14 @@ function TemplatePreview({ template }: { template: MessageTemplate }) {
   </div>
 }
 
-export function ActionEditor({ action, updateAction, reply, updateReply, users, tags, leadServices, templates, mediaAssets, highlightService }: ActionEditorProps) {
+export function ActionEditor({ action, updateAction, convertToQuestion, reply, updateReply, users, tags, leadServices, templates, mediaAssets, highlightService }: ActionEditorProps) {
   const [creatingTemplate, setCreatingTemplate] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState(false)
   const stageCatalog = useLeadStageCatalog()
   const selectedTemplate = action.type === ActionType.SendTemplate
     ? templates.find(template => template.id === action.template_id) ?? null
     : null
-  return <div className="space-y-3"><label className="grid gap-1 text-xs text-fg-muted">Acción<Select value={action.type} onChange={event => { if (isAutomationActionType(event.target.value)) updateAction(defaultAction(event.target.value)) }} className={fieldClass}>{actionTypeOptions()}</Select></label>
+  return <div className="space-y-3"><label className="grid gap-1 text-xs text-fg-muted">Acción<Select value={action.type} onChange={event => { if (event.target.value === BUTTONS_MESSAGE_OPTION) convertToQuestion(); else if (isAutomationActionType(event.target.value)) updateAction(defaultAction(event.target.value)) }} className={fieldClass}>{actionTypeOptions({ withButtonsMessage: true })}</Select></label>
     {action.type === ActionType.CreateTask && <><label className="grid gap-1 text-xs text-fg-muted">Título<input value={action.title} onChange={event => updateAction({ ...action, title: event.target.value })} className={fieldClass} /></label><label className="grid gap-1 text-xs text-fg-muted">Descripción<textarea rows={2} value={action.description ?? ''} onChange={event => updateAction({ ...action, description: event.target.value })} className={fieldClass} /></label><div className="grid grid-cols-2 gap-2"><label className="grid gap-1 text-xs text-fg-muted">Tipo<Select value={action.task_type} onChange={event => { const value = event.target.value; if (isTaskType(value)) updateAction({ ...action, task_type: value }) }} className={fieldClass}>{TASK_TYPES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-xs text-fg-muted">Prioridad<Select value={action.priority} onChange={event => { const value = event.target.value; if (isTaskPriority(value)) updateAction({ ...action, priority: value }) }} className={fieldClass}>{TASK_PRIORITY_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></label><label className="grid gap-1 text-xs text-fg-muted">Vence en (minutos)<input type="number" min={1} max={43200} value={action.due_minutes} onChange={event => updateAction({ ...action, due_minutes: Number(event.target.value) })} className={fieldClass} /></label><label className="grid gap-1 text-xs text-fg-muted">Recordar antes (minutos)<input type="number" min={0} value={action.remind_minutes_before} onChange={event => updateAction({ ...action, remind_minutes_before: Number(event.target.value) })} className={fieldClass} /></label></div><label className="grid gap-1 text-xs text-fg-muted">Responsable<Select value={action.assigned_user_id ?? ''} onChange={event => updateAction({ ...action, assigned_user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Vendedor del lead</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select></label></>}
     {action.type === ActionType.AssignSeller && <Select value={action.user_id ?? ''} onChange={event => updateAction({ ...action, user_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona vendedor</option>{users.map(user => <option key={user.id} value={user.id}>{user.name}</option>)}</Select>}
     {(action.type === ActionType.AddTag || action.type === ActionType.RemoveTag) && <Select value={action.tag_id ?? ''} onChange={event => updateAction({ ...action, tag_id: Number(event.target.value) || null })} className={fieldClass}><option value="">Selecciona etiqueta</option>{tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</Select>}

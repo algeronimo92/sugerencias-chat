@@ -52,7 +52,7 @@ export function FlowNodeInspector({
   activeUsers, tags, leadServices, automaticTemplates, mediaAssets, incomingConnections, outgoingConnections,
   helpOpen, onToggleHelp, goToNode,
 }: FlowNodeInspectorProps) {
-  const { duplicateNode, replaceNode, replaceSelectedAction, replaceActionStep, replaceConditionGroups, replaceWaitAnyConditions, replaceQuestionButtons, replaceRoundRobinOutputs, updateEntryConditions, removeEdge } = edits
+  const { duplicateNode, replaceNode, replaceSelectedAction, replaceActionStep, convertActionToQuestion, replaceConditionGroups, replaceWaitAnyConditions, replaceQuestionButtons, replaceRoundRobinOutputs, updateEntryConditions, removeEdge } = edits
   const selectedHelp = selected
     ? blockHelp(selected.type, selected.type === NodeType.Action ? selected.data.action.type : undefined)
     : []
@@ -76,7 +76,7 @@ export function FlowNodeInspector({
         />}
         {selected.type === NodeType.InvokeFlow && <div className="space-y-3"><label className="grid gap-1 text-xs text-fg-muted">Automatización que se inicia<Select value={selected.data.flow_rule_id ?? ''} onChange={event => replaceNode({ ...selected, data: { flow_rule_id: Number(event.target.value) || null } })} className={fieldClass}><option value="">Selecciona una automatización publicada</option>{invokableFlows.map(item => <option key={item.id} value={item.id}>{item.name}{item.is_active ? '' : ' (pausada)'}</option>)}</Select></label>{invokableFlows.length === 0 && <p className="text-xs text-amber-600">Para usar este paso, primero publica otra automatización.</p>}</div>}
         {selected.type === NodeType.End && <div className="space-y-3"><label className="grid gap-1 text-xs text-fg-muted">Nombre de este final<input maxLength={80} value={selected.data.label} onChange={event => replaceNode({ ...selected, data: { ...selected.data, label: event.target.value } })} className={fieldClass} /></label><label className="flex items-start gap-2 rounded-xl border border-line bg-subtle p-3 text-xs text-fg dark:bg-surface-raised"><Checkbox checked={selected.data.close_conversation === true} onChange={event => replaceNode({ ...selected, data: { ...selected.data, close_conversation: event.target.checked } })} /><span className="text-xs font-semibold">Cerrar conversación al finalizar</span></label></div>}
-        {selected.type === NodeType.Action && <ActionEditor action={selected.data.action} updateAction={replaceSelectedAction} reply={selected.data.reply} updateReply={reply => replaceActionStep(selected, selected.data.action, reply)} users={activeUsers} tags={tags} leadServices={leadServices} templates={automaticTemplates} mediaAssets={mediaAssets} highlightService={highlight?.part === 'action' ? highlight.service : undefined} />}
+        {selected.type === NodeType.Action && <ActionEditor action={selected.data.action} updateAction={replaceSelectedAction} convertToQuestion={() => convertActionToQuestion(selected)} reply={selected.data.reply} updateReply={reply => replaceActionStep(selected, selected.data.action, reply)} users={activeUsers} tags={tags} leadServices={leadServices} templates={automaticTemplates} mediaAssets={mediaAssets} highlightService={highlight?.part === 'action' ? highlight.service : undefined} />}
         <FlowNodeConnections incoming={incomingConnections} outgoing={outgoingConnections} onGo={goToNode} onRemove={removeEdge} />
       </>}
   </>
