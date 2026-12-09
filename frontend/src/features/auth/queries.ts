@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { login, logout, fetchActionToken, completeAccountAction, confirmMfa, disableMfa, logoutAll, fetchMfaStatus, pinLogin, fetchPinStatus, removePin, requestPasswordReset, revokeSession, fetchSessions, setupPin, startMfa } from './api'
 import type { ActionTokenInfo, AuthUser } from './types'
 export { useMe } from '../../shared/auth'
@@ -17,9 +18,35 @@ function useSuccessfulLogin() {
   }
 }
 
+/** El código de la app son 6 dígitos; cualquier otra cosa que el servidor
+ *  haya aceptado fue un código de recuperación. */
+const usedRecoveryCode = (code?: string) => !!code?.trim() && !/^\d{6}$/.test(code.trim())
+
+/** Quien entra con un código de recuperación suele haber perdido el teléfono:
+ *  es el momento de decirle cuántos le quedan y cómo rehacer la verificación,
+ *  antes de que se le acaben. Si la consulta falla, no se dice nada. */
+async function warnAboutRecoveryCodes() {
+  const status = await fetchMfaStatus().catch(() => null)
+  if (!status?.enabled) return
+  const left = status.recovery_codes_remaining
+  toast.warning(
+    left === 1 ? 'Entraste con un código de recuperación: te queda 1' : `Entraste con un código de recuperación: te quedan ${left}`,
+    {
+      description: 'Si ya no tienes tu teléfono, en Acceso y seguridad desactiva la verificación en dos pasos y actívala de nuevo con el teléfono que uses ahora.',
+      duration: 15_000,
+    },
+  )
+}
+
 export function useLogin() {
   const onSuccess = useSuccessfulLogin()
-  return useMutation({ mutationFn: login, onSuccess })
+  return useMutation({
+    mutationFn: login,
+    onSuccess: (user, payload) => {
+      onSuccess(user)
+      if (usedRecoveryCode(payload.mfa_code)) void warnAboutRecoveryCodes()
+    },
+  })
 }
 
 export function usePinLogin() {

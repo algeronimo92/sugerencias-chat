@@ -9,6 +9,7 @@ import { extractErrorMessage } from '../../../shared/utils/errors'
 import { PIN_LENGTH, useConfirmMfa, useDisableMfa, useLogoutAll, useMe, useMfaStatus, usePinStatus, useRemovePin, useRevokeSession, useSessions, useSetupPin, useStartMfa } from '../queries'
 import { endSession } from '../../../shared/queryClient'
 import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
+import { NewRecoveryCodes, RecoveryCodesLeft } from './RecoveryCodes'
 
 interface Props {
   onClose: () => void
@@ -140,15 +141,10 @@ export function AccountSecurityDialog({ onClose }: Props) {
                 </div>
 
                 {recoveryCodes ? (
-                  <div className="space-y-3 rounded-lg border border-warning/30 bg-warning-soft p-3 dark:border-warning/40">
-                    <p className="text-sm font-semibold">Guarda estos códigos de recuperación ahora</p>
-                    <p className="text-xs text-fg-muted">Cada código sirve una sola vez. No se volverán a mostrar. Se cerraron las sesiones anteriores; al terminar, ingresa con tu contraseña y código.</p>
-                    <ul className="grid grid-cols-2 gap-1 font-mono text-xs">{recoveryCodes.map(code => <li key={code}>{code}</li>)}</ul>
-                    <Button type="button" onClick={finishMfaSetup}>Ya guardé los códigos</Button>
-                  </div>
+                  <NewRecoveryCodes codes={recoveryCodes} onDone={finishMfaSetup} />
                 ) : mfaStatus?.enabled ? (
                   <div className="space-y-3 rounded-lg bg-subtle p-3 dark:bg-surface-raised/60">
-                    <p className="text-xs text-fg-muted">Códigos de recuperación disponibles: {mfaStatus.recovery_codes_remaining}</p>
+                    <RecoveryCodesLeft remaining={mfaStatus.recovery_codes_remaining} />
                     <p className="text-xs text-fg-muted">Para desactivar 2FA, confirma tu contraseña y un código de tu app o de recuperación.</p>
                     <Input aria-label="Contraseña para desactivar 2FA" type="password" autoComplete="current-password" value={mfaPassword} onChange={event => setMfaPassword(event.target.value)} placeholder="Contraseña actual" />
                     <Input aria-label="Código para desactivar 2FA" autoComplete="one-time-code" value={mfaCode} onChange={event => setMfaCode(event.target.value.trim())} placeholder="Código de verificación" />

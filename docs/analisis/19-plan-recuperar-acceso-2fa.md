@@ -69,7 +69,19 @@ activo, en el login y en el acceso con PIN. Y a quien lo tiene activo no se le p
 primero se le restablece, con la confirmación y el aviso de la parte B. Así solo las cuentas
 administradoras tienen 2FA, que son las únicas que pueden verlo y quitarlo.
 
-## 6. Lo que queda fuera
+## 6. Parte D: que los códigos de recuperación no se pierdan (implementado)
+
+La mejor recuperación es la que no hace falta. Los códigos se mostraban una sola vez y solo se
+podían copiar a mano; nada avisaba que se estaban acabando.
+
+- Al activar, los códigos se pueden **copiar** y **descargar** como archivo de texto.
+- En Acceso y seguridad, con 2 o menos disponibles, un aviso dice cuántos quedan y cómo conseguir
+  nuevos. El umbral es 2 porque rehacer la verificación sin teléfono gasta dos: uno para entrar y
+  otro para desactivarla.
+- Al entrar con un código de recuperación, un aviso dice cuántos quedan y cómo rehacer la
+  verificación con el teléfono nuevo.
+
+## 7. Lo que queda fuera
 
 - **Generar códigos de recuperación nuevos sin desactivar.** Hoy se consiguen desactivando y
   volviendo a activar. Una ruta propia tendría que sumarse a `SELF_SERVICE_ROUTES`, lista que por

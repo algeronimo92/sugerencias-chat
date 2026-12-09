@@ -73,20 +73,24 @@ test('el paso del código dice a quién acudir sin teléfono ni códigos', async
 })
 
 test('el operador de plataforma se la restablece al único administrador de un negocio', async ({ page, api }, info) => {
+  let activa = true
   api
     .on('get', '/api/platform/auth/me', { id: 'op', name: 'Operador', email: 'op@plataforma.test' })
     .on('get', '/api/platform/organizations', {
       head: 'abc',
       items: [{
-        id: '1', name: 'Clínica Demo', status: 'active', schema_name: 'tenant_1', storage_prefix: 'tenant-1',
+        id: '1', name: 'Clínica Demo', status: 'active', schema_name: 'tenant_1', storage_prefix: 'tenant-1', plan: 'profesional',
         created_at: null, revision: 'abc', migration_status: 'ok', up_to_date: true, ai_enabled: true,
         ai_monthly_quota: null, domains: [{ id: 'd1', hostname: 'demo.cliniventas.test', is_primary: true }],
       }],
     })
-    .on('get', '/api/platform/organizations/{organization_id}/admins', [
-      { id: 2, name: 'Berta Ríos', email: 'berta@clinica.test', is_active: true, mfa_enabled: true },
+    .on('get', '/api/platform/organizations/{organization_id}/admins', () => [
+      { id: 2, name: 'Berta Ríos', email: 'berta@clinica.test', is_active: true, mfa_enabled: activa },
     ])
-    .on('post', '/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa', { notified: false })
+    .on('post', '/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa', () => {
+      activa = false
+      return { notified: false }
+    })
 
   await page.goto('/platform#negocios/1/acceso')
   await expect(page.getByRole('heading', { name: 'Verificación en dos pasos' })).toBeVisible()
@@ -102,5 +106,53 @@ test('el operador de plataforma se la restablece al único administrador de un n
 
   // El correo no salió: el operador tiene que enterarse para avisar él.
   await expect(page.getByRole('status')).toContainText('El aviso por correo no salió')
+  await expect(page.getByText('Sin activar')).toBeVisible()
   await page.screenshot({ path: `test-results/plataforma-2fa-${info.project.name}.png` })
+})
+
+test('los códigos de recuperación se pueden copiar y descargar, y avisa cuando quedan pocos', async ({ page, api }, info) => {
+  const codigos = ['AAAAA-11111-BBBBB-22222', 'CCCCC-33333-DDDDD-44444', 'EEEEE-55555-FFFFF-66666', 'GGGGG-77777-HHHHH-88888']
+  let estado = { enabled: false, recovery_codes_remaining: 0 }
+  api
+    .on('get', '/api/auth/sessions', [])
+    .on('get', '/api/auth/mfa/status', () => estado)
+    .on('post', '/api/auth/mfa/start', { secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/CRM:admin?secret=JBSWY3DPEHPK3PXP' })
+    .on('post', '/api/auth/mfa/confirm', { recovery_codes: codigos })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Conversaciones', level: 1 })).toBeVisible()
+  if (info.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Acceso y seguridad' }).click()
+  } else {
+    await page.getByRole('button', { name: 'Menú de la cuenta' }).click()
+    await page.getByRole('menuitem', { name: 'Acceso y seguridad' }).click()
+  }
+  const dialog = page.getByRole('dialog', { name: 'Acceso y seguridad' })
+  await dialog.getByLabel('Contraseña para activar 2FA').fill('secreta-123')
+  await dialog.getByRole('button', { name: 'Configurar 2FA' }).click()
+  await dialog.getByLabel('Código para activar 2FA').fill('123456')
+  await dialog.getByRole('button', { name: 'Activar 2FA' }).click()
+
+  const descargar = dialog.getByRole('button', { name: 'Descargar' })
+  await descargar.scrollIntoViewIfNeeded()
+  await expectFullyOnScreen(descargar)
+  const [archivo] = await Promise.all([page.waitForEvent('download'), descargar.click()])
+  expect(archivo.suggestedFilename()).toBe('codigos-de-recuperacion.txt')
+  await dialog.getByRole('button', { name: 'Copiar' }).click()
+  await expect(dialog.getByRole('button', { name: 'Copiados' })).toBeVisible()
+  await page.screenshot({ path: `test-results/codigos-recuperacion-${info.project.name}.png` })
+
+  // Más adelante, con dos códigos: el aviso dice cómo conseguir nuevos.
+  estado = { enabled: true, recovery_codes_remaining: 2 }
+  await page.reload()
+  if (info.project.name === 'celular') {
+    await page.getByRole('button', { name: 'Acceso y seguridad' }).click()
+  } else {
+    await page.getByRole('button', { name: 'Menú de la cuenta' }).click()
+    await page.getByRole('menuitem', { name: 'Acceso y seguridad' }).click()
+  }
+  const aviso = dialog.getByRole('status')
+  await expect(aviso).toContainText('Te quedan 2 códigos de recuperación')
+  await aviso.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `test-results/codigos-pocos-${info.project.name}.png` })
 })
