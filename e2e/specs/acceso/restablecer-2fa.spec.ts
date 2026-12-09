@@ -156,3 +156,32 @@ test('los códigos de recuperación se pueden copiar y descargar, y avisa cuando
   await aviso.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `test-results/codigos-pocos-${info.project.name}.png` })
 })
+
+test('entrar con un código de recuperación avisa cuántos quedan', async ({ page, api }, info) => {
+  let dentro = false
+  api
+    .on('get', '/api/auth/me', () => (dentro ? ADMIN : { status: 401, body: { detail: 'No autenticado' } }))
+    .on('get', '/api/auth/mfa/status', { enabled: true, recovery_codes_remaining: 5 })
+    .on('post', '/api/auth/login', ({ body }) => {
+      if (!(body as { mfa_code: string | null }).mfa_code) {
+        return { status: 403, body: { detail: { code: 'mfa_required', message: 'Ingresa el código de tu app de autenticación' } } }
+      }
+      dentro = true
+      return ADMIN
+    })
+
+  await page.goto('/')
+  await page.getByLabel('Correo electrónico').fill(ADMIN.email)
+  await page.getByLabel('Contraseña', { exact: true }).fill('secreta-123')
+  await page.getByRole('button', { name: /Ingresar a/ }).click()
+  await page.getByRole('button', { name: /usar un código de recuperación/ }).click()
+  await page.getByLabel('Código de recuperación').fill('ABCDE12345FFFFF00009')
+  await page.getByRole('button', { name: 'Verificar e ingresar' }).click()
+
+  // El aviso sale mientras la app pasa del login al CRM: tiene que seguir a la vista.
+  await expect(page.getByRole('heading', { name: 'Conversaciones', level: 1 })).toBeVisible()
+  const aviso = page.getByText('Entraste con un código de recuperación: te quedan 5')
+  await expect(aviso).toBeVisible()
+  await expectFullyOnScreen(aviso)
+  await page.screenshot({ path: `test-results/codigo-recuperacion-aviso-${info.project.name}.png` })
+})

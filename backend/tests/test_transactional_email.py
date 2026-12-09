@@ -114,7 +114,8 @@ def test_admin_creates_an_invitation_without_choosing_password(monkeypatch) -> N
     )
 
     assert response.status_code == 201
-    assert response.json() == invited
+    # Una invitación recién creada todavía no pudo activar el segundo factor.
+    assert response.json() == {**invited, "mfa_enabled": False}
     invite.assert_awaited_once_with(
         email="new@example.com", name="Nueva", role="vendedor"
     )
