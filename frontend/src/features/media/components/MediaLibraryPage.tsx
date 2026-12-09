@@ -6,9 +6,9 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DialogPrimitive as Dialog, dialogContentPositionClass, dialogOverlayClass } from '../../../shared/ui/Dialog'
 import { extractErrorMessage } from '../../../shared/utils/errors'
-import { uploadSizeError } from '../../../shared/utils/media'
 import { resolveMediaUrl } from '../../whatsapp/public/message'
-import { useDeleteMediaAsset, useMediaLibrary, useRenameMediaAsset, useUploadMediaAsset } from '../queries'
+import { useLibraryUpload } from '../hooks/useLibraryUpload'
+import { useDeleteMediaAsset, useMediaLibrary, useRenameMediaAsset } from '../queries'
 import type { MediaAsset, MediaAssetKind } from '../types'
 import { AssetPreview } from './AssetPreview'
 import { AssetPreviewDialog } from './AssetPreviewDialog'
@@ -22,15 +22,6 @@ const FILTERS: { value: MediaAssetKind | ''; label: string }[] = [
   { value: 'audio', label: 'Audios' },
   { value: 'document', label: 'Documentos' },
 ]
-
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
 
 function formatBytes(value: number) {
   if (!value) return 'Tamaño no disponible'
@@ -55,14 +46,9 @@ export function MediaLibraryPage() {
   const [kind, setKind] = useState<MediaAssetKind | ''>('')
   const { data = [], isLoading } = useMediaLibrary(deferredSearch, kind)
   const pagination = useListPagination(data, 'archivos:filas', `${deferredSearch}|${kind}`)
-  const upload = useUploadMediaAsset()
+  const { uploadFiles: uploadToLibrary, uploadingName, isConvertingVideo, error, setError } = useLibraryUpload()
   const rename = useRenameMediaAsset()
   const remove = useDeleteMediaAsset()
-  const [error, setError] = useState<string | null>(null)
-  const [uploadingName, setUploadingName] = useState<string | null>(null)
-  // El video pesado se recomprime en el servidor y tarda más que una subida
-  // normal: el aviso explica la espera.
-  const [isConvertingVideo, setIsConvertingVideo] = useState(false)
   const [previewAsset, setPreviewAsset] = useState<MediaAsset | null>(null)
   const [renameAsset, setRenameAsset] = useState<MediaAsset | null>(null)
   const [renameBasename, setRenameBasename] = useState('')
@@ -75,28 +61,9 @@ export function MediaLibraryPage() {
   const documentCount = data.filter(asset => !asset.content_type.startsWith('image/') && !asset.content_type.startsWith('video/') && !asset.content_type.startsWith('audio/')).length
 
   async function uploadFiles(files: File[]) {
-    setError(null)
-    const oversized = files.find(file => uploadSizeError(file) != null)
-    if (oversized) {
-      setError(`${oversized.name} ${uploadSizeError(oversized)}`)
-      return
-    }
-    try {
-      for (const file of files) {
-        setUploadingName(file.name)
-        setIsConvertingVideo(file.type.startsWith('video/'))
-        await upload.mutateAsync({
-          contentType: file.type || 'application/octet-stream',
-          dataBase64: await fileToBase64(file),
-          filename: file.name,
-        })
-      }
-      if (files.length) toast.success(files.length === 1 ? 'Archivo subido' : `${files.length} archivos subidos`)
-    } catch (err) {
-      setError(extractErrorMessage(err))
-    } finally {
-      setUploadingName(null)
-    }
+    const uploaded = await uploadToLibrary(files)
+    // Solo si subieron todos: si uno falló, el aviso de error ya lo dice.
+    if (files.length && uploaded.length === files.length) toast.success(files.length === 1 ? 'Archivo subido' : `${files.length} archivos subidos`)
   }
 
   function handleDragEnter(event: React.DragEvent<HTMLDivElement>) {

@@ -21,8 +21,9 @@ export function AttachmentPreview({ attachment }: { attachment: PreviewableMedia
   </span>
 }
 
-/** Elegir un archivo ya subido a la librería de medios para acciones como
- *  "enviar audio" o "enviar solo adjunto" — sin subir nada nuevo desde acá. */
+/** El archivo de una acción como "enviar audio" o "enviar solo adjunto": se
+ *  elige de la biblioteca o se sube ahí mismo, sin salir del editor. Con
+ *  `kind` solo sirve ese tipo (un audio para "enviar audio"). */
 export function MediaAssetField({ mediaAssetId, mediaAssets, kind, onChange }: {
   mediaAssetId: number | null
   mediaAssets: MediaAsset[]
@@ -43,7 +44,8 @@ export function MediaAssetField({ mediaAssetId, mediaAssets, kind, onChange }: {
       selectedIds={new Set(mediaAssetId ? [mediaAssetId] : [])}
       disabledIds={new Set()}
       canSelect
-      defaultKind={kind}
+      onlyKind={kind}
+      single
       onSelect={asset => { onChange(asset.id); setPicking(false) }}
       onClose={() => setPicking(false)}
     />}
