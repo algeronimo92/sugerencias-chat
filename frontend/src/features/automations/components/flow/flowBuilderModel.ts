@@ -151,6 +151,10 @@ export function withDefaultConditions(definition: AutomationFlowDefinition): Aut
   }
 }
 
+function newQuestionData(text = '') {
+  return { text, buttons: [{ id: 'btn_1', label: '' }], timeout_seconds: 1800 }
+}
+
 export function createFlowNode(type: AutomationFlowNodeType, id: string, x: number, y: number): AutomationFlowNode {
   const position = { x, y }
   switch (type) {
@@ -171,7 +175,7 @@ export function createFlowNode(type: AutomationFlowNodeType, id: string, x: numb
     case NodeType.WaitAny:
       return { id, type: NodeType.WaitAny, position, data: { conditions: [{ id: WaitAnyConditionKind.Timer, kind: WaitAnyConditionKind.Timer, seconds: 1800 }] } }
     case NodeType.Question:
-      return { id, type, position, data: { text: '', buttons: [{ id: 'btn_1', label: '' }], timeout_seconds: 1800 } }
+      return { id, type, position, data: newQuestionData() }
     case NodeType.RoundRobin:
       return { id, type, position, data: { outputs: withPositionalOutputIds(['Salida 1', 'Salida 2']) } }
     case NodeType.End:
@@ -181,6 +185,24 @@ export function createFlowNode(type: AutomationFlowNodeType, id: string, x: numb
   }
 }
 
+
+/**
+ * La Pregunta en la que se convierte un paso Acción al elegir «Enviar mensaje
+ * con botones». Conserva el id y la posición: así el paso sigue en su lugar y
+ * lo que llegaba a él sigue llegando. Si era un mensaje de texto, su texto
+ * pasa a ser la pregunta, para no volver a escribirlo.
+ */
+export function questionFromAction(
+  node: Extract<AutomationFlowNode, { type: typeof NodeType.Action }>,
+): Extract<AutomationFlowNode, { type: typeof NodeType.Question }> {
+  const { action } = node.data
+  return {
+    id: node.id,
+    type: NodeType.Question,
+    position: node.position,
+    data: newQuestionData(action.type === ActionType.SendMessage ? action.text : ''),
+  }
+}
 
 export function nodeTitle(node: AutomationFlowNode, rules: ReadonlyArray<{ id: number; name: string }> = []) {
   if (node.type !== NodeType.InvokeFlow) return flowNodeSummary(node.type, node.data)

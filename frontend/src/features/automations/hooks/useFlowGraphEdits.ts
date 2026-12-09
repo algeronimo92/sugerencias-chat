@@ -6,7 +6,7 @@ import { FlowHandle, FlowNodeType as NodeType } from '../domain/automationCatalo
 import type { useFlowEditor } from './useFlowEditor'
 import type { useFlowHistory } from './useFlowHistory'
 import type { AutomationAction, AutomationConditions, AutomationFlowConditionGroup, AutomationFlowDefinition, AutomationFlowEdge, AutomationFlowNode, AutomationFlowNodeType, QuestionButton, RoundRobinOutput, TemplateReply, WaitAnyCondition } from '../types'
-import { createFlowNode } from '../components/flow/flowBuilderModel'
+import { createFlowNode, questionFromAction } from '../components/flow/flowBuilderModel'
 
 type FlowDispatch = ReturnType<typeof useFlowEditor>[1]
 type SetFlow = ReturnType<typeof useFlowHistory<AutomationFlowDefinition>>['commit']
@@ -95,6 +95,20 @@ export function useFlowGraphEdits({ flow, setFlow, dispatch, selected, automatic
       nodes: current.nodes.map(item => item.id === node.id ? { ...node, data: reply ? { action, reply } : { action } } : item),
       edges: edgesAfterReplyChange(current.edges, node.id, node.data.reply, reply),
     }), `node:${node.id}`)
+  }
+
+  /** «Enviar mensaje con botones»: el paso pasa a ser una Pregunta. Sus
+   *  salidas son otras (una por botón, «Otra respuesta» y «Sin respuesta»), así
+   *  que las conexiones que salían de él se quitan, igual que al encender
+   *  «Seguir según el botón»: dejar «Siguiente» colgando de una salida que ya
+   *  no existe publicaría una ruta que nadie eligió. Un Ctrl+Z lo deshace. */
+  function convertActionToQuestion(node: Extract<AutomationFlowNode, { type: typeof NodeType.Action }>) {
+    setFlow(current => ({
+      ...current,
+      nodes: current.nodes.map(item => item.id === node.id ? questionFromAction(node) : item),
+      edges: current.edges.filter(edge => edge.source !== node.id),
+    }))
+    dispatch({ type: 'notify', message: 'El paso ahora es una Pregunta con botones. Escribe el mensaje y los botones, y conecta la salida de cada uno.' })
   }
 
   function replaceConditionGroups(
@@ -264,7 +278,7 @@ export function useFlowGraphEdits({ flow, setFlow, dispatch, selected, automatic
   }
 
   return {
-    duplicateNode, replaceNode, replaceSelectedAction, replaceActionStep, replaceConditionGroups,
+    duplicateNode, replaceNode, replaceSelectedAction, replaceActionStep, convertActionToQuestion, replaceConditionGroups,
     replaceWaitAnyConditions, replaceQuestionButtons, replaceRoundRobinOutputs, updateEntryConditions,
     addNode, removeNodes, moveNodes, connectNodes, removeEdge, autoLayout,
   }
