@@ -7,7 +7,7 @@
  */
 
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -181,5 +181,75 @@ describe('selector de la biblioteca', () => {
     expect(await screen.findByText('Alcanzaste el límite de adjuntos de esta plantilla.')).toBeInTheDocument()
     await screen.findByText('promo.png')
     expect(screen.getAllByTitle('Se alcanzó el límite de adjuntos')[0]).toBeDisabled()
+  })
+
+  // Antes el selector solo dejaba elegir lo ya subido: para un paso «Enviar
+  // audio» había que salir del editor, subir el audio y volver (2026-12-09).
+  describe('subir desde el selector', () => {
+    const VOICE = asset({ id: 9, filename: 'saludo.ogg', content_type: 'audio/ogg' })
+    const audio = () => new File(['hola'], 'saludo.ogg', { type: 'audio/ogg' })
+
+    function mountAudioPicker(onSelect = vi.fn()) {
+      api.current.on('get', '/api/auth/me', { data: { id: 1, name: 'Admin', role: 'admin' } })
+      api.current.on('post', '/api/media-library', { data: VOICE })
+      mount(<MediaLibraryPicker selectedIds={new Set()} disabledIds={new Set()} canSelect single onlyKind="audio" onSelect={onSelect} onClose={() => {}} />)
+      return onSelect
+    }
+
+    it('sube el audio a la biblioteca y lo deja elegido', async () => {
+      const onSelect = mountAudioPicker()
+
+      await userEvent.upload(await screen.findByLabelText('Subir audio'), audio())
+
+      await waitFor(() => expect(onSelect).toHaveBeenCalledWith(VOICE))
+      expect(api.current.calls('post', '/api/media-library')[0].body).toEqual({
+        content_type: 'audio/ogg', data_base64: btoa('hola'), filename: 'saludo.ogg',
+      })
+    })
+
+    it('también al arrastrarlo y soltarlo sobre el selector', async () => {
+      const onSelect = mountAudioPicker()
+      await screen.findByLabelText('Subir audio')
+
+      fireEvent.drop(screen.getByRole('dialog'), { dataTransfer: { files: [audio()], types: ['Files'] } })
+
+      await waitFor(() => expect(onSelect).toHaveBeenCalledWith(VOICE))
+    })
+
+    it('para un audio solo lista audios y no deja cambiar de tipo', async () => {
+      mountAudioPicker()
+      await screen.findByLabelText('Subir audio')
+
+      expect(api.current.calls('get', '/api/media-library').every(call => call.params.kind === 'audio')).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Videos' })).toBeNull()
+    })
+
+    it('no sube lo que no es un audio y dice por qué', async () => {
+      const onSelect = mountAudioPicker()
+      await screen.findByLabelText('Subir audio')
+
+      fireEvent.drop(screen.getByRole('dialog'), { dataTransfer: { files: [new File(['x'], 'promo.mp4', { type: 'video/mp4' })], types: ['Files'] } })
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('«promo.mp4» no es un audio')
+      expect(api.current.calls('post', '/api/media-library')).toEqual([])
+      expect(onSelect).not.toHaveBeenCalled()
+    })
+
+    it('un .ogg que el sistema entrega sin tipo se reconoce por su extensión', async () => {
+      const onSelect = mountAudioPicker()
+      await screen.findByLabelText('Subir audio')
+
+      fireEvent.drop(screen.getByRole('dialog'), { dataTransfer: { files: [new File(['hola'], 'saludo.ogg', { type: '' })], types: ['Files'] } })
+
+      await waitFor(() => expect(onSelect).toHaveBeenCalledWith(VOICE))
+    })
+
+    it('sin permiso para gestionar la biblioteca solo se elige: no se ofrece subir', async () => {
+      api.current.on('get', '/api/auth/me', { data: { id: 2, name: 'Vendedora', role: 'vendedor', permissions: ['automations.manage'] } })
+      mount(<MediaLibraryPicker selectedIds={new Set()} disabledIds={new Set()} canSelect single onlyKind="audio" onSelect={vi.fn()} onClose={() => {}} />)
+
+      await screen.findByText('promo.png')
+      expect(screen.queryByLabelText('Subir audio')).toBeNull()
+    })
   })
 })

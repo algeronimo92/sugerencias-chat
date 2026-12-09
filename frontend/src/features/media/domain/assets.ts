@@ -16,6 +16,23 @@ export function mediaAssetKind(asset: Pick<MediaAsset, 'content_type'>): MediaAs
   return 'document'
 }
 
+/** Extensiones que el backend reconoce cuando el navegador no dice el tipo
+ *  (espejo de `EXTENSION_CONTENT_TYPES`, `media/media_upload.py`). */
+const KIND_BY_EXTENSION: Record<string, MediaAssetKind> = {
+  jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image',
+  mp4: 'video', webm: 'video', mov: 'video',
+  mp3: 'audio', wav: 'audio', ogg: 'audio', m4a: 'audio', weba: 'audio',
+}
+
+/** El tipo de un archivo recién elegido del equipo, antes de subirlo. Algunos
+ *  sistemas entregan un `.ogg` o un `.m4a` sin tipo: ahí decide la extensión,
+ *  igual que en el backend. */
+export function fileKind(file: Pick<File, 'type' | 'name'>): MediaAssetKind {
+  if (file.type) return mediaAssetKind({ content_type: file.type })
+  const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1].toLowerCase() ?? ''
+  return KIND_BY_EXTENSION[extension] ?? 'document'
+}
+
 /** Un PDF tiene miniatura (su primera página) y se abre en el visor; el
  * resto de documentos solo se descargan o abren en otra pestaña. */
 export function isPdfAsset(asset: Pick<MediaAsset, 'filename' | 'content_type'>): boolean {
