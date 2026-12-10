@@ -6,6 +6,7 @@ import {
   CalendarOff,
   CalendarX,
   MessageSquareLock,
+  PhoneCall,
   PhoneMissed,
   PhoneOff,
   TriangleAlert,
@@ -62,6 +63,8 @@ export function notificationImportance(notification: UserNotification): Notifica
     case NotificationType.AppointmentEventMissing:
       return 'attention'
     case NotificationType.Appointment:
+    // Una buena noticia: ya se puede llamar, no hay nada que resolver.
+    case NotificationType.CallPermissionGranted:
       return 'info'
     default:
       return 'info'
@@ -80,6 +83,8 @@ export function notificationIcon(notification: UserNotification): LucideIcon {
       return CalendarOff
     case NotificationType.MissedCall:
       return PhoneMissed
+    case NotificationType.CallPermissionGranted:
+      return PhoneCall
     case NotificationType.CallsPaused:
       return PhoneOff
     case NotificationType.AppointmentRemindersBlocked:

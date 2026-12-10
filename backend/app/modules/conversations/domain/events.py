@@ -187,6 +187,15 @@ class CallDismissed(CallEvent):
 
 
 @dataclass(frozen=True, kw_only=True)
+class CallPermissionGranted(ConversationEvent):
+    """El cliente aceptó que el negocio lo llame por WhatsApp."""
+
+    message_id: int
+    # Meta distingue el permiso por unos días del que no vence.
+    permanent: bool
+
+
+@dataclass(frozen=True, kw_only=True)
 class CallEnded(CallEvent):
     status: str
     cause: str | None

@@ -278,6 +278,7 @@ export const NotificationType = {
   AppointmentEventMissing: 'appointment_event_missing',
   ServiceWindowClosed: 'service_window_closed',
   MissedCall: 'missed_call',
+  CallPermissionGranted: 'call_permission_granted',
   CallsPaused: 'calls_paused',
   AppointmentRemindersBlocked: 'appointment_reminders_blocked',
 } as const

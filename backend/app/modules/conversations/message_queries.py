@@ -7,6 +7,7 @@ from app.db.models.conversations import WspMessage
 from app.integrations.meta_webhook.projection import reply_identifier
 from app.core.time_format import iso_utc_micros as _fmt_ts
 from app.db.uow import session_scope
+from app.modules.conversations.domain.calls import PERMISSION_REQUEST_SUBTYPE
 from app.modules.conversations.domain.delivery import delivery_state_of
 
 
@@ -116,6 +117,26 @@ async def fetch_message_by_wa_id(wa_message_id: str) -> dict | None:
     if row is None:
         return None
     return _message_notification_payload(row)
+
+
+async def last_call_permission_requester(chat_id: str) -> int | None:
+    """Quién le pidió por última vez a ese cliente permiso para llamarlo.
+
+    None si nadie del equipo lo pidió: el cliente puede dar el permiso por su
+    cuenta, o el pedido pudo salir de una automatización.
+    """
+    async with session_scope() as session:
+        return await session.scalar(
+            select(WspMessage.sent_by_user_id)
+            .where(
+                WspMessage.chat_id == chat_id,
+                WspMessage.sender == "vendedor",
+                WspMessage.message_subtype == PERMISSION_REQUEST_SUBTYPE,
+                WspMessage.sent_by_user_id.isnot(None),
+            )
+            .order_by(WspMessage.id.desc())
+            .limit(1)
+        )
 
 
 async def chat_wa_message_ids(chat_id: str, limit: int = 2000) -> list[tuple[int, str]]:
