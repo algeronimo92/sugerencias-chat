@@ -6,6 +6,8 @@ import type { Call } from './types'
 /** Cómo le llega al proveedor un fin de llamada desde el tiempo real, que
  *  vive fuera del árbol de React. */
 export const CALL_ENDED_EVENT = 'crm:call-ended'
+/** Lo mismo cuando alguien contestó: para una saliente, el cliente. */
+export const CALL_ANSWERED_EVENT = 'crm:call-answered'
 
 export interface CallCenter {
   enabled: boolean

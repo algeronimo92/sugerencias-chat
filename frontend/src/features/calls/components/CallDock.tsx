@@ -76,7 +76,7 @@ function CurrentCall() {
     <div role="region" aria-label={`Llamada con ${name}`} className={card}>
       <p className="truncate text-xl font-semibold text-fg sm:text-base">{name}</p>
       <p role="status" className="text-sm text-fg-muted ">
-        {active ? <Timer startedAt={session.startedAt} /> : session.outbound ? 'Llamando…' : 'Conectando…'}
+        {active ? <Timer startedAt={session.startedAt} /> : session.outbound && !session.customerAnswered ? 'Llamando…' : 'Conectando…'}
       </p>
       {active && session.muted && (
         <p className="mt-1 flex items-center gap-1 text-xs font-medium text-warning-fg">

@@ -25,7 +25,9 @@ export interface SessionCall {
 
 export type CallSession =
   | { phase: 'idle' }
-  | { phase: 'connecting'; call: SessionCall; outbound: boolean }
+  // En una saliente el audio con Meta puede quedar listo mientras al cliente
+  // todavía le suena el teléfono: hasta que conteste no es una llamada en curso.
+  | { phase: 'connecting'; call: SessionCall; outbound: boolean; audioReady?: boolean; customerAnswered?: boolean }
   | { phase: 'active'; call: SessionCall; startedAt: number; muted: boolean; unstable: boolean }
   | { phase: 'ended'; call: SessionCall; reason: EndReason; durationSeconds: number | null }
 
@@ -33,6 +35,7 @@ export type SessionAction =
   | { type: 'answer'; call: SessionCall; outbound?: boolean }
   | { type: 'placed'; callId: number }
   | { type: 'connected'; at: number }
+  | { type: 'answered'; at: number }
   | { type: 'mute'; muted: boolean }
   | { type: 'unstable'; unstable: boolean }
   | { type: 'end'; reason: EndReason; at: number }
@@ -51,9 +54,17 @@ export function reduceSession(state: CallSession, action: SessionAction): CallSe
       // El backend ya le dio id a la llamada que este navegador inició.
       return state.phase === 'connecting' && state.outbound ? { ...state, call: { ...state.call, id: action.callId } } : state
     case 'connected':
-      return state.phase === 'connecting'
+      if (state.phase !== 'connecting') return state
+      // Que haya audio con Meta no es que el cliente contestó: la duración
+      // no empieza a contar mientras le suena.
+      if (state.outbound && !state.customerAnswered) return { ...state, audioReady: true }
+      return { phase: 'active', call: state.call, startedAt: action.at, muted: false, unstable: false }
+    case 'answered':
+      // El cliente contestó una llamada que hizo este navegador.
+      if (state.phase !== 'connecting' || !state.outbound) return state
+      return state.audioReady
         ? { phase: 'active', call: state.call, startedAt: action.at, muted: false, unstable: false }
-        : state
+        : { ...state, customerAnswered: true }
     case 'mute':
       return state.phase === 'active' ? { ...state, muted: action.muted } : state
     case 'unstable':
@@ -70,6 +81,13 @@ export function reduceSession(state: CallSession, action: SessionAction): CallSe
     case 'clear':
       return state.phase === 'ended' ? IDLE : state
   }
+}
+
+/** ¿Le está sonando al cliente una llamada que hizo este navegador? Mientras
+ *  sea así, quien llama oye el tono de espera. Antes de que Meta la tome
+ *  (todavía sin id) no suena: puede que ni llegue a salir. */
+export function isWaitingForCustomer(state: CallSession): boolean {
+  return state.phase === 'connecting' && state.outbound && state.call.id !== 0 && !state.customerAnswered
 }
 
 /** Lo que el navegador le informa al backend al colgar, de su lista cerrada. */

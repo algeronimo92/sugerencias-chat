@@ -19,7 +19,11 @@ export function CallButton({ chatId, name }: { chatId: string; name: string | nu
     queryFn: () => fetchCallPermission(chatId),
     enabled,
     retry: false,
-    // El cliente puede aceptar el permiso mientras el chat está abierto.
+    // El permiso cambia fuera del CRM (el cliente lo acepta en su WhatsApp):
+    // al volver a la pestaña se pregunta de nuevo en vez de mostrar lo anterior.
+    staleTime: 0,
+    // El cliente puede aceptar el permiso mientras el chat está abierto. El
+    // aviso en vivo lo relee al instante; esto cubre el aviso que se pierde.
     refetchInterval: query => (query.state.data?.can_call ? false : 20_000),
   })
   if (!center || !enabled) return null

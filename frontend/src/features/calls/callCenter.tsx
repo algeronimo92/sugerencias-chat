@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } f
 
 import { useMe } from '../../shared/auth'
 import { acceptCall, confirmCallConnected, dismissCall, fetchCallAnswer, fetchCallOffer, fetchRingingCalls, startCall, terminateCall } from './api'
-import { IDLE, browserCause, reduceSession, type EndReason } from './domain/callSession'
+import { IDLE, browserCause, isWaitingForCustomer, reduceSession, type EndReason } from './domain/callSession'
 import { answerOffer, createOffer, onRemoteAudio, type DtlsRole } from './domain/webrtc'
-import { CALL_ENDED_EVENT, CallCenterContext as Context, type CallCenter } from './callCenterContext'
+import { CALL_ANSWERED_EVENT, CALL_ENDED_EVENT, CallCenterContext as Context, type CallCenter } from './callCenterContext'
 import { callKeys } from './keys'
-import { startRingtone } from './ringtone'
+import { startRingback, startRingtone } from './ringtone'
 import type { Call } from './types'
 
 /** El aviso en vivo puede fallar sin que el navegador lo note (el bus entre
@@ -179,6 +179,7 @@ export function CallCenterProvider({ children }: { children: ReactNode }) {
       // La respuesta del cliente llega por el webhook: se consulta hasta
       // tenerla (el aviso en vivo puede perderse) o hasta que la llamada termine.
       let applied = false
+      let answered = false
       while (sessionRef.current.phase === 'connecting' || sessionRef.current.phase === 'active') {
         // Por chat y no por id: el id nuevo tarda un render en llegar a la referencia.
         if (sessionRef.current.call.chatId !== chatId) return
@@ -187,6 +188,10 @@ export function CallCenterProvider({ children }: { children: ReactNode }) {
           if (state.sdp && !applied && connection.current) {
             applied = true
             await connection.current.setRemoteDescription({ type: 'answer', sdp: state.sdp })
+          }
+          if (state.call.status === 'accepted' && !answered) {
+            answered = true
+            dispatch({ type: 'answered', at: Date.now() })
           }
           if (state.call.status === 'rejected') { finish('customer_rejected', { tellBackend: false }); return }
           if (state.call.status === 'failed') {
@@ -197,7 +202,9 @@ export function CallCenterProvider({ children }: { children: ReactNode }) {
         } catch {
           // Un pedido fallido no corta la llamada: se reintenta.
         }
-        await new Promise(resolve => setTimeout(resolve, applied ? 4_000 : 1_500))
+        // Seguido hasta que el cliente contesta, para que el tono de espera
+        // se corte enseguida; después solo hace falta enterarse del final.
+        await new Promise(resolve => setTimeout(resolve, answered ? 4_000 : 1_500))
       }
     })()
   }, [finish, queryClient, release])
@@ -232,9 +239,25 @@ export function CallCenterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(CALL_ENDED_EVENT, onEnded)
   }, [finish])
 
+  // El backend avisó que el cliente contestó la llamada que hizo esta pestaña.
+  useEffect(() => {
+    const onAnswered = (event: Event) => {
+      const current = sessionRef.current
+      if (current.phase === 'connecting' && current.call.id === (event as CustomEvent<number>).detail) {
+        dispatch({ type: 'answered', at: Date.now() })
+      }
+    }
+    window.addEventListener(CALL_ANSWERED_EVENT, onAnswered)
+    return () => window.removeEventListener(CALL_ANSWERED_EVENT, onAnswered)
+  }, [])
+
   // Timbre mientras haya algo sonando y esta pestaña no esté en una llamada.
   const shouldRing = enabled && ringing.length > 0 && session.phase !== 'connecting' && session.phase !== 'active'
   useEffect(() => (shouldRing ? startRingtone() : undefined), [shouldRing])
+
+  // Tono de espera mientras le suena al cliente una llamada hecha desde acá.
+  const waitingForCustomer = isWaitingForCustomer(session)
+  useEffect(() => (waitingForCustomer ? startRingback() : undefined), [waitingForCustomer])
 
   useEffect(() => {
     if (session.phase !== 'ended') return
