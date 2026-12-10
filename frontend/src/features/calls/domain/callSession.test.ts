@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { IDLE, browserCause, endMessage, formatDuration, reduceSession, type CallSession } from './callSession'
+import { IDLE, browserCause, endMessage, formatDuration, isWaitingForCustomer, reduceSession, type CallSession } from './callSession'
 
 const call = { id: 7, chatId: 'lead-1', callerName: 'Josefina' }
 const connecting: CallSession = { phase: 'connecting', call, outbound: false }
@@ -44,6 +44,39 @@ describe('llamada saliente', () => {
     expect(state).toMatchObject({ phase: 'connecting', outbound: true, call: { id: 42 } })
     state = reduceSession(state, { type: 'end', reason: 'customer_no_answer', at: 5 })
     expect(state).toMatchObject({ phase: 'ended', reason: 'customer_no_answer' })
+  })
+
+  it('con el audio listo sigue llamando hasta que el cliente contesta, y recién ahí cuenta la duración', () => {
+    let state = reduceSession(IDLE, { type: 'answer', call: { ...call, id: 0 }, outbound: true })
+    // Antes de que Meta tome la llamada todavía no le suena a nadie.
+    expect(isWaitingForCustomer(state)).toBe(false)
+    state = reduceSession(state, { type: 'placed', callId: 42 })
+    expect(isWaitingForCustomer(state)).toBe(true)
+
+    state = reduceSession(state, { type: 'connected', at: 1_000 })
+    expect(state.phase).toBe('connecting')
+    expect(isWaitingForCustomer(state)).toBe(true)
+
+    state = reduceSession(state, { type: 'answered', at: 9_000 })
+    expect(state).toMatchObject({ phase: 'active', startedAt: 9_000 })
+    expect(isWaitingForCustomer(state)).toBe(false)
+  })
+
+  it('si el cliente contesta antes de que haya audio, deja de sonar y espera el audio', () => {
+    let state = reduceSession(IDLE, { type: 'answer', call: { ...call, id: 0 }, outbound: true })
+    state = reduceSession(state, { type: 'placed', callId: 42 })
+    state = reduceSession(state, { type: 'answered', at: 9_000 })
+    expect(state.phase).toBe('connecting')
+    expect(isWaitingForCustomer(state)).toBe(false)
+
+    state = reduceSession(state, { type: 'connected', at: 9_500 })
+    expect(state).toMatchObject({ phase: 'active', startedAt: 9_500 })
+  })
+
+  it('en una entrante, que alguien conteste no cambia nada: el audio es lo que la activa', () => {
+    expect(reduceSession(connecting, { type: 'answered', at: 1 })).toBe(connecting)
+    expect(isWaitingForCustomer(connecting)).toBe(false)
+    expect(reduceSession(connecting, { type: 'connected', at: 1_000 }).phase).toBe('active')
   })
 
   it('una entrante no cambia de id', () => {
