@@ -16,9 +16,17 @@ from app.modules.appointments.public import (
 )
 from app.db.uow import collect
 from app.modules.auth.ports.users import list_active_sellers
-from app.modules.conversations.public import CallEnded, CallRinging, NoteMentionsAdded, NoteMentionsRead
+from app.modules.conversations.ports.message_queries import last_call_permission_requester
+from app.modules.conversations.public import (
+    CallEnded,
+    CallPermissionGranted,
+    CallRinging,
+    NoteMentionsAdded,
+    NoteMentionsRead,
+)
 from app.modules.issue_reports.ports.service import list_active_admin_ids
 from app.modules.leads.ports.visibility import call_agents_for, lead_recipients
+from app.modules.leads.public import fetch_lead_raw
 from app.modules.notifications.events import NotificationCreated, NotificationsRead
 from app.modules.notifications.push_service import send_push_to_user
 from app.modules.notifications.service import (
@@ -201,6 +209,41 @@ async def record_missed_call(event: CallEnded) -> None:
             # El mismo tag que el timbre: en el celular lo reemplaza en vez de apilarse.
             push_tag=f"call-{event.call_id}",
         ))
+
+
+@subscribe(CallPermissionGranted, phase=Phase.AFTER_COMMIT)
+async def notify_call_permission_granted(event: CallPermissionGranted) -> None:
+    """Quien pidió el permiso se entera de que ya puede llamar, y le queda en
+    la campanita. Antes la respuesta era un mensaje más del chat: con el CRM a
+    la vista no avisaba nada, y con el CRM cerrado no llegaba a ningún lado.
+
+    Va a quien lo pidió, para no llenarle la campanita a todo el equipo. Si
+    nadie lo pidió, o esa persona ya no atiende llamadas, a todos los que
+    atienden: alguien tiene que enterarse.
+
+    Corre después del commit: la respuesta ya está guardada en el chat, y un
+    fallo acá no puede costar el mensaje del cliente.
+    """
+    try:
+        agent_ids = [agent["id"] for agent in await call_agents_for(event.chat_id)]
+        requester = await last_call_permission_requester(event.chat_id)
+        recipient_ids = [requester] if requester in agent_ids else agent_ids
+        lead = await fetch_lead_raw(event.chat_id) or {}
+        customer = lead.get("nombre") or lead.get("telefono") or "Un cliente"
+        title = "Ya puedes llamar por WhatsApp"
+        body = f"{customer} aceptó que le llames" + (" siempre" if event.permanent else "")
+        for recipient_id in recipient_ids:
+            notification = await create_system_notification(
+                recipient_id, NotificationType.CALL_PERMISSION_GRANTED, title, body,
+                lead_id=event.chat_id, source_id=f"call-permission:{event.message_id}",
+                metadata={"message_id": event.message_id, "permanent": event.permanent},
+            )
+            await manager.send_to_user(recipient_id, {"type": "notification_created", "notification": notification})
+            await send_push_to_user(
+                recipient_id, title, body, f"/chat/{event.chat_id}", tag=f"call-permission-{event.message_id}",
+            )
+    except Exception:
+        logger.exception("No se pudo avisar del permiso para llamar del chat %s", event.chat_id)
 
 
 # Los push del timbre salen sin esperar: se mandan de a uno y cada envío puede

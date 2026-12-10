@@ -20,6 +20,8 @@ class NotificationType(StrEnum):
     SERVICE_WINDOW_CLOSED = "service_window_closed"
     # Un cliente llamó por WhatsApp y nadie atendió.
     MISSED_CALL = "missed_call"
+    # El cliente aceptó que el negocio lo llame por WhatsApp.
+    CALL_PERMISSION_GRANTED = "call_permission_granted"
     # Meta pausó las llamadas del número (suele ser por reportes de clientes).
     CALLS_PAUSED = "calls_paused"
     # El worker de recordatorios no pudo correr (calendario caído o sin

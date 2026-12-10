@@ -8586,7 +8586,7 @@ export interface components {
          * NotificationType
          * @enum {string}
          */
-        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "appointment_event_missing" | "service_window_closed" | "missed_call" | "calls_paused" | "appointment_reminders_blocked";
+        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "appointment_event_missing" | "service_window_closed" | "missed_call" | "call_permission_granted" | "calls_paused" | "appointment_reminders_blocked";
         /** OnboardingStatus */
         OnboardingStatus: {
             /** Steps */

@@ -120,6 +120,25 @@ def missed_cause(duration_ringing_seconds: float | None, *, agents_connected: bo
     return "no_answer"
 
 
+PERMISSION_REQUEST_SUBTYPE = "call_permission_request"
+PERMISSION_REPLY_SUBTYPE = "call_permission_reply"
+
+
+def accepted_call_permission(message_subtype: str | None, provider_payload: dict | None) -> dict | None:
+    """La respuesta del cliente al pedido de permiso, solo si aceptó.
+
+    Se lee del mensaje literal de Meta: ``response`` vale ``accept`` o
+    ``reject``, y un rechazo no le abre nada a nadie.
+    """
+    if message_subtype != PERMISSION_REPLY_SUBTYPE or not isinstance(provider_payload, dict):
+        return None
+    interactive = provider_payload.get("interactive")
+    reply = interactive.get(PERMISSION_REPLY_SUBTYPE) if isinstance(interactive, dict) else None
+    if not isinstance(reply, dict) or reply.get("response") != "accept":
+        return None
+    return reply
+
+
 class CallNotFound(NotFound):
     code = "call_not_found"
 
