@@ -214,6 +214,17 @@ async def test_retry_sends_the_saved_receipt_again(world):
     assert retry["receipt"].content == PNG
 
 
+async def test_retry_preserves_the_payment_when_the_receipt_cannot_be_read(world):
+    world.erp.result = {"status": "error", "erp_appointment_id": None, "erp_link": None, "error": "caído"}
+    await appointments.post_appointment(_body(adelanto=50, payment_method="yape", comprobante=_receipt()), SELLER)
+    world.receipts.files.clear()
+
+    with pytest.raises(ErpSyncFailed, match="No se pudo leer el comprobante"):
+        await appointments.sync_appointment_erp(41, SELLER)
+
+    assert len(world.erp.pushed) == 1
+
+
 async def test_retry_is_a_no_op_once_synced(world):
     await appointments.post_appointment(_body(), SELLER)
 
