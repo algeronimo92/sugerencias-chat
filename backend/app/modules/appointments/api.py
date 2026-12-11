@@ -8,7 +8,8 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.modules.appointments.application import calendar_changes, calendar_template, commands, notice, reminders
+from app.modules.appointments.application import calendar_changes, calendar_template, commands, erp_sync, notice, reminders
+from app.modules.appointments.domain.erp_push import Receipt
 from app.modules.appointments.domain.notice import Audience
 from app.modules.appointments.domain.appointment import CUSTOM_ADELANTO_KEY, AppointmentRequest, LeadLink
 from app.modules.appointments.queries import get_appointment, list_appointments
@@ -23,6 +24,10 @@ from app.modules.appointments.schemas import (
     CalendarEventTemplate,
     CalendarEventTemplateUpdate,
     NoticeRetryResult,
+    ErpAppointmentsConfig,
+    ErpAppointmentsConfigUpdate,
+    ErpAppointmentsTest,
+    ErpAppointmentsTestResult,
     NoticeSender,
     NoticeSenderSignup,
     NoticeSenderUpdate,
@@ -139,6 +144,30 @@ async def put_reminders(body: ReminderSettingsUpdate, user: User = Depends(requi
         hours=body.hours.model_dump() if body.hours is not None else None,
         user_id=user.id,
     )
+
+
+@router.get("/erp-sync", response_model=ErpAppointmentsConfig)
+async def get_erp_sync(user: User = Depends(require_appointments_view)):
+    """Cualquiera del equipo: el formulario de cita necesita saber si el
+    envío al ERP está activo para pedir el DNI, el paquete y el método de
+    pago. La dirección del ERP solo la recibe el admin."""
+    return await erp_sync.get_config(is_admin=user.role == "admin")
+
+
+@router.put("/erp-sync", response_model=ErpAppointmentsConfig)
+async def put_erp_sync(body: ErpAppointmentsConfigUpdate, _user: User = Depends(require_appointments_configure)):
+    return await erp_sync.save_config(enabled=body.enabled, url=body.url, token=body.token)
+
+
+@router.post("/erp-sync/test", response_model=ErpAppointmentsTestResult)
+async def test_erp_sync(body: ErpAppointmentsTest, _user: User = Depends(require_appointments_configure)):
+    return await erp_sync.test_connection(body.url, body.token)
+
+
+@router.post("/{appointment_id}/sync-erp", response_model=AppointmentItem)
+async def sync_appointment_erp(appointment_id: int, user: User = Depends(require_appointments_edit)):
+    await _ensure_appointment_visible(user, appointment_id)
+    return await erp_sync.sync_erp(appointment_id)
 
 
 @router.post("/{appointment_id}/sync-calendar", response_model=AppointmentItem)
@@ -285,8 +314,12 @@ async def post_appointment(body: AppointmentCreate, user: User = Depends(require
         comprobante_filename=body.comprobante.filename if body.comprobante else None,
         comprobante_url=comprobante_url,
         test_mode=body.test_mode, client_request_id=body.client_request_id,
+        package_id=body.package_id, payment_method=body.payment_method,
     )
-    return await commands.create_appointment(request, created_by_user_id=user.id, lead=lead)
+    erp_receipt = Receipt(body.comprobante.filename, *receipt) if body.comprobante and receipt else None
+    return await commands.create_appointment(
+        request, created_by_user_id=user.id, lead=lead, receipt=erp_receipt,
+    )
 
 
 async def _lead_link(body: AppointmentCreate) -> LeadLink | None:
