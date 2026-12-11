@@ -59,6 +59,7 @@ class FakeOutbox:
                 "actor_user_id": actor_user_id,
                 "forwarded": item.get("forwarded"),
                 "quoted_wa_message_id": (item.get("reply_to") or {}).get("wa_message_id"),
+                "channel": item.get("channel"),
             },
         }
         self.queued.append(message)
@@ -291,6 +292,8 @@ class ConversationWorld:
     published: list[events.DomainEvent]
     # Directorio de nombres para firmar mensajes (id -> nombre).
     user_names: dict[int, str] = field(default_factory=dict)
+    # Canal por el que escribe cada lead (por defecto, WhatsApp).
+    channels: dict[str, str] = field(default_factory=dict)
 
     def of(self, event_type) -> list:
         return [event for event in self.published if isinstance(event, event_type)]
@@ -314,7 +317,10 @@ def in_memory_conversations(monkeypatch) -> ConversationWorld:
 
     async def window(chat_id):
         is_open = world.windows.get(chat_id, True)
-        return {"is_open": is_open, "seconds_remaining": 3600 if is_open else 0}
+        return {
+            "is_open": is_open, "seconds_remaining": 3600 if is_open else 0,
+            "channel": world.channels.get(chat_id, "whatsapp"),
+        }
 
     channel = type("Channel", (), {"sender": world.sender})()
     monkeypatch.setattr(ports, "_ports", ConversationPorts(

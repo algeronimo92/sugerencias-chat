@@ -58,3 +58,20 @@ class PinLimitReached(Conflict):
 
     def __init__(self) -> None:
         super().__init__(f"Ya hay {MAX_PINNED_MESSAGES} mensajes fijados en este chat. Desfijá uno primero.")
+
+
+# Lo que el CRM sabe mandar por Instagram (plan 21 §4): un adjunto pide una
+# URL pública que Meta pueda bajar, y el almacenamiento propio es privado.
+INSTAGRAM_SENDABLE_TYPES = frozenset({"text"})
+
+
+class NotSendableOnChannel(Conflict):
+    """El lead escribe por un canal que no admite este tipo de mensaje."""
+
+    code = "not_sendable_on_channel"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Este cliente escribe por Instagram y por ahí el CRM solo responde texto. "
+            "Plantillas, adjuntos y botones no se pueden enviar."
+        )

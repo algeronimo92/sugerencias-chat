@@ -20,6 +20,7 @@ function stub(id: string, title: string, state: IntegrationState) {
 
 vi.mock('../features/platform/public/integrations', () => ({
   WhatsappIntegrationCard: stub('whatsapp', 'WhatsApp', 'connected'),
+  InstagramIntegrationCard: stub('instagram', 'Instagram', 'unconfigured'),
   EmailIntegrationCard: stub('correo', 'Correo de envío', 'unconfigured'),
   GoogleCalendarIntegrationCard: stub('calendario', 'Google Calendar', 'connected'),
   ErpIntegrationCard: stub('erp', 'ERP del negocio', 'error'),
@@ -43,6 +44,7 @@ describe('IntegrationsPage', () => {
     expect(screen.getByText('3 de 5 conectadas')).toBeInTheDocument()
     const messaging = screen.getByRole('region', { name: 'Mensajería' })
     expect(within(messaging).getByRole('heading', { level: 3, name: 'WhatsApp' })).toBeInTheDocument()
+    expect(within(messaging).getByRole('heading', { level: 3, name: 'Instagram' })).toBeInTheDocument()
     expect(within(messaging).getByRole('heading', { level: 3, name: 'Correo de envío' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Agenda' })).getByRole('heading', { name: 'Google Calendar' })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Catálogo' })).getByRole('heading', { name: 'ERP del negocio' })).toBeInTheDocument()

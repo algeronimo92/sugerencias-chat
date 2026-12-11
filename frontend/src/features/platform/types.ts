@@ -84,7 +84,12 @@ export interface BusinessTimezoneItem {
 export interface MetaPublicConfig {
   app_id: string | null
   config_id: string | null
+  /** La configuración de Facebook Login for Business para Instagram. */
+  instagram_config_id?: string | null
 }
+
+/** Cuenta de Instagram conectada para recibir los DM en el CRM. */
+export type InstagramStatus = Delivered<ApiSchemas['InstagramStatus']>
 
 /** Conexión del negocio con Google Calendar ("Conectar con Google"). */
 export type GoogleCalendarStatus = Delivered<ApiSchemas['GoogleCalendarStatus']>

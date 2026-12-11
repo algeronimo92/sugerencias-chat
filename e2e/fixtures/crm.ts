@@ -112,6 +112,7 @@ export function message(overrides: Partial<Message> = {}): Message {
     pinned_at: null,
     error_detail: null,
     origin: null,
+    channel: 'whatsapp',
     ...overrides,
   }
 }
@@ -268,6 +269,9 @@ export function crmDefaults(api: MockApi) {
       free_entry_point_open: false,
       free_entry_point_expires_at: null,
       ad_reply_deadline: null,
+      channel: 'whatsapp' as const,
+      human_agent_open: false,
+      human_agent_expires_at: null,
     }))
     .on('get', '/api/chats/sellers', [{ id: ADMIN.id, name: ADMIN.name, role: 'admin' }])
     .on('get', '/api/services', [

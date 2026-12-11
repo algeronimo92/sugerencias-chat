@@ -33,4 +33,10 @@ describe('MessageFooter', () => {
     render(<MessageFooter sentAt={SENT_AT} overlay />)
     expect(screen.getByText(formatMessageTime(SENT_AT)).parentElement).not.toHaveClass('text-bubble-meta')
   })
+  it('marca los mensajes que llegaron por Instagram y no los de WhatsApp', () => {
+    const { rerender } = render(<MessageFooter sentAt={SENT_AT} channel="instagram" />)
+    expect(screen.getByText('Instagram')).toHaveAttribute('title', 'Llegó por Instagram')
+    rerender(<MessageFooter sentAt={SENT_AT} channel="whatsapp" />)
+    expect(screen.queryByText('Instagram')).not.toBeInTheDocument()
+  })
 })

@@ -10,6 +10,7 @@ from app.modules.conversations.domain.service_window import (
     THREAD_CONTROL_ERROR,
     other_app_in_control,
     window_is_open,
+    window_is_open_for_person,
 )
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "free_text_window",
     "other_app_in_control",
     "window_is_open",
+    "window_is_open_for_person",
 ]
 
 

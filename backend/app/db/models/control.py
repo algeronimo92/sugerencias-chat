@@ -168,6 +168,40 @@ class WhatsAppConnection(Base):
     )
 
 
+class InstagramConnection(Base):
+    """Cuenta profesional de Instagram por la que entran los DM de un negocio.
+
+    Hermana de ``WhatsAppConnection``: el webhook de Instagram trae la cuenta en
+    ``entry[].id`` y con ella se busca el negocio antes de conocer su schema.
+    El token vive en el ``app_settings`` del negocio, no acá.
+    """
+
+    __tablename__ = "instagram_connections"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'disabled')", name="instagram_connections_status_check"),
+        Index("idx_instagram_connections_organization", "organization_id"),
+        {"schema": "public"},
+    )
+
+    id: Mapped[str] = mapped_column(
+        PG_UUID(as_uuid=False), primary_key=True, server_default=func.gen_random_uuid()
+    )
+    organization_id: Mapped[str] = mapped_column(
+        PG_UUID(as_uuid=False),
+        ForeignKey("public.organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    instagram_account_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    username: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="active", server_default="active")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
 class TenantSchemaVersion(Base):
     __tablename__ = "tenant_schema_versions"
     __table_args__ = (

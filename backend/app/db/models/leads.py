@@ -119,7 +119,10 @@ class Lead(Base):
 
 
 class WhatsAppIdentity(Base):
-    """Identificador de Meta (``wa_id`` o ``user_id``) que apunta a un lead.
+    """Identificador de Meta (``wa_id``, ``user_id`` o ``igsid``) que apunta a un lead.
+
+    ``igsid`` es el de Instagram: la persona para la cuenta del negocio, que
+    entonces va en ``phone_number_id`` (docs/analisis/21-plan-canal-instagram.md §3.3).
 
     Los valores son los literales que manda Meta, sin sufijos. Un contacto
     puede tener los dos; cualquiera de ellos resuelve al mismo lead.
@@ -146,7 +149,7 @@ class WhatsAppIdentity(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("kind IN ('wa_id', 'user_id')", name="whatsapp_identities_kind_check"),
+        CheckConstraint("kind IN ('wa_id', 'user_id', 'igsid')", name="whatsapp_identities_kind_check"),
         Index("uq_whatsapp_identities_kind_identifier", kind, identifier, unique=True),
         Index("idx_whatsapp_identities_lead", lead_id),
     )

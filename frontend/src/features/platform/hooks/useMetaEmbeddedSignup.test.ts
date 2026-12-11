@@ -42,7 +42,7 @@ describe('useMetaEmbeddedSignup', () => {
     act(() => result.current.start('business_app'))
     metaFinishes('FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', { waba_id: 'WABA' })
 
-    expect(loginParams?.extras.featureType).toBe('whatsapp_business_app_onboarding')
+    expect(loginParams?.extras?.featureType).toBe('whatsapp_business_app_onboarding')
     expect(onComplete).toHaveBeenCalledWith({ code: 'CODE', waba_id: 'WABA', phone_number_id: undefined, mode: 'business_app' })
   })
 
@@ -53,7 +53,7 @@ describe('useMetaEmbeddedSignup', () => {
     act(() => result.current.start('cloud_api'))
     metaFinishes('FINISH', { waba_id: 'WABA', phone_number_id: 'PHONE' })
 
-    expect(loginParams?.extras.featureType).toBeUndefined()
+    expect(loginParams?.extras?.featureType).toBeUndefined()
     expect(onComplete).toHaveBeenCalledWith({ code: 'CODE', waba_id: 'WABA', phone_number_id: 'PHONE', mode: 'cloud_api' })
   })
 

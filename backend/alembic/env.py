@@ -65,7 +65,7 @@ FOREIGN_TABLE_MARKERS = ("_backup_",)
 
 # Alembic refleja las referencias entre tablas de public sin el prefijo
 # "public." por el search_path. El modelo debe conservarlo para resolver la
-# FK antes de que exista un tenant; filtrar solo estas cinco comparaciones
+# FK antes de que exista un tenant; filtrar solo estas comparaciones
 # evita el falso remove/add. Su presencia real se comprueba en tests.
 PUBLIC_SAME_SCHEMA_FKS = {
     ("organization_branding", "organization_id"),
@@ -73,6 +73,7 @@ PUBLIC_SAME_SCHEMA_FKS = {
     ("platform_sessions", "platform_user_id"),
     ("tenant_schema_versions", "organization_id"),
     ("whatsapp_connections", "organization_id"),
+    ("instagram_connections", "organization_id"),
 }
 
 

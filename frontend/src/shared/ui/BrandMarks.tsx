@@ -19,6 +19,17 @@ export function WhatsAppMark({ className = 'h-5 w-5' }: MarkProps) {
   )
 }
 
+/** Glifo de Instagram (cámara redondeada) en su color de marca, #E4405F. */
+export function InstagramMark({ className = 'h-5 w-5' }: MarkProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="#E4405F" strokeWidth="2" />
+      <circle cx="12" cy="12" r="4.25" fill="none" stroke="#E4405F" strokeWidth="2" />
+      <circle cx="17.4" cy="6.6" r="1.3" fill="#E4405F" />
+    </svg>
+  )
+}
+
 /** Icono de Google Calendar: el marco de cuatro colores con el 31. */
 export function GoogleCalendarMark({ className = 'h-5 w-5' }: MarkProps) {
   return (

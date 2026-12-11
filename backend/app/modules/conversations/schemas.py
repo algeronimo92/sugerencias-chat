@@ -103,6 +103,8 @@ class Message(BaseModel):
     error_detail: str | None = None
     # Quién o qué lo mandó. None en los mensajes del cliente.
     origin: MessageOrigin | None = None
+    # Por qué canal entró o salió (docs/analisis/21-plan-canal-instagram.md).
+    channel: Literal["whatsapp", "instagram"] = "whatsapp"
 
 
 class MessagePage(BaseModel):
@@ -149,6 +151,13 @@ class CustomerServiceWindow(BaseModel):
     # El cliente llegó por un anuncio y todavía no se le respondió: si se le
     # responde antes de esta hora, Meta abre la ventana gratis.
     ad_reply_deadline: str | None = None
+    # Por dónde se le responde: el canal del último mensaje del cliente. El
+    # chat oculta lo que Instagram no tiene (plantillas, llamadas…).
+    channel: Literal["whatsapp", "instagram"] = "whatsapp"
+    # Solo Instagram: una persona puede responder hasta esta hora con la
+    # etiqueta Human Agent aunque ``is_open`` ya sea falso.
+    human_agent_open: bool = False
+    human_agent_expires_at: str | None = None
 
 
 class SendMessageRequest(BaseModel):

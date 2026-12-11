@@ -80,6 +80,7 @@ async def fetch_messages(
                 WspMessage.edited_at,
                 WspMessage.deleted_at,
                 WspMessage.pinned_at,
+                WspMessage.channel,
                 # Motivo real de un envío que el outbox dio por fallido, para
                 # que la burbuja muestre algo más útil que "No enviado".
                 MessageOutbox.last_error,

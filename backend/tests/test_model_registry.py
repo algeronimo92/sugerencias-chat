@@ -12,6 +12,7 @@ CONTROL_TABLES = {
     "organization_branding",
     "organization_domains",
     "whatsapp_connections",
+    "instagram_connections",
     "tenant_schema_versions",
     "platform_settings",
     "platform_users",
@@ -25,12 +26,13 @@ PUBLIC_FKS = {
     ("platform_sessions", "platform_user_id", "platform_users"),
     ("tenant_schema_versions", "organization_id", "organizations"),
     ("whatsapp_connections", "organization_id", "organizations"),
+    ("instagram_connections", "organization_id", "organizations"),
 }
 
 
 def test_registry_loads_control_and_tenant_models_once():
     tables = list(Base.metadata.tables.values())
-    assert len(tables) == 76
+    assert len(tables) == 77
     assert {table.name for table in tables if table.schema == "public"} == CONTROL_TABLES
     assert all(table.schema is None for table in tables if table.name not in CONTROL_TABLES)
     for child, column, parent in PUBLIC_FKS:

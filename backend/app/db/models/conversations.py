@@ -88,6 +88,9 @@ class WspMessage(Base):
     # Fila de public.webhook_inbox de la que salió el mensaje. Sin FK: el
     # inbox vive en el plano de control y se purga tras su retención.
     webhook_event_id: Mapped[str | None] = mapped_column(PG_UUID(as_uuid=False))
+    # Por qué canal entró o salió. El DEFAULT lo pone la base: el color viejo
+    # de un deploy blue-green inserta sin conocer la columna.
+    channel: Mapped[str] = mapped_column(Text, nullable=False, server_default="whatsapp")
     # Generada por la base desde ``sender``: nunca se contradicen.
     direction: Mapped[str] = mapped_column(
         Text,
@@ -107,6 +110,7 @@ class WspMessage(Base):
             "outbox_status IN ('queued', 'sending', 'sent', 'retryable_failed', 'failed', 'discarded')",
             name="wsp_messages_outbox_status_check",
         ),
+        CheckConstraint("channel IN ('whatsapp', 'instagram')", name="wsp_messages_channel_check"),
         Index(
             "idx_wsp_messages_chat_cursor",
             chat_id,

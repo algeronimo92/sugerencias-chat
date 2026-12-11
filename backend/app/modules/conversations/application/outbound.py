@@ -16,7 +16,7 @@ from app.db.uow import collect, unit_of_work
 from app.integrations.whatsapp.channel import SEND_FAILURES, DeliveryUnconfirmedError, is_transient_send_failure
 from app.modules.conversations.application.ports import conversation_ports
 from app.modules.conversations.domain.delivery import SendOutcome, is_final_failure
-from app.modules.conversations.domain.errors import NotRetryable
+from app.modules.conversations.domain.errors import INSTAGRAM_SENDABLE_TYPES, NotRetryable, NotSendableOnChannel
 from app.modules.conversations.domain.events import (
     MessageDiscarded,
     MessageFailed,
@@ -75,6 +75,12 @@ async def queue_messages(
     # Antes de abrir la transacción: un tipo que el proveedor no acepta se
     # rechaza sin haber creado nada.
     items = await ports.contract.prepare(items)
+    # Por dónde sale: el canal por el que el cliente escribió último.
+    window = await ports.service_window(chat_id)
+    channel = (window or {}).get("channel") or "whatsapp"
+    if channel == "instagram" and any(item["message"].get("type") not in INSTAGRAM_SENDABLE_TYPES for item in items):
+        raise NotSendableOnChannel()
+    items = [{**item, "channel": channel} for item in items]
     sent_by_user_id = author_user_id if author_user_id is not None else actor_user_id
     now = _now()
     keys = [item["dedupe_key"] for item in items if item.get("dedupe_key")]
@@ -189,6 +195,9 @@ async def send_reaction(chat_id: str, target_wa_message_id: str, emoji: str) -> 
     reacción que solo se viera de nuestro lado engañaría al vendedor.
     """
     ports = conversation_ports()
+    # Las reacciones salen por WhatsApp; las de Instagram no están en la fase 2.
+    if ((await ports.service_window(chat_id)) or {}).get("channel") == "instagram":
+        raise NotSendableOnChannel()
     message = ports.contract.reaction(target_wa_message_id, emoji)
     receipt = await _send_reaction_with_retries(ports.current_channel().sender, chat_id, message)
     async with unit_of_work():

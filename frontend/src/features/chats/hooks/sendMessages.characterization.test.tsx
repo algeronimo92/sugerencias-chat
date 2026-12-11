@@ -66,6 +66,7 @@ function serverMessage(overrides: Partial<ContractMessage> = {}): ContractMessag
     quoted_message_type: null,
     pinned_at: null,
     error_detail: null,
+    channel: 'whatsapp',
     ...overrides,
   }
 }

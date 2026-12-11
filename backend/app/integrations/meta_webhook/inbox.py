@@ -78,12 +78,25 @@ def _event_key(change: dict[str, Any]) -> str:
     return f"{change['field']}:{hashlib.sha256(canonical.encode()).hexdigest()}"
 
 
+# El webhook de Instagram llega a la misma URL (misma app, misma firma) con
+# ``object = "instagram"``. Sus mensajes vienen en ``entry[].messaging[]`` y no
+# en ``changes[]``; cada uno se guarda como un evento de este tipo. Los
+# ``changes[]`` de Instagram (comentarios, menciones) llevan el prefijo para no
+# caer en los handlers de WhatsApp, que también se llaman ``messages``.
+INSTAGRAM_OBJECT = "instagram"
+INSTAGRAM_MESSAGING = "instagram_messaging"
+INSTAGRAM_FIELD_PREFIX = "instagram_"
+
+
 def split_changes(body: dict[str, Any]) -> list[dict[str, Any]]:
-    """Un registro por ``change``, con el ``entry`` que lo contiene.
+    """Un registro por ``change`` (o por ``messaging`` de Instagram), con el
+    ``entry`` que lo contiene.
 
     ``value`` se conserva sin modificar. ``entry_id`` es la WABA: los eventos
-    de plantillas no traen ``phone_number_id`` y se rutean por ella.
+    de plantillas no traen ``phone_number_id`` y se rutean por ella. En
+    Instagram es la cuenta profesional del negocio, y por ella se rutea todo.
     """
+    instagram = body.get("object") == INSTAGRAM_OBJECT
     changes: list[dict[str, Any]] = []
     for entry in body.get("entry") or []:
         if not isinstance(entry, dict):
@@ -95,8 +108,20 @@ def split_changes(body: dict[str, Any]) -> list[dict[str, Any]]:
                 "object": body.get("object"),
                 "entry_id": entry.get("id"),
                 "entry_time": entry.get("time"),
-                "field": change["field"],
+                "field": INSTAGRAM_FIELD_PREFIX + change["field"] if instagram else change["field"],
                 "value": change.get("value"),
+            })
+        if not instagram:
+            continue
+        for messaging in entry.get("messaging") or []:
+            if not isinstance(messaging, dict):
+                continue
+            changes.append({
+                "object": body.get("object"),
+                "entry_id": entry.get("id"),
+                "entry_time": entry.get("time"),
+                "field": INSTAGRAM_MESSAGING,
+                "value": messaging,
             })
     return changes
 

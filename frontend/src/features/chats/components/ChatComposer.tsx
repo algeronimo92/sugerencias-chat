@@ -64,6 +64,8 @@ interface Props {
     options?: { onError?: (error: Error) => void },
   ) => void
   sendError: Error | null
+  /** Se responde por Instagram: solo texto (plan 21 §3.6). */
+  instagram?: boolean
 }
 
 /**
@@ -81,6 +83,7 @@ export function ChatComposer({
   onSendMultimediaTemplate,
   sendMessage,
   sendError,
+  instagram = false,
 }: Props) {
   const [draft, setDraft] = useChatDraft(chat.chat_id)
   const isMobile = useLayout() === 'mobile'
@@ -181,7 +184,7 @@ export function ChatComposer({
           {/* En el celular la franja no da para las tres cosas: mientras se
               confirma un flujo, la pregunta la ocupa entera. */}
           {!(isMobile && confirmingFlow) && (
-            <span className="shrink-0 text-xs font-medium text-accent-strong dark:text-accent">Mensaje de WhatsApp</span>
+            <span className="shrink-0 text-xs font-medium text-accent-strong dark:text-accent">{instagram ? 'Mensaje de Instagram' : 'Mensaje de WhatsApp'}</span>
           )}
           {confirmingFlow && (
             <FlowStartConfirmation chatId={chat.chat_id} flow={confirmingFlow} onClose={() => setChosenFlow(null)} />
@@ -245,7 +248,7 @@ export function ChatComposer({
                 onSelect={slash.select}
                 onHover={slash.hover}
               />
-              <div className="flex h-10 shrink-0 items-center">
+              {!instagram && <div className="flex h-10 shrink-0 items-center">
                 <EmojiStickerPanel
                   onInsertEmoji={insertEmoji}
                   onSelectSticker={(asset) => {
@@ -256,7 +259,7 @@ export function ChatComposer({
                     )
                   }}
                 />
-              </div>
+              </div>}
               <textarea
                 ref={textareaRef}
                 value={draft}
@@ -265,7 +268,7 @@ export function ChatComposer({
                   slash.draftEdited()
                 }}
                 onKeyDown={handleKeyDown}
-                onPaste={media.paste}
+                onPaste={instagram ? undefined : media.paste}
                 // Corto en el celular, donde el campo va a 16 px (index.css,
                 // para que iOS no haga zoom) y el texto largo no entraba.
                 placeholder={isMobile ? 'Mensaje' : 'Escribe un mensaje...'}
@@ -275,7 +278,7 @@ export function ChatComposer({
                 rows={1}
                 className="min-w-0 flex-1 max-h-32 resize-none overflow-y-hidden bg-transparent px-1.5 py-2.5 text-sm leading-5 text-fg outline-none placeholder:text-fg-muted"
               />
-              <div className="flex h-10 shrink-0 items-center gap-0.5">
+              {!instagram && <div className="flex h-10 shrink-0 items-center gap-0.5">
                 <AttachMenu
                   disabled={location.isLocating}
                   isSending={location.isLocating}
@@ -306,11 +309,12 @@ export function ChatComposer({
                     <FlowPicker chatId={chat.chat_id} onChoose={(flow) => setChosenFlow({ ...flow, chatId: chat.chat_id })} />
                   </>
                 )}
-              </div>
+              </div>}
             </div>
           )}
 
-          {draft.trim() && !isRecordingAudio ? (
+          {/* En Instagram no hay notas de voz: siempre el botón de enviar. */}
+          {(draft.trim() || instagram) && !isRecordingAudio ? (
             <button
               type="submit"
               aria-label="Enviar mensaje"

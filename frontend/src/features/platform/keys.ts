@@ -22,6 +22,7 @@ export const settingsKeys = {
   timezones: ['settings', 'timezones'] as const,
   businessHours: ['settings', 'business-hours'] as const,
   metaPublicConfig: ['platform-meta-public-config'] as const,
+  instagram: ['settings', 'instagram'] as const,
   googleCalendarStatus: ['settings', 'google-calendar', 'status'] as const,
   googleCalendars: ['settings', 'google-calendar', 'calendars'] as const,
   email: ['settings', 'email'] as const,

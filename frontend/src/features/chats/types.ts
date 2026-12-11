@@ -49,6 +49,13 @@ export interface CustomerServiceWindow {
   /** Llegó por un anuncio y nadie respondió: responder antes de esta hora
    *  abre la ventana gratis. */
   ad_reply_deadline: string | null
+  /** Por dónde se le responde: el canal de su último mensaje. Opcional para
+   *  los datos de antes del canal de Instagram (son de WhatsApp). */
+  channel?: 'whatsapp' | 'instagram'
+  /** Solo Instagram: pasada la ventana, una persona del equipo todavía puede
+   *  responder hasta `human_agent_expires_at` (etiqueta Human Agent). */
+  human_agent_open?: boolean
+  human_agent_expires_at?: string | null
 }
 
 export interface MessagePage {

@@ -1,7 +1,7 @@
 """Registro ORM único: carga modelos de control y tenant para Alembic."""
 
 from app.db.base import Base
-from app.db.models.control import Organization, OrganizationBranding, OrganizationDomain, WhatsAppConnection, TenantSchemaVersion, PlatformSetting, PlatformUser, PlatformSession, WebhookInbox, KnowledgeTemplate
+from app.db.models.control import Organization, OrganizationBranding, OrganizationDomain, WhatsAppConnection, InstagramConnection, TenantSchemaVersion, PlatformSetting, PlatformUser, PlatformSession, WebhookInbox, KnowledgeTemplate
 from app.db.models.ai import AIJob, KnowledgeDocument, KnowledgeDocumentService, AIProfile, KnowledgeChunk
 from app.db.models.leads import Lead, WhatsAppIdentity, WhatsappAdConversion, MetaConversionEvent, LeadStage, LeadTagAssignment, LeadActivity, LeadNote, LeadNoteMention, LeadAssignmentTurn
 from app.db.models.conversations import WspMessage, WhatsAppMessageEvent, WhatsAppEntryPointWindow, WhatsAppThreadControl, MessageOutbox, ScheduledMessage
@@ -23,6 +23,7 @@ __all__ = [
     'OrganizationBranding',
     'OrganizationDomain',
     'WhatsAppConnection',
+    'InstagramConnection',
     'TenantSchemaVersion',
     'PlatformSetting',
     'PlatformUser',

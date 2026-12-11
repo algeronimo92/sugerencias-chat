@@ -35,6 +35,7 @@ MESSAGE_FIELDS = (
     "media_width",
     "media_height",
     "quoted_wa_message_id",
+    "channel",
 )
 
 _TIMESTAMPS = frozenset({"sent_at", "edited_at", "deleted_at", "pinned_at"})
@@ -74,6 +75,10 @@ def serialize_message(source: Any) -> dict:
         value = _get(source, field)
         if field in _TIMESTAMPS:
             value = _fmt_ts(value)
+        elif field == "channel":
+            # Una consulta que no lo seleccione es de una fila de WhatsApp:
+            # es el DEFAULT de la columna.
+            value = value or "whatsapp"
         elif field in {"media_width", "media_height"}:
             # 0/0 marca "no medible": al frontend no le sirve, se expone None.
             value = value or None

@@ -9,6 +9,7 @@ import { useMe } from '../../auth/public/queries'
 import { LeadAutomationPanel } from '../../automations/public/LeadAutomationPanel'
 import { useChatTimeline } from '../hooks/useChatTimeline'
 import { useCustomerServiceWindow } from '../hooks/useCustomerServiceWindow'
+import { isInstagramWindow } from '../domain/channel'
 import {
 usePinMessage,usePinnedMessages,useReactToMessage,
 useUnpinMessage,type ReplyTarget,
@@ -572,6 +573,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
           onSendMultimediaTemplate={setMultimediaTemplate}
           sendMessage={sendMessage}
           sendError={sendError}
+          instagram={isInstagramWindow(customerWindow)}
         />
       )}
 

@@ -117,6 +117,20 @@ class MetaAppSyncRetry(BaseModel):
 class MetaPublicConfig(BaseModel):
     app_id: str | None = None
     config_id: str | None = None
+    # La configuración de Facebook Login for Business para Instagram.
+    instagram_config_id: str | None = None
+
+
+class InstagramConnectRequest(BaseModel):
+    # El ``code`` de un solo uso que dio ``FB.login()``.
+    code: str = Field(min_length=1, max_length=2048)
+
+
+class InstagramStatus(BaseModel):
+    connected: bool
+    account_id: str | None = None
+    username: str | None = None
+    connected_at: datetime | None = None
 
 class GoogleCalendarStatus(BaseModel):
     # La plataforma tiene su cliente OAuth: se puede ofrecer "Conectar".

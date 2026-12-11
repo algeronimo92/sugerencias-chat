@@ -131,6 +131,10 @@ async def follow_provider_message(event: ProviderMessageStored) -> None:
     de Meta no son algo que dijo una persona."""
     if not event.conversational:
         return
+    if event.channel != "whatsapp":
+        # Las acciones de una regla salen por WhatsApp: con un DM de Instagram
+        # le escribirían a un lead que no tiene WhatsApp (plan 21, fase 1).
+        return
     message = await fetch_message_by_wa_id(event.wa_message_id)
     if message is not None:
         await trigger_inbound_message(message, handled_by_other_app=event.standby)

@@ -47,6 +47,27 @@ describe('ventana gratis por anuncio', () => {
   })
 })
 
+describe('ventana de Instagram', () => {
+  it('pasadas las 24 h avisa que solo una persona puede responder, sin hablar de plantillas', () => {
+    const data = windowOf({ channel: 'instagram', human_agent_open: true, human_agent_expires_at: inHours(100) })
+    render(<>
+      <CustomerServiceWindowBadge data={data} isLoading={false} />
+      <CustomerServiceWindowNotice data={data} />
+    </>)
+
+    expect(screen.getByText('Solo una persona del equipo puede responder')).toBeInTheDocument()
+    expect(screen.getByText('Pasaron 24 h: solo puede responder una persona')).toBeInTheDocument()
+    expect(screen.queryByText(/plantilla oficial/)).not.toBeInTheDocument()
+  })
+
+  it('vencidos los 7 días no ofrece plantillas para reabrir', () => {
+    render(<CustomerServiceWindowNotice data={windowOf({ channel: 'instagram', human_agent_open: false })} />)
+
+    expect(screen.getByText('Venció el plazo para responder por Instagram')).toBeInTheDocument()
+    expect(screen.getByText(/No hay plantillas para reabrir/)).toBeInTheDocument()
+  })
+})
+
 describe('número conectado a otra aplicación', () => {
   it('no ofrece las horas que quedan: dice que la atiende otra aplicación y que solo salen plantillas', () => {
     const data = windowOf({

@@ -115,14 +115,15 @@ async def test_tenant_public_config_only_exposes_non_secret_ids(monkeypatch) -> 
     reader = AsyncMock(return_value={
         "meta_app_id": "APP123",
         "meta_config_id": "CONFIG456",
+        "meta_instagram_config_id": "IGCONFIG789",
     })
     monkeypatch.setattr(settings_router, "platform_settings_many", reader)
 
     result = await settings_router.get_meta_public_config()
 
-    assert result == {"app_id": "APP123", "config_id": "CONFIG456"}
+    assert result == {"app_id": "APP123", "config_id": "CONFIG456", "instagram_config_id": "IGCONFIG789"}
     assert "secret" not in result
-    reader.assert_awaited_once_with(("meta_app_id", "meta_config_id"))
+    reader.assert_awaited_once_with(("meta_app_id", "meta_config_id", "meta_instagram_config_id"))
 
 
 def test_every_platform_credential_belongs_to_an_app() -> None:

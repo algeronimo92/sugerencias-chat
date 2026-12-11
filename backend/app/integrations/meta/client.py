@@ -653,6 +653,13 @@ async def _recipient(chat_id: str) -> dict[str, str]:
     if destination.user_id:
         # Tal cual llegó: el prefijo de país y el punto son parte del id.
         return {"recipient": destination.user_id}
+    if destination.igsid:
+        # Solo escribió por Instagram: por WhatsApp no hay a quién mandarle.
+        # El chat le responde por Instagram (outbox_worker); esto lo ve lo que
+        # solo existe en WhatsApp (una llamada, un aviso de cita).
+        raise MetaApiError(
+            "Este contacto solo escribió por Instagram: no tiene un WhatsApp al que escribirle."
+        )
     raise MetaApiError(f"El lead {chat_id} no tiene wa_id ni user_id de WhatsApp")
 
 

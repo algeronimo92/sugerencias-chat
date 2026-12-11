@@ -30,7 +30,8 @@ test('con el número en la app de WhatsApp Business, la admin ve que hay que mud
       configured: false, mode: null, oauth_provider: null, oauth_account_email: null, oauth_available: [], platform_available: false,
       host: '', port: 587, security: 'starttls', username: '', password_configured: false, from_address: '', from_name: '',
     })
-    .on('get', '/api/settings/meta/public-config', { app_id: null, config_id: null })
+    .on('get', '/api/settings/meta/public-config', { app_id: null, config_id: null, instagram_config_id: null })
+    .on('get', '/api/settings/instagram', { connected: false, account_id: null, username: null, connected_at: null })
     .on('get', '/api/whatsapp/conversions', {
       enabled: false, accepted_by: null, accepted_at: null, dataset_id: null, test_event_code: null, days: 30,
       events: [], last_error: null, leads_total: 0, leads_with_click: 0,
