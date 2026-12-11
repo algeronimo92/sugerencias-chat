@@ -331,7 +331,9 @@ class FakeStaff:
         self.asked.append(seller_name)
         return list(self.team)
 
-    async def email_for(self, seller_name: str, fallback_user_id: int | None) -> str | None:
+    async def email_for(
+        self, seller_name: str, fallback_user_id: int | None, *, seller_user_id: int | None = None,
+    ) -> str | None:
         return self.emails.get(seller_name) or self.fallback_emails.get(fallback_user_id)
 
 

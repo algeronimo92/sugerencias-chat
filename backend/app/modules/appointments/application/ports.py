@@ -229,7 +229,9 @@ class StaffDirectory(Protocol):
         cita lo guardó, si no por nombre) y de los admins activos, sin repetir. ``phone`` es None si no lo cargaron:
         el aviso queda registrado como no enviado por eso."""
 
-    async def email_for(self, seller_name: str, fallback_user_id: int | None) -> str | None:
+    async def email_for(
+        self, seller_name: str, fallback_user_id: int | None, *, seller_user_id: int | None = None,
+    ) -> str | None:
         """El correo del responsable de la cita (por nombre) o, si ya no está
         en el equipo, el de quien la registró. El ERP busca con él a su
         propio usuario para atribuirle la cita."""

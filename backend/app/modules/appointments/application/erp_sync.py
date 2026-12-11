@@ -93,7 +93,10 @@ async def push(appointment: dict, receipt: Receipt | None = None) -> dict:
         appointment,
         external_id=await ports.erp.external_id(appointment["id"]),
         starts_at=starts_at,
-        seller_email=await ports.staff.email_for(appointment["vendedor"], appointment.get("created_by_user_id")),
+        seller_email=await ports.staff.email_for(
+            appointment["vendedor"], appointment.get("created_by_user_id"),
+            seller_user_id=appointment.get("vendedor_user_id"),
+        ),
     )
     return await ports.erp.push(form, receipt)
 
