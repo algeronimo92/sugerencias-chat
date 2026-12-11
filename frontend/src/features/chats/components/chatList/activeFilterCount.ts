@@ -12,6 +12,7 @@ export function activeFilterCount(filters: ChatFilters): number {
     Number(!!filters.lastSender) +
     Number(!!filters.inactiveDays) +
     Number(!!filters.waitingTime) +
-    Number(filters.automationPaused)
+    Number(filters.automationPaused) +
+    Number(!!filters.channel)
   )
 }

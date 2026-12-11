@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 WA_ID = "wa_id"
 USER_ID = "user_id"
 IGSID = "igsid"
+# El origen con que nace un lead que escribió primero por Instagram.
+INSTAGRAM_ORIGIN = "Instagram"
 
 
 class InvalidWhatsAppIdentityError(ValueError):
@@ -193,6 +195,9 @@ async def _resolve_once(identity: ContactIdentity, *, create: bool) -> ResolvedI
                 telefono=identity.wa_id,
                 nombre=_contact_name(None, identity.profile_name, identity.wa_id),
                 nombre_usuario=_display_username(identity.username),
+                # Instagram no da teléfono ni anuncio de origen todavía: sin
+                # esto el embudo lo mostraría como "Sin origen".
+                origen=INSTAGRAM_ORIGIN if identity.igsid else None,
                 created_at=now,
                 updated_at=now,
             )

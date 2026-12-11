@@ -339,6 +339,23 @@ def _matched_message_subquery(search: str, column=None):
     )
 
 
+def _has_identity_condition(*kinds: str):
+    return exists(
+        select(WhatsAppIdentity.id)
+        .where(WhatsAppIdentity.lead_id == Lead.id, WhatsAppIdentity.kind.in_(kinds))
+        .correlate(Lead)
+    )
+
+
+def channel_condition(channel: str):
+    """Los leads que escribieron por ese canal. Un lead de Instagram no tiene
+    teléfono y uno de WhatsApp sin número (solo BSUID) igual es de WhatsApp;
+    unido a mano, el mismo lead cumple los dos."""
+    if channel == "instagram":
+        return _has_identity_condition("igsid")
+    return or_(Lead.telefono.is_not(None), _has_identity_condition("wa_id", "user_id"))
+
+
 def _chat_columns(last_message):
     seller_name = select(User.name).where(User.id == Lead.vendedor_id).scalar_subquery()
     return (
@@ -375,6 +392,8 @@ def _chat_columns(last_message):
         _unread_count_subquery().label("unread_count"),
         Lead.last_read_at,
         Lead.last_automated_reply_at,
+        channel_condition("whatsapp").label("has_whatsapp"),
+        channel_condition("instagram").label("has_instagram"),
     )
 
 
@@ -421,6 +440,8 @@ class LeadFilters:
     unassigned: bool = False
     # Estado de la conversación: "open", "closed" o None (las dos).
     conversation: str | None = None
+    # "whatsapp", "instagram" o None (los dos).
+    channel: str | None = None
     # No es un filtro que la persona elige sino lo que puede ver: con el
     # ajuste de leads/visibility.py encendido, el vendedor solo ve los suyos.
     # Va aparte de `seller_id` para que los dos se combinen.
@@ -468,6 +489,8 @@ def _apply_lead_filters(stmt, last_message, filters: LeadFilters):
         stmt = stmt.where(Lead.conversacion_abierta.is_(True))
     elif filters.conversation == "closed":
         stmt = stmt.where(Lead.conversacion_abierta.is_(False))
+    if filters.channel in ("whatsapp", "instagram"):
+        stmt = stmt.where(channel_condition(filters.channel))
     if filters.origin:
         stmt = stmt.where(Lead.origen.ilike(f"%{filters.origin}%"))
     if filters.last_sender in ("cliente", "vendedor"):
