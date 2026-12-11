@@ -93,7 +93,7 @@ TABLE_GROUPS: dict[str, tuple[str, ...]] = {
 # sesiones del panel de plataforma no se leen nunca desde un negocio.
 CONTROL_READ_TABLES: tuple[str, ...] = (
     "organizations", "organization_branding", "organization_domains", "whatsapp_connections",
-    "tenant_schema_versions", "platform_settings", "knowledge_templates",
+    "instagram_connections", "tenant_schema_versions", "platform_settings", "knowledge_templates",
 )
 
 Grants = dict[str, frozenset[str]]
