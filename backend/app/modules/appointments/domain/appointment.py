@@ -36,6 +36,13 @@ class AppointmentRequest:
     test_mode: bool = False
     # El mismo en cada reintento de guardar esta cita (ver ``Appointment``).
     client_request_id: str | None = None
+    # Solo cuentan con el envío de citas al ERP activo (erp_sync.py).
+    # ``package_id`` es el paquete que eligió el vendedor en el catálogo del
+    # CRM; ``erp_package_id`` y ``package_name`` son ese paquete ya resuelto.
+    package_id: int | None = None
+    payment_method: str | None = None
+    erp_package_id: str | None = None
+    package_name: str | None = None
 
     @property
     def effective_dni(self) -> str:
@@ -68,9 +75,9 @@ class AppointmentRequest:
         except ValueError:
             return None
 
-    def record(self, *, created_by_user_id: int, lead_id: str | None) -> dict:
+    def record(self, *, created_by_user_id: int, lead_id: str | None, erp_active: bool = False) -> dict:
         """Los valores con los que se guarda la cita, antes de cualquier
-        integración."""
+        integración. ``erp_active``: el negocio manda sus citas al ERP."""
         return {
             "created_by_user_id": created_by_user_id,
             "lead_id": lead_id,
@@ -93,6 +100,12 @@ class AppointmentRequest:
             "event_link": None,
             "calendar_sync_status": "skipped" if self.test_mode else "pending",
             "client_request_id": self.client_request_id,
+            "payment_method": self.payment_method,
+            "erp_package_id": self.erp_package_id,
+            "package_name": self.package_name,
+            "erp_sync_status": (
+                "skipped" if self.test_mode else "pending" if erp_active else "not_configured"
+            ),
         }
 
 
@@ -123,10 +136,12 @@ class AppointmentOutcome:
     integration_errors: list[str]
 
 
-def outcome(calendar: dict, stored_event_link: str | None) -> AppointmentOutcome:
+def outcome(calendar: dict, stored_event_link: str | None, erp: dict | None = None) -> AppointmentOutcome:
     """Cómo quedó la cita según el calendario. Sin calendario conectado la
     cita queda solo en la app, sin error."""
     errors = [calendar["error"]] if calendar["status"] == "error" else []
+    if erp is not None and erp["status"] == "error":
+        errors.append(f"ERP: {erp['error']}")
     message = "Cita guardada; " + " ".join(errors) if errors else "Cita guardada en el calendario de la app."
     return AppointmentOutcome(
         status="created_with_errors" if errors else "created",

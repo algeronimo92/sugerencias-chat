@@ -28,7 +28,9 @@ from app.modules.appointments.domain.errors import (
 )
 from app.modules.appointments.domain.events import AppointmentCreated
 from app.modules.appointments.application.calendar_changes import appointment_start
+from app.modules.appointments.application import erp_sync
 from app.modules.appointments.application.calendar_template import event_content
+from app.modules.appointments.domain.erp_push import Receipt
 from app.modules.platform.public import business_timezone, effective_country_code
 
 logger = logging.getLogger(__name__)
@@ -101,6 +103,7 @@ async def create_appointment(
     *,
     created_by_user_id: int,
     lead: LeadLink | None = None,
+    receipt: Receipt | None = None,
 ) -> dict:
     """Con ``lead`` la cita se agendó desde la ficha: va atada a ese lead y,
     salvo en modo prueba, el lead se entera en la misma transacción (próxima
@@ -117,6 +120,12 @@ async def create_appointment(
         existing = await ports.repository.by_client_request(request.client_request_id)
         if existing is not None:
             return _already_registered(existing)
+
+    # Antes de tocar nada: si al ERP le falta un dato, la cita no se guarda a
+    # medias ni se crea un lead por una cita que se va a rechazar.
+    erp_active = not request.test_mode and await ports.erp.active()
+    if erp_active:
+        request = await erp_sync.prepare(request)
     if lead is not None:
         if not await ports.leads.exists(lead.lead_id):
             raise AppointmentLeadNotFound()
@@ -132,7 +141,7 @@ async def create_appointment(
         lead = LeadLink(lead_id) if lead_id is not None else None
     async with unit_of_work():
         appointment = await ports.repository.add(request.record(
-            created_by_user_id=created_by_user_id, lead_id=lead_id,
+            created_by_user_id=created_by_user_id, lead_id=lead_id, erp_active=erp_active,
         ))
         if appointment is None:
             # Otro pedido con el mismo identificador la guardó mientras
@@ -168,7 +177,10 @@ async def create_appointment(
         calendar_sync_status=calendar["status"],
         calendar_sync_error=calendar["error"],
     )
-    result = outcome(calendar, appointment.get("event_link"))
+    erp = await erp_sync.push(appointment, receipt) if erp_active else None
+    if erp is not None:
+        appointment = await erp_sync.record(appointment["id"], erp)
+    result = outcome(calendar, appointment.get("event_link"), erp)
 
     appointment = await ports.repository.record_integrations(
         appointment["id"], status=result.status, message=result.message,
@@ -177,6 +189,7 @@ async def create_appointment(
         "success": True, "message": result.message,
         "appointment": appointment, "eventLink": result.event_link,
         "calendarSyncStatus": appointment["calendar_sync_status"],
+        "erpSyncStatus": appointment.get("erp_sync_status") or "not_configured",
         "integrationErrors": result.integration_errors,
     }
 
@@ -193,6 +206,7 @@ def _already_registered(appointment: dict) -> dict:
         "message": appointment.get("message") or "La cita ya estaba guardada",
         "appointment": appointment, "eventLink": appointment.get("event_link"),
         "calendarSyncStatus": appointment["calendar_sync_status"],
+        "erpSyncStatus": appointment.get("erp_sync_status") or "not_configured",
         "integrationErrors": [],
     }
 
