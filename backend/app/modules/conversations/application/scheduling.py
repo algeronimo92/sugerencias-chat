@@ -10,7 +10,7 @@ from app.modules.conversations.application.outbound import queue_text
 from app.modules.conversations.application.ports import conversation_ports
 from app.modules.conversations.domain.events import ScheduledMessageChanged
 from app.modules.conversations.domain.scheduling import ensure_can_cancel, normalized_send_time
-from app.modules.conversations.domain.service_window import SERVICE_WINDOW_CLOSED_DETAIL, window_is_open
+from app.modules.conversations.domain.service_window import closed_window_detail, window_is_open
 from app.modules.conversations.domain.types import ScheduledMessageStatus
 
 
@@ -56,8 +56,9 @@ async def dispatch_scheduled_message(scheduled_id: int) -> None:
         if scheduled is None:
             return
         lead_id = scheduled["lead_id"]
-        if not window_is_open(await ports.service_window(lead_id)):
-            await ports.scheduled.fail(scheduled_id, SERVICE_WINDOW_CLOSED_DETAIL, _now())
+        window = await ports.service_window(lead_id)
+        if not window_is_open(window):
+            await ports.scheduled.fail(scheduled_id, closed_window_detail(window), _now())
             collect(ScheduledMessageChanged(chat_id=lead_id, status=ScheduledMessageStatus.FAILED))
             return
         # Sin actor: nadie está mirando la app cuando sale, así que cuenta como

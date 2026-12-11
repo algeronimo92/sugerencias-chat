@@ -325,6 +325,33 @@ async def test_raise_meta_error_classifies_window_closed(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_raise_meta_error_classifies_thread_controlled_by_another_app(monkeypatch):
+    """131070: el número está conectado a otra aplicación y la conversación es
+    de ella. El vendedor tiene que leer qué pasa y qué puede hacer, no un
+    "prueba de nuevo" que no va a funcionar."""
+    _mock_config(monkeypatch)
+    monkeypatch.setattr(
+        meta_service, "resolve_whatsapp_destination",
+        AsyncMock(return_value=Destination(wa_id="51906471403", user_id=None)),
+    )
+    fake_client = _FakeGraphClient([
+        _FakeGraphResponse(
+            {"error": {
+                "message": "(#131070) Message failed to send because another app is controlling this thread now.",
+                "type": "OAuthException", "code": 131070,
+            }},
+            is_error=True, status_code=400,
+        ),
+    ])
+    monkeypatch.setattr(meta_service, "_client", lambda: fake_client)
+
+    with pytest.raises(meta_service.ThreadControlledElsewhereError) as excinfo:
+        await meta_service.send_message("lead-1", {"type": "text", "text": {"body": "hola"}})
+    message = describe_send_failure(excinfo.value, "enviar el mensaje")
+    assert "otra aplicación" in message and "plantilla" in message
+
+
+@pytest.mark.asyncio
 async def test_raise_meta_error_generic_for_other_codes(monkeypatch):
     _mock_config(monkeypatch)
     monkeypatch.setattr(

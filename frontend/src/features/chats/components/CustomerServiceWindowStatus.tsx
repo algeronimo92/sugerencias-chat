@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCircle } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCircle, Split } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import type { CustomerServiceWindow } from '../types'
@@ -75,6 +75,20 @@ export function CustomerServiceWindowBadge({ data, isLoading }: { data?: Custome
     )
   }
   const isOpen = !!data?.is_open && remaining > 0
+  // Va primero: con el número conectado a otra aplicación, Meta rechaza el
+  // texto libre aunque el contador siga en verde. Mostrar las horas que
+  // quedan haría creer que se puede escribir.
+  if (data?.other_app_in_control) {
+    return (
+      <WindowStatus
+        icon={<Split />}
+        short="Otra app"
+        full="La atiende otra aplicación"
+        hint="Este número de WhatsApp también está conectado a otra aplicación, y ahora es ella la que atiende esta conversación. Desde aquí solo salen plantillas aprobadas hasta que la conversación vuelva al CRM."
+        tone="font-semibold text-warning-fg"
+      />
+    )
+  }
   // Sin mensajes del cliente nunca hubo ventana de 24 h: no es un vencimiento.
   const neverWrote = !!data && data.last_customer_message_at == null
   if (neverWrote) {
@@ -130,6 +144,22 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   const adReplyRemaining = useRemainingSeconds(data?.ad_reply_deadline)
   const freeEntryRemaining = useRemainingSeconds(data?.free_entry_point_expires_at)
   const isOpen = !!data?.is_open && remaining > 0
+  // Va antes que todo, incluso que el aviso del anuncio: mientras la atienda
+  // otra aplicación, responder "a tiempo" con texto libre no es posible.
+  if (data?.other_app_in_control) {
+    return (
+      <div className="flex gap-2 border-t border-warning/30 bg-warning-soft px-3 py-2.5 text-xs text-warning-fg">
+        <Split className="mt-0.5 h-4 w-4 shrink-0" />
+        <div>
+          <p className="font-semibold">Esta conversación la atiende otra aplicación</p>
+          <p className="mt-0.5 text-xs opacity-80">
+            El número también está conectado a otra aplicación y WhatsApp solo le deja escribir a ella. Desde aquí puedes
+            enviar una plantilla oficial aprobada; el texto libre vuelve cuando la conversación regrese al CRM.
+          </p>
+        </div>
+      </div>
+    )
+  }
   // Va antes que el resto: responder a tiempo es lo que abre la ventana
   // gratis, y pasado el plazo ya no se puede recuperar.
   if (data && adReplyRemaining > 0) {
