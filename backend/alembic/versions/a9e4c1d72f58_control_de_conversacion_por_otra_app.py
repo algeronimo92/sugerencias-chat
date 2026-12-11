@@ -1,7 +1,7 @@
 """Chats que atiende otra aplicación conectada al mismo número de WhatsApp.
 
 Revision ID: a9e4c1d72f58
-Revises: d4f1a7c29e86
+Revises: d3a9c5e7f1b2
 
 Meta permite conectar un número a más de un proveedor y reparte las
 conversaciones entre ellos (Conversation Routing): solo quien tiene el control
@@ -22,7 +22,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "a9e4c1d72f58"
-down_revision: Union[str, None] = "d4f1a7c29e86"
+down_revision: Union[str, None] = "d3a9c5e7f1b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
