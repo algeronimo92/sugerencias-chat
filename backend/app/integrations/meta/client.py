@@ -25,6 +25,9 @@ _META_ERROR_CODE_WINDOW_CLOSED = 131047  # ventana de 24h del contacto cerrada
 _META_ERROR_CODE_SCHEMA_VIOLATION = 100  # ej. botón no-reply fuera de plantilla
 _META_ERROR_CODE_AUTH = 190  # token vencido o inválido
 _META_ERROR_CODE_BSUID_UNSUPPORTED = 131062  # tipo de mensaje que exige número
+# El número está conectado a más de una aplicación y la conversación la
+# controla otra: Meta solo acepta texto libre de quien tiene el control.
+_META_ERROR_CODE_THREAD_CONTROL = 131070
 # Junto al código 100: el objeto de la URL no existe o el token ya no lo ve.
 _META_ERROR_SUBCODE_OBJECT_UNAVAILABLE = 33
 
@@ -57,6 +60,16 @@ class WhatsAppWindowClosedError(MetaApiError):
 class RecipientNeedsPhoneError(MetaApiError):
     """Meta no acepta este mensaje para un contacto identificado solo por su
     BSUID (código 131062): las plantillas de autenticación exigen número."""
+
+    def __init__(self, message: str, *, error: dict | None = None, status_code: int | None = None):
+        super().__init__(message, error=error, status_code=status_code)
+        self.user_message = message
+
+
+class ThreadControlledElsewhereError(MetaApiError):
+    """Meta rechazó un envío libre porque la conversación la controla otra
+    aplicación conectada al mismo número (código 131070). Las plantillas sí
+    salen; el texto libre vuelve cuando el control regresa al CRM."""
 
     def __init__(self, message: str, *, error: dict | None = None, status_code: int | None = None):
         super().__init__(message, error=error, status_code=status_code)
@@ -119,6 +132,13 @@ def _raise_meta_error(response: httpx.Response) -> None:
         raise WhatsAppWindowClosedError(
             "La ventana de 24 h para responder libremente a este contacto está "
             "cerrada. Mandale una plantilla aprobada para reabrir la conversación.",
+            error=error, status_code=response.status_code,
+        )
+    if code == _META_ERROR_CODE_THREAD_CONTROL:
+        raise ThreadControlledElsewhereError(
+            "Esta conversación la está atendiendo otra aplicación conectada al mismo "
+            "número de WhatsApp, y Meta solo le deja escribir a ella. Mándale una "
+            "plantilla aprobada o espera a que la conversación vuelva al CRM.",
             error=error, status_code=response.status_code,
         )
     if code == _META_ERROR_CODE_AUTH:

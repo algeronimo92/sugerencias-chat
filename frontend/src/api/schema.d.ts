@@ -6150,6 +6150,11 @@ export interface components {
         CustomerServiceWindow: {
             /** Is Open */
             is_open: boolean;
+            /**
+             * Other App In Control
+             * @default false
+             */
+            other_app_in_control: boolean;
             /** Last Customer Message At */
             last_customer_message_at?: string | null;
             /** Expires At */

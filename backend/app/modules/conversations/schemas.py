@@ -136,6 +136,10 @@ class ScheduledMessageItem(BaseModel):
 
 class CustomerServiceWindow(BaseModel):
     is_open: bool
+    # El número está conectado a más de una aplicación y Meta le dio esta
+    # conversación a otra: el texto libre no sale aunque queden horas. Solo
+    # plantillas, hasta que la conversación vuelva al CRM.
+    other_app_in_control: bool = False
     last_customer_message_at: str | None = None
     expires_at: str | None = None
     seconds_remaining: int = 0

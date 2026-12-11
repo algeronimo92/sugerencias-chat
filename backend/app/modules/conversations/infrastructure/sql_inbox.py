@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.db.models.conversations import WspMessage
+from app.db.models.conversations import WhatsAppThreadControl, WspMessage
 from app.db.models.leads import Lead
 from app.db.uow import current_session
 
@@ -52,3 +53,30 @@ class SqlInboxState:
             .values(last_read_at=latest_customer_message_at - timedelta(microseconds=1))
         )
         return result.rowcount > 0
+
+    async def set_thread_control(
+        self, chat_id: str, *, other_app: bool, at: datetime,
+        explicit_handover: bool = False, role: str | None = None,
+    ) -> bool:
+        statement = pg_insert(WhatsAppThreadControl).values(
+            chat_id=chat_id, other_app=other_app, event_at=at,
+            explicit_handover=explicit_handover, owner_role=role,
+        )
+        incoming = statement.excluded
+        # Esta condición se comprueba en el UPSERT, incluso si dos workers
+        # intentan guardar eventos del mismo chat al mismo tiempo.
+        applied = await current_session().scalar(
+            statement.on_conflict_do_update(
+                index_elements=[WhatsAppThreadControl.chat_id],
+                set_={
+                    "other_app": incoming.other_app,
+                    "event_at": incoming.event_at,
+                    "explicit_handover": incoming.explicit_handover,
+                    "owner_role": incoming.owner_role,
+                },
+                where=tuple_(incoming.event_at, incoming.explicit_handover) > tuple_(
+                    WhatsAppThreadControl.event_at, WhatsAppThreadControl.explicit_handover,
+                ),
+            ).returning(WhatsAppThreadControl.chat_id)
+        )
+        return applied is not None

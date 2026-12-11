@@ -7,6 +7,8 @@ from app.modules.conversations.domain.reactions import MAX_PINNED_MESSAGES
 from app.modules.conversations.domain.service_window import (
     SERVICE_WINDOW_CLOSED_DETAIL,
     SERVICE_WINDOW_ERROR_CODE,
+    THREAD_CONTROL_DETAIL,
+    THREAD_CONTROL_ERROR_CODE,
 )
 
 
@@ -15,6 +17,13 @@ class ServiceWindowClosed(Conflict):
 
     def __init__(self) -> None:
         super().__init__(SERVICE_WINDOW_CLOSED_DETAIL)
+
+
+class ThreadControlledByOtherApp(Conflict):
+    code = THREAD_CONTROL_ERROR_CODE
+
+    def __init__(self) -> None:
+        super().__init__(THREAD_CONTROL_DETAIL)
 
 
 class ChatNotFound(NotFound):

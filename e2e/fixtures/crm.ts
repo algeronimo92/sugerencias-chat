@@ -262,6 +262,7 @@ export function crmDefaults(api: MockApi) {
     .on('get', '/api/chats/{chat_id}/pinned-messages', { items: [] })
     .on('get', '/api/chats/{chat_id}/service-window', () => ({
       is_open: true,
+      other_app_in_control: false,
       last_customer_message_at: new Date(Date.now() - 60_000).toISOString(),
       expires_at: new Date(Date.now() + 23 * 3_600_000).toISOString(),
       seconds_remaining: 23 * 3600,

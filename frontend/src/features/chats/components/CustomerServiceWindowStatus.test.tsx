@@ -8,6 +8,7 @@ const inHours = (hours: number) => new Date(Date.now() + hours * 3600_000).toISO
 function windowOf(overrides: Partial<CustomerServiceWindow>): CustomerServiceWindow {
   return {
     is_open: false,
+    other_app_in_control: false,
     last_customer_message_at: inHours(-30),
     expires_at: inHours(-6),
     seconds_remaining: 0,
@@ -64,5 +65,23 @@ describe('ventana de Instagram', () => {
 
     expect(screen.getByText('Venció el plazo para responder por Instagram')).toBeInTheDocument()
     expect(screen.getByText(/No hay plantillas para reabrir/)).toBeInTheDocument()
+  })
+})
+
+describe('número conectado a otra aplicación', () => {
+  it('no ofrece las horas que quedan: dice que la atiende otra aplicación y que solo salen plantillas', () => {
+    const data = windowOf({
+      is_open: false, other_app_in_control: true,
+      last_customer_message_at: inHours(-1), expires_at: inHours(23), seconds_remaining: 82800,
+    })
+    render(<>
+      <CustomerServiceWindowBadge data={data} isLoading={false} />
+      <CustomerServiceWindowNotice data={data} />
+    </>)
+
+    expect(screen.getByText('La atiende otra aplicación')).toBeInTheDocument()
+    expect(screen.getByText('Esta conversación la atiende otra aplicación')).toBeInTheDocument()
+    expect(screen.queryByText(/Quedan/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Venció el plazo de 24 h para responder')).not.toBeInTheDocument()
   })
 })

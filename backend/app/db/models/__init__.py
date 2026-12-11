@@ -4,7 +4,7 @@ from app.db.base import Base
 from app.db.models.control import Organization, OrganizationBranding, OrganizationDomain, WhatsAppConnection, InstagramConnection, TenantSchemaVersion, PlatformSetting, PlatformUser, PlatformSession, WebhookInbox, KnowledgeTemplate
 from app.db.models.ai import AIJob, KnowledgeDocument, KnowledgeDocumentService, AIProfile, KnowledgeChunk
 from app.db.models.leads import Lead, WhatsAppIdentity, WhatsappAdConversion, MetaConversionEvent, LeadStage, LeadTagAssignment, LeadActivity, LeadNote, LeadNoteMention, LeadAssignmentTurn
-from app.db.models.conversations import WspMessage, WhatsAppMessageEvent, WhatsAppEntryPointWindow, MessageOutbox, ScheduledMessage
+from app.db.models.conversations import WspMessage, WhatsAppMessageEvent, WhatsAppEntryPointWindow, WhatsAppThreadControl, MessageOutbox, ScheduledMessage
 from app.db.models.platform import WhatsAppPricingDaily
 from app.db.models.settings import AppSetting
 from app.db.models.auth import User, AuthLoginThrottle, AdminTotp, AdminTotpRecoveryCode, AuthActionToken, EmailNotificationLog, TrustedDevice, AuthSession
@@ -42,6 +42,7 @@ __all__ = [
     'WspMessage',
     'WhatsAppMessageEvent',
     'WhatsAppEntryPointWindow',
+    'WhatsAppThreadControl',
     'WhatsAppPricingDaily',
     'MessageOutbox',
     'ScheduledMessage',

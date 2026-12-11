@@ -73,7 +73,7 @@ TABLE_GROUPS: dict[str, tuple[str, ...]] = {
     ),
     "conversations": (
         "wsp_messages", "whatsapp_message_events", "whatsapp_entry_point_windows", "message_outbox",
-        "scheduled_messages", "whatsapp_calls",
+        "scheduled_messages", "whatsapp_calls", "whatsapp_thread_control",
     ),
     "leads": (
         "leads", "whatsapp_identities", "wsp_ad", "meta_conversion_events", "lead_stages",

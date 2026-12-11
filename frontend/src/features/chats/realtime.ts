@@ -107,7 +107,9 @@ export function createChatsRealtime(): RealtimeModule {
           // anuncio trae la ventana gratis de Meta (y cierra el aviso de
           // "responde a tiempo").
           const sentNow = event.message_statuses?.some(status => status.meta_status === 'sent')
-          if (reason === 'inbound_message' || sentNow) invalidate(queryClient, messageKeys.serviceWindow(changedChatId))
+          // `thread_control`: otra aplicación conectada al número tomó (o
+          // devolvió) la conversación, y con eso cambia si se puede escribir.
+          if (reason === 'inbound_message' || reason === 'thread_control' || sentNow) invalidate(queryClient, messageKeys.serviceWindow(changedChatId))
           // Un mensaje fijado puede editarse o eliminarse desde WhatsApp.
           if (reason === 'message_pinned' || reason === 'message_changed') invalidate(queryClient, messageKeys.pinned(changedChatId))
         } else {
