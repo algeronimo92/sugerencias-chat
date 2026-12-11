@@ -1,4 +1,4 @@
-import type { Chat } from '../types'
+import type { Chat, LeadChannel } from '../types'
 
 function usefulInitial(value: string | null | undefined): string | undefined {
   return value?.replace(/[0-9#*]\uFE0F?\u20E3/gu, '').match(/[\p{L}\p{N}]/u)?.[0]
@@ -16,6 +16,19 @@ export function displayName(chat: Chat): string {
   return displayUsername(chat)
     ?? (name && usefulInitial(name) ? name : null)
     ?? (chat.phone?.trim() || `Lead #${chat.chat_id}`)
+}
+
+const CHANNEL_LABELS: Record<LeadChannel, string> = { whatsapp: 'WhatsApp', instagram: 'Instagram' }
+
+/** Por dónde escribió el lead. Sin el dato (datos de antes del canal de
+ * Instagram), WhatsApp. */
+export function leadChannels(chat: Pick<Chat, 'channels'>): LeadChannel[] {
+  return chat.channels?.length ? chat.channels : ['whatsapp']
+}
+
+/** "WhatsApp", "Instagram" o "WhatsApp e Instagram". */
+export function channelsLabel(chat: Pick<Chat, 'channels'>): string {
+  return leadChannels(chat).map((channel) => CHANNEL_LABELS[channel]).join(' e ')
 }
 
 export function displayPhone(chat: Chat): string {

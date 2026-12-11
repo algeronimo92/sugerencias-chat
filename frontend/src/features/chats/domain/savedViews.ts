@@ -47,6 +47,7 @@ export function filtersEqual(a: ChatFilters, b: ChatFilters): boolean {
     && a.automationPaused === b.automationPaused
     && a.unassigned === b.unassigned
     && a.conversation === b.conversation
+    && a.channel === b.channel
   )
 }
 

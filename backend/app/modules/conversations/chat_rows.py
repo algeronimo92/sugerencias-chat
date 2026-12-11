@@ -15,6 +15,16 @@ MEDIA_DIMENSION_CONCURRENCY = 6
 _fmt_ts = iso_utc_micros
 
 
+def _channels(row) -> list[str]:
+    """Por dónde escribió el lead, para el ícono de la lista y la ficha. Una
+    fila sin las columnas (consultas que no las piden) es de WhatsApp, como
+    todo lo anterior al canal de Instagram."""
+    if "has_instagram" not in row:
+        return ["whatsapp"]
+    channels = [name for name in ("whatsapp", "instagram") if row[f"has_{name}"]]
+    return channels or ["whatsapp"]
+
+
 def _row_to_chat(row, tags: list[dict] | None = None) -> dict:
     stage = row["stage"]
     return {
@@ -57,6 +67,7 @@ def _row_to_chat(row, tags: list[dict] | None = None) -> dict:
         "last_read_at": _fmt_ts(row["last_read_at"]),
         "last_automated_reply_at": _fmt_ts(row["last_automated_reply_at"]),
         "tags": tags or [],
+        "channels": _channels(row),
         # Presentes solo cuando la consulta llevaba búsqueda activa.
         "search_rank": row["search_rank"] if "search_rank" in row else 2,
         "matched_message": row["matched_message"] if "matched_message" in row else None,

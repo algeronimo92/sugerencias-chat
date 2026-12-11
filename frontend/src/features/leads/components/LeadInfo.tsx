@@ -5,7 +5,7 @@ import { readEditField, withoutEditField } from '../../../shared/navigation/edit
 import { Button } from '../../../shared/ui/Button'
 import { PanelSection, PanelSectionAction } from '../../../shared/ui/PanelSection'
 import { extractErrorMessage } from '../../../shared/utils/errors'
-import { displayPhone, displayUsername } from '../utils/chat'
+import { channelsLabel, displayPhone, displayUsername } from '../utils/chat'
 import { useMarkNoShow } from '../queries'
 import type { Chat } from '../types'
 import { LeadCustomFields } from './LeadCustomFields'
@@ -53,6 +53,7 @@ function leadInfoFields(chat: Chat): LeadInfoField[] {
   // vista y editables. Repetirlos acá alargaba la ficha sin decir nada nuevo.
   const openedOrClosedAt = formatDateTime(chat.conversacion_abierta ? chat.conversacion_abierta_at : chat.conversacion_cerrada_at)
   const fields: LeadInfoField[] = [
+    { label: 'Canal', value: channelsLabel(chat) },
     { label: 'Username', value: displayUsername(chat) },
     { label: 'Teléfono', value: displayPhone(chat) },
     { label: 'Teléfono secundario', value: chat.secondary_phone },

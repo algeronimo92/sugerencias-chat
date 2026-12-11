@@ -3,6 +3,7 @@ import { useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import type { Chat } from '../../leads/types'
 import { displayName } from '../../leads/public/chat'
+import { ChannelMarks } from '../../leads/public/ChannelMarks'
 import { useLongPress } from '../hooks/useLongPress'
 import { contactMatchReason } from '../searchMatch'
 import { ChatItemMenu, type MenuPosition } from './ChatItemMenu'
@@ -66,7 +67,12 @@ export function ChatItem({ chat, isSelected, isHighlighted, search = '', showMat
       className={`mx-2 my-0.5 flex w-[calc(100%-1rem)] items-start gap-3 rounded-lg px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${rowStateClass(isSelected, isHighlighted)}`}
     >
       {/* Tono estable por lead (no por nombre): no cambia al renombrarlo. */}
-      <Avatar name={displayName(chat)} seed={chat.chat_id} />
+      <span className="relative shrink-0">
+        <Avatar name={displayName(chat)} seed={chat.chat_id} />
+        {/* El canal en la esquina del avatar, como lo muestran los inbox
+            multicanal: no le quita ancho al nombre ni al preview. */}
+        <ChannelMarks chat={chat} className="absolute -bottom-1 -right-1 rounded-full bg-surface p-0.5 ring-1 ring-line dark:bg-surface-raised" />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className={`truncate text-md text-fg ${chat.unread_count > 0 ? 'font-semibold' : 'font-medium'}`}>

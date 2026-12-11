@@ -250,3 +250,15 @@ describe('ChatItem línea de etapa, vendedora y etiquetas', () => {
     expect(row).not.toHaveTextContent('VIP')
   })
 })
+
+describe('ChatItem canal', () => {
+  it('marca en la fila al lead que escribe por Instagram', () => {
+    renderItem(vi.fn(), vi.fn(), vi.fn(), { ...CHAT, phone: null, channels: ['instagram'] } as Chat)
+    expect(screen.getByText('Escribe por Instagram')).toBeInTheDocument()
+  })
+
+  it('sin el dato, el lead es de WhatsApp', () => {
+    renderItem()
+    expect(screen.getByText('Escribe por WhatsApp')).toBeInTheDocument()
+  })
+})

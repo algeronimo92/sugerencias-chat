@@ -187,6 +187,21 @@ export function AdvancedFiltersPanel({
           <option value="cliente">Cliente</option>
           <option value="vendedor">Vendedor</option>
         </Select>
+        <Select
+          value={advancedFilters.channel}
+          onChange={(event) =>
+            onAdvancedFiltersChange({
+              ...advancedFilters,
+              channel: event.target.value as ChatFilters["channel"],
+            })
+          }
+          aria-label="Canal"
+          className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg-muted dark:bg-surface-raised "
+        >
+          <option value="">Cualquier canal</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="instagram">Instagram</option>
+        </Select>
         <input
           type="number"
           min={1}
