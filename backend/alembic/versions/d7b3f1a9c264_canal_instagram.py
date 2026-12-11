@@ -1,7 +1,7 @@
 """Canal de mensajes directos de Instagram (docs/analisis/21-plan-canal-instagram.md §3).
 
 Revision ID: d7b3f1a9c264
-Revises: c4e1a7d93b20
+Revises: d3a9c5e7f1b2
 
 Plano de control: ``instagram_connections``, hermana de ``whatsapp_connections``.
 El webhook de Instagram llega antes de saber de qué negocio es y se rutea por
@@ -29,7 +29,7 @@ from sqlalchemy.dialects import postgresql
 
 
 revision: str = "d7b3f1a9c264"
-down_revision: Union[str, None] = "c4e1a7d93b20"
+down_revision: Union[str, None] = "d3a9c5e7f1b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
