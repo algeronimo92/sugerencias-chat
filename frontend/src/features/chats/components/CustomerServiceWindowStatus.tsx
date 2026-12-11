@@ -148,11 +148,11 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
   // otra aplicación, responder "a tiempo" con texto libre no es posible.
   if (data?.other_app_in_control) {
     return (
-      <div className="flex gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+      <div className="flex gap-2 border-t border-warning/30 bg-warning-soft px-3 py-2.5 text-xs text-warning-fg">
         <Split className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <p className="font-semibold">Esta conversación la atiende otra aplicación</p>
-          <p className="mt-0.5 text-[11px] opacity-80">
+          <p className="mt-0.5 text-xs opacity-80">
             El número también está conectado a otra aplicación y WhatsApp solo le deja escribir a ella. Desde aquí puedes
             enviar una plantilla oficial aprobada; el texto libre vuelve cuando la conversación regrese al CRM.
           </p>
