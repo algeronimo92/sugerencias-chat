@@ -11,6 +11,8 @@ const idle = { isPending: false, isError: false, mutate: vi.fn() }
 vi.mock('../queries', () => ({
   useAppointments: () => ({ data: mocks.items, isLoading: false, isError: false, refetch: vi.fn() }),
   useSyncAppointmentCalendar: () => idle,
+  useSyncAppointmentErp: () => idle,
+  useErpAppointmentsConfig: () => ({ data: { active: false } }),
   useRetryAppointmentNotices: () => idle,
 }))
 vi.mock('../../../shared/auth', () => ({ useMe: () => ({ data: { role: 'vendedor', permissions: [] } }) }))

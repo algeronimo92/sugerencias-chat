@@ -57,6 +57,7 @@ function setMediaDevices(value: unknown) {
 
 describe('NewAppointmentPage: comprobante por cámara', () => {
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
     vi.restoreAllMocks()
@@ -113,6 +114,7 @@ describe('NewAppointmentPage: comprobante por cámara', () => {
 
 describe('NewAppointmentPage: validación por campo', () => {
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
   })
@@ -153,6 +155,7 @@ describe('NewAppointmentPage: validación por campo', () => {
 
 describe('NewAppointmentPage: reintentar no duplica la cita', () => {
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
   })
@@ -193,7 +196,6 @@ describe('NewAppointmentPage: reintentar no duplica la cita', () => {
     }))
     await fillAndSubmit(user)
     expect(call(2)[0].clientRequestId).not.toBe(first)
-
   })
 })
 
@@ -203,6 +205,8 @@ describe('NewAppointmentPage: citas que van al ERP', () => {
     // Desmontar primero: al cerrarse, el formulario guarda lo pendiente como
     // borrador, y si eso pasa después de limpiar se cuela al test siguiente.
     cleanup()
+    localStorage.clear()
+    mocks.mutate.mockReset()
     mocks.erpActive = false
   })
 
