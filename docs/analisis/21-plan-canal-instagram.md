@@ -123,9 +123,10 @@ ignorados. El worker, el carril, los reintentos y la purga son los mismos.
 
 ### 3.7 Permisos
 
-- Conectar Instagram: `Permission.SETTINGS_MANAGE`, como WhatsApp (router de `settings_api`).
-- Estado de la conexión para quien atiende chats: `Permission.CONVERSATIONS_VIEW`, como
-  `/api/whatsapp/status`.
+- Conectar, ver el estado y desconectar Instagram: `Permission.SETTINGS_MANAGE`, como el
+  Embedded Signup de WhatsApp (router de `settings_api`). En la fase 1 nadie más lo necesita;
+  si la bandeja llega a avisar "Instagram desconectado", ese estado irá con
+  `Permission.CONVERSATIONS_VIEW`, como `/api/whatsapp/status`.
 - Responder (fase 2): `Permission.CONVERSATIONS_SEND`, el mismo de WhatsApp.
 - `TABLE_GROUPS`: no cambia. No hay tablas de negocio nuevas (`whatsapp_identities` y
   `wsp_messages` ya están en `leads` y `conversations`); `instagram_connections` es del plano
@@ -143,13 +144,15 @@ Dos commits que pueden ir en dos PR, en este orden (DDL aparte de comportamiento
 2. **Comportamiento** (`feat: ...`):
    - Plataforma: `meta_instagram_config_id`; `GET /api/settings/meta/public-config` devuelve
      también `instagram_config_id`.
-   - `app/integrations/meta/instagram.py`: `complete_instagram_signup(code)` cambia el code,
+   - `app/integrations/meta/instagram.py`, independiente de `meta/client.py` (que es de
+     WhatsApp: marca el número como desconectado si Meta rechaza un token, y
+     `test_layering` no deja sumar consumidores): `complete_instagram_signup(code)` cambia el code,
      lee `/me/assigned_instagram_accounts`, suscribe la cuenta (`subscribed_apps` con
      `messages,messaging_seen,messaging_postbacks,messaging_referral,message_reactions`),
      guarda las credenciales y registra la conexión en el plano de control;
      `fetch_instagram_profile` (mejor esfuerzo); `download_attachment`.
-   - `POST /api/settings/instagram/connect`, `DELETE /api/settings/instagram` (deja de rutear y
-     borra el token; no le pide nada a Meta), `GET /api/instagram/status`.
+   - `GET /api/settings/instagram`, `POST /api/settings/instagram/connect` y
+     `DELETE /api/settings/instagram` (deja de rutear y borra el token; no le pide nada a Meta).
    - Webhook: `split_changes` y `processor` con el handler `instagram_messaging`: texto,
      adjuntos (se bajan de la URL del CDN a MinIO), respuesta (`reply_to.mid`), ecos como
      respuesta del vendedor, borrado y reacciones. `read`, `postback` y `referral` sin mensaje

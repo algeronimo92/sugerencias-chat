@@ -1910,6 +1910,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/instagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Instagram Status
+         * @description Si la cuenta de Instagram del negocio está conectada y cuál es.
+         */
+        get: operations["get_instagram_status_api_settings_instagram_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Instagram
+         * @description Deja de recibir los DM de Instagram en el CRM. Los chats quedan.
+         */
+        delete: operations["delete_instagram_api_settings_instagram_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/instagram/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Instagram Connect
+         * @description Cierra "Conectar Instagram" (docs/analisis/21-plan-canal-instagram.md):
+         *     cambia el ``code`` por el token, suscribe la cuenta y la deja recibiendo.
+         */
+        post: operations["post_instagram_connect_api_settings_instagram_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/google-calendar/status": {
         parameters: {
             query?: never;
@@ -7196,6 +7241,22 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** InstagramConnectRequest */
+        InstagramConnectRequest: {
+            /** Code */
+            code: string;
+        };
+        /** InstagramStatus */
+        InstagramStatus: {
+            /** Connected */
+            connected: boolean;
+            /** Account Id */
+            account_id?: string | null;
+            /** Username */
+            username?: string | null;
+            /** Connected At */
+            connected_at?: string | null;
+        };
         /** InteractiveLimits */
         InteractiveLimits: {
             /** Text */
@@ -8060,6 +8121,12 @@ export interface components {
             /** Error Detail */
             error_detail?: string | null;
             origin?: components["schemas"]["MessageOrigin"] | null;
+            /**
+             * Channel
+             * @default whatsapp
+             * @enum {string}
+             */
+            channel: "whatsapp" | "instagram";
         };
         /**
          * MessageDirection
@@ -8283,6 +8350,8 @@ export interface components {
             app_id?: string | null;
             /** Config Id */
             config_id?: string | null;
+            /** Instagram Config Id */
+            instagram_config_id?: string | null;
         };
         /**
          * MetaTemplateRaw
@@ -13807,6 +13876,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaAppSyncRetry"];
+                };
+            };
+        };
+    };
+    get_instagram_status_api_settings_instagram_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramStatus"];
+                };
+            };
+        };
+    };
+    delete_instagram_api_settings_instagram_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramStatus"];
+                };
+            };
+        };
+    };
+    post_instagram_connect_api_settings_instagram_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstagramConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

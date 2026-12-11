@@ -5,6 +5,8 @@ import { formatMessageTime } from '../../whatsapp/public/message'
 interface Props {
   sentAt: string | null
   editedAt?: string | null
+  /** Canal del mensaje: los de Instagram se marcan en el pie. */
+  channel?: string | null
   /** Solo en mensajes de texto propios: guarda el texto como plantilla personal. */
   onSaveTemplate?: () => void
   /** Sobre el reproductor de video el pie hereda el blanco del degradado. */
@@ -25,7 +27,7 @@ interface Props {
  * de guardar mide 24 px porque a 16 no se acertaba en táctil, y la hora de la
  * edición se expone como texto para lectores de pantalla y no solo en `title`.
  */
-export function MessageFooter({ sentAt, editedAt, onSaveTemplate, overlay = false, className = '', children }: Props) {
+export function MessageFooter({ sentAt, editedAt, channel, onSaveTemplate, overlay = false, className = '', children }: Props) {
   const tone = overlay ? '' : 'text-bubble-meta'
   return (
     <span className={`flex items-center justify-end gap-1 text-xs leading-4 ${tone} ${className}`.trim()}>
@@ -45,6 +47,10 @@ export function MessageFooter({ sentAt, editedAt, onSaveTemplate, overlay = fals
           <span title={`Editado ${formatMessageTime(editedAt)}`}>Editado</span>
           <span className="sr-only">a las {formatMessageTime(editedAt)}</span>
         </>
+      )}
+      {channel === 'instagram' && (
+        // Un lead puede escribir por los dos canales en el mismo hilo.
+        <span className="font-medium" title="Llegó por Instagram">Instagram</span>
       )}
       <span>{formatMessageTime(sentAt)}</span>
       {children}

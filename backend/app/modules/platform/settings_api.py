@@ -1,4 +1,4 @@
-from app.modules.platform.schemas import (SettingItem, UpdateSettingsRequest, MetaEmbeddedSignupRequest, MetaAppSyncRetry, MetaPublicConfig, BusinessTimezoneItem, BusinessHoursOut, UpdateBusinessHoursRequest)
+from app.modules.platform.schemas import (SettingItem, UpdateSettingsRequest, MetaEmbeddedSignupRequest, MetaAppSyncRetry, MetaPublicConfig, BusinessTimezoneItem, BusinessHoursOut, UpdateBusinessHoursRequest, InstagramConnectRequest, InstagramStatus)
 import logging
 
 from fastapi import APIRouter, HTTPException
@@ -6,6 +6,9 @@ from pydantic import BaseModel
 
 from app.integrations.meta import client as meta_service
 from app.integrations.meta.client import MetaApiError
+from app.integrations.meta import instagram as instagram_service
+from app.integrations.meta.instagram import InstagramApiError
+from app.tenancy.provisioning import InstagramConnectionConflictError
 from app.modules.platform.email_settings import EMAIL_KEYS
 from app.modules.platform.platform_settings import platform_settings_many
 from app.modules.auth.ports.types import UserRole
@@ -119,10 +122,11 @@ async def put_settings(body: UpdateSettingsRequest):
 
 @router.get("/meta/public-config", response_model=MetaPublicConfig)
 async def get_meta_public_config():
-    values = await platform_settings_many(("meta_app_id", "meta_config_id"))
+    values = await platform_settings_many(("meta_app_id", "meta_config_id", "meta_instagram_config_id"))
     return {
         "app_id": values["meta_app_id"] or None,
         "config_id": values["meta_config_id"] or None,
+        "instagram_config_id": values["meta_instagram_config_id"] or None,
     }
 
 
@@ -148,3 +152,30 @@ async def post_meta_app_sync_retry():
     except MetaApiError as e:
         raise HTTPException(status_code=502, detail=str(e))
     return {"retried": retried}
+
+
+@router.get("/instagram", response_model=InstagramStatus)
+async def get_instagram_status():
+    """Si la cuenta de Instagram del negocio está conectada y cuál es."""
+    return await instagram_service.instagram_status()
+
+
+@router.post("/instagram/connect", response_model=InstagramStatus)
+async def post_instagram_connect(body: InstagramConnectRequest):
+    """Cierra "Conectar Instagram" (docs/analisis/21-plan-canal-instagram.md):
+    cambia el ``code`` por el token, suscribe la cuenta y la deja recibiendo."""
+    try:
+        await instagram_service.complete_instagram_signup(body.code)
+    except InstagramConnectionConflictError:
+        raise HTTPException(status_code=409, detail="Esa cuenta de Instagram ya está conectada a otro negocio")
+    except InstagramApiError as e:
+        logger.error("Meta rechazó la conexión de Instagram: %s | error=%s", e, e.error)
+        raise HTTPException(status_code=502, detail=str(e))
+    return await instagram_service.instagram_status()
+
+
+@router.delete("/instagram", response_model=InstagramStatus)
+async def delete_instagram():
+    """Deja de recibir los DM de Instagram en el CRM. Los chats quedan."""
+    await instagram_service.disconnect_instagram()
+    return await instagram_service.instagram_status()

@@ -9,6 +9,7 @@ import {
   EmailIntegrationCard,
   ErpIntegrationCard,
   GoogleCalendarIntegrationCard,
+  InstagramIntegrationCard,
   WhatsappIntegrationCard,
   useIntegrationStatuses,
 } from '../features/platform/public/integrations'
@@ -29,7 +30,7 @@ const CalendarEventTemplateEditor = lazy(() =>
  * bandeja, el onboarding y los avisos (`#whatsapp`, `#calendario`…).
  */
 const GROUPS: readonly IntegrationGroup[] = [
-  { id: 'mensajeria', title: 'Mensajería', items: [{ id: 'whatsapp', label: 'WhatsApp' }, { id: 'correo', label: 'Correo de envío' }] },
+  { id: 'mensajeria', title: 'Mensajería', items: [{ id: 'whatsapp', label: 'WhatsApp' }, { id: 'instagram', label: 'Instagram' }, { id: 'correo', label: 'Correo de envío' }] },
   { id: 'agenda', title: 'Agenda', items: [{ id: 'calendario', label: 'Google Calendar' }] },
   { id: 'catalogo', title: 'Catálogo', items: [{ id: 'erp', label: 'ERP del negocio' }] },
   { id: 'ia', title: 'Inteligencia artificial', items: [{ id: 'ia-sugerencias', label: 'Sugerencias con IA' }, { id: 'voz', label: 'Voz (ElevenLabs)' }] },
@@ -163,6 +164,7 @@ export function IntegrationsPage() {
               <div className="mt-4 min-w-0 space-y-8 lg:mt-0">
                 <Group group={messaging}>
                   <WhatsappIntegrationCard highlight={statuses.count === 0} />
+                  <InstagramIntegrationCard />
                   <EmailIntegrationCard />
                 </Group>
                 <Group group={agenda}>

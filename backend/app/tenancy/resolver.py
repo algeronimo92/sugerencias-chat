@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.db.models.control import Organization, OrganizationDomain, WhatsAppConnection
+from app.db.models.control import InstagramConnection, Organization, OrganizationDomain, WhatsAppConnection
 from app.db.session import control_session
 from app.tenancy.context import TenantContext
 
@@ -104,6 +104,43 @@ async def resolve_tenant_by_phone_number_id(phone_number_id: str) -> TenantConte
             .where(
                 WhatsAppConnection.phone_number_id == phone_number_id,
                 WhatsAppConnection.status == "active",
+                Organization.status == "active",
+                OrganizationDomain.is_primary.is_(True),
+            )
+        )
+        row = result.mappings().one_or_none()
+    if row is None:
+        return None
+    return TenantContext(
+        organization_id=UUID(str(row["organization_id"])),
+        schema_name=row["schema_name"],
+        hostname=row["hostname"],
+        storage_segment=row["storage_prefix"],
+    )
+
+
+async def resolve_tenant_by_instagram_account_id(instagram_account_id: str) -> TenantContext | None:
+    """Resuelve un webhook de Instagram por la cuenta profesional (``entry[].id``)."""
+
+    async with control_session() as session:
+        result = await session.execute(
+            select(
+                Organization.id.label("organization_id"),
+                Organization.schema_name,
+                Organization.storage_prefix,
+                OrganizationDomain.hostname,
+            )
+            .join(
+                InstagramConnection,
+                InstagramConnection.organization_id == Organization.id,
+            )
+            .join(
+                OrganizationDomain,
+                OrganizationDomain.organization_id == Organization.id,
+            )
+            .where(
+                InstagramConnection.instagram_account_id == instagram_account_id,
+                InstagramConnection.status == "active",
                 Organization.status == "active",
                 OrganizationDomain.is_primary.is_(True),
             )

@@ -135,6 +135,13 @@ SETTING_DEFS: list[SettingDef] = [
     # "Probar eventos" del Administrador de eventos y no cuentan en informes.
     SettingDef("meta_capi_test_event_code", "Código de prueba de eventos (Administrador de eventos)", "meta", "Meta Cloud API (WhatsApp)", secret=False),
     SettingDef("meta_capi_dataset_id", "Dataset de la API de Conversiones", "meta", "Meta Cloud API (WhatsApp)", secret=False, hidden=True),
+    # Instagram (docs/analisis/21-plan-canal-instagram.md §3.2). Ocultas: las
+    # escribe "Conectar Instagram", que además registra la cuenta para que el
+    # webhook la encuentre; a mano quedarían sin ruteo.
+    SettingDef("instagram_access_token", "Token de acceso (System User)", "instagram", "Instagram", secret=True, hidden=True),
+    SettingDef("instagram_account_id", "ID de la cuenta de Instagram", "instagram", "Instagram", secret=False, hidden=True),
+    SettingDef("instagram_username", "Usuario de Instagram", "instagram", "Instagram", secret=False, hidden=True),
+    SettingDef("instagram_connected_at", "Instagram conectado desde", "instagram", "Instagram", secret=False, hidden=True),
     SettingDef("elevenlabs_api_key","API key", "elevenlabs", "ElevenLabs (texto a voz)", secret=True),
     SettingDef("elevenlabs_voice_id", "ID de voz", "elevenlabs", "ElevenLabs (texto a voz)", secret=False),
     SettingDef("elevenlabs_model_id", "Modelo", "elevenlabs", "ElevenLabs (texto a voz)", secret=False),

@@ -549,7 +549,7 @@ export function MessageBubble({
                   onDownloadMedia={onDownload}
                   onPreviewSticker={onPreviewSticker}
                   videoFooter={
-                    <MessageFooter overlay sentAt={m.sent_at} editedAt={m.edited_at}>
+                    <MessageFooter overlay sentAt={m.sent_at} editedAt={m.edited_at} channel={m.channel}>
                       {isVendedor && (
                         <MessageStatusTicks
                           outboxStatus={m.outbox_status}
@@ -575,6 +575,7 @@ export function MessageBubble({
                 className="mt-1"
                 sentAt={m.sent_at}
                 editedAt={isDeleted ? null : m.edited_at}
+                channel={m.channel}
                 onSaveTemplate={
                   !isDeleted && isVendedor && kind === "text" && text.trim()
                     ? () => onSaveTemplate(text.trim())

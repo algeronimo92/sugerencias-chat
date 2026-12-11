@@ -42,6 +42,9 @@ class PlatformSettingDef:
 PLATFORM_SETTING_DEFS = (
     PlatformSettingDef("meta_app_id", "App ID", False, "meta"),
     PlatformSettingDef("meta_config_id", "Configuration ID (Embedded Signup)", False, "meta"),
+    # La configuración de Facebook Login for Business marcada "Instagram Login
+    # Compatible": es otra que la de WhatsApp (plan 21 §5).
+    PlatformSettingDef("meta_instagram_config_id", "Configuration ID (Instagram)", False, "meta"),
     PlatformSettingDef("meta_app_secret", "App Secret", True, "meta"),
     PlatformSettingDef("meta_verify_token", "Verify Token del webhook", True, "meta"),
     PlatformSettingDef("n8n_analyst_webhook_url", "URL del workflow analista", False, "n8n"),

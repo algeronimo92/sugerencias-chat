@@ -1,7 +1,7 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
 import type { AccesoBase, CredencialesBase, DbPrivileges, RolesMatrix } from './types'
-import type { AdminNegocio, AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
+import type { AdminNegocio, AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, InstagramStatus, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
 
 export async function fetchUsers(): Promise<AppUser[]> {
   const { data } = await client.get<ApiResponse<'/api/users', 'get'>>('/api/users')
@@ -109,6 +109,21 @@ export async function fetchMetaPublicConfig(): Promise<MetaPublicConfig> {
 
 export async function completeMetaEmbeddedSignup(payload: MetaEmbeddedSignupPayload): Promise<SettingItem[]> {
   const { data } = await client.post<ApiResponse<'/api/settings/meta/embedded-signup', 'post'>>('/api/settings/meta/embedded-signup', payload)
+  return data
+}
+
+export async function fetchInstagramStatus(): Promise<InstagramStatus> {
+  const { data } = await client.get<ApiResponse<'/api/settings/instagram', 'get'>>('/api/settings/instagram')
+  return data
+}
+
+export async function connectInstagram(code: string): Promise<InstagramStatus> {
+  const { data } = await client.post<ApiResponse<'/api/settings/instagram/connect', 'post'>>('/api/settings/instagram/connect', { code })
+  return data
+}
+
+export async function disconnectInstagram(): Promise<InstagramStatus> {
+  const { data } = await client.delete<ApiResponse<'/api/settings/instagram', 'delete'>>('/api/settings/instagram')
   return data
 }
 

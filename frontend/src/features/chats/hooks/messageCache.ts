@@ -47,6 +47,8 @@ function optimisticMessage(draft: OptimisticMessageDraft, origin: Message['origi
     quoted_message_type: null,
     pinned_at: null,
     error_detail: null,
+    // El compositor solo envía por WhatsApp (plan 21: Instagram responde en la fase 2).
+    channel: 'whatsapp',
   }
 }
 

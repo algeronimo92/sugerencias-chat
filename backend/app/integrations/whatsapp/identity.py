@@ -5,6 +5,11 @@ los nombres de usuario, con ``user_id`` (identificador por negocio). Cualquiera
 de los dos puede faltar: un contacto con nombre de usuario activo puede llegar
 sin teléfono. Este módulo guarda ambos como alias de un único ``leads.id`` y
 nunca deriva uno del otro.
+
+El ``igsid`` de Instagram (la persona para la cuenta del negocio) es un alias
+más del mismo tipo: así un DM de Instagram usa el mismo lock, la misma
+creación de lead y el mismo reparto de vendedor que un mensaje de WhatsApp
+(docs/analisis/21-plan-canal-instagram.md §3.3).
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ logger = logging.getLogger(__name__)
 
 WA_ID = "wa_id"
 USER_ID = "user_id"
+IGSID = "igsid"
 
 
 class InvalidWhatsAppIdentityError(ValueError):
@@ -58,6 +64,8 @@ class ContactIdentity:
 
     ``profile_name`` y ``username`` solo se completan con datos del propio
     contacto (``value.contacts[].profile``), nunca con los del negocio.
+    En Instagram ``phone_number_id`` es la cuenta del negocio e ``igsid`` el
+    único identificador de la persona.
     """
 
     phone_number_id: str
@@ -65,13 +73,14 @@ class ContactIdentity:
     user_id: str | None
     profile_name: str | None = None
     username: str | None = None
+    igsid: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.wa_id and not self.user_id:
-            raise InvalidWhatsAppIdentityError("El evento no trae wa_id ni user_id del contacto")
+        if not self.wa_id and not self.user_id and not self.igsid:
+            raise InvalidWhatsAppIdentityError("El evento no trae wa_id, user_id ni igsid del contacto")
 
     def aliases(self) -> list[tuple[str, str]]:
-        values = [(WA_ID, self.wa_id), (USER_ID, self.user_id)]
+        values = [(WA_ID, self.wa_id), (USER_ID, self.user_id), (IGSID, self.igsid)]
         return [(kind, value) for kind, value in values if value]
 
 
@@ -247,6 +256,7 @@ async def resolve_whatsapp_identity(identity: ContactIdentity, *, create: bool =
 class Destination:
     wa_id: str | None
     user_id: str | None
+    igsid: str | None = None
 
 
 async def resolve_whatsapp_destination(chat_id: str) -> Destination:
@@ -270,17 +280,17 @@ async def resolve_whatsapp_destination(chat_id: str) -> Destination:
         raise InvalidWhatsAppIdentityError(
             f"El lead {chat_id} no tiene una identidad de WhatsApp asociada"
         )
-    return Destination(wa_id=values.get(WA_ID), user_id=values.get(USER_ID))
+    return Destination(wa_id=values.get(WA_ID), user_id=values.get(USER_ID), igsid=values.get(IGSID))
 
 
-async def lead_id_for_identifier(identifier: str) -> str | None:
-    """Lead dueño de un ``wa_id`` o ``user_id``, o None si no está registrado."""
+async def lead_id_for_identifier(identifier: str, *, kind: str | None = None) -> str | None:
+    """Lead dueño de un identificador, o None si no está registrado. Con
+    ``kind`` solo de ese tipo: un IGSID y un ``wa_id`` son los dos números."""
+    statement = select(WhatsAppIdentity.lead_id).where(WhatsAppIdentity.identifier == identifier)
+    if kind is not None:
+        statement = statement.where(WhatsAppIdentity.kind == kind)
     async with session_scope() as session:
-        return await session.scalar(
-            select(WhatsAppIdentity.lead_id)
-            .where(WhatsAppIdentity.identifier == identifier)
-            .limit(1)
-        )
+        return await session.scalar(statement.limit(1))
 
 
 async def add_identity_alias(chat_id: str, phone_number_id: str, kind: str, identifier: str) -> bool:

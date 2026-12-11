@@ -103,6 +103,8 @@ class Message(BaseModel):
     error_detail: str | None = None
     # Quién o qué lo mandó. None en los mensajes del cliente.
     origin: MessageOrigin | None = None
+    # Por qué canal entró o salió (docs/analisis/21-plan-canal-instagram.md).
+    channel: Literal["whatsapp", "instagram"] = "whatsapp"
 
 
 class MessagePage(BaseModel):

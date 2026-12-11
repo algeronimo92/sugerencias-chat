@@ -36,6 +36,7 @@ from app.db.session import close_engine, get_engine
 from app.db.signals import run_bus
 from app.integrations.meta import client as meta_client
 from app.integrations.meta.client import close_meta_client
+from app.integrations.meta.instagram import close_instagram_client
 from app.integrations.meta_webhook.worker import watch_meta_calls_inbox, watch_meta_webhook_inbox
 from app.integrations.n8n.client import close_n8n_client
 from app.integrations.storage.media_storage import storage_backend
@@ -517,6 +518,7 @@ async def stop_background(tasks: list[asyncio.Task]) -> None:
         with contextlib.suppress(asyncio.CancelledError):
             await task
     await close_meta_client()
+    await close_instagram_client()
     await close_n8n_client()
     await close_tts_client()
     await close_google_client()

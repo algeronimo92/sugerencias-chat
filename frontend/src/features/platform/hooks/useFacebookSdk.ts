@@ -11,7 +11,8 @@ declare global {
           config_id: string
           response_type: 'code'
           override_default_response_type: true
-          extras: { setup: Record<string, unknown>; featureType?: string; sessionInfoVersion: string }
+          // Solo el Embedded Signup de WhatsApp: el login de Instagram no los lleva.
+          extras?: { setup: Record<string, unknown>; featureType?: string; sessionInfoVersion: string }
         }
       ) => void
     }

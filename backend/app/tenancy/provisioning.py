@@ -18,7 +18,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import select, text
 
-from app.db.models.control import Organization, OrganizationDomain, TenantSchemaVersion, WhatsAppConnection
+from app.db.models.control import InstagramConnection, Organization, OrganizationDomain, TenantSchemaVersion, WhatsAppConnection
 from app.db.session import control_session, get_engine
 from app.modules.auth.users_repository import seed_admin_if_needed
 from app.modules.auth.session_service import revoke_all_sessions_in_current_tenant
@@ -338,6 +338,68 @@ async def disable_whatsapp_connection(organization_id: UUID, *, phone_number_id:
                 select(WhatsAppConnection).where(
                     WhatsAppConnection.organization_id == str(organization_id),
                     WhatsAppConnection.phone_number_id == phone_number_id.strip(),
+                )
+            )
+        ).scalars().first()
+        if connection is not None:
+            connection.status = "disabled"
+            connection.updated_at = datetime.now(timezone.utc)
+
+
+class InstagramConnectionConflictError(TenantProvisioningError):
+    """Esa cuenta de Instagram ya rutea hacia otro negocio."""
+
+
+async def sync_instagram_connection(
+    organization_id: UUID, *, instagram_account_id: str, username: str | None = None,
+) -> None:
+    """Registra la cuenta de Instagram por la que entran los DM del negocio.
+
+    Como ``sync_whatsapp_connection``: el webhook de Instagram trae la cuenta en
+    ``entry[].id`` y sin esta fila activa no encuentra su negocio."""
+    instagram_account_id = instagram_account_id.strip()
+    if not instagram_account_id:
+        raise ValueError("instagram_account_id is required")
+    now = datetime.now(timezone.utc)
+    async with control_session() as session:
+        existing = (
+            await session.execute(
+                select(InstagramConnection).where(
+                    InstagramConnection.instagram_account_id == instagram_account_id
+                )
+            )
+        ).scalars().first()
+        if existing is not None and str(existing.organization_id) != str(organization_id):
+            raise InstagramConnectionConflictError(
+                f"instagram_account_id {instagram_account_id} already belongs to another organization"
+            )
+        if existing is not None:
+            existing.username = username or existing.username
+            existing.status = "active"
+            existing.updated_at = now
+            return
+        session.add(
+            InstagramConnection(
+                id=str(uuid4()),
+                organization_id=str(organization_id),
+                instagram_account_id=instagram_account_id,
+                username=username,
+                status="active",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+
+
+async def disable_instagram_connection(organization_id: UUID, *, instagram_account_id: str) -> None:
+    """Deja de rutear los DM de una cuenta sin borrar la fila: al desconectar
+    o al cambiar de cuenta, lo que le escriban ya no abre chats."""
+    async with control_session() as session:
+        connection = (
+            await session.execute(
+                select(InstagramConnection).where(
+                    InstagramConnection.organization_id == str(organization_id),
+                    InstagramConnection.instagram_account_id == instagram_account_id.strip(),
                 )
             )
         ).scalars().first()

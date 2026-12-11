@@ -52,6 +52,8 @@ class ProviderMessageStored(ConversationEvent):
     # Los avisos de sistema de Meta no son algo que dijo una persona: no
     # disparan automatizaciones.
     conversational: bool
+    # ``whatsapp`` o ``instagram``: por dónde llegó.
+    channel: str = "whatsapp"
 
 
 @dataclass(frozen=True, kw_only=True)

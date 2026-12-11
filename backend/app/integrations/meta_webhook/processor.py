@@ -45,7 +45,8 @@ from app.modules.conversations.ports.calls_inbound import (
 from app.modules.media.ports.media_upload import (save_decoded_media)
 from app.integrations.meta.contract import contract, is_known_inbound, message_subtype
 from app.integrations.meta_webhook import metrics
-from app.integrations.meta_webhook.inbox import InboxEvent, replace_payload
+from app.integrations.meta_webhook.inbox import INSTAGRAM_FIELD_PREFIX, INSTAGRAM_MESSAGING, InboxEvent, replace_payload
+from app.integrations.meta_webhook.instagram import instagram_messaging_change
 from app.integrations.meta_webhook.projection import project, quoted_wa_message_id
 from app.modules.catalogs.ports.template_service import (replace_official_template_from_meta)
 from app.modules.contacts.public import (
@@ -63,7 +64,11 @@ from app.integrations.whatsapp.identity import (
     resolve_whatsapp_identity,
 )
 from app.tenancy.context import TenantContext, tenant_context
-from app.tenancy.resolver import resolve_tenant_by_phone_number_id, resolve_tenant_by_waba_id
+from app.tenancy.resolver import (
+    resolve_tenant_by_instagram_account_id,
+    resolve_tenant_by_phone_number_id,
+    resolve_tenant_by_waba_id,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +113,11 @@ async def _tenant_for(change: dict) -> TenantContext | None:
         return None
     field = change["field"]
     value = change.get("value") if isinstance(change.get("value"), dict) else {}
-    if field in TEMPLATE_FIELDS:
+    if field.startswith(INSTAGRAM_FIELD_PREFIX):
+        # Instagram rutea todo por la cuenta profesional del negocio.
+        account_id = change.get("entry_id")
+        context = await resolve_tenant_by_instagram_account_id(str(account_id)) if account_id else None
+    elif field in TEMPLATE_FIELDS:
         waba_id = change.get("entry_id")
         context = await resolve_tenant_by_waba_id(str(waba_id)) if waba_id else None
     elif field == ACCOUNT_FIELD:
@@ -505,6 +514,8 @@ FIELD_HANDLERS: dict[str, ChangeHandler] = {
     **{field: _template_change for field in TEMPLATE_FIELDS},
     "calls": _calls_change,
     ACCOUNT_FIELD: _account_change,
+    # DM de Instagram (docs/analisis/21-plan-canal-instagram.md).
+    INSTAGRAM_MESSAGING: instagram_messaging_change,
 }
 
 

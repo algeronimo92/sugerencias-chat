@@ -56,6 +56,7 @@ async def receive_provider_message(
     webhook_event_id: str | None,
     payload: dict | None = None,
     human_outbound: bool | None = None,
+    channel: str = "whatsapp",
 ) -> tuple[dict, bool]:
     """Guarda el mensaje si no existe. Devuelve ``(mensaje, creado)``.
 
@@ -75,7 +76,7 @@ async def receive_provider_message(
             message_type=message_type, message_subtype=message_subtype,
             provider_payload=provider_payload, content=content, sent_at=sent_at,
             quoted_wa_message_id=quoted_wa_message_id, webhook_event_id=webhook_event_id,
-            payload=payload,
+            payload=payload, channel=channel,
         )
         if not created and message_type != "unsupported" and _is_unavailable_notice(stored):
             filled = await ports.messages.fill_unavailable(
@@ -101,6 +102,7 @@ async def receive_provider_message(
                 chat_id=chat_id, message_id=stored["id"], wa_message_id=wa_message_id,
                 inbound=sender == "cliente",
                 conversational=message_type not in NON_CONVERSATIONAL_TYPES,
+                channel=channel,
             ))
             permission = accepted_call_permission(message_subtype, provider_payload) if sender == "cliente" else None
             if permission is not None:
