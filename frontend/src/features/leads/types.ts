@@ -75,7 +75,12 @@ export interface ChatFilters {
   unassigned: boolean
   /** Estado de la conversación; vacío, las dos. */
   conversation: '' | 'open' | 'closed'
+  /** Por dónde escribió el lead; vacío, cualquiera. */
+  channel: '' | LeadChannel
 }
+
+/** Canal por el que escribe un lead. */
+export type LeadChannel = 'whatsapp' | 'instagram'
 
 /** Orden de la lista: por último mensaje, o la cola de quienes esperan
  *  respuesta, del que más espera al que menos. */
@@ -100,6 +105,7 @@ export const EMPTY_CHAT_FILTERS: ChatFilters = {
   automationPaused: false,
   unassigned: false,
   conversation: '',
+  channel: '',
 }
 
 export interface LeadActivity {
@@ -115,6 +121,9 @@ export interface LeadActivity {
 
 export interface Chat {
   chat_id: string
+  /** Por dónde escribió el lead: los dos si se unió a mano el de WhatsApp
+   * con el de Instagram. Falta en datos de antes del canal (son de WhatsApp). */
+  channels?: LeadChannel[]
   phone: string | null
   /** Número informativo (llamadas, contacto alternativo), distinto del que
    * WhatsApp usa para mandar mensajes. Texto libre, sin verificación. */

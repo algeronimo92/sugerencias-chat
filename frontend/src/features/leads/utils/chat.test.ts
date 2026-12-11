@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Chat } from '../types'
-import { avatarInitial, displayName } from './chat'
+import { avatarInitial, channelsLabel, displayName, leadChannels } from './chat'
 
 const chat = (values: Partial<Chat>): Chat => ({
   chat_id: '7b08f4d9-855f-4718-b95f-9c021da52f77',
@@ -57,4 +57,10 @@ describe('identidad visible del contacto', () => {
     expect(avatarInitial(chat({ username: '@ana', name: '✨', phone: '51943663225' }))).toBe('A')
   })
 
+
+  it('dice por dónde escribe el lead, y WhatsApp si el dato no viene', () => {
+    expect(leadChannels(chat({}))).toEqual(['whatsapp'])
+    expect(channelsLabel(chat({ channels: ['instagram'] }))).toBe('Instagram')
+    expect(channelsLabel(chat({ channels: ['whatsapp', 'instagram'] }))).toBe('WhatsApp e Instagram')
+  })
 })

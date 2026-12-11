@@ -5883,6 +5883,8 @@ export interface components {
             last_automated_reply_at?: string | null;
             /** Tags */
             tags?: components["schemas"]["Tag"][];
+            /** Channels */
+            channels?: ("whatsapp" | "instagram")[];
             /**
              * Search Rank
              * @default 2
@@ -12350,6 +12352,7 @@ export interface operations {
                 automation_paused?: boolean;
                 unassigned?: boolean;
                 conversation?: string | null;
+                channel?: string | null;
             };
             header?: never;
             path?: never;
@@ -12430,6 +12433,7 @@ export interface operations {
                 automation_paused?: boolean;
                 unassigned?: boolean;
                 conversation?: string | null;
+                channel?: string | null;
             };
             header?: never;
             path?: never;
@@ -12493,6 +12497,7 @@ export interface operations {
                 automation_paused?: boolean;
                 unassigned?: boolean;
                 conversation?: string | null;
+                channel?: string | null;
             };
             header?: never;
             path?: never;

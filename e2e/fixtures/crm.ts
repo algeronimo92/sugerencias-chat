@@ -40,6 +40,7 @@ export function chat(overrides: Partial<Chat> = {}): Chat {
     chat_id: CHAT_ID,
     phone: CHAT_ID,
     secondary_phone: null,
+    channels: ['whatsapp'],
     username: null,
     name: 'Josefina Paredes',
     servicio_interes: 'HIFU 12D',

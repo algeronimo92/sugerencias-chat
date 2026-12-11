@@ -83,6 +83,7 @@ async def _lead_filters(
     automation_paused: bool = False,
     unassigned: bool = False,
     conversation: str | None = Query(default=None, pattern="^(open|closed)$"),
+    channel: str | None = Query(default=None, pattern="^(whatsapp|instagram)$"),
 ) -> LeadFilters:
     """Los filtros de la bandeja, iguales para la lista de chats y para la
     búsqueda por mensaje."""
@@ -107,6 +108,7 @@ async def _lead_filters(
         automation_paused=automation_paused,
         unassigned=unassigned,
         conversation=conversation,
+        channel=channel,
         owner_id=await seller_scope(user),
     )
 

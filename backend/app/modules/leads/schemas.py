@@ -67,6 +67,9 @@ class Chat(BaseModel):
     last_read_at: str | None = None
     last_automated_reply_at: str | None = None
     tags: list[Tag] = Field(default_factory=list)
+    # Por dónde escribió el lead. Los dos si se unió a mano el de WhatsApp
+    # con el de Instagram de la misma persona.
+    channels: list[Literal["whatsapp", "instagram"]] = Field(default_factory=lambda: ["whatsapp"])
     # Solo significativos con búsqueda activa. search_rank: 2 = match por
     # nombre/teléfono, 1 = por campos CRM, 0 = solo por un mensaje (en ese
     # caso matched_message trae el mensaje que contiene el término).

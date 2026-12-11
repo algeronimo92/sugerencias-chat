@@ -126,6 +126,7 @@ function filterParams(filters?: ChatFilters): Record<string, string> {
   if (filters?.automationPaused) params.automation_paused = 'true'
   if (filters?.unassigned) params.unassigned = 'true'
   if (filters?.conversation) params.conversation = filters.conversation
+  if (filters?.channel) params.channel = filters.channel
   return params
 }
 
