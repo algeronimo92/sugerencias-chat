@@ -22,7 +22,11 @@ export const appointmentKeys = {
   // ofrecen y si pueden salir.
   reminders: ['appointment-notice', 'reminders'] as const,
   // Aparte de `reminders`: guardar la configuración no cambia lo que ya salió.
-  reminderHistory: (page: number, pageSize: number) => ['appointment-reminder-history', page, pageSize] as const,
+  reminderHistoryAll: ['appointment-reminder-history'] as const,
+  reminderHistory: (page: number, pageSize: number, status: string | null = null) =>
+    ['appointment-reminder-history', page, pageSize, status] as const,
   // Moneda del negocio para el símbolo del adelanto: cambia casi nunca.
   businessCurrency: ['appointment-business-currency'] as const,
+  // Si las citas se envían al ERP: decide qué pide el formulario de cita.
+  erpConfig: ['appointment-erp-config'] as const,
 }

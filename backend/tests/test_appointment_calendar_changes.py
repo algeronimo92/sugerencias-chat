@@ -15,7 +15,7 @@ import pytest
 from app.modules.appointments.application import calendar_changes, calendar_template, commands, notice, reminders
 from app.modules.appointments.domain.calendar_change import suggested_treatment, title_changed
 from app.modules.appointments.domain.errors import NoCalendarChangePending
-from app.modules.appointments.domain.events import AppointmentCalendarChanged
+from app.modules.appointments.domain.events import AppointmentCalendarChanged, AppointmentCalendarEventMissing
 from app.modules.appointments.domain.reminders import CalendarEvent
 from tests.appointment_fakes import in_memory_appointments  # noqa: F401
 
@@ -164,3 +164,88 @@ async def test_a_calendar_put_back_as_the_crm_says_needs_no_confirmation(stored,
     world.calendar.events = [_event(appointment_id, "HIFU 12D - 45678912 - Ana Pérez Torres - Rosa Vendedora")]
     assert await reminders.send_due_reminders(_at(10, 13)) == {"sent": 1}
     assert (await world.repository.get(appointment_id))["calendar_change"] is None
+
+
+# --- Movida o borrada en el calendario (auditoría 19, M2) -------------------
+
+
+async def test_a_moved_event_moves_the_appointment_and_the_lead(stored, in_memory_appointments):
+    world = in_memory_appointments
+    appointment_id = await _setup(world, stored)
+    # El título es el que arma el CRM: solo cambió el día y la hora.
+    same = "HIFU 12D - 45678912 - Ana Pérez Torres - Rosa Vendedora"
+    world.calendar.events = [_event(appointment_id, same)]
+
+    await reminders.send_due_reminders(_at(9, 16))
+
+    row = await world.repository.get(appointment_id)
+    assert (row["fecha"], row["hora"]) == ("2026-12-10", "16:00")
+    [moved] = world.leads.moved
+    assert (moved["lead_id"], moved["previous"], moved["starts_at"]) == (
+        "lead-1", datetime(2026, 11, 19, 16, tzinfo=LIMA), _at(10, 16),
+    )
+    await reminders.send_due_reminders(_at(9, 16, 1))
+    assert len(world.leads.moved) == 1
+
+
+async def test_confirming_a_change_also_moves_the_lead(stored, in_memory_appointments):
+    world = in_memory_appointments
+    appointment_id = await _setup(world, stored)
+    world.calendar.events = [_event(appointment_id, CHANGED)]
+    await reminders.send_due_reminders(_at(9, 16))
+    assert world.leads.moved == []
+
+    await calendar_changes.confirm_calendar_change(appointment_id, tratamiento="Botox")
+
+    [moved] = world.leads.moved
+    assert moved["starts_at"] == _at(10, 16)
+
+
+async def test_a_held_reminder_goes_out_once_the_change_is_confirmed(stored, in_memory_appointments):
+    world = in_memory_appointments
+    appointment_id = await _setup(world, stored)
+    world.calendar.events = [_event(appointment_id, CHANGED)]
+    assert await reminders.send_due_reminders(_at(9, 16)) == {"skipped": 1}
+
+    await calendar_changes.confirm_calendar_change(appointment_id, tratamiento="Botox")
+
+    # El de un día antes estaba retenido: sale todavía, no se pierde (M1).
+    assert await reminders.send_due_reminders(_at(9, 16, 2)) == {"sent": 1}
+    [row] = world.reminders.rows
+    assert row["status"] == "sent"
+
+
+async def test_a_deleted_event_warns_once_and_comes_back_if_it_reappears(stored, in_memory_appointments):
+    world = in_memory_appointments
+    appointment_id = await _setup(world, stored)
+    await world.repository.record_integrations(appointment_id, calendar_event_id="evt-ana", fecha="2026-12-10")
+    world.repository.rows[appointment_id]["fecha"] = "2026-12-10"
+    world.calendar.events = []
+
+    await reminders.send_due_reminders(_at(9, 16))
+    await reminders.send_due_reminders(_at(9, 16, 1))
+
+    [missing] = world.of(AppointmentCalendarEventMissing)
+    assert (missing.appointment_id, missing.seller_name, missing.lead_id) == (appointment_id, "Rosa Vendedora", "lead-1")
+    assert world.calendar.lookups == ["evt-ana"]
+    assert (await world.repository.get(appointment_id))["calendar_event_missing_at"] == _at(9, 16)
+
+    world.calendar.events = [_event(appointment_id, "HIFU 12D - 45678912 - Ana Pérez Torres - Rosa Vendedora")]
+    await reminders.send_due_reminders(_at(9, 16, 2))
+    assert (await world.repository.get(appointment_id))["calendar_event_missing_at"] is None
+
+
+async def test_an_event_moved_out_of_the_window_is_followed_not_reported(stored, in_memory_appointments):
+    world = in_memory_appointments
+    appointment_id = await _setup(world, stored)
+    world.repository.rows[appointment_id].update(calendar_event_id="evt-ana", fecha="2026-12-10")
+    world.calendar.events = []
+    world.calendar.by_id["evt-ana"] = CalendarEvent(
+        id="evt-ana", starts_at=_at(20, 11), ends_at=_at(20, 12), summary="x", created_at=_at(1, 9),
+        appointment_id=appointment_id,
+    )
+
+    await reminders.send_due_reminders(_at(9, 16))
+
+    assert world.of(AppointmentCalendarEventMissing) == []
+    assert (await world.repository.get(appointment_id))["fecha"] == "2026-12-20"

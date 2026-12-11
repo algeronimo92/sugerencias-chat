@@ -77,32 +77,32 @@ export function StageLeadList({
       {/* Con selección, esta fila pasa a decir cuántos hay y cómo cancelar,
           como en la bandeja de chats; las acciones van en la barra de abajo.
           La casilla se alinea con las de las filas. */}
-      <header style={stageColorStyle(stage.color)} className={`flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-wa-border pr-4 sm:pr-6 md:pl-6 dark:border-wa-border-dark ${
-        selectedCount > 0 ? 'bg-wa-primary-strong/5 dark:bg-wa-primary/10' : 'bg-wa-panel dark:bg-wa-panel-dark'
-      }`}>
+      <header style={stageColorStyle(stage.color)} className={`flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-line pr-4 sm:pr-6 md:pl-6 ${
+ selectedCount > 0 ? 'bg-accent-strong/5 dark:bg-accent/10' : 'bg-surface'
+ }`}>
         {chats.length > 0 && (
           <button
             type="button"
             onClick={() => onSelectMany(chats.map((chat) => chat.chat_id), !allVisibleSelected)}
             aria-label={allVisibleSelected ? 'Quitar selección de esta página' : chats.length === total ? 'Seleccionar todos' : `Seleccionar los ${chats.length} de esta página`}
             aria-pressed={allVisibleSelected ? true : selectedCount > 0 ? 'mixed' : false}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
           >
-            <span className={`flex h-5 w-5 items-center justify-center rounded border ${selectedCount > 0 ? 'border-wa-primary-strong bg-wa-primary-strong text-white' : 'border-wa-muted bg-wa-panel dark:border-wa-muted-dark dark:bg-wa-head-dark'}`}>
+            <span className={`flex h-5 w-5 items-center justify-center rounded border ${selectedCount > 0 ? 'border-accent-strong bg-accent-strong text-white' : 'border-fg-muted bg-surface dark:bg-surface-raised'}`}>
               {allVisibleSelected ? <Check className="h-3 w-3" aria-hidden="true" /> : selectedCount > 0 && <Minus className="h-3 w-3" aria-hidden="true" />}
             </span>
           </button>
         )}
         {selectedCount > 0 ? (
           <>
-            <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark" role="status">
+            <p className="text-sm font-semibold text-fg " role="status">
               {selectedCount} seleccionado{selectedCount === 1 ? '' : 's'}
             </p>
             <h2 id="stage-list-title" className="sr-only">{stage.name}</h2>
             <button
               type="button"
               onClick={onClearSelection}
-              className="ml-auto flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm font-medium text-wa-muted hover:bg-wa-hover hover:text-wa-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong dark:text-wa-muted-dark dark:hover:bg-wa-hover-dark dark:hover:text-wa-text-dark"
+              className="ml-auto flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-sm font-medium text-fg-muted hover:bg-subtle hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong "
             >
               <X className="h-4 w-4" aria-hidden="true" /> Cancelar
             </button>
@@ -110,36 +110,36 @@ export function StageLeadList({
         ) : (
           <>
             <span className={`h-3 w-3 shrink-0 rounded-full ${STAGE_DOT_CLASS} ${chats.length > 0 ? '' : 'ml-4 md:ml-0'}`} aria-hidden="true" />
-            <h2 id="stage-list-title" className="text-base font-semibold text-wa-text dark:text-wa-text-dark">
+            <h2 id="stage-list-title" className="text-base font-semibold text-fg ">
               {stage.name}
-              {!stage.is_active && <span className="ml-1.5 text-xs font-normal text-wa-muted dark:text-wa-muted-dark">(inactiva)</span>}
+              {!stage.is_active && <span className="ml-1.5 text-xs font-normal text-fg-muted ">(inactiva)</span>}
             </h2>
-            <span className="text-sm text-wa-muted dark:text-wa-muted-dark">
+            <span className="text-sm text-fg-muted ">
               {total} {total === 1 ? 'lead' : 'leads'}
             </span>
-            {stage.description && <p className="ml-auto hidden max-w-md truncate text-xs text-wa-muted lg:block dark:text-wa-muted-dark" title={stage.description}>{stage.description}</p>}
+            {stage.description && <p className="ml-auto hidden max-w-md truncate text-xs text-fg-muted lg:block " title={stage.description}>{stage.description}</p>}
           </>
         )}
       </header>
 
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto" aria-busy={isFetching && !fromSnapshot}>
         {isLoadingPage ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-sm text-wa-muted dark:text-wa-muted-dark" role="status">
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-fg-muted " role="status">
             <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Cargando leads…
           </div>
         ) : isError && chats.length === 0 ? (
-          <div role="alert" className="m-4 flex flex-col items-center gap-3 rounded-lg border border-red-500/30 px-4 py-8 text-center text-sm text-red-700 sm:m-6 dark:text-red-300">
+          <div role="alert" className="m-4 flex flex-col items-center gap-3 rounded-lg border border-danger/30 px-4 py-8 text-center text-sm text-danger-fg sm:m-6">
             No se pudo cargar esta página.
-            <button type="button" onClick={() => void refetch()} className="min-h-9 rounded-md border border-wa-border px-3 font-medium text-wa-text hover:bg-wa-hover dark:border-wa-border-dark dark:text-wa-text-dark dark:hover:bg-wa-hover-dark">
+            <button type="button" onClick={() => void refetch()} className="min-h-9 rounded-md border border-line px-3 font-medium text-fg hover:bg-subtle ">
               Reintentar
             </button>
           </div>
         ) : chats.length === 0 ? (
-          <div className="m-4 rounded-lg border border-dashed border-wa-border px-4 py-10 text-center text-sm text-wa-muted sm:m-6 dark:border-wa-border-dark dark:text-wa-muted-dark">
+          <div className="m-4 rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-fg-muted sm:m-6 ">
             {search ? 'Sin coincidencias en esta etapa.' : 'Ningún lead en esta etapa todavía.'}
           </div>
         ) : (
-          <ul aria-label={`Leads en ${stage.name}`} className={`bg-wa-panel transition-opacity dark:bg-wa-panel-dark ${isFetching && !fromSnapshot ? 'opacity-60' : ''}`}>
+          <ul aria-label={`Leads en ${stage.name}`} className={`bg-surface transition-opacity ${isFetching && !fromSnapshot ? 'opacity-60' : ''}`}>
             {chats.map((chat) => (
               <LeadRow
                 key={chat.chat_id}

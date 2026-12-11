@@ -10,7 +10,6 @@ from fastapi import HTTPException
 
 from app.modules.appointments import api as appointments
 from app.modules.appointments.application import calendar_template, commands
-from app.modules.appointments.domain.appointment import SyncResult
 from app.modules.appointments.domain.errors import (
     AppointmentNotFound,
     CalendarNotConfigured,
@@ -66,30 +65,10 @@ async def test_calendar_error_does_not_lose_local_appointment(dependencies):
 
     result = await appointments.post_appointment(_body(), SELLER)
 
-    assert dependencies.repository.order == ["saved", "calendar", "n8n"]
+    assert dependencies.repository.order == ["saved", "calendar"]
     assert result["success"] is True
     assert result["appointment"]["status"] == "created_with_errors"
     assert result["integrationErrors"] == ["Google no disponible"]
-
-
-async def test_n8n_failure_is_reported_after_local_commit(dependencies):
-    dependencies.sync.result = SyncResult(configured=True, error="No se pudo sincronizar con n8n: sin conexión")
-
-    result = await appointments.post_appointment(_body(), SELLER)
-
-    assert dependencies.repository.order[0] == "saved"
-    assert result["success"] is True
-    assert result["appointment"]["status"] == "created_with_errors"
-    assert "n8n" in result["integrationErrors"][0]
-
-
-async def test_a_duplicate_reported_by_n8n_is_kept_as_such(dependencies):
-    dependencies.sync.result = SyncResult(configured=True, payload={"success": True, "citaDuplicada": True, "message": "Ya existía"})
-
-    result = await appointments.post_appointment(_body(), SELLER)
-
-    assert result["appointment"]["status"] == "duplicate"
-    assert result["message"] == "Ya existía"
 
 
 async def test_a_test_appointment_skips_the_calendar_and_announces_nothing(dependencies):
@@ -99,7 +78,6 @@ async def test_a_test_appointment_skips_the_calendar_and_announces_nothing(depen
 
     assert dependencies.calendar.calls == []
     assert result["calendarSyncStatus"] == "skipped"
-    assert dependencies.sync.submitted[0]["form"]["formMode"] == "test"
     assert dependencies.published == []
 
 
@@ -152,7 +130,6 @@ async def test_a_retry_returns_the_saved_appointment_without_repeating_anything(
     assert retry["success"] is True
     assert len(dependencies.repository.rows) == 1
     assert len(dependencies.calendar.calls) == 1
-    assert len(dependencies.sync.submitted) == 1
     assert len(dependencies.of(AppointmentCreated)) == 1
     assert len(dependencies.leads.created) == 1
 
@@ -186,7 +163,7 @@ def _stored_values() -> dict:
         "telefono": "987654321", "tratamiento": "Consulta", "detalle": "", "fecha": "2026-10-01",
         "hora": "10:00", "vendedor": "Antonella", "adelanto": 0, "duration_minutes": 60,
         "custom_fields": {}, "comprobante_filename": None, "test_mode": False, "status": "created",
-        "n8n_status": None, "message": "Cita guardada en la app", "event_link": None,
+        "message": "Cita guardada en la app", "event_link": None,
         "calendar_sync_status": "pending",
     }
 
@@ -202,7 +179,7 @@ async def _stored(world, **values):
         "telefono": "987654321", "tratamiento": "Consulta", "detalle": "", "fecha": "2026-10-01",
         "hora": "10:00", "vendedor": "Antonella", "adelanto": 0, "duration_minutes": 60,
         "custom_fields": {}, "comprobante_filename": None, "test_mode": False, "status": "created",
-        "n8n_status": None, "message": None, "event_link": None, **values,
+        "message": None, "event_link": None, **values,
     })
     return stored["id"]
 
@@ -276,3 +253,45 @@ async def test_dismissed_appointment_is_not_sent_to_the_calendar(dependencies):
         await appointments.sync_appointment_calendar(appointment_id, SELLER)
 
     assert dependencies.calendar.calls == []
+
+
+async def test_dismissing_clears_the_lead_next_appointment_and_its_pending_sale(dependencies):
+    """La cita 374 se desestimó y su compra igual llegó a Meta; el lead
+    seguía mostrando la cita (auditoría 19, M5)."""
+    appointment_id = await _stored(dependencies, lead_id="lead-1", calendar_sync_status="not_configured")
+
+    await appointments.dismiss_appointment(appointment_id, AppointmentDismiss(), ADMIN)
+
+    [moved] = dependencies.leads.moved
+    assert (moved["lead_id"], moved["starts_at"]) == ("lead-1", None)
+    assert moved["previous"].isoformat() == "2026-10-01T10:00:00-05:00"
+    assert dependencies.leads.withdrawn == [("lead-1", appointment_id)]
+
+
+async def test_a_seller_cannot_dismiss_an_appointment_of_a_lead_they_do_not_see(dependencies, monkeypatch):
+    appointment_id = await _stored(dependencies, lead_id="ajeno", calendar_sync_status="not_configured")
+    monkeypatch.setattr(appointments, "seller_scope", AsyncMock(return_value=SELLER.id))
+    monkeypatch.setattr(appointments, "get_appointment", dependencies.repository.get)
+    monkeypatch.setattr(appointments, "ensure_lead_visible", AsyncMock(side_effect=HTTPException(404, "Lead no encontrado")))
+
+    for action in (
+        lambda: appointments.dismiss_appointment(appointment_id, AppointmentDismiss(), SELLER),
+        lambda: appointments.restore_appointment(appointment_id, SELLER),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            await action()
+        assert exc.value.status_code == 404
+    assert (await dependencies.repository.get(appointment_id)).get("dismissed_at") is None
+
+
+async def test_an_appointment_whose_event_was_deleted_can_be_synced_again(dependencies):
+    appointment_id = await _stored(
+        dependencies, calendar_sync_status="synced", calendar_event_id="borrado",
+        calendar_event_missing_at="2026-12-03T15:00:00Z",
+    )
+    dependencies.calendar.result = {"status": "synced", "event_id": "nuevo", "event_link": "https://cal/nuevo", "error": None}
+
+    result = await appointments.sync_appointment_calendar(appointment_id, SELLER)
+
+    assert (result["calendar_event_id"], result["calendar_event_missing_at"]) == ("nuevo", None)
+    assert dependencies.calendar.reused == [True]

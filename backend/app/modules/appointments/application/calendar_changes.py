@@ -12,20 +12,26 @@ alguien confirma el servicio que tiene de verdad.
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, tzinfo
 
 from app.db.uow import collect, unit_of_work
 from app.modules.appointments.application.calendar_template import title_renderer
 from app.modules.appointments.application.ports import appointment_ports
-from app.modules.appointments.domain.calendar_change import suggested_treatment, title_changed
-from app.modules.appointments.domain.errors import AppointmentNotFound, NoCalendarChangePending
-from app.modules.appointments.domain.events import AppointmentCalendarChanged
+from app.modules.appointments.domain.calendar_change import PENDING_REASON, suggested_treatment, title_changed
+from app.modules.appointments.domain.errors import AppointmentNotFound, CalendarUnavailable, NoCalendarChangePending
+from app.modules.appointments.domain.events import AppointmentCalendarChanged, AppointmentCalendarEventMissing
 from app.modules.appointments.domain.reminders import CalendarEvent
 from app.modules.platform.public import business_timezone
 
 logger = logging.getLogger(__name__)
 
-PENDING_REASON = "La cita se cambió en el calendario: confirma el cambio en el CRM"
+
+def appointment_start(appointment: dict, tz: tzinfo) -> datetime | None:
+    """El inicio que la cita tiene guardado, en la zona del negocio."""
+    try:
+        return datetime.fromisoformat(f"{appointment['fecha']}T{str(appointment['hora']).strip()}").replace(tzinfo=tz)
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def scheduled(appointment: dict, event: CalendarEvent) -> dict:
@@ -60,6 +66,7 @@ async def review_calendar_changes(events: list[CalendarEvent], now: datetime) ->
     ports = appointment_ports()
     appointments = await ports.repository.get_many(ids)
     _template, render_title = await title_renderer()
+    tz = await business_timezone()
     pending: set[int] = set()
     for event in events:
         appointment = appointments.get(event.appointment_id) if event.appointment_id is not None else None
@@ -68,9 +75,13 @@ async def review_calendar_changes(events: list[CalendarEvent], now: datetime) ->
         changed = title_changed(
             event.summary, render_title(scheduled(appointment, event)), appointment.get("calendar_confirmed_summary"),
         )
+        if appointment.get("calendar_event_missing_at"):
+            # Se había dado por borrado y volvió a aparecer.
+            await ports.repository.clear_event_missing(appointment["id"])
         if not changed:
             if appointment.get("calendar_change") is not None:
                 await ports.repository.clear_calendar_change(appointment["id"])
+            await follow_the_calendar(appointment, event.starts_at, tz)
             continue
         pending.add(appointment["id"])
         async with unit_of_work():
@@ -81,12 +92,74 @@ async def review_calendar_changes(events: list[CalendarEvent], now: datetime) ->
                 title, text = _announcement(appointment, event.summary)
                 collect(AppointmentCalendarChanged(
                     appointment_id=appointment["id"], created_by_user_id=appointment["created_by_user_id"],
-                    seller_name=appointment.get("vendedor") or "", title=title, text=text,
+                    seller_name=appointment.get("vendedor") or "", seller_user_id=appointment.get("vendedor_user_id"),
+                    title=title, text=text,
                     lead_id=appointment.get("lead_id"),
                 ))
         if is_new:
             logger.info("La cita %s se cambió en el calendario: «%s»", appointment["id"], event.summary)
     return pending
+
+
+async def follow_the_calendar(appointment: dict, starts_at: datetime, tz: tzinfo) -> None:
+    """Si el evento se movió de día u hora sin cambiar de servicio, la cita y
+    la próxima cita del lead toman la hora nueva. Antes solo el recordatorio
+    la usaba: la agenda, el panel y la ficha seguían con la fecha vieja
+    (auditoría 19, M2)."""
+    previous = appointment_start(appointment, tz)
+    starts_at = starts_at.astimezone(tz)
+    if previous is None or previous == starts_at:
+        return
+    ports = appointment_ports()
+    async with unit_of_work():
+        await ports.repository.reschedule(appointment["id"], fecha=starts_at.date(), hora=starts_at.strftime("%H:%M"))
+        if appointment.get("lead_id"):
+            await ports.leads.move_next_appointment(
+                appointment["lead_id"], appointment_id=appointment["id"], previous=previous, starts_at=starts_at,
+            )
+    logger.info("La cita %s se movió en el calendario a %s", appointment["id"], starts_at.isoformat())
+
+
+def _missing_announcement(appointment: dict) -> tuple[str, str]:
+    name = appointment.get("nombre_completo") or "Una cita"
+    return (
+        "Cita borrada del calendario",
+        f"{name}: su evento ya no está en Google Calendar y no recibirá recordatorios. "
+        "Desestímala si se canceló o vuelve a sincronizarla.",
+    )
+
+
+async def review_missing_events(events: list[CalendarEvent], now: datetime, until: datetime) -> None:
+    """Las citas vigentes de la ventana cuyo evento no vino en la lectura.
+    Se pregunta por cada una a Google: si se movió fuera de la ventana, la
+    cita la sigue; si se borró, se avisa una vez. Antes la cita seguía en la
+    agenda sin recordatorios y nadie se enteraba."""
+    ports = appointment_ports()
+    tz = await business_timezone()
+    present = {event.id for event in events}
+    candidates = await ports.repository.synced_between(now.astimezone(tz).date(), until.astimezone(tz).date())
+    for appointment in candidates:
+        start = appointment_start(appointment, tz)
+        if appointment["calendar_event_id"] in present or start is None or start <= now:
+            continue
+        try:
+            event = await ports.calendar.find_event(appointment["calendar_event_id"])
+        except CalendarUnavailable as exc:
+            logger.warning("No se pudo comprobar el evento de la cita %s: %s", appointment["id"], exc)
+            return
+        if event is not None:
+            await follow_the_calendar(appointment, event.starts_at, tz)
+            continue
+        async with unit_of_work():
+            if await ports.repository.flag_event_missing(appointment["id"], at=now):
+                title, text = _missing_announcement(appointment)
+                collect(AppointmentCalendarEventMissing(
+                    appointment_id=appointment["id"], created_by_user_id=appointment["created_by_user_id"],
+                    seller_name=appointment.get("vendedor") or "", seller_user_id=appointment.get("vendedor_user_id"),
+                    title=title, text=text,
+                    lead_id=appointment.get("lead_id"),
+                ))
+        logger.info("El evento de la cita %s se borró del calendario", appointment["id"])
 
 
 async def with_suggestion(appointment: dict) -> dict:
@@ -127,10 +200,18 @@ async def confirm_calendar_change(appointment_id: int, *, tratamiento: str) -> d
     change = appointment.get("calendar_change")
     if change is None:
         raise NoCalendarChangePending()
-    fecha, hora = _local_start(change.get("starts_at"), await business_timezone())
-    updated = await ports.repository.confirm_calendar_change(
-        appointment_id, tratamiento=" ".join(tratamiento.split()), fecha=fecha, hora=hora,
-    )
-    if updated is None:
-        raise NoCalendarChangePending()
+    tz = await business_timezone()
+    fecha, hora = _local_start(change.get("starts_at"), tz)
+    async with unit_of_work():
+        updated = await ports.repository.confirm_calendar_change(
+            appointment_id, tratamiento=" ".join(tratamiento.split()), fecha=fecha, hora=hora,
+        )
+        if updated is None:
+            raise NoCalendarChangePending()
+        previous, starts_at = appointment_start(appointment, tz), appointment_start(updated, tz)
+        if updated.get("lead_id") and previous != starts_at:
+            # La ficha del lead también pasa a la fecha confirmada.
+            await ports.leads.move_next_appointment(
+                updated["lead_id"], appointment_id=appointment_id, previous=previous, starts_at=starts_at,
+            )
     return updated

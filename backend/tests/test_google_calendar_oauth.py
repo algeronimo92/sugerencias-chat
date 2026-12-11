@@ -265,10 +265,8 @@ async def test_event_uses_the_business_title_and_description(monkeypatch):
         sent.update(json.loads(request.content))
         return google.httpx.Response(200, json={"id": "ev-1", "htmlLink": "https://cal/ev-1"})
 
-    real_client = google.httpx.AsyncClient
     monkeypatch.setattr(
-        google.httpx, "AsyncClient",
-        lambda **kwargs: real_client(transport=google.httpx.MockTransport(handler)),
+        google, "_http_client", google.httpx.AsyncClient(transport=google.httpx.MockTransport(handler)),
     )
     monkeypatch.setattr(google, "calendar_configuration", AsyncMock(return_value={
         "google_calendar_enabled": "true",
@@ -288,3 +286,87 @@ async def test_event_uses_the_business_title_and_description(monkeypatch):
     assert result["status"] == "synced"
     assert sent["summary"] == "Limpieza - Ana"
     assert sent["description"] == "Tel: 999"
+
+
+def _calendar(monkeypatch, handler) -> None:
+    monkeypatch.setattr(
+        google, "_http_client", google.httpx.AsyncClient(transport=google.httpx.MockTransport(handler)),
+    )
+    monkeypatch.setattr(google, "calendar_configuration", AsyncMock(return_value={
+        "google_calendar_enabled": "true", "google_calendar_id": "agenda@group.calendar.google.com",
+        "google_calendar_client_id": "cid", "google_calendar_client_secret": "secret",
+        "google_calendar_refresh_token": "refresh", "business_timezone": "America/Lima",
+    }))
+
+
+async def test_a_sync_retry_reuses_the_event_google_already_created(monkeypatch):
+    """La respuesta de Google se perdió y el CRM no guardó el evento: volver a
+    sincronizar lo duplicaba (auditoría 19, M7)."""
+    calls: list[tuple[str, dict]] = []
+
+    def handler(request):
+        if request.url.host == "oauth2.googleapis.com":
+            return google.httpx.Response(200, json={"access_token": "tok"})
+        calls.append((request.method, dict(request.url.params)))
+        return google.httpx.Response(200, json={"items": [{"id": "ev-1", "htmlLink": "https://cal/ev-1"}]})
+
+    _calendar(monkeypatch, handler)
+    result = await google.create_google_event(
+        {"id": 7, "fecha": "2026-11-10", "hora": "10:00"}, title="t", description="d", reuse_existing=True,
+    )
+
+    assert (result["status"], result["event_id"]) == ("synced", "ev-1")
+    [(method, params)] = calls
+    assert (method, params["privateExtendedProperty"]) == ("GET", "crmAppointmentId=7")
+
+
+async def test_a_deleted_event_reads_as_missing(monkeypatch):
+    def handler(request):
+        if request.url.host == "oauth2.googleapis.com":
+            return google.httpx.Response(200, json={"access_token": "tok"})
+        if request.url.path.endswith("/borrado"):
+            return google.httpx.Response(404, json={"error": {"message": "Not Found"}})
+        if request.url.path.endswith("/cancelado"):
+            return google.httpx.Response(200, json={"id": "cancelado", "status": "cancelled"})
+        return google.httpx.Response(200, json={
+            "id": "vivo", "summary": "Botox", "start": {"dateTime": "2026-12-10T16:00:00-05:00"},
+            "end": {"dateTime": "2026-12-10T17:00:00-05:00"},
+        })
+
+    _calendar(monkeypatch, handler)
+    assert await google.find_google_event("borrado") is None
+    assert await google.find_google_event("cancelado") is None
+    assert (await google.find_google_event("vivo"))["summary"] == "Botox"
+
+
+async def test_calls_to_google_reuse_one_client_per_process(monkeypatch):
+    # Antes cada llamada abría su propio cliente: el ciclo de recordatorios
+    # pagaba DNS, TCP y TLS contra Google cada minuto por negocio.
+    created = []
+    real_client = google.httpx.AsyncClient
+
+    def handler(request):
+        if request.url.host == "oauth2.googleapis.com":
+            return google.httpx.Response(200, json={"access_token": "tok"})
+        return google.httpx.Response(200, json={"items": []})
+
+    def counting_client(**kwargs):
+        created.append(kwargs)
+        return real_client(transport=google.httpx.MockTransport(handler))
+
+    monkeypatch.setattr(google, "_http_client", None)
+    monkeypatch.setattr(google.httpx, "AsyncClient", counting_client)
+    monkeypatch.setattr(google, "calendar_configuration", AsyncMock(return_value={
+        "google_calendar_enabled": "true", "google_calendar_id": "agenda@group.calendar.google.com",
+        "google_calendar_client_id": "cid", "google_calendar_client_secret": "secret",
+        "google_calendar_refresh_token": "refresh", "business_timezone": "America/Lima",
+    }))
+
+    for _ in range(2):
+        await google.create_google_event(
+            {"id": 7, "fecha": "2026-11-10", "hora": "10:00"}, title="t", description="d", reuse_existing=True,
+        )
+
+    assert len(created) == 1
+    await google.close_google_client()
+    assert google._http_client is None

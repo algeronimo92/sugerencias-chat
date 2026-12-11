@@ -33,7 +33,7 @@ interface Props {
 
 function SectionTitle({ id, title, count }: { id: string; title: string; count: string | null }) {
   return (
-    <h2 id={id} className="flex items-baseline gap-1.5 px-5 pb-1 pt-3 text-xs font-semibold text-wa-muted dark:text-wa-muted-dark">
+    <h2 id={id} className="flex items-baseline gap-1.5 px-5 pb-1 pt-3 text-xs font-semibold text-fg-muted ">
       {title}
       {count && <span className="font-normal tabular-nums">· {count}</span>}
     </h2>
@@ -56,7 +56,7 @@ function RowsSkeleton({ rows }: { rows: number }) {
   )
 }
 
-const LINK_CLASS = 'mx-5 my-1 rounded-md py-1.5 text-xs font-semibold text-wa-primary-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-wa-primary/50 disabled:opacity-60 dark:text-wa-primary'
+const LINK_CLASS = 'mx-5 my-1 rounded-md py-1.5 text-xs font-semibold text-accent-strong outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-60 dark:text-accent'
 
 /**
  * Resultados del buscador de la bandeja en dos secciones, como WhatsApp:
@@ -131,7 +131,7 @@ export function ChatSearchResults({
           <SectionTitle id={contactsId} title="Contactos" count={isLoadingContacts ? null : String(contactCount)} />
           {isLoadingContacts && <RowsSkeleton rows={2} />}
           {contactsError && (
-            <p className="px-5 py-2 text-xs text-red-600 dark:text-red-400">No se pudieron cargar los contactos.</p>
+            <p className="px-5 py-2 text-xs text-danger-fg">No se pudieron cargar los contactos.</p>
           )}
           {visibleContacts.map(chat => (
             <ChatItem
@@ -174,7 +174,7 @@ export function ChatSearchResults({
           />
           {isLoadingMessages && <RowsSkeleton rows={4} />}
           {messages.isError && hits.length === 0 && (
-            <p className="flex items-center gap-2 px-5 py-2 text-xs text-red-600 dark:text-red-400">
+            <p className="flex items-center gap-2 px-5 py-2 text-xs text-danger-fg">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               No se pudieron buscar los mensajes.
               <button type="button" className="font-semibold underline hover:no-underline" onClick={() => void messages.refetch()}>
@@ -183,7 +183,7 @@ export function ChatSearchResults({
             </p>
           )}
           {!isLoadingMessages && !messages.isError && hits.length === 0 && (
-            <p className="px-5 py-2 text-xs text-wa-muted dark:text-wa-muted-dark">Ningún mensaje contiene esas palabras.</p>
+            <p className="px-5 py-2 text-xs text-fg-muted ">Ningún mensaje contiene esas palabras.</p>
           )}
           {hits.map(hit => (
             <MessageSearchRow
@@ -195,7 +195,7 @@ export function ChatSearchResults({
             />
           ))}
           {isFetchNextPageError && (
-            <p className="flex items-center justify-center gap-2 py-3 text-xs text-red-600 dark:text-red-400">
+            <p className="flex items-center justify-center gap-2 py-3 text-xs text-danger-fg">
               <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
               Error al cargar más mensajes.
               <button type="button" className="font-semibold underline hover:no-underline" onClick={() => void fetchNextPage()}>
@@ -204,7 +204,7 @@ export function ChatSearchResults({
             </p>
           )}
           <div ref={sentinelRef} className="flex h-8 items-center justify-center">
-            {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin text-wa-muted/60 dark:text-wa-muted-dark/60" aria-label="Cargando más mensajes" />}
+            {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin text-fg-muted/60 " aria-label="Cargando más mensajes" />}
           </div>
         </section>
       )}

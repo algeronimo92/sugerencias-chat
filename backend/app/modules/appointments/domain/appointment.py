@@ -1,13 +1,12 @@
-"""Una cita: lo que se pidió, lo que se le manda a n8n y en qué estado queda
-según cómo respondieron las integraciones.
+"""Una cita: lo que se pidió y en qué estado queda según cómo respondió el
+calendario.
 
-La cita local es la fuente de verdad. Google Calendar y n8n son extras: si
-fallan, la cita igual queda guardada y el error se informa junto a ella.
+La cita local es la fuente de verdad. Google Calendar es un extra: si falla,
+la cita igual queda guardada y el error se informa junto a ella.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, tzinfo
 from typing import Any
@@ -32,9 +31,18 @@ class AppointmentRequest:
     duration_minutes: int = 60
     custom_fields: dict[str, Any] = field(default_factory=dict)
     comprobante_filename: str | None = None
+    # Dónde quedó guardado el archivo (``/media/...``); None si no trajo.
+    comprobante_url: str | None = None
     test_mode: bool = False
     # El mismo en cada reintento de guardar esta cita (ver ``Appointment``).
     client_request_id: str | None = None
+    # Solo cuentan con el envío de citas al ERP activo (erp_sync.py).
+    # ``package_id`` es el paquete que eligió el vendedor en el catálogo del
+    # CRM; ``erp_package_id`` y ``package_name`` son ese paquete ya resuelto.
+    package_id: int | None = None
+    payment_method: str | None = None
+    erp_package_id: str | None = None
+    package_name: str | None = None
 
     @property
     def effective_dni(self) -> str:
@@ -67,9 +75,9 @@ class AppointmentRequest:
         except ValueError:
             return None
 
-    def record(self, *, created_by_user_id: int, lead_id: str | None) -> dict:
+    def record(self, *, created_by_user_id: int, lead_id: str | None, erp_active: bool = False) -> dict:
         """Los valores con los que se guarda la cita, antes de cualquier
-        integración."""
+        integración. ``erp_active``: el negocio manda sus citas al ERP."""
         return {
             "created_by_user_id": created_by_user_id,
             "lead_id": lead_id,
@@ -85,33 +93,21 @@ class AppointmentRequest:
             "duration_minutes": self.duration_minutes,
             "custom_fields": self.custom_fields,
             "comprobante_filename": self.comprobante_filename,
+            "comprobante_url": self.comprobante_url,
             "test_mode": self.test_mode,
             "status": "created",
-            "n8n_status": None,
             "message": "Cita guardada en la app",
             "event_link": None,
             "calendar_sync_status": "skipped" if self.test_mode else "pending",
             "client_request_id": self.client_request_id,
+            "payment_method": self.payment_method,
+            "erp_package_id": self.erp_package_id,
+            "package_name": self.package_name,
+            "erp_sync_status": (
+                "skipped" if self.test_mode else "pending" if erp_active else "not_configured"
+            ),
         }
 
-    def n8n_form(self) -> dict:
-        """El formulario que espera el workflow de citas de n8n (los nombres
-        de campo son los del Form Trigger original). Cada campo personalizado
-        viaja además como un campo propio con su clave, para que el workflow
-        lo lea sin tener que parsear ``CamposPersonalizados``."""
-        form = {
-            "Nombre completo": self.nombre_completo, "DNI": self.effective_dni,
-            "Telefono": self.telefono, "Tratamiento": self.tratamiento,
-            "Detalle": self.detalle, "Fecha": self.fecha, "Hora": self.hora,
-            "Vendedor": self.vendedor, "Adelanto": str(self.effective_adelanto),
-            "DuracionMinutos": str(self.duration_minutes),
-            "CamposPersonalizados": json.dumps(self.custom_fields, ensure_ascii=False),
-            "formMode": "test" if self.test_mode else "production",
-        }
-        for key, value in self.custom_fields.items():
-            if key not in form:
-                form[key] = _form_value(value)
-        return form
 
 
 @dataclass(frozen=True)
@@ -129,28 +125,7 @@ CUSTOM_DNI_KEY = "dni"
 CUSTOM_ADELANTO_KEY = "adelanto"
 
 
-def _form_value(value: Any) -> str:
-    """Un valor de campo personalizado como texto de formulario."""
-    if value is None:
-        return ""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, (list, dict)):
-        return json.dumps(value, ensure_ascii=False)
-    return str(value)
-
-
 SKIPPED_CALENDAR = {"status": "skipped", "event_id": None, "event_link": None, "error": None}
-
-
-@dataclass(frozen=True)
-class SyncResult:
-    """Lo que respondió el sincronizador externo (n8n). ``configured`` es
-    False cuando el negocio no tiene webhook: la cita queda solo en la app."""
-
-    configured: bool
-    payload: dict = field(default_factory=lambda: {"success": True})
-    error: str | None = None
 
 
 @dataclass(frozen=True)
@@ -158,31 +133,20 @@ class AppointmentOutcome:
     status: str
     message: str
     event_link: str | None
-    n8n_status: str | None
-    payload: dict
     integration_errors: list[str]
 
 
-def outcome(calendar: dict, sync: SyncResult, stored_event_link: str | None) -> AppointmentOutcome:
-    errors: list[str] = []
-    if calendar["status"] == "error":
-        errors.append(calendar["error"])
-    payload = dict(sync.payload)
-    if not sync.configured:
-        payload["message"] = "Cita guardada en el calendario de la app."
-    if sync.error:
-        errors.append(sync.error)
-    status = "duplicate" if payload.get("citaDuplicada") else "created_with_errors" if errors else "created"
-    message = (
-        "Cita guardada; " + " ".join(errors)
-        if errors else payload.get("message") or "Cita guardada correctamente"
-    )
+def outcome(calendar: dict, stored_event_link: str | None, erp: dict | None = None) -> AppointmentOutcome:
+    """Cómo quedó la cita según el calendario. Sin calendario conectado la
+    cita queda solo en la app, sin error."""
+    errors = [calendar["error"]] if calendar["status"] == "error" else []
+    if erp is not None and erp["status"] == "error":
+        errors.append(f"ERP: {erp['error']}")
+    message = "Cita guardada; " + " ".join(errors) if errors else "Cita guardada en el calendario de la app."
     return AppointmentOutcome(
-        status=status,
+        status="created_with_errors" if errors else "created",
         message=message,
-        event_link=stored_event_link or payload.get("eventLink"),
-        n8n_status=payload.get("status"),
-        payload=payload,
+        event_link=stored_event_link,
         integration_errors=errors,
     )
 

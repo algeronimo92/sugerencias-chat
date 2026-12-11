@@ -89,3 +89,14 @@ async def mark(event_id: int, **values) -> None:
         await session.execute(
             update(MetaConversionEvent).where(MetaConversionEvent.id == event_id).values(**values)
         )
+
+
+async def skip_pending(event_key: str, reason: str) -> bool:
+    """Deja sin mandar un evento que todavía no salió. True si había uno."""
+    async with session_scope() as session:
+        result = await session.execute(
+            update(MetaConversionEvent)
+            .where(MetaConversionEvent.event_key == event_key, MetaConversionEvent.status == "pending")
+            .values(status="skipped", skip_reason=reason)
+        )
+    return bool(result.rowcount)

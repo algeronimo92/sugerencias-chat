@@ -33,11 +33,18 @@ class Appointment(Base):
     fecha: Mapped[date] = mapped_column(Date)
     hora: Mapped[str] = mapped_column(Text)
     vendedor: Mapped[str] = mapped_column(Text)
+    # El usuario que era ``vendedor`` al cargar la cita: el nombre sirve para
+    # mostrar, el id para avisarle aunque después la renombren. Vacío en las
+    # citas anteriores al 2026-12-03 y si se desactiva el usuario.
+    vendedor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     adelanto: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, server_default="0")
     comprobante_filename: Mapped[str | None] = mapped_column(Text)
+    # El archivo del comprobante en el almacenamiento de media (``/media/...``).
+    # Las citas anteriores al 2026-12-03 solo tienen el nombre: el archivo
+    # viajaba a n8n y no se guardaba.
+    comprobante_url: Mapped[str | None] = mapped_column(Text)
     test_mode: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     status: Mapped[str] = mapped_column(Text)
-    n8n_status: Mapped[str | None] = mapped_column(Text)
     message: Mapped[str | None] = mapped_column(Text)
     event_link: Mapped[str | None] = mapped_column(Text)
     duration_minutes: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
@@ -47,6 +54,21 @@ class Appointment(Base):
     calendar_event_id: Mapped[str | None] = mapped_column(Text)
     calendar_sync_status: Mapped[str] = mapped_column(Text, default="not_configured", server_default="not_configured")
     calendar_sync_error: Mapped[str | None] = mapped_column(Text)
+    # El evento ya no está en Google Calendar (alguien lo borró) y la cita
+    # sigue vigente en el CRM: no tendrá recordatorios. Se avisa una vez.
+    calendar_event_missing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Envío de la cita al ERP del negocio, para que aparezca en su agenda
+    # (appointments/application/erp_sync.py). ``erp_package_id`` es el id del
+    # paquete EN el ERP (el ``external_id`` del catálogo sincronizado) y
+    # ``package_name`` su nombre al agendar: el catálogo puede cambiar después.
+    erp_package_id: Mapped[str | None] = mapped_column(Text)
+    package_name: Mapped[str | None] = mapped_column(Text)
+    # Cómo se pagó el adelanto: el ERP lo exige para registrar el pago.
+    payment_method: Mapped[str | None] = mapped_column(Text)
+    erp_appointment_id: Mapped[str | None] = mapped_column(Text)
+    erp_link: Mapped[str | None] = mapped_column(Text)
+    erp_sync_status: Mapped[str] = mapped_column(Text, default="not_configured", server_default="not_configured")
+    erp_sync_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Desestimada: la cita existió (se mandaron los avisos, quizá un evento a
     # Meta) pero no cuenta como cita ni como ingreso. Pensado para las pruebas
@@ -84,6 +106,14 @@ class Appointment(Base):
         CheckConstraint(
             "calendar_sync_status IN ('not_configured', 'pending', 'synced', 'error', 'skipped')",
             name="ck_appointments_calendar_sync",
+        ),
+        CheckConstraint(
+            "erp_sync_status IN ('not_configured', 'pending', 'synced', 'error', 'skipped')",
+            name="ck_appointments_erp_sync",
+        ),
+        CheckConstraint(
+            "payment_method IS NULL OR payment_method IN ('cash', 'card', 'transfer', 'yape', 'plin')",
+            name="ck_appointments_payment_method",
         ),
         Index("idx_appointments_created", created_at.desc()),
         Index("idx_appointments_date_time", fecha, hora),

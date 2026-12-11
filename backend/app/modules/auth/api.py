@@ -98,10 +98,14 @@ async def login(body: LoginRequest, response: Response, request: Request):
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
     user = await get_user_by_email(email)
-    if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
+    if user is None or not user.is_active or not await verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email o contraseña incorrectos")
 
-    mfa_enabled = user.role == "admin" and (await mfa_status(user.id))["enabled"]
+    # Lo decide tener el segundo factor activo, no el rol de hoy: una cuenta
+    # que lo activó siendo administradora lo sigue debiendo aunque le hayan
+    # cambiado el rol. Con la condición por rol bastaba ese cambio para que
+    # entrara solo con contraseña.
+    mfa_enabled = (await mfa_status(user.id))["enabled"]
     if mfa_enabled:
         # El código se pide en un segundo paso: el formulario no lo muestra
         # hasta que el backend dice que esta cuenta lo necesita. Con el campo
@@ -170,8 +174,9 @@ async def pin_login(body: PinLoginRequest, response: Response, request: Request)
     except PinInvalidError:
         raise HTTPException(status_code=401, detail="PIN incorrecto")
 
-    if user.role == "admin" and (await mfa_status(user.id))["enabled"]:
-        raise HTTPException(status_code=403, detail="Este administrador debe ingresar con contraseña y código de verificación")
+    # Igual que en el login: manda el segundo factor activo, no el rol.
+    if (await mfa_status(user.id))["enabled"]:
+        raise HTTPException(status_code=403, detail="Esta cuenta debe ingresar con contraseña y código de verificación")
 
     auth_session = await create_session(
         user.id,
@@ -204,7 +209,7 @@ async def setup_pin(
         raise HTTPException(
             status_code=400, detail=f"El PIN debe tener exactamente {PIN_LENGTH} dígitos"
         )
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         # 400, no 401: la sesión sigue siendo válida. El interceptor global
         # interpreta 401 como "sesión vencida" y mandaría al usuario al login.
         raise HTTPException(status_code=400, detail="La contraseña actual es incorrecta")
@@ -240,7 +245,7 @@ async def start_mfa(body: MfaStartRequest, request: Request, user: User = Depend
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Solo para administradores")
     await _reserve_mfa_attempt(user, request, "mfa_setup")
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="La contraseña actual es incorrecta")
     try:
         result = await start_enrollment(user.id, user.email)
@@ -271,7 +276,7 @@ async def remove_mfa(body: MfaDisableRequest, request: Request, user: User = Dep
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Solo para administradores")
     await _reserve_mfa_attempt(user, request, "mfa_code")
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Credenciales incorrectas")
     if not await disable_mfa(user.id, body.code):
         raise HTTPException(status_code=400, detail="Credenciales incorrectas")

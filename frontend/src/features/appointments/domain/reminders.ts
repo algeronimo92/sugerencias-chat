@@ -63,3 +63,18 @@ export function reminderState(item: ReminderLogItem): { label: string; tone: Not
     default: return { label: 'Enviado', tone: 'neutral' }
   }
 }
+
+/** Que se lea al menos una letra o un número: el perfil de WhatsApp de
+ *  algunas pacientes es "." o un emoji, y el historial mostraba eso como
+ *  nombre. Los keycaps (el 1 en un recuadro) no cuentan aunque contengan un dígito. */
+function readable(text: string): boolean {
+  return /[\p{L}\p{N}]/u.test(text.replace(/[0-9#*]\uFE0F?\u20E3/gu, ''))
+}
+
+/** A quién le tocó el recordatorio, como se muestra en el historial. */
+export function reminderRecipient(item: Pick<ReminderLogItem, 'recipient_name' | 'event_summary'>): string {
+  const name = item.recipient_name.trim()
+  if (readable(name)) return name
+  const summary = item.event_summary.trim()
+  return readable(summary) ? summary : 'Paciente sin nombre'
+}

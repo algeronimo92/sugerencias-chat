@@ -19,6 +19,11 @@ import re
 
 from app.modules.appointments.domain.calendar_event import placeholders
 
+# Motivo con que se retiene un recordatorio mientras el cambio no se
+# confirma. El repositorio lo reconoce para volver a reservarlo cuando el
+# cambio ya está confirmado y el recordatorio sigue a tiempo.
+PENDING_REASON = "La cita se cambió en el calendario: confirma el cambio en el CRM"
+
 # Un precio escrito a mano en el título, entre paréntesis: "(x 850 soles)",
 # "(S/ 300)". No es parte del servicio que se le nombra al paciente.
 _PRICE = re.compile(r"\([^()]*\d[^()]*\)")

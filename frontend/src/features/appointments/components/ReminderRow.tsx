@@ -35,9 +35,9 @@ export function ReminderRow({ row, settings, labels, knownKeys, error, disabled,
   }
 
   return (
-    <li className="space-y-3 rounded-lg border border-wa-border/70 p-3 dark:border-wa-border-dark/70">
+    <li className="space-y-3 rounded-lg border border-line/70 p-3 ">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-h-10 items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+        <label className="flex min-h-10 items-center gap-2 text-sm font-medium text-fg ">
           <Checkbox
             checked={row.enabled}
             onCheckedChange={enabled => onChange({ ...row, enabled })}
@@ -72,19 +72,19 @@ export function ReminderRow({ row, settings, labels, knownKeys, error, disabled,
               <option value="hours">horas</option>
               <option value="days">días</option>
             </Select>
-            <span className="text-sm text-wa-muted dark:text-wa-muted-dark">antes</span>
+            <span className="text-sm text-fg-muted ">antes</span>
           </div>
         </div>
         <button
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-medium text-wa-muted hover:bg-wa-hover hover:text-red-600 disabled:opacity-50 dark:text-wa-muted-dark dark:hover:bg-wa-head-dark"
+          className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-muted hover:bg-subtle hover:text-danger-fg disabled:opacity-50 dark:hover:bg-surface-raised"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Quitar
         </button>
       </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-xs text-red-500 dark:text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-xs text-danger-fg">{error}</p>}
 
       <div>
         <label htmlFor={`${id}-template`} className={labelClass}>Plantilla oficial</label>
@@ -110,7 +110,7 @@ export function ReminderRow({ row, settings, labels, knownKeys, error, disabled,
       {template && (
         <div>
           <p className={labelClass}>Así le llega al paciente</p>
-          <p className="whitespace-pre-wrap rounded-lg bg-wa-field px-3 py-2 text-sm text-wa-text dark:bg-wa-field-dark dark:text-wa-text-dark">
+          <p className="whitespace-pre-wrap rounded-lg bg-subtle px-3 py-2 text-sm text-fg ">
             {previewNotice(template.content, rendered)}
           </p>
         </div>

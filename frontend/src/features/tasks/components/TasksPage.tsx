@@ -171,14 +171,14 @@ export function TasksPage({ onOpenChat }: { onOpenChat: (chatId: string) => void
   }
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto bg-wa-app dark:bg-wa-app-dark">
+    <div className="h-full overflow-x-hidden overflow-y-auto bg-canvas ">
       {/* En el celular la descripción, los filtros, los contadores y
           "Completar todas" llenaban la primera pantalla y la lista quedaba
           debajo: se compactan para que las tareas se vean sin bajar. */}
       <main className="mx-auto w-full max-w-[1200px] px-4 py-4 pb-10 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-wa-text dark:text-white">Tareas</h1>
-          <p className="mt-1.5 hidden max-w-prose text-sm leading-6 text-wa-muted sm:block dark:text-wa-muted-dark">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg dark:text-white">Tareas</h1>
+          <p className="mt-1.5 hidden max-w-prose text-sm leading-6 text-fg-muted sm:block ">
             Revisa qué se venció, qué toca hoy y abre el chat del lead para continuar.
           </p>
         </header>
@@ -197,8 +197,8 @@ export function TasksPage({ onOpenChat }: { onOpenChat: (chatId: string) => void
         <section ref={listRef} className="mt-5 scroll-mt-4" aria-busy={isFetching}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-wa-text dark:text-white">{heading}</h2>
-              <p aria-live="polite" className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+              <h2 className="text-base font-semibold text-fg dark:text-white">{heading}</h2>
+              <p aria-live="polite" className="mt-0.5 text-sm text-fg-muted ">
                 {pendingSummary({ isLoading, isError, visible: total, total: pendingTotal, isFiltered, scopeLabel, group: activeGroup, status })}
               </p>
             </div>
@@ -209,7 +209,7 @@ export function TasksPage({ onOpenChat }: { onOpenChat: (chatId: string) => void
             <CompleteAllBar total={pendingTotal} scopeLabel={scopeLabel} pending={completeAll.isPending} onConfirm={handleCompleteAll} />
           )}
 
-          <div className="overflow-hidden rounded-xl border border-wa-border bg-white shadow-sm dark:border-wa-border-dark dark:bg-wa-panel-dark">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
             <TaskListBody
               isLoading={isLoading} isError={isError} error={error} sections={sections} isEmpty={isEmpty}
               isFiltered={isFiltered} query={query} search={search} group={activeGroup} scopeLabel={scopeLabel} status={status}

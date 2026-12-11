@@ -1,11 +1,15 @@
 """Contrato HTTP de citas; los efectos de negocio viven en
 application/commands.py y los errores de dominio los traduce bootstrap."""
 
+import asyncio
 import base64
+import logging
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.modules.appointments.application import calendar_changes, calendar_template, commands, notice, reminders
+from app.modules.appointments.application import calendar_changes, calendar_template, commands, erp_sync, notice, reminders
+from app.modules.appointments.domain.erp_push import Receipt
 from app.modules.appointments.domain.notice import Audience
 from app.modules.appointments.domain.appointment import CUSTOM_ADELANTO_KEY, AppointmentRequest, LeadLink
 from app.modules.appointments.queries import get_appointment, list_appointments
@@ -20,17 +24,22 @@ from app.modules.appointments.schemas import (
     CalendarEventTemplate,
     CalendarEventTemplateUpdate,
     NoticeRetryResult,
+    ErpAppointmentsConfig,
+    ErpAppointmentsConfigUpdate,
+    ErpAppointmentsTest,
+    ErpAppointmentsTestResult,
     NoticeSender,
     NoticeSenderSignup,
     NoticeSenderUpdate,
     NoticeSettings,
     NoticeSettingsUpdate,
     ReminderHistoryPage,
+    ReminderRetryResult,
     ReminderSettings,
     ReminderSettingsUpdate,
 )
 from app.modules.auth.public import Permission, can, require_permission
-from app.modules.media.ports.media_upload import (normalize_media_content_type)
+from app.modules.media.ports.media_upload import normalize_media_content_type, save_decoded_media
 from app.core.phone_utils import PhoneValidationError, normalize_phone
 from app.modules.platform.public import effective_country_code
 from app.modules.auth.public import list_active_sellers
@@ -45,6 +54,8 @@ require_appointments_configure = require_permission(Permission.APPOINTMENTS_CONF
 require_notice_sender = Depends(require_feature(Feature.NOTICE_SENDER))
 
 router = APIRouter(prefix="/api/appointments", tags=["appointments"])
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_COMPROBANTE_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 MAX_COMPROBANTE_BYTES = 10 * 1024 * 1024
@@ -112,9 +123,17 @@ async def get_reminders(user: User = Depends(require_appointments_configure)):
 async def get_reminder_history(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=reminders.MAX_HISTORY_PAGE_SIZE),
+    status: Literal["pending", "sent", "failed", "skipped"] | None = Query(None),
     _user: User = Depends(require_appointments_configure),
 ):
-    return await reminders.history(page=page, page_size=page_size)
+    return await reminders.history(page=page, page_size=page_size, status=status)
+
+
+@router.post("/reminders/{reminder_id}/retry", response_model=ReminderRetryResult)
+async def retry_reminder(reminder_id: int, _user: User = Depends(require_appointments_configure)):
+    """Vuelve a mandar ahora un recordatorio que falló. Lo puede hacer quien
+    configura los recordatorios: es quien ve el historial."""
+    return {"status": await reminders.retry_reminder(reminder_id)}
 
 
 @router.put("/reminders", response_model=ReminderSettings)
@@ -125,6 +144,30 @@ async def put_reminders(body: ReminderSettingsUpdate, user: User = Depends(requi
         hours=body.hours.model_dump() if body.hours is not None else None,
         user_id=user.id,
     )
+
+
+@router.get("/erp-sync", response_model=ErpAppointmentsConfig)
+async def get_erp_sync(user: User = Depends(require_appointments_view)):
+    """Cualquiera del equipo: el formulario de cita necesita saber si el
+    envío al ERP está activo para pedir el DNI, el paquete y el método de
+    pago. La dirección del ERP solo la recibe el admin."""
+    return await erp_sync.get_config(is_admin=user.role == "admin")
+
+
+@router.put("/erp-sync", response_model=ErpAppointmentsConfig)
+async def put_erp_sync(body: ErpAppointmentsConfigUpdate, _user: User = Depends(require_appointments_configure)):
+    return await erp_sync.save_config(enabled=body.enabled, url=body.url, token=body.token)
+
+
+@router.post("/erp-sync/test", response_model=ErpAppointmentsTestResult)
+async def test_erp_sync(body: ErpAppointmentsTest, _user: User = Depends(require_appointments_configure)):
+    return await erp_sync.test_connection(body.url, body.token)
+
+
+@router.post("/{appointment_id}/sync-erp", response_model=AppointmentItem)
+async def sync_appointment_erp(appointment_id: int, user: User = Depends(require_appointments_edit)):
+    await _ensure_appointment_visible(user, appointment_id)
+    return await erp_sync.sync_erp(appointment_id)
 
 
 @router.post("/{appointment_id}/sync-calendar", response_model=AppointmentItem)
@@ -182,15 +225,21 @@ async def _ensure_appointment_visible(user: User, appointment_id: int) -> None:
 async def dismiss_appointment(appointment_id: int, body: AppointmentDismiss, user: User = Depends(require_appointments_manage)):
     """Sacar una cita de las cifras de ventas es decidir qué plata entró, no
     algo que haga quien la registró: por eso es un permiso aparte."""
+    # Como las demás rutas de una cita: el permiso no alcanza para tocar la
+    # de un lead que el usuario no ve (auditoría 19, B2).
+    await _ensure_appointment_visible(user, appointment_id)
     return await commands.dismiss(appointment_id, user_id=user.id, reason=body.reason)
 
 
 @router.post("/{appointment_id}/restore", response_model=AppointmentItem)
-async def restore_appointment(appointment_id: int, _user: User = Depends(require_appointments_manage)):
+async def restore_appointment(appointment_id: int, user: User = Depends(require_appointments_manage)):
+    await _ensure_appointment_visible(user, appointment_id)
     return await commands.restore(appointment_id)
 
 
-def _attachment(body: AppointmentCreate):
+def _validate_comprobante(body: AppointmentCreate) -> tuple[bytes, str] | None:
+    """El archivo del comprobante ya decodificado y su tipo, o None si la
+    cita no trae comprobante."""
     if body.comprobante is None:
         return None
     content_type = normalize_media_content_type(body.comprobante.content_type, body.comprobante.filename)
@@ -204,7 +253,24 @@ def _attachment(body: AppointmentCreate):
         raise HTTPException(400, "El comprobante está vacío")
     if len(raw) > MAX_COMPROBANTE_BYTES:
         raise HTTPException(413, "El comprobante supera el máximo de 10 MB")
-    return {"Comprobante": (body.comprobante.filename, raw, content_type)}
+    return raw, content_type
+
+
+async def _store_comprobante(body: AppointmentCreate, receipt: tuple[bytes, str] | None) -> str | None:
+    """Guarda el comprobante en el almacenamiento de media y devuelve su URL.
+    Antes solo viajaba al workflow de citas de n8n y, desde que se retiró,
+    se perdía: 110 comprobantes descartados entre el 2026-11-06 y el
+    2026-12-03 (auditoría 19, A4). Si no se puede guardar, la cita no se
+    crea: el formulario reintenta con el mismo ``client_request_id``."""
+    if receipt is None or body.comprobante is None:
+        return None
+    raw, content_type = receipt
+    try:
+        return await asyncio.to_thread(save_decoded_media, content_type, raw, body.comprobante.filename)
+    except Exception as exc:
+        logger.exception("No se pudo guardar el comprobante de la cita")
+        raise HTTPException(503, "No se pudo guardar el comprobante: vuelve a intentarlo") from exc
+
 
 
 @router.post("", response_model=AppointmentCreated)
@@ -236,15 +302,24 @@ async def post_appointment(body: AppointmentCreate, user: User = Depends(require
         raise HTTPException(422, "Adelanto: no puede ser negativo")
 
     lead = await _lead_link(body)
-    files = _attachment(body)
+    receipt = _validate_comprobante(body)
+    if body.client_request_id is not None and await commands.already_registered(body.client_request_id):
+        # Un reintento de una cita ya guardada no vuelve a subir el archivo.
+        receipt = None
+    comprobante_url = await _store_comprobante(body, receipt)
     request = AppointmentRequest(
         nombre_completo=body.nombre_completo, telefono=body.telefono, tratamiento=body.tratamiento,
         fecha=body.fecha, hora=body.hora, vendedor=body.vendedor, dni=body.dni, detalle=body.detalle,
         adelanto=body.adelanto, duration_minutes=body.duration_minutes, custom_fields=custom_fields,
         comprobante_filename=body.comprobante.filename if body.comprobante else None,
+        comprobante_url=comprobante_url,
         test_mode=body.test_mode, client_request_id=body.client_request_id,
+        package_id=body.package_id, payment_method=body.payment_method,
     )
-    return await commands.create_appointment(request, created_by_user_id=user.id, files=files, lead=lead)
+    erp_receipt = Receipt(body.comprobante.filename, *receipt) if body.comprobante and receipt else None
+    return await commands.create_appointment(
+        request, created_by_user_id=user.id, lead=lead, receipt=erp_receipt,
+    )
 
 
 async def _lead_link(body: AppointmentCreate) -> LeadLink | None:

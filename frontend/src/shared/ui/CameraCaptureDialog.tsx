@@ -175,18 +175,18 @@ export function CameraCaptureDialog({
       <Dialog.Overlay className={`${layerClass} bg-black/85 data-[state=open]:animate-in data-[state=closed]:animate-out`} />
       <Dialog.Content
         aria-describedby={undefined}
-        className={`${layerClass} flex h-full w-full flex-col overflow-hidden bg-wa-chat-dark text-[#e9edef] outline-none`}
+        className={`${layerClass} flex h-full w-full flex-col overflow-hidden bg-viewer-canvas text-viewer-fg outline-none`}
       >
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[#111b21] px-3 sm:h-16 sm:px-5">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-viewer-surface px-3 sm:h-16 sm:px-5">
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar cámara"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="h-6 w-6" />
           </button>
-          <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-[#e9edef] sm:text-base">
+          <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-viewer-fg sm:text-base">
             {title}
           </Dialog.Title>
           {hasMultipleCameras && (
@@ -196,7 +196,7 @@ export function CameraCaptureDialog({
               disabled={isCapturing}
               aria-label="Cambiar de cámara"
               title="Cambiar de cámara"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
             >
               <SwitchCamera className="h-5 w-5" />
             </button>
@@ -214,17 +214,17 @@ export function CameraCaptureDialog({
           />
           {status === 'requesting' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 px-6 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-[#aebac1]" />
-              <p className="text-sm text-[#aebac1]">Pidiendo permiso para usar la cámara...</p>
+              <Loader2 className="h-6 w-6 animate-spin text-viewer-muted" />
+              <p className="text-sm text-viewer-muted">Pidiendo permiso para usar la cámara...</p>
             </div>
           )}
           {status === 'error' && error && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 px-6 text-center">
-              <p className="max-w-md text-sm text-[#e9edef]">{error}</p>
+              <p className="max-w-md text-sm text-viewer-fg">{error}</p>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-medium text-[#d1d7db] transition-colors hover:bg-white/10"
+                className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-medium text-viewer-fg-soft transition-colors hover:bg-white/10"
               >
                 Cerrar
               </button>
@@ -232,14 +232,14 @@ export function CameraCaptureDialog({
           )}
         </div>
 
-        <footer className="shrink-0 border-t border-white/10 bg-[#111b21] px-4 pb-safe pt-4 sm:px-6">
+        <footer className="shrink-0 border-t border-white/10 bg-viewer-surface px-4 pb-safe pt-4 sm:px-6">
           <div className="mx-auto flex w-full max-w-3xl items-center justify-center pb-4">
             <button
               type="button"
               onClick={handleCapture}
               disabled={status !== 'ready' || isCapturing}
               aria-label="Tomar foto"
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-wa-primary text-white shadow-lg ring-4 ring-white/15 transition-colors hover:bg-wa-primary-strong disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-lg ring-4 ring-white/15 transition-colors hover:bg-accent-fill/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isCapturing ? <Loader2 className="h-7 w-7 animate-spin" /> : <Camera className="h-7 w-7" />}
             </button>

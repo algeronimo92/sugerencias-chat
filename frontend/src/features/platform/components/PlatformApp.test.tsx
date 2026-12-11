@@ -20,10 +20,6 @@ const platformSettings = [
   { key: 'meta_app_secret', label: 'App Secret', group: 'meta', secret: true, configured: true, source: 'platform', value: null },
 ]
 
-const citasIntegrations = [
-  { key: 'n8n_citas_webhook_url', label: 'Citas (n8n): URL del webhook', configured: true, value: 'https://n8n.test/citas' },
-]
-
 const overview = {
   users: 3,
   setup: {
@@ -58,7 +54,6 @@ describe('PlatformApp', () => {
       if (url === '/api/platform/settings') return Promise.resolve({ data: platformSettings })
       if (url === '/api/platform/organizations/1/overview') return Promise.resolve({ data: overview })
       if (url === '/api/platform/organizations/1/ai') return Promise.resolve({ data: { enabled: true, monthly_quota: null, used_this_month: 12 } })
-      if (url === '/api/platform/organizations/1/integrations') return Promise.resolve({ data: citasIntegrations })
       if (url === '/api/platform/knowledge-templates') return Promise.resolve({ data: [] })
       if (url === '/api/platform/email') return Promise.resolve({ data: { source: null, host: '', port: 587, security: 'starttls', username: '', password_configured: false, from_address: '', from_name: '', environment_host: null, environment_from_address: null } })
       return Promise.resolve({ data: { head: 'abc', items: organizations } })
@@ -226,15 +221,6 @@ describe('PlatformApp', () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith('/api/platform/organizations/1/ai', {
       enabled: true,
       monthly_quota: 100,
-    }))
-
-    await user.click(screen.getByRole('link', { name: 'Integraciones propias' }))
-    const citas = await screen.findByDisplayValue('https://n8n.test/citas')
-    await user.clear(citas)
-    await user.type(citas, 'https://n8n.test/citas-v2')
-    await user.click(screen.getByRole('button', { name: 'Guardar integraciones' }))
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/api/platform/organizations/1/integrations', {
-      values: { n8n_citas_webhook_url: 'https://n8n.test/citas-v2' },
     }))
   })
 })

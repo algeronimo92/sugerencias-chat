@@ -304,7 +304,7 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
 
   if (mode === 'requesting') {
     return (
-      <div className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-wa-border bg-wa-hover px-3 text-xs text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark">
+      <div className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-subtle px-3 text-xs text-fg-muted dark:bg-surface-raised ">
         <Loader2 className="h-4 w-4 animate-spin" /> Activando micrófono…
       </div>
     )
@@ -313,8 +313,8 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
   if (mode === 'recording' || mode === 'paused') {
     const paused = mode === 'paused'
     return (
-      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-wa-border bg-wa-hover px-2.5 py-1.5 dark:border-wa-border-dark dark:bg-wa-head-dark">
-        <button type="button" onClick={discardRecording} aria-label="Descartar grabación" title="Descartar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-wa-muted transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400">
+      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-subtle px-2.5 py-1.5 dark:bg-surface-raised">
+        <button type="button" onClick={discardRecording} aria-label="Descartar grabación" title="Descartar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-danger-soft hover:text-danger-fg">
           <Trash2 className="h-4 w-4" />
         </button>
 
@@ -324,7 +324,7 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
           disabled={paused && !pausedAudioUrl}
           aria-label={paused ? (isReviewPlaying ? 'Pausar reproducción' : 'Reproducir grabación') : 'Pausar grabación'}
           title={paused ? (isReviewPlaying ? 'Pausar reproducción' : 'Escuchar lo grabado') : 'Pausar grabación'}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-wa-primary-strong transition-colors hover:bg-wa-active disabled:cursor-wait disabled:opacity-55 dark:text-wa-primary dark:hover:bg-wa-active-dark"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent-strong transition-colors hover:bg-selected disabled:cursor-wait disabled:opacity-55 dark:text-accent "
         >
           {paused && !pausedAudioUrl
             ? <Loader2 className="h-4 w-4 animate-spin" />
@@ -335,7 +335,7 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
-            className={`h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${paused ? 'bg-wa-primary' : hasSignal ? 'animate-pulse bg-wa-primary' : 'bg-wa-muted/60'}`}
+            className={`h-2.5 w-2.5 shrink-0 rounded-full transition-colors ${paused ? 'bg-accent' : hasSignal ? 'animate-pulse bg-accent' : 'bg-fg-muted/60'}`}
             title={paused ? 'Grabación pausada' : hasSignal ? 'El micrófono detecta audio' : 'Esperando señal de voz'}
           />
           <div className={`flex h-7 min-w-0 flex-1 items-center gap-[2px] overflow-hidden ${paused ? 'opacity-55' : ''}`} aria-hidden="true">
@@ -343,25 +343,25 @@ export function VoiceRecorder({ disabled, onRecorded, onError, onRecordingChange
               <span
                 key={index}
                 className={`min-w-[2px] flex-1 rounded-full transition-[height,background-color] duration-75 ${
-                  paused ? 'bg-wa-muted' : hasSignal ? 'bg-wa-primary' : 'bg-wa-muted/70'
-                }`}
+ paused ? 'bg-fg-muted' : hasSignal ? 'bg-accent' : 'bg-fg-muted/70'
+ }`}
                 style={{ height: `${Math.max(3, Math.round(level * 26))}px` }}
               />
             ))}
           </div>
-          <span className="shrink-0 text-sm font-medium tabular-nums text-wa-text dark:text-wa-text-dark">{formatElapsed(elapsedMs)}</span>
+          <span className="shrink-0 text-sm font-medium tabular-nums text-fg ">{formatElapsed(elapsedMs)}</span>
           <span className="sr-only" aria-live="polite">
             {paused ? 'Grabación pausada; puedes escucharla, continuarla o enviarla' : hasSignal ? 'El micrófono detecta audio' : 'Esperando señal de voz'}
           </span>
         </div>
 
         {paused && (
-          <button type="button" onClick={resumeRecording} aria-label="Continuar grabación" title="Continuar grabando" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-rose-500 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40">
+          <button type="button" onClick={resumeRecording} aria-label="Continuar grabación" title="Continuar grabando" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-danger-fg transition-colors hover:bg-danger-soft">
             <Mic className="h-4 w-4" />
           </button>
         )}
 
-        <button type="button" onClick={sendRecording} aria-label="Finalizar y enviar audio" title="Enviar audio" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wa-primary text-white shadow-sm transition-colors hover:bg-wa-primary-strong active:bg-wa-primary-deep">
+        <button type="button" onClick={sendRecording} aria-label="Finalizar y enviar audio" title="Enviar audio" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-sm transition-colors hover:bg-accent-fill/90 active:bg-accent-deep">
           <Send className="h-4 w-4" />
         </button>
 

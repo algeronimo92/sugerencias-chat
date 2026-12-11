@@ -4,6 +4,7 @@ con los que se reconoce de dónde salió un mensaje (lo usa el dashboard)."""
 
 from app.modules.conversations.domain.events import (
     CallEnded,
+    CallPermissionGranted,
     CallRinging,
     ChatMarkedUnread,
     ChatRead,
@@ -24,6 +25,7 @@ from app.modules.conversations.internal_notes_service import NoteAuthor, create_
 
 __all__ = [
     "CallEnded",
+    "CallPermissionGranted",
     "CallRinging",
     "AUTOMATION_KEY_PREFIX",
     "SCHEDULED_KEY_PREFIX",

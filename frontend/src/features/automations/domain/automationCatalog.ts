@@ -100,6 +100,17 @@ export const AUTOMATION_ACTION_GROUPS: ReadonlyArray<{ label: string; types: rea
   { label: 'Conversación', types: [AutomationActionType.SetConversationState] },
 ]
 
+/**
+ * «Enviar mensaje con botones» en el selector de acción (2026-12-09).
+ *
+ * No es una acción: es el bloque Pregunta, que vive aparte en la paleta porque
+ * tiene una salida por botón. Pero quien quiere mandar botones los busca acá,
+ * entre las formas de escribirle al cliente, no los encuentra y concluye que
+ * no se puede. Elegir esta opción convierte el paso en una Pregunta.
+ */
+export const BUTTONS_MESSAGE_OPTION = 'question_buttons'
+export const BUTTONS_MESSAGE_LABEL = 'Enviar mensaje con botones'
+
 export const AUTOMATION_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
 export const FlowNodeType = {
@@ -264,9 +275,12 @@ export const NotificationType = {
   IssueReport: 'issue_report',
   Appointment: 'appointment',
   AppointmentChange: 'appointment_change',
+  AppointmentEventMissing: 'appointment_event_missing',
   ServiceWindowClosed: 'service_window_closed',
   MissedCall: 'missed_call',
+  CallPermissionGranted: 'call_permission_granted',
   CallsPaused: 'calls_paused',
+  AppointmentRemindersBlocked: 'appointment_reminders_blocked',
 } as const
 export type NotificationTypeValue = ValueOf<typeof NotificationType>
 

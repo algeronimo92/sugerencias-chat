@@ -84,6 +84,9 @@ class ExternalMessagesSynced(ConversationEvent):
 class MessageStatusChanged(ConversationEvent):
     message_id: int
     meta_status: str
+    # Meta rechazó el mensaje porque no deja escribir al país del cliente:
+    # tampoco le va a llegar ninguno de los que sigan.
+    country_restricted: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -192,6 +195,15 @@ class CallDismissed(CallEvent):
     """Una persona la ignoró: deja de sonarle solo a ella."""
 
     user_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallPermissionGranted(ConversationEvent):
+    """El cliente aceptó que el negocio lo llame por WhatsApp."""
+
+    message_id: int
+    # Meta distingue el permiso por unos días del que no vence.
+    permanent: bool
 
 
 @dataclass(frozen=True, kw_only=True)

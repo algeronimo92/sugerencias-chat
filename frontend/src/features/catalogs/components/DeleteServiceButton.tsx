@@ -39,7 +39,7 @@ function UsageLinks({ usage, service }: { usage: ServiceUsageGroup; service: Pic
       {items.map((item, index) => (
         <Fragment key={item.id}>
           {index > 0 && ', '}
-          <Link to={usageHref(usage.kind, item.id, service)} className="text-wa-primary-strong hover:underline dark:text-wa-primary">
+          <Link to={usageHref(usage.kind, item.id, service)} className="text-accent-strong hover:underline dark:text-accent">
             {item.name.trim() || 'Sin nombre'}
           </Link>
         </Fragment>
@@ -56,8 +56,8 @@ function UsageList({ usages, service }: { usages: ServiceUsageGroup[]; service: 
     <ul aria-label="Dónde se usa" className="mt-3 max-h-56 space-y-2.5 overflow-y-auto text-sm">
       {usages.map(usage => (
         <li key={usage.kind}>
-          <p className="font-semibold text-wa-text dark:text-wa-text-dark">{usage.label}</p>
-          <p className="mt-0.5 leading-6 text-wa-muted dark:text-wa-muted-dark"><UsageLinks usage={usage} service={service} /></p>
+          <p className="font-semibold text-fg ">{usage.label}</p>
+          <p className="mt-0.5 leading-6 text-fg-muted "><UsageLinks usage={usage} service={service} /></p>
         </li>
       ))}
     </ul>
@@ -71,7 +71,7 @@ function NoticeList({ notices, service }: { notices: ServiceUsageGroup[]; servic
   return (
     <ul aria-label="Avisos" className="mt-3 space-y-2 text-xs">
       {notices.map(notice => (
-        <li key={notice.kind} className="flex items-start gap-1.5 rounded-md bg-amber-50 p-2 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <li key={notice.kind} className="flex items-start gap-1.5 rounded-md bg-warning-soft p-2 text-warning-fg">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <p className="leading-5">
             <strong>{notice.label}</strong> («Servicio de interés contiene»): <UsageLinks usage={notice} service={service} />. {notice.detail}
@@ -109,7 +109,7 @@ export function DeleteServiceButton({ service }: { service: LeadService }) {
   let details = null
   if (usage.isPending) {
     description = 'Revisando dónde se usa…'
-    details = <Loader2 className="mt-3 h-4 w-4 animate-spin text-wa-muted" aria-hidden="true" />
+    details = <Loader2 className="mt-3 h-4 w-4 animate-spin text-fg-muted" aria-hidden="true" />
   } else if (usage.isError) {
     description = `No se pudo revisar dónde se usa (${extractErrorMessage(usage.error)}). Si lo usa algo, no se va a eliminar.`
   } else if (inUse) {
@@ -142,7 +142,7 @@ export function DeleteServiceButton({ service }: { service: LeadService }) {
     >
       {/* Solo ícono: la fila ya tiene Guardar y Desactivar, y con un tercer
           botón con texto los campos del servicio quedaban demasiado angostos. */}
-      <Button variant="ghost" size="sm" className="h-11 w-11 shrink-0 px-0 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40 sm:h-9 sm:w-9" aria-label={`Eliminar ${service.name}`} title="Eliminar servicio">
+      <Button variant="ghost" size="sm" className="h-11 w-11 shrink-0 px-0 text-danger-fg hover:bg-danger-soft sm:h-9 sm:w-9" aria-label={`Eliminar ${service.name}`} title="Eliminar servicio">
         {deleteService.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
       </Button>
     </ConfirmDialog>

@@ -114,10 +114,10 @@ function InternalMentionToast({ mention, onOpen, onDismiss }: { mention: Interna
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="fixed right-4 top-16 z-[70] w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950 shadow-2xl dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+            className="fixed right-4 top-16 z-[70] w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-warning/30 bg-warning-soft p-3 text-warning-fg shadow-2xl dark:border-warning/40"
           >
             <div className="flex items-start gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-fg">
                 <MessageSquareLock className="h-4 w-4" />
               </span>
               <button
@@ -128,7 +128,7 @@ function InternalMentionToast({ mention, onOpen, onDismiss }: { mention: Interna
                 <span className="block text-xs font-semibold">
                   {mention.authorName} te mencionó
                 </span>
-                <span className="mt-0.5 block line-clamp-2 text-xs text-amber-800/80 dark:text-amber-200/80">
+                <span className="mt-0.5 block line-clamp-2 text-xs text-warning-fg/80">
                   {mention.content}
                 </span>
               </button>
@@ -136,7 +136,7 @@ function InternalMentionToast({ mention, onOpen, onDismiss }: { mention: Interna
                 type="button"
                 onClick={onDismiss}
                 aria-label="Cerrar aviso de mención"
-                className="rounded p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-400 dark:hover:bg-amber-900"
+                className="rounded p-1 text-warning-fg hover:bg-warning/15"
               >
                 <X className="h-4 w-4" />
               </button>

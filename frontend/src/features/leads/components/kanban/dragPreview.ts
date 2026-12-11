@@ -10,9 +10,9 @@ export function setLeadDragPreview(event: DragEvent<HTMLElement>, name: string, 
   const ghost = document.createElement('div')
   ghost.setAttribute('aria-hidden', 'true')
   ghost.className =
-    'fixed -top-[1000px] left-0 flex max-w-64 items-center gap-2 rounded-full border border-wa-border bg-wa-panel py-1 pl-1 pr-3 text-sm font-semibold text-wa-text shadow-lg dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark'
+    'fixed -top-[1000px] left-0 flex max-w-64 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm font-semibold text-fg shadow-lg dark:bg-surface-raised '
   const avatar = document.createElement('span')
-  avatar.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wa-primary-strong text-xs text-white'
+  avatar.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-strong text-xs text-white'
   avatar.textContent = initial
   const label = document.createElement('span')
   label.className = 'truncate'

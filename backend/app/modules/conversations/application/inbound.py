@@ -12,7 +12,10 @@ from datetime import datetime, timezone
 
 from app.db.uow import collect, unit_of_work
 from app.modules.conversations.application.ports import conversation_ports
+from app.modules.conversations.domain.calls import accepted_call_permission
+from app.modules.conversations.domain.delivery import blocks_recipient_country
 from app.modules.conversations.domain.events import (
+    CallPermissionGranted,
     MessageMediaReady,
     MessageStatusChanged,
     ProviderMessageChanged,
@@ -110,6 +113,11 @@ async def receive_provider_message(
                 conversational=message_type not in NON_CONVERSATIONAL_TYPES,
                 standby=standby,
             ))
+            permission = accepted_call_permission(message_subtype, provider_payload) if sender == "cliente" else None
+            if permission is not None:
+                collect(CallPermissionGranted(
+                    chat_id=chat_id, message_id=stored["id"], permanent=bool(permission.get("is_permanent")),
+                ))
     return stored, created
 
 
@@ -142,6 +150,7 @@ async def record_provider_status(
         if update is not None:
             collect(MessageStatusChanged(
                 chat_id=update["chat_id"], message_id=update["id"], meta_status=update["meta_status"],
+                country_restricted=update["meta_status"] == "failed" and blocks_recipient_country(status),
             ))
     return update
 

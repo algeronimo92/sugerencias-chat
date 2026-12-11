@@ -25,6 +25,7 @@ import type { JsonObject, JsonValue } from '../../shared/types';
 import { isJsonObject } from '../../shared/utils/json';
 import { META_CONTRACT } from "./domain/metaContract";
 import type { Message, MessageAnalysis, MessageType } from './types'
+import { APP_LOCALE, formatClockTime } from "../../shared/utils/datetime";
 
 /** Tipo literal de Meta (`messages[].type`). Un tipo que el contrato todavía
  * no conoce llega igual, con su nombre, y se muestra con un renderer genérico. */
@@ -399,7 +400,7 @@ export function messageOrder(meta: JsonObject): MetaOrder {
 }
 
 export function formatMoney(amount: number, currency: string): string {
-  const value = amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const value = amount.toLocaleString(APP_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return currency ? `${currency} ${value}` : value;
 }
 
@@ -591,6 +592,37 @@ export function metaErrors(source: JsonObject | null | undefined): MetaError[] {
   }));
 }
 
+// Meta rechaza con 130497 todo mensaje a un cliente de un país que la cuenta
+// no puede alcanzar: a Brasil e Indonesia solo les escribe una empresa
+// registrada allá. Lo que el cliente manda sí entra, así que el chat parece
+// vivo; en noviembre de 2026 una vendedora le escribió nueve veces en vano a
+// un lead de São Paulo. Espejo de ``domain/delivery.py`` del backend.
+export const COUNTRY_RESTRICTED_ERROR_CODE = "130497";
+
+export const COUNTRY_RESTRICTED_REASON = "WhatsApp no permite escribir a números del país de este cliente";
+
+export function isCountryRestricted(statusPayload: JsonObject | null | undefined): boolean {
+  return metaErrors(statusPayload).some((error) => error.code === COUNTRY_RESTRICTED_ERROR_CODE);
+}
+
+interface OutboundAck {
+  sender: string;
+  meta_status?: string | null;
+  status_payload?: JsonObject | null;
+}
+
+/** Si al cliente del hilo no le llega nada por su país. Decide el último
+ * acuse de Meta a un mensaje nuestro: si Meta levanta la restricción, el
+ * siguiente que llegue lo desmiente y el aviso se va solo. */
+export function recipientCountryBlocked(messages: readonly OutboundAck[]): boolean {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.sender !== "vendedor" || !message.meta_status) continue;
+    return message.meta_status === "failed" && isCountryRestricted(message.status_payload);
+  }
+  return false;
+}
+
 export interface QuotePreview {
   icon: LucideIcon | null;
   /** Tipo del adjunto ("Imagen", "Audio"…); vacío en mensajes de texto. */
@@ -694,8 +726,7 @@ export function splitOnMatch(
 
 export function formatMessageTime(sentAt: string | null): string {
   if (!sentAt) return "";
-  const d = new Date(sentAt);
-  return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  return formatClockTime(sentAt);
 }
 
 export function formatDayLabel(sentAt: string): string {
@@ -705,7 +736,7 @@ export function formatDayLabel(sentAt: string): string {
   yesterday.setDate(yesterday.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return "Hoy";
   if (date.toDateString() === yesterday.toDateString()) return "Ayer";
-  return date.toLocaleDateString("es-AR", {
+  return date.toLocaleDateString(APP_LOCALE, {
     day: "numeric",
     month: "long",
     year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,

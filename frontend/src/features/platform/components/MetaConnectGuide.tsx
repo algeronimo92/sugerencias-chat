@@ -54,7 +54,7 @@ export function MetaConnectGuide({ onContinue, onCancel, disabled = false, pendi
   const name = useId()
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-wa-text dark:text-wa-text-dark">
+      <legend className="text-sm font-medium text-fg ">
         ¿Cómo quieres conectar tu WhatsApp?
       </legend>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -67,24 +67,24 @@ export function MetaConnectGuide({ onContinue, onCancel, disabled = false, pendi
               className={cn(
                 'flex cursor-pointer flex-col gap-2 rounded-xl border p-3 text-left',
                 selected
-                  ? 'border-wa-primary bg-wa-primary/5 dark:border-wa-primary'
-                  : 'border-wa-border dark:border-wa-border-dark',
+                  ? 'border-accent bg-accent/5 '
+                  : 'border-line ',
               )}
             >
-              <span className="flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+              <span className="flex items-center gap-2 text-sm font-medium text-fg ">
                 <input
                   type="radio"
                   name={name}
                   value={option.mode}
                   checked={selected}
                   onChange={() => setMode(option.mode)}
-                  className="accent-wa-primary"
+                  className="accent-accent"
                 />
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {option.title}
               </span>
-              <span className="text-xs text-wa-muted dark:text-wa-muted-dark">{option.summary}</span>
-              <ul className="list-disc space-y-1 pl-4 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+              <span className="text-xs text-fg-muted ">{option.summary}</span>
+              <ul className="list-disc space-y-1 pl-4 text-xs text-fg-muted ">
                 {option.points.map(point => <li key={point}>{point}</li>)}
               </ul>
             </label>

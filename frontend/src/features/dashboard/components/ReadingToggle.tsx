@@ -18,18 +18,18 @@ export function ReadingToggle<Key extends string>({
   onChange: (key: Key) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="mb-3 inline-flex max-w-full flex-wrap rounded-lg border border-wa-border bg-wa-app p-1 dark:border-wa-border-dark dark:bg-wa-app-dark">
+    <div role="group" aria-label={label} className="mb-3 inline-flex max-w-full flex-wrap rounded-lg border border-line bg-canvas p-1 ">
       {options.map(option => (
         <button
           key={option.key}
           type="button"
           aria-pressed={option.key === value}
           onClick={() => onChange(option.key)}
-          className={`min-h-9 rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${
-            option.key === value
-              ? 'bg-white font-semibold text-wa-text shadow-sm dark:bg-wa-head-dark dark:text-wa-text-dark'
-              : 'text-wa-muted hover:text-wa-text dark:text-wa-muted-dark dark:hover:text-wa-text-dark'
-          }`}
+          className={`min-h-9 rounded-md px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
+ option.key === value
+ ? 'bg-surface font-semibold text-fg shadow-sm dark:bg-surface-raised'
+ : 'text-fg-muted hover:text-fg'
+ }`}
         >
           {option.label}
         </button>

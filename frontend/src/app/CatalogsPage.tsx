@@ -18,25 +18,25 @@ const TABS: readonly { key: CatalogTab; label: string; icon: typeof Sparkles }[]
 ]
 
 const tabClass = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-wa-primary/60 sm:min-h-9 ${
-    active
-      ? 'bg-wa-primary/12 text-wa-primary-strong dark:bg-wa-primary/20 dark:text-wa-primary'
-      : 'text-wa-muted hover:bg-wa-hover hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark'
-  }`
+  `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent/60 sm:min-h-9 ${
+ active
+ ? 'bg-accent/12 text-accent-strong dark:bg-accent/20 dark:text-accent'
+ : 'text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised'
+ }`
 
 export function CatalogsPage() {
   const [tab, setTab] = useState<CatalogTab>('services')
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto bg-wa-app dark:bg-wa-app-dark">
+    <div className="h-full overflow-x-hidden overflow-y-auto bg-canvas ">
       <main className="mx-auto w-full max-w-[1120px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-wa-text dark:text-white">Catálogos</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-fg dark:text-white">Catálogos</h1>
 
           <div
             role="group"
             aria-label="Catálogos disponibles"
-            className="mt-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-wa-border bg-white p-1 dark:border-wa-border-dark dark:bg-wa-panel-dark sm:w-fit"
+            className="mt-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-surface p-1 sm:w-fit"
           >
             {TABS.map(({ key, label, icon: Icon }) => (
               <button

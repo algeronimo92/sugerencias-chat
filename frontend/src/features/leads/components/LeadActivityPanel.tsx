@@ -4,6 +4,7 @@ import type { JsonObject, JsonValue } from '../../../shared/types'
 import { parseContent } from '../../whatsapp/public/message'
 import type { LeadActivity } from '../types'
 import { useLeadActivity } from '../hooks/useLeadMeta'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const EVENT_LABELS: Record<string, string> = {
   lead_created: 'Lead creado',
@@ -129,7 +130,7 @@ export function LeadActivityPanel({ chatId }: { chatId: string }) {
           return (
             <div key={item.id} className="relative border-l-2 border-line pl-3">
               <p className="text-sm font-medium text-fg">{eventLabel(item.event_type)}</p>
-              <p className="text-xs text-fg-muted">{actorLabel(item)} · {new Date(item.created_at).toLocaleString('es-PE')}</p>
+              <p className="text-xs text-fg-muted">{actorLabel(item)} · {new Date(item.created_at).toLocaleString(APP_LOCALE)}</p>
               {summary && <p className="mt-1 text-xs leading-relaxed text-fg">{summary}</p>}
               {item.metadata?.reason != null && (
                 <p className="mt-1 text-xs italic text-fg-muted">{String(item.metadata.reason)}</p>

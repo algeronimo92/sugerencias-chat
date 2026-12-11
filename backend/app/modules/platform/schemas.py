@@ -65,12 +65,6 @@ class PlanItem(BaseModel):
     ai_enabled: bool
     ai_monthly_quota: int | None = None
 
-class OrganizationIntegrationItem(BaseModel):
-    key: str
-    label: str
-    configured: bool
-    value: str | None = None
-
 class BrandingBody(BaseModel):
     # Vacío vuelve a los valores de la plataforma (nombre de la organización
     # y color por defecto).
@@ -334,6 +328,25 @@ class OnboardingStatus(BaseModel):
     total: int
     all_done: bool
     dismissed: bool
+
+
+class OrganizationAdminItem(BaseModel):
+    id: int
+    name: str
+    email: str
+    is_active: bool
+    mfa_enabled: bool
+
+
+class OperatorConfirmation(BaseModel):
+    """El operador reconfirma su contraseña antes de una acción delicada."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+
+
+class MfaResetResult(BaseModel):
+    # Si el aviso por correo a los administradores del negocio salió.
+    notified: bool
 
 
 class DbAccessStatus(BaseModel):

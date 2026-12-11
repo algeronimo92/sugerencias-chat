@@ -1,3 +1,4 @@
+import contextlib
 import html
 import re
 from datetime import datetime, timedelta
@@ -21,6 +22,35 @@ GOOGLE_SCOPES = (
     "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
 )
 TIMEOUT_SECONDS = 15.0
+# Un solo cliente por proceso, como los de Meta y n8n. Antes cada llamada abría
+# el suyo: el ciclo de recordatorios consulta Google cada minuto por negocio, y
+# cada consulta pagaba DNS, TCP y TLS dos veces (token y calendario) en vez de
+# reusar la conexión (auditoría 11).
+_http_client: httpx.AsyncClient | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    global _http_client
+    if _http_client is None or _http_client.is_closed:
+        _http_client = httpx.AsyncClient(
+            timeout=TIMEOUT_SECONDS,
+            limits=httpx.Limits(max_connections=50, max_keepalive_connections=10),
+        )
+    return _http_client
+
+
+def _shared_client() -> contextlib.AbstractAsyncContextManager[httpx.AsyncClient]:
+    """El cliente compartido con la forma de ``async with``, sin cerrarlo al salir."""
+    return contextlib.nullcontext(_client())
+
+
+async def close_google_client() -> None:
+    global _http_client
+    if _http_client is not None:
+        await _http_client.aclose()
+        _http_client = None
+
+
 RECONNECT_MESSAGE = (
     "La conexión con Google expiró o fue revocada; reconecta en Configuración → Calendario"
 )
@@ -147,7 +177,7 @@ async def exchange_code(code: str, code_verifier: str) -> str:
     """Canjea el código del callback por el refresh token del negocio."""
     config = await platform_oauth_config()
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             response = await client.post(
                 GOOGLE_TOKEN_URL,
                 data={
@@ -182,7 +212,7 @@ async def list_calendars(refresh_token: str | None = None) -> list[dict]:
         await oauth_client({}) if refresh_token else await oauth_client(config)
     )
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(client, client_id, client_secret, token)
             response = await client.get(
                 f"{GOOGLE_CALENDAR_API}/users/me/calendarList",
@@ -208,14 +238,31 @@ async def list_calendars(refresh_token: str | None = None) -> list[dict]:
 async def revoke(refresh_token: str) -> bool:
     """Revoca el acceso en Google. Un fallo no debe impedir desconectar."""
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             response = await client.post(GOOGLE_REVOKE_URL, data={"token": refresh_token})
     except httpx.HTTPError:
         return False
     return not response.is_error
 
 
-async def create_google_event(appointment: dict, *, title: str, description: str) -> dict:
+async def _existing_event(client: httpx.AsyncClient, url: str, access_token: str, appointment_id: object) -> dict | None:
+    """El evento que el CRM ya creó para esta cita, si existe. Un fallo de
+    la búsqueda no impide crear: en el peor caso queda el duplicado de antes."""
+    try:
+        response = await client.get(url, headers={"Authorization": f"Bearer {access_token}"}, params={
+            "privateExtendedProperty": f"crmAppointmentId={appointment_id}", "maxResults": 1, "showDeleted": "false",
+        })
+        if response.is_error:
+            return None
+        items = [item for item in response.json().get("items") or [] if item.get("status") != "cancelled"]
+    except (httpx.HTTPError, ValueError):
+        return None
+    return items[0] if items else None
+
+
+async def create_google_event(
+    appointment: dict, *, title: str, description: str, reuse_existing: bool = False,
+) -> dict:
     """Crea un evento mediante OAuth refresh token.
 
     El título y la descripción llegan armados con la plantilla del negocio
@@ -223,6 +270,10 @@ async def create_google_event(appointment: dict, *, title: str, description: str
     app_settings, donde settings_service las cifra. Si la integración está
     apagada o incompleta, la cita local sigue siendo el resultado válido y se
     devuelve ``not_configured``.
+
+    Con ``reuse_existing`` primero busca el evento que lleve el id de la
+    cita: un reintento de sincronizar, después de que Google creó el evento
+    pero el CRM no llegó a guardarlo, lo duplicaba (auditoría 19, M7).
     """
     config = await calendar_configuration()
     required = (
@@ -259,18 +310,21 @@ async def create_google_event(appointment: dict, *, title: str, description: str
     }
 
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(
                 client,
                 config["google_calendar_client_id"],
                 config["google_calendar_client_secret"],
                 config["google_calendar_refresh_token"],
             )
-            response = await client.post(
-                f"{GOOGLE_CALENDAR_API}/calendars/{quote(config['google_calendar_id'], safe='')}/events",
-                headers={"Authorization": f"Bearer {access_token}"},
-                json=event,
-            )
+            url = f"{GOOGLE_CALENDAR_API}/calendars/{quote(config['google_calendar_id'], safe='')}/events"
+            existing = await _existing_event(client, url, access_token, appointment["id"]) if reuse_existing else None
+            if existing is not None:
+                return {
+                    "status": "synced", "event_id": existing.get("id"), "event_link": existing.get("htmlLink"),
+                    "error": None,
+                }
+            response = await client.post(url, headers={"Authorization": f"Bearer {access_token}"}, json=event)
             if response.is_error:
                 return {
                     "status": "error", "event_id": None, "event_link": None,
@@ -351,7 +405,7 @@ async def list_google_events(time_min: datetime, time_max: datetime) -> list[dic
     }
     url = f"{GOOGLE_CALENDAR_API}/calendars/{quote(config['google_calendar_id'], safe='')}/events"
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+        async with _shared_client() as client:
             access_token = await _access_token(
                 client, config["google_calendar_client_id"], config["google_calendar_client_secret"],
                 config["google_calendar_refresh_token"],
@@ -373,23 +427,66 @@ async def list_google_events(time_min: datetime, time_max: datetime) -> list[dic
     except (httpx.HTTPError, ValueError) as exc:
         raise CalendarUnavailable(f"No se pudo contactar a Google Calendar: {exc}") from exc
 
-    result = []
-    for item in events:
-        if item.get("status") == "cancelled" or not item.get("id"):
-            continue
-        starts_at = _event_time(item.get("start"), timezone)
-        ends_at = _event_time(item.get("end"), timezone)
-        if starts_at is None or ends_at is None:
-            continue
-        created = item.get("created")
-        try:
-            created_at = datetime.fromisoformat(created.replace("Z", "+00:00")) if created else None
-        except ValueError:
-            created_at = None
-        result.append({
-            "id": item["id"], "starts_at": starts_at, "ends_at": ends_at,
-            "summary": item.get("summary") or "", "description": _plain(item.get("description")),
-            "location": item.get("location") or "", "created_at": created_at,
-            "appointment_id": _crm_appointment_id(item),
-        })
-    return result
+    return [event for event in (_event_values(item, timezone) for item in events) if event is not None]
+
+
+def _event_values(item: dict, timezone: ZoneInfo) -> dict | None:
+    """El evento como lo usan los recordatorios, o None si está cancelado o
+    no tiene hora."""
+    if item.get("status") == "cancelled" or not item.get("id"):
+        return None
+    starts_at = _event_time(item.get("start"), timezone)
+    ends_at = _event_time(item.get("end"), timezone)
+    if starts_at is None or ends_at is None:
+        return None
+    created = item.get("created")
+    try:
+        created_at = datetime.fromisoformat(created.replace("Z", "+00:00")) if created else None
+    except ValueError:
+        created_at = None
+    return {
+        "id": item["id"], "starts_at": starts_at, "ends_at": ends_at,
+        "summary": item.get("summary") or "", "description": _plain(item.get("description")),
+        "location": item.get("location") or "", "created_at": created_at,
+        "appointment_id": _crm_appointment_id(item),
+    }
+
+
+async def find_google_event(event_id: str) -> dict | None:
+    """El evento por su id, o None si se borró o se canceló (Google guarda
+    los borrados un tiempo como ``cancelled`` y después responde 404).
+    Levanta ``CalendarUnavailable`` si no respondió o no está conectado."""
+    config = await calendar_configuration()
+    required = (
+        "google_calendar_id", "google_calendar_client_id",
+        "google_calendar_client_secret", "google_calendar_refresh_token",
+    )
+    if not _enabled(config) or any(not config.get(key) for key in required):
+        raise CalendarUnavailable("Google Calendar no está conectado")
+    try:
+        timezone = ZoneInfo(config.get("business_timezone") or "America/Lima")
+    except ZoneInfoNotFoundError:
+        timezone = ZoneInfo("America/Lima")
+    url = (
+        f"{GOOGLE_CALENDAR_API}/calendars/{quote(config['google_calendar_id'], safe='')}"
+        f"/events/{quote(event_id, safe='')}"
+    )
+    try:
+        async with _shared_client() as client:
+            access_token = await _access_token(
+                client, config["google_calendar_client_id"], config["google_calendar_client_secret"],
+                config["google_calendar_refresh_token"],
+            )
+            response = await client.get(url, headers={"Authorization": f"Bearer {access_token}"})
+            if response.status_code in (404, 410):
+                return None
+            if response.is_error:
+                raise CalendarUnavailable(_response_error(response, "No se pudo leer el evento"))
+            item = response.json()
+    except GoogleOAuthError as exc:
+        raise CalendarUnavailable(str(exc)) from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise CalendarUnavailable(f"No se pudo contactar a Google Calendar: {exc}") from exc
+    if item.get("status") == "cancelled":
+        return None
+    return _event_values(item, timezone) or None

@@ -43,7 +43,7 @@ const meta = {
       { key: 'engaged', label: 'Siguieron conversando', hint: '% que volvió a escribir después de nuestra primera respuesta, dentro de las 24 h.' },
     ],
   },
-  decorators: [(Story) => <div className="max-w-3xl rounded-xl border border-wa-border bg-white p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark"><Story /></div>],
+  decorators: [(Story) => <div className="max-w-3xl rounded-xl border border-line bg-surface p-5"><Story /></div>],
 } satisfies Meta<typeof HoursHeatmap>
 
 export default meta

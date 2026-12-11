@@ -26,20 +26,20 @@ export function PinnedMessagesBar({
   const { icon: Icon, label, text } = quotePreview({ content: message.content, message_type: message.message_type, message_subtype: message.message_subtype })
 
   return (
-    <div className="flex items-center gap-2 border-b border-wa-border bg-white px-3 py-2 dark:border-wa-border-dark dark:bg-wa-head-dark">
-      <Pin aria-hidden="true" className="h-4 w-4 shrink-0 text-wa-primary-strong dark:text-wa-primary" />
+    <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2 dark:bg-surface-raised">
+      <Pin aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-strong dark:text-accent" />
       <button
         type="button"
         onClick={() => onJump(message.id)}
         title="Ir al mensaje fijado"
-        className="flex min-w-0 flex-1 flex-col items-start gap-0.5 overflow-hidden rounded px-1 py-0.5 text-left hover:bg-wa-hover dark:hover:bg-wa-hover-dark"
+        className="flex min-w-0 flex-1 flex-col items-start gap-0.5 overflow-hidden rounded px-1 py-0.5 text-left hover:bg-subtle "
       >
         {pinned.length > 1 && (
-          <span className="text-[11px] font-semibold leading-tight text-wa-primary-strong dark:text-wa-primary">
+          <span className="text-xs font-semibold leading-tight text-accent-strong dark:text-accent">
             {index + 1} de {pinned.length} fijados
           </span>
         )}
-        <span className="flex w-full min-w-0 items-center gap-1 text-xs leading-tight text-wa-muted dark:text-wa-text-dark/70">
+        <span className="flex w-full min-w-0 items-center gap-1 text-xs leading-tight text-fg-muted dark:text-fg/70">
           {Icon && <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />}
           {label && !text && <span>{label}</span>}
           {text && <span className="truncate">{text}</span>}
@@ -52,7 +52,7 @@ export function PinnedMessagesBar({
             onClick={() => onSelectIndex((index - 1 + pinned.length) % pinned.length)}
             aria-label="Fijado anterior"
             title="Anterior"
-            className="rounded-full p-1 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+            className="rounded-full p-1 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 "
           >
             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -61,7 +61,7 @@ export function PinnedMessagesBar({
             onClick={() => onSelectIndex((index + 1) % pinned.length)}
             aria-label="Siguiente fijado"
             title="Siguiente"
-            className="rounded-full p-1 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+            className="rounded-full p-1 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 "
           >
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -72,7 +72,7 @@ export function PinnedMessagesBar({
         onClick={() => onUnpin(message.id)}
         aria-label="Desfijar este mensaje"
         title="Desfijar"
-        className="shrink-0 rounded-full p-1.5 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+        className="shrink-0 rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 "
       >
         <X aria-hidden="true" className="h-4 w-4" />
       </button>

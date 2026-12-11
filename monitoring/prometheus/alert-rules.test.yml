@@ -20,8 +20,8 @@ evaluation_interval: 1m
 
 tests:
   # La outbox es la cola de salida real del sistema (la de entrada es
-  # public.webhook_inbox, que todavía no publica métricas). Un pendiente que
-  # envejece más de dos minutos es un vendedor viendo "no enviado".
+  # public.webhook_inbox, más abajo). Un pendiente que envejece más de dos
+  # minutos es un vendedor viendo "no enviado".
   - interval: 1m
     input_series:
       - series: 'outbox_oldest_pending_age_seconds{job="worker", instance="sugerencias-chat-blue-worker-1"}'
@@ -41,6 +41,72 @@ tests:
             exp_annotations:
               summary: "Mensajes esperando en message_outbox hace más de 2 minutos"
               description: "Los vendedores están mandando mensajes que no salen. outbox_oldest_pending_age_seconds = 300s."
+
+  # La cola de entrada: un evento que espera más de 5 minutos es un mensaje
+  # del paciente que el equipo no está viendo.
+  - interval: 1m
+    input_series:
+      - series: 'meta_webhook_inbox_oldest_pending_age_seconds{job="worker", instance="sugerencias-chat-blue-worker-1"}'
+        values: "0 30 400 460 520 580"
+    alert_rule_test:
+      # Pasa el umbral en el minuto 2; con for: 2m todavía está pendiente.
+      - eval_time: 3m
+        alertname: InboxMetaAtascado
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: InboxMetaAtascado
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: worker
+              instance: sugerencias-chat-blue-worker-1
+            exp_annotations:
+              summary: "Mensajes de WhatsApp esperando más de 5 minutos para entrar al CRM"
+              description: "El worker del inbox de Meta está detenido o fallando. meta_webhook_inbox_oldest_pending_age_seconds = 580s."
+
+  # Un solo evento perdido ya avisa, y se apaga sola cuando sale de la ventana.
+  - interval: 1m
+    input_series:
+      - series: 'meta_webhook_inbox_exhausted_last_hour{job="worker", instance="sugerencias-chat-blue-worker-1"}'
+        values: "0 0 1 1 0"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: InboxMetaEventosPerdidos
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: InboxMetaEventosPerdidos
+        exp_alerts:
+          - exp_labels:
+              severity: high
+              job: worker
+              instance: sugerencias-chat-blue-worker-1
+            exp_annotations:
+              summary: "Eventos de WhatsApp agotaron sus reintentos y no entraron al CRM"
+              description: "Revisar last_error en public.webhook_inbox (token vencido, adjunto que Meta no entrega). Eventos en la última hora: 1."
+      - eval_time: 4m
+        alertname: InboxMetaEventosPerdidos
+        exp_alerts: []
+
+  # Esperar turno a ratos es normal; solo la espera sostenida es un pool que
+  # ya no alcanza. El pico aislado del minuto 3 no debe disparar nada.
+  - interval: 1m
+    input_series:
+      - series: 'worker_ticks_waiting_slot{job="worker", instance="sugerencias-chat-blue-worker-1"}'
+        values: "0 0 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkersSinConexiones
+        exp_alerts: []
+      - eval_time: 36m
+        alertname: WorkersSinConexiones
+        exp_alerts:
+          - exp_labels:
+              severity: high
+              job: worker
+              instance: sugerencias-chat-blue-worker-1
+            exp_annotations:
+              summary: "Las pasadas de los workers llevan 15 minutos esperando conexión"
+              description: "El pool no alcanza para los negocios activos: subir DATABASE_POOL_SIZE/DATABASE_MAX_OVERFLOW (y max_connections de Postgres) o separar workers. Esperando ahora: 3."
 
   # Blue-green: en cada momento uno de los dos colores está apagado y su
   # target en `up == 0`. Eso es lo normal de cada deploy y NO es una caída. La

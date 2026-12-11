@@ -26,8 +26,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+    # Loopback: este archivo se puede levantar solo por error (sin
+    # compose.bluegreen.yml, que quita el puerto) y con "8000:8000" quedaban
+    # la API, /metrics y /docs abiertos a Internet sin pasar por Traefik
+    # (auditoría 11, S4; regresión de 4abc239).
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       # Los workers de fondo corren en el servicio `worker`: la API atiende
       # HTTP, WebSocket y los recordatorios de tareas (que dependen de sus
@@ -65,7 +69,8 @@ services:
         VITE_BUILD_ID: ${VITE_BUILD_ID:-}
     restart: unless-stopped
     ports:
-      - "80:80"
+      # Loopback por la misma razón que el backend: el TLS lo pone Traefik.
+      - "127.0.0.1:80:80"
     depends_on:
       - backend
 

@@ -2,6 +2,7 @@ import type { DashboardHours } from '../types'
 import { formatNumber } from './format'
 import { compactNumber, intensityOf } from './heat'
 import { WEEKDAYS, acrossDays, countPhrase, formatAverage, type HoursCell } from './hoursGrid'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Lo que se sabe de cada persona por franja: las dos cosas llevan autor. */
 export type PersonReading = 'messages' | 'flows_manual'
@@ -72,7 +73,7 @@ function buildRows(hours: DashboardHours): { rows: Row[]; dated: boolean } {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset)
     // getDay() arranca en domingo; la cuadrícula, en lunes.
     const weekday = (date.getDay() + 6) % 7
-    const spoken = `${WEEKDAYS[weekday]} ${date.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}`
+    const spoken = `${WEEKDAYS[weekday]} ${date.toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' })}`
     return { label: `${WEEKDAYS[weekday]} ${date.getDate()}`, spoken, weekday }
   })
   return { dated, rows }

@@ -27,7 +27,7 @@ export function NotificationBellButton({ placement, open, unreadCount, onToggle 
         <span className="relative flex shrink-0">
           <Bell className={placement === 'header' ? 'h-4.5 w-4.5' : 'h-5 w-5'} strokeWidth={1.75} aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute -right-2.5 -top-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent-fill px-1 text-[11px] font-semibold leading-none tabular-nums text-on-accent ring-2 ring-surface">
+            <span className="absolute -right-2.5 -top-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent-fill px-1 text-xs font-semibold leading-none tabular-nums text-on-accent ring-2 ring-surface">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}

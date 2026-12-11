@@ -1,5 +1,6 @@
 import { Input, Select, Textarea } from '../../../shared/ui/Input'
 import type { CustomFieldDefinition } from '../hooks/useCustomFields'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 interface Props {
   field: CustomFieldDefinition
@@ -21,7 +22,7 @@ interface Props {
 function currencySymbol(currency: string | null | undefined): string | null {
   if (!currency) return null
   try {
-    return new Intl.NumberFormat('es-PE', { style: 'currency', currency }).formatToParts(0)
+    return new Intl.NumberFormat(APP_LOCALE, { style: 'currency', currency }).formatToParts(0)
       .find(part => part.type === 'currency')?.value ?? currency
   } catch {
     return currency
@@ -44,7 +45,7 @@ export function CustomFieldInput({ field, value, onChange, disabled, className, 
   }
   if (field.field_type === 'boolean') {
     return (
-      <span className="flex min-h-11 items-center gap-2 rounded-lg border border-wa-border bg-wa-field px-3 text-sm dark:border-wa-border-dark dark:bg-wa-field-dark">
+      <span className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-subtle px-3 text-sm ">
         <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={event => onChange(event.target.checked)} />
         Sí
       </span>
@@ -70,7 +71,7 @@ export function CustomFieldInput({ field, value, onChange, disabled, className, 
     if (!symbol) return input
     return (
       <span className="relative block">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-wa-muted dark:text-wa-muted-dark">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-fg-muted ">
           {symbol}
         </span>
         {input}

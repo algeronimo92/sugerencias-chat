@@ -75,8 +75,8 @@ async def test_a_phoneless_lead_that_wrote_the_number_is_used_instead(world):
 
     assert world.leads.created == []
     assert result["appointment"]["lead_id"] == "lead-con-bsuid"
-    # Igual que cuando se encuentra por teléfono: el lead no se toca.
-    assert world.leads.registered == []
+    # Igual que cuando se encuentra por teléfono: el lead se entera de la cita.
+    assert [item["lead_id"] for item in world.leads.registered] == ["lead-con-bsuid"]
 
 
 async def test_two_phoneless_candidates_link_nothing_and_create_nothing(world):

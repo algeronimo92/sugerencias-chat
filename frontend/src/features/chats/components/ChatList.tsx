@@ -117,7 +117,7 @@ export function ChatList({
   });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-none border border-wa-border bg-white shadow-sm md:rounded-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <div className="flex h-full flex-col overflow-hidden rounded-none border border-line bg-surface shadow-sm md:rounded-2xl">
       <ChatListHeader
         chatCount={chats.length}
         isLoading={isLoading}
@@ -173,7 +173,7 @@ export function ChatList({
       <div ref={scrollRef} className={`flex-1 overflow-y-auto py-1.5 ${searchTerm ? "hidden" : ""}`}>
         {isLoading && <ChatListSkeleton />}
         {error && (
-          <p className="text-sm text-red-500 dark:text-red-400 text-center py-8">
+          <p className="text-sm text-danger-fg text-center py-8">
             Error al cargar leads.
           </p>
         )}

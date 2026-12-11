@@ -64,6 +64,39 @@ function consumeUpdateApplied() {
   }
 }
 
+// Build en el que falló un intento de aplicar la versión nueva. Mientras la
+// pestaña siga en ese build, la app no vuelve a intentarlo sola.
+//
+// El 2026-12-10, en Safari, el worker nuevo no llegó a activarse y cada
+// cambio de chat volvía a intentarlo: 25 s de velo a pantalla completa por
+// chat, con la app inutilizable. Va en sessionStorage y no en memoria porque
+// el propio aviso pedía recargar, y tras recargar la pestaña sigue en el
+// build viejo con la versión todavía pendiente. Guardar el build hace que la
+// marca caduque sola cuando por fin carga la versión nueva.
+const UPDATE_FAILED_KEY = 'pwa-update-failed'
+
+function rememberUpdateFailed() {
+  try {
+    sessionStorage.setItem(UPDATE_FAILED_KEY, __APP_BUILD__)
+    // La recarga que venga no será el resultado de aplicar nada.
+    sessionStorage.removeItem(UPDATE_APPLIED_KEY)
+  } catch {
+    // Sin sessionStorage la marca vive solo en memoria, hasta recargar.
+  }
+}
+
+function updateFailedOnThisBuild() {
+  try {
+    return sessionStorage.getItem(UPDATE_FAILED_KEY) === __APP_BUILD__
+  } catch {
+    return false
+  }
+}
+
+function describeWorker(worker: ServiceWorker | null | undefined) {
+  return worker ? worker.state : 'ninguno'
+}
+
 /**
  * Registra el service worker, busca versiones nuevas, avisa cuando hay una y
  * la aplica sola en el primer momento seguro.
@@ -76,7 +109,8 @@ function consumeUpdateApplied() {
  * diálogo abierto y sin otra pestaña del CRM ocupada (aplicar el worker
  * recarga todas). El botón manual pasa por el mismo filtro y, si algo lo
  * frena, lo dice. Mientras se aplica hay un velo con texto visible; sin
- * cuenta atrás (WCAG 2.2.1).
+ * cuenta atrás (WCAG 2.2.1). Si un intento falla, la app no vuelve a
+ * intentarlo sola en ese build: queda el botón manual.
  *
  * Si no se puede aplicar, el aviso no se pierde: descartarlo lo esconde hasta
  * que la persona vuelve a la pestaña o cambia de chat, y la cabecera lo
@@ -87,6 +121,8 @@ function consumeUpdateApplied() {
 export function PwaUpdatePrompt() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [applying, setApplying] = useState(false)
+  // Ver UPDATE_FAILED_KEY. El botón manual sigue disponible.
+  const [applyFailed, setApplyFailed] = useState(updateFailedOnThisBuild)
   const lastCheckAtRef = useRef(0)
   const pendingSends = usePendingSends()
 
@@ -226,12 +262,12 @@ export function PwaUpdatePrompt() {
     const changed = previousChatIdRef.current !== chatId
     previousChatIdRef.current = chatId
     if (!needRefresh || applying) return
-    if (changed && armedRef.current && applyOnNavigation()) return
+    if (changed && armedRef.current && !applyFailed && applyOnNavigation()) return
     // Primera oferta, o re-oferta al cambiar de chat. `toast` con el mismo
     // id actualiza el aviso si está en pantalla y lo vuelve a mostrar si se
     // había descartado o retirado.
     offerUpdate()
-  }, [needRefresh, chatId, applying, offerUpdate])
+  }, [needRefresh, chatId, applying, applyFailed, offerUpdate])
   useEffect(() => {
     armedRef.current = needRefresh
   }, [needRefresh])
@@ -240,13 +276,32 @@ export function PwaUpdatePrompt() {
     if (!needRefresh) toast.dismiss(UPDATE_TOAST_ID)
   }, [needRefresh])
 
-  // Si la recarga no llega, se suelta el velo y se avisa.
+  // Si la recarga no llega, se suelta el velo, se avisa y la app deja de
+  // intentarlo sola. Effect Event para leer el registro vigente sin que un
+  // cambio de registro reinicie la cuenta.
+  const onApplyTimeout = useEffectEvent(() => {
+    setApplying(false)
+    setApplyFailed(true)
+    rememberUpdateFailed()
+    // Qué quedó a medias, para diagnosticar sin pedirle nada a la persona.
+    console.warn(
+      `${currentBrandName()}: no se pudo aplicar la versión nueva desde el build ${__APP_BUILD__}. ` +
+        `Worker en espera: ${describeWorker(registration?.waiting)}; activo: ${describeWorker(registration?.active)}; ` +
+        `instalando: ${describeWorker(registration?.installing)}; página controlada: ${navigator.serviceWorker?.controller ? 'sí' : 'no'}`,
+    )
+    // Con el worker nuevo todavía en espera, recargar devuelve el build
+    // viejo: el navegador solo lo activa solo cuando no queda ninguna
+    // pestaña de la app abierta.
+    const stillWaiting = Boolean(registration?.waiting)
+    toast.error('No se pudo aplicar la versión nueva', {
+      description: stillWaiting
+        ? `Cierra todas las pestañas y ventanas de ${currentBrandName()} y vuelve a abrirla. Recargar no alcanza.`
+        : 'Recarga la página para intentarlo de nuevo.',
+    })
+  })
   useEffect(() => {
     if (!applying) return
-    const timeoutId = window.setTimeout(() => {
-      setApplying(false)
-      toast.error('No se pudo aplicar la versión nueva', { description: 'Recarga la página para intentarlo de nuevo.' })
-    }, APPLY_TIMEOUT_MS)
+    const timeoutId = window.setTimeout(() => onApplyTimeout(), APPLY_TIMEOUT_MS)
     return () => window.clearTimeout(timeoutId)
   }, [applying])
 
@@ -256,10 +311,10 @@ export function PwaUpdatePrompt() {
       // role="status" ya es una región viva cortés: un aria-live asertivo
       // pisaría lo que el lector de pantalla estuviera anunciando.
       role="status"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-wa-app/80 backdrop-blur-sm dark:bg-wa-app-dark/80"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-canvas/80 backdrop-blur-sm "
     >
-      <div className="flex items-center gap-3 rounded-2xl border border-wa-border bg-white px-5 py-4 text-sm font-medium text-wa-text shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark">
-        <Loader2 className="h-5 w-5 animate-spin text-wa-primary" aria-hidden="true" />
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 text-sm font-medium text-fg shadow-xl ">
+        <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
         <span>Actualizando {currentBrandName()}…</span>
       </div>
     </div>

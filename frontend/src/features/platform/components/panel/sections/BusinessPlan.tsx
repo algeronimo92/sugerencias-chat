@@ -57,9 +57,9 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
       className="max-w-3xl"
     >
       {(catalogo.isError || actual.isError) && (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(catalogo.error ?? actual.error)}</p>
+        <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(catalogo.error ?? actual.error)}</p>
       )}
-      {catalogo.isLoading && <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando paquetes…</p>}
+      {catalogo.isLoading && <p className="text-xs text-fg-muted ">Cargando paquetes…</p>}
       <form
         onSubmit={(evento) => {
           evento.preventDefault()
@@ -74,28 +74,28 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
               <label
                 key={paquete.id}
                 className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-sm transition-colors ${
-                  activo
-                    ? 'border-wa-primary bg-wa-primary/5 dark:border-wa-primary'
-                    : 'border-wa-border hover:border-wa-primary/60 dark:border-wa-border-dark'
-                }`}
+ activo
+ ? 'border-accent bg-accent/5'
+ : 'border-line hover:border-accent/60'
+ }`}
               >
-                <span className="flex items-center gap-2 font-semibold text-wa-text dark:text-wa-text-dark">
+                <span className="flex items-center gap-2 font-semibold text-fg ">
                   <input
                     type="radio"
                     name={`paquete-${organizacion.id}`}
                     value={paquete.id}
                     checked={activo}
                     onChange={() => setElegido(paquete.id)}
-                    className="h-4 w-4 accent-wa-primary"
+                    className="h-4 w-4 accent-accent"
                   />
                   {paquete.name}
                   {actual.data?.plan === paquete.id && (
-                    <span className="ml-auto rounded bg-wa-border px-1.5 py-0.5 text-[11px] font-medium text-wa-muted dark:bg-wa-border-dark dark:text-wa-muted-dark">
+                    <span className="ml-auto rounded bg-line px-1.5 py-0.5 text-xs font-medium text-fg-muted ">
                       Actual
                     </span>
                   )}
                 </span>
-                <ul className="space-y-1 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+                <ul className="space-y-1 text-xs leading-5 text-fg-muted ">
                   {resumen(paquete).map((linea) => <li key={linea}>{linea}</li>)}
                 </ul>
               </label>
@@ -103,11 +103,11 @@ export function BusinessPlan({ organizacion }: { organizacion: Organization }) {
           })}
         </fieldset>
         {guardar.isError && (
-          <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">{mensajeDeError(guardar.error)}</p>
+          <p role="alert" className="mt-3 text-xs text-danger-fg">{mensajeDeError(guardar.error)}</p>
         )}
-        <div className="mt-5 flex items-center justify-end gap-3 border-t border-wa-border pt-4 dark:border-wa-border-dark">
+        <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4 ">
           {guardar.isSuccess && sinCambios && (
-            <span role="status" className="text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">Guardado</span>
+            <span role="status" className="text-xs font-semibold text-accent-strong dark:text-accent">Guardado</span>
           )}
           <Button type="submit" disabled={guardar.isPending || actual.isLoading || sinCambios}>
             {guardar.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}

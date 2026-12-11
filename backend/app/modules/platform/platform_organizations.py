@@ -13,16 +13,16 @@ from sqlalchemy import select
 from app.db.models.control import Organization, OrganizationDomain, TenantSchemaVersion
 from app.db.session import control_session
 from app.modules.ai.public import AIEntitlement, count_usage_this_month, get_entitlement
-from app.modules.auth.public import business_db_access, reset_business_login, team_summary
+from app.modules.auth.public import (
+    business_db_access,
+    list_admins_with_mfa,
+    reset_business_login,
+    reset_user_mfa,
+    team_summary,
+)
 from app.modules.platform.entitlements import invalidate_plan_cache
 from app.modules.platform.onboarding import onboarding_status
 from app.modules.platform.plans import PlanId, plan_spec
-from app.modules.platform.settings_service import (
-    PLATFORM_MANAGED_TENANT_KEYS,
-    SETTING_DEFS,
-    get_effective_many,
-    update_settings,
-)
 from app.modules.platform.starter_pack import apply_starter_pack
 from app.tenancy.context import TenantContext, tenant_context
 from app.tenancy.provisioning import tenant_migration_head
@@ -191,38 +191,6 @@ async def update_organization_plan(organization_id: UUID, plan: PlanId) -> dict:
     return {"plan": spec.id.value}
 
 
-_MANAGED_DEFS = [d for d in SETTING_DEFS if d.key in PLATFORM_MANAGED_TENANT_KEYS]
-
-
-async def organization_integrations(organization_id: UUID) -> list[dict]:
-    """Ajustes del negocio que carga el operador (hoy, el workflow de citas)."""
-
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        values = await get_effective_many(PLATFORM_MANAGED_TENANT_KEYS)
-    return [
-        {
-            "key": definition.key,
-            "label": f"{definition.group_label}: {definition.label}",
-            "configured": bool(values[definition.key]),
-            "value": values[definition.key],
-        }
-        for definition in _MANAGED_DEFS
-    ]
-
-
-async def update_organization_integrations(
-    organization_id: UUID, values: dict[str, str]
-) -> list[dict]:
-    unknown = set(values) - set(PLATFORM_MANAGED_TENANT_KEYS)
-    if unknown:
-        raise ValueError(f"Integración desconocida: {', '.join(sorted(unknown))}")
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        await update_settings({key: value.strip() for key, value in values.items()})
-    return await organization_integrations(organization_id)
-
-
 async def apply_organization_starter_pack(organization_id: UUID) -> dict[str, int]:
     """Aplica a demanda el paquete inicial a un negocio ya creado.
 
@@ -250,3 +218,18 @@ async def reset_organization_db_access(organization_id: UUID) -> dict:
     context = await organization_context(organization_id)
     with tenant_context(context):
         return await reset_business_login()
+
+
+async def organization_admins(organization_id: UUID) -> list[dict]:
+    """Administradores del negocio y si tienen la verificación en dos pasos."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await list_admins_with_mfa()
+
+
+async def reset_organization_admin_mfa(organization_id: UUID, user_id: int, *, actor: str, audit: str) -> dict:
+    """Quita el segundo factor de una cuenta del negocio. Es la salida para el
+    negocio con un solo administrador, que no tiene a quién pedírselo."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await reset_user_mfa(user_id, actor=actor, audit=audit)

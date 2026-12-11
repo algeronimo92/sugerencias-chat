@@ -4,7 +4,7 @@ import type { JsonObject } from '../../../shared/types'
 import type { Chat } from '../../leads/types'
 import type { Message, MetaStatus, OutboxStatus } from '../../whatsapp/types'
 import { displayName } from '../../leads/public/chat'
-import { messageAdReferral, messageFromUnidentifiedAd, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
+import { COUNTRY_RESTRICTED_REASON, isCountryRestricted, messageAdReferral, messageFromUnidentifiedAd, metaErrors, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
 import { useSwipeToReply } from '../hooks/useSwipeToReply'
 import { AdReferralCard, UnidentifiedAdCard } from './AdReferralCard'
 import { MessageActionsMenu, type MessageMenuAction } from './MessageActionsMenu'
@@ -78,7 +78,7 @@ export function MessageStatusTicks({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1 font-medium text-red-500 hover:text-red-600"
+          className="inline-flex items-center gap-1 font-medium text-danger-fg hover:text-danger-fg"
           aria-label={ariaLabel}
           title={errorDetail || "Reintentar envío"}
         >
@@ -119,10 +119,13 @@ export function MessageStatusTicks({
   // entregarlo. No hay reintento: sería mandar un mensaje nuevo.
   if (metaStatus === "failed") {
     const [error] = metaErrors(statusPayload);
-    const reason = error ? [error.title, error.details].filter(Boolean).join(": ") : "";
+    // El texto de Meta para este rechazo es inglés y no dice qué hacer.
+    const reason = isCountryRestricted(statusPayload)
+      ? COUNTRY_RESTRICTED_REASON
+      : error ? [error.title, error.details].filter(Boolean).join(": ") : "";
     return (
       <span
-        className="inline-flex items-center gap-1 text-red-500"
+        className="inline-flex items-center gap-1 text-danger-fg"
         aria-label={`Meta no pudo entregar este mensaje${reason ? `: ${reason}` : ""}`}
         title={reason ? `${reason}${error?.code ? ` (${error.code})` : ""}` : "Meta no pudo entregar este mensaje"}
       >
@@ -135,7 +138,7 @@ export function MessageStatusTicks({
       <span aria-label="Leído" title="Leído">
         <CheckCheck
           aria-hidden="true"
-          className="w-3.5 h-3.5 text-wa-accent shrink-0"
+          className="w-3.5 h-3.5 text-bubble-read shrink-0"
         />
       </span>
     );
@@ -215,7 +218,7 @@ const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
  * sirve), igual que WhatsApp. */
 function DeletedBody({ isVendedor }: { isVendedor: boolean }) {
   return (
-    <p className="flex items-center gap-1.5 italic text-wa-muted dark:text-wa-text-dark/60">
+    <p className="flex items-center gap-1.5 italic text-fg-muted dark:text-fg/60">
       <Ban aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
       {isVendedor ? "Eliminaste este mensaje" : "Se eliminó este mensaje"}
     </p>
@@ -361,7 +364,7 @@ export function MessageBubble({
   const canSwipeReply = canReply && !selectionMode;
   const swipe = useSwipeToReply({ enabled: canSwipeReply, onReply: onStartReply });
   const actionButtonClass =
-    "rounded-full p-1.5 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark";
+    "rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 ";
 
   // Solo Responder/Reaccionar/Reenviar quedan sueltas al pasar el mouse; el
   // resto vive detrás del "⋮" de MessageActionsMenu para no llenar la burbuja
@@ -430,10 +433,10 @@ export function MessageBubble({
     <>
       <div
         className={`group flex items-center gap-1 ${isVendedor ? "justify-end" : "justify-start"} ${isFirstOfGroup ? "mt-3" : "mt-0.75"} ${reactions.length > 0 ? "mb-2.5" : ""} ${
-          selectionMode
-            ? `-mx-3 select-none px-3 sm:-mx-6 sm:px-6 ${isSelected ? "bg-wa-primary/10 dark:bg-wa-primary/15" : ""} ${canForward ? "cursor-pointer" : "cursor-default"}`
-            : ""
-        } ${canSwipeReply ? "touch-pan-y" : ""}`}
+ selectionMode
+ ? `-mx-3 select-none px-3 sm:-mx-6 sm:px-6 ${isSelected ? "bg-accent/10 dark:bg-accent/15" : ""} ${canForward ? "cursor-pointer" : "cursor-default"}`
+ : ""
+ } ${canSwipeReply ? "touch-pan-y" : ""}`}
         data-message-id={m.id}
         onPointerDown={(event) => { startLongPress(event); swipe.handlers.onPointerDown(event); }}
         onPointerMove={(event) => { trackLongPress(event); swipe.handlers.onPointerMove(event); }}
@@ -462,12 +465,12 @@ export function MessageBubble({
           <span
             aria-hidden="true"
             className={`mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${isVendedor ? "mr-auto" : ""} ${
-              !canForward
-                ? "border-transparent"
-                : isSelected
-                  ? "border-wa-primary bg-wa-primary text-white"
-                  : "border-wa-muted/50 dark:border-wa-muted-dark/60"
-            }`}
+ !canForward
+ ? "border-transparent"
+ : isSelected
+ ? "border-accent bg-accent-fill text-on-accent"
+ : "border-fg-muted/50 dark:border-fg-muted/60"
+ }`}
           >
             {canForward && isSelected && <Check className="h-3 w-3" />}
           </span>
@@ -485,17 +488,17 @@ export function MessageBubble({
               ref={swipe.iconRef}
               aria-hidden="true"
               data-testid="swipe-reply-icon"
-              className="pointer-events-none absolute right-full top-1/2 mr-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/10 text-wa-text opacity-0 dark:bg-white/15 dark:text-wa-text-dark"
+              className="pointer-events-none absolute right-full top-1/2 mr-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/10 text-fg opacity-0 dark:bg-white/15 "
             >
               <CornerUpLeft className="h-4 w-4" />
             </span>
           )}
           <div
             className={`relative rounded-bubble text-sm shadow-sm transition-all duration-700 text-fg ${isVisualMedia ? "p-1.5" : "px-3.5 py-2"} ${
-              isVendedor
-                ? `bg-bubble-out ${isFirstOfGroup ? "rounded-tr-none bubble-tail-out" : ""}`
-                : `bg-bubble-in ${isFirstOfGroup ? "rounded-tl-none bubble-tail-in" : ""}`
-            } ${isFlashing ? "ring-2 ring-amber-400 dark:ring-amber-500" : "ring-0 ring-transparent"}`}
+ isVendedor
+ ? `bg-bubble-out ${isFirstOfGroup ? "rounded-tr-none bubble-tail-out" : ""}`
+ : `bg-bubble-in ${isFirstOfGroup ? "rounded-tl-none bubble-tail-in" : ""}`
+ } ${isFlashing ? "ring-2 ring-warning" : "ring-0 ring-transparent"}`}
           >
             {/* En modo selección la burbuja entera deja de ser interactiva: esta
               capa se come el click para que tocar una imagen tilde el mensaje
@@ -509,7 +512,7 @@ export function MessageBubble({
             {originLabel && isFirstOfGroup && (
               <p
                 data-testid="message-origin"
-                className={`mb-0.5 truncate text-xs font-semibold text-wa-primary-strong dark:text-wa-primary ${isVisualMedia ? "px-2 pt-1" : ""}`}
+                className={`mb-0.5 truncate text-xs font-semibold text-accent-strong dark:text-accent ${isVisualMedia ? "px-2 pt-1" : ""}`}
               >
                 {originLabel}
               </p>
@@ -519,7 +522,7 @@ export function MessageBubble({
             ) : (
               <>
                 {isForwarded && (
-                  <p className="flex items-center gap-1 text-xs italic text-wa-muted dark:text-wa-text-dark/60">
+                  <p className="flex items-center gap-1 text-xs italic text-fg-muted dark:text-fg/60">
                     <Forward aria-hidden="true" className="h-3 w-3 shrink-0" />
                     Reenviado
                   </p>

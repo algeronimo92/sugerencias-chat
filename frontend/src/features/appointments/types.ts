@@ -22,6 +22,10 @@ export interface CreateAppointmentInput {
   customFields: Record<string, unknown>
   comprobante: AppointmentAttachmentInput | null
   testMode: boolean
+  /** Con el envío de citas al ERP activo: el paquete del catálogo que se
+   *  vendió y con qué se pagó el adelanto. */
+  packageId?: number | null
+  paymentMethod?: PaymentMethod | null
   /** Agendada desde la ficha del lead: va atada a él sin buscar por teléfono. */
   leadId?: string | null
   /** Lo que el vendedor corrigió y pidió llevar también al lead. */
@@ -31,8 +35,17 @@ export interface CreateAppointmentInput {
   clientRequestId?: string | null
 }
 
-/** Resultado de registrar una cita; trae además lo que devolvió el workflow
- * de n8n (por ejemplo `citaDuplicada`). */
+/** Con qué se pagó el adelanto, en los términos del ERP que registra el pago. */
+export type PaymentMethod = NonNullable<ApiSchemas['AppointmentCreate']['payment_method']>
+
+/** Envío de las citas al ERP del negocio: si está activo y, para el admin,
+ *  la conexión cargada. */
+export type ErpAppointmentsConfig = Delivered<ApiSchemas['ErpAppointmentsConfig']>
+export type ErpAppointmentsConfigUpdate = ApiSchemas['ErpAppointmentsConfigUpdate']
+export type ErpAppointmentsTestResult = Delivered<ApiSchemas['ErpAppointmentsTestResult']>
+export type SyncStatus = 'not_configured' | 'pending' | 'synced' | 'error' | 'skipped'
+
+/** Resultado de registrar una cita. */
 export type AppointmentResult = Delivered<ApiSchemas['AppointmentCreated']>
 
 /** Plantilla del título y la descripción del evento de Google Calendar. */
@@ -52,6 +65,9 @@ export type ReminderSettings = Delivered<ApiSchemas['ReminderSettings']>
 export type ReminderUpdate = ApiSchemas['ReminderSettingsUpdate']
 export type ReminderLogItem = Delivered<ApiSchemas['ReminderLogItem']>
 export type ReminderHistoryPage = Delivered<ApiSchemas['ReminderHistoryPage']>
+export type ReminderRetryResult = ApiSchemas['ReminderRetryResult']
+/** null: todos. Por ahora el historial solo se filtra por los fallidos. */
+export type ReminderStatusFilter = 'failed' | null
 export type ReminderHours = ApiSchemas['ReminderHoursItem']
 
 /** Una cita con el cambio del calendario por confirmar, si lo hay. */
@@ -79,14 +95,26 @@ export interface AppointmentListItem {
   duration_minutes: number
   custom_fields: Record<string, unknown>
   comprobante_filename: string | null
+  /** El archivo guardado del comprobante. Las citas anteriores al 2026-12-03
+   *  solo tienen el nombre: el archivo no se guardaba. */
+  comprobante_url?: string | null
   test_mode: boolean
   status: AppointmentStatus
-  n8n_status: string | null
   message: string | null
   event_link: string | null
   calendar_event_id: string | null
-  calendar_sync_status: 'not_configured' | 'pending' | 'synced' | 'error' | 'skipped'
+  calendar_sync_status: SyncStatus
   calendar_sync_error: string | null
+  /** Su evento se borró de Google Calendar: no tendrá recordatorios hasta
+   *  que se vuelva a sincronizar o se desestime. */
+  calendar_event_missing_at?: string | null
+  /** Envío al ERP del negocio; `erp_link` abre la cita en su agenda. */
+  package_name?: string | null
+  payment_method?: PaymentMethod | null
+  erp_appointment_id?: string | null
+  erp_link?: string | null
+  erp_sync_status?: SyncStatus
+  erp_sync_error?: string | null
   created_at: string
   /** Desestimada por un admin (una prueba hecha en modo real, por ejemplo):
    *  no cuenta en el panel ni en las exportaciones de ventas. */

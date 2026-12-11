@@ -7,12 +7,12 @@ import type { CallingReadiness } from '../types'
 import { CallsActivation } from './CallsActivation'
 import { UserCallsSwitch } from './UserCallsSwitch'
 
-const muted = 'text-wa-muted dark:text-wa-muted-dark'
+const muted = 'text-fg-muted '
 
 const TONE: Record<ReadinessTone, { box: string; icon: typeof CheckCircle2 }> = {
-  ok: { box: 'border-green-200 bg-green-50/70 text-green-900 dark:border-green-900/60 dark:bg-green-950/20 dark:text-green-100', icon: CheckCircle2 },
-  action: { box: 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100', icon: AlertTriangle },
-  unknown: { box: 'border-wa-border bg-wa-field/60 text-wa-text dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark', icon: HelpCircle },
+  ok: { box: 'border-success/30 bg-success-soft text-success-fg dark:border-success/60', icon: CheckCircle2 },
+  action: { box: 'border-warning/30 bg-warning-soft text-warning-fg dark:border-warning/60', icon: AlertTriangle },
+  unknown: { box: 'border-line bg-subtle/60 text-fg dark:bg-surface-raised ', icon: HelpCircle },
 }
 
 function ReadinessNotice({ readiness, onRetry, retrying }: { readiness: CallingReadiness; onRetry: () => void; retrying: boolean }) {
@@ -61,7 +61,7 @@ function Readiness() {
   if (isError || !data) {
     // Nunca un estado "apagado" que parezca definitivo: no se sabe.
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-fg">
         No pudimos consultar el estado en Meta.
         <Button variant="secondary" size="sm" disabled={isFetching} onClick={() => refetch()}>Reintentar</Button>
       </div>
@@ -83,21 +83,21 @@ function Agents() {
   return (
     <div className="space-y-2">
       <div>
-        <h4 className="text-xs font-semibold text-wa-text dark:text-wa-text-dark">Quiénes atienden</h4>
-        <p className={`text-[11px] ${muted}`}>
+        <h4 className="text-xs font-semibold text-fg ">Quiénes atienden</h4>
+        <p className={`text-xs ${muted}`}>
           {answering === 0
             ? 'Nadie todavía. A quienes elijas les sonarán las llamadas y podrán llamar a clientes.'
             : `${answering} ${answering === 1 ? 'persona atiende' : 'personas atienden'}. Les suenan las llamadas a todas a la vez; atiende la primera.`}
         </p>
       </div>
       {isLoading && <p className={`text-xs ${muted}`}>Cargando el equipo…</p>}
-      {isError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">No se pudo cargar el equipo.</p>}
-      <ul className="divide-y divide-wa-border rounded-lg border border-wa-border dark:divide-wa-border-dark dark:border-wa-border-dark">
+      {isError && <p role="alert" className="text-xs text-danger-fg">No se pudo cargar el equipo.</p>}
+      <ul className="divide-y divide-line rounded-lg border border-line ">
         {candidates.map((user) => (
           <li key={user.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-1">
-            <span className="min-w-0 truncate text-sm text-wa-text dark:text-wa-text-dark">
+            <span className="min-w-0 truncate text-sm text-fg ">
               {user.name}
-              {user.invitation_pending && <span className={`ml-1 text-[11px] ${muted}`}>(invitación pendiente)</span>}
+              {user.invitation_pending && <span className={`ml-1 text-xs ${muted}`}>(invitación pendiente)</span>}
             </span>
             <UserCallsSwitch user={user} />
           </li>
@@ -111,12 +111,12 @@ function Agents() {
  *  Plan: docs/analisis/17-plan-llamadas-whatsapp.md (fase 1). */
 export function CallsSettings() {
   return (
-    <section aria-labelledby="calls-settings-title" className="space-y-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
-      <h3 id="calls-settings-title" className="flex items-center gap-2 text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+    <section aria-labelledby="calls-settings-title" className="space-y-3 rounded-lg border border-line p-3 ">
+      <h3 id="calls-settings-title" className="flex items-center gap-2 text-sm font-semibold text-fg ">
         <PhoneCall className="h-4 w-4" aria-hidden="true" />
         Llamadas de WhatsApp
       </h3>
-      <p className={`text-[11px] ${muted}`}>
+      <p className={`text-xs ${muted}`}>
         Atender las llamadas de tus clientes desde el CRM, en la computadora o el celular, y que quede registrado en el chat.
       </p>
       <Readiness />

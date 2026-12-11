@@ -81,17 +81,23 @@ const FEATURE_LAYERS: Record<string, number> = {
 const MAX_COMPONENT_LINES = 400
 
 /** Componentes que hoy superan MAX_COMPONENT_LINES. La fase 8 los parte. */
+// Donde el locale no es el de la app a propósito.
+const LOCALE_EXCEPTIONS = [
+  // Define APP_LOCALE.
+  'shared/utils/datetime.ts',
+  // Usa en-US con hourCycle h23 solo para leer día y hora con formatToParts:
+  // no muestra nada, y con es-PE los nombres de día cambian de forma.
+  'features/platform/businessHours.ts',
+]
+
 const KNOWN_LARGE_COMPONENTS = [
   'features/auth/components/LoginPage.tsx',
   'features/automations/components/AutomationsPage.tsx',
   'features/automations/components/MyAutomationExecutionsPage.tsx',
-  'features/automations/components/VisualFlowBuilder.tsx',
   'features/automations/components/flow/FlowCanvas.tsx',
-  'features/chats/components/ChatComposer.tsx',
   'features/chats/components/ChatThread.tsx',
   'features/chats/components/MessageBody.tsx',
   'features/chats/components/MessageBubble.tsx',
-  'features/chats/components/TemplateSendDialog.tsx',
   'features/leads/components/LeadFormDialog.tsx',
 ]
 
@@ -225,6 +231,55 @@ describe('feature architecture', () => {
       .map(path => relative(src, path).split(/[\\/]/).join('/'))
       .sort()
     expect(large).toEqual(KNOWN_LARGE_COMPONENTS)
+  })
+
+  it('formats dates and numbers with APP_LOCALE, never the browser locale', () => {
+    // Con `toLocaleString()` a secas, la misma fecha salía «4/12/2026» en una
+    // computadora y «12/4/2026» en otra, y la variable {{fecha_actual}} de las
+    // plantillas llegaba al paciente según el navegador de quien enviaba.
+    const call = /(?:\.toLocale(?:Date|Time)?String|Intl\.(?:DateTime|Number)Format)\(\s*(?!APP_LOCALE\b)([^,)]*)/g
+    const found = sourceFiles(src)
+      .filter(path => /\.tsx?$/.test(path) && !isTestOrStory(path) && !path.endsWith('.d.ts'))
+      .map(path => relative(src, path).split(/[\\/]/).join('/'))
+      .filter(path => !LOCALE_EXCEPTIONS.includes(path))
+      .flatMap(path => [...readFileSync(join(src, path), 'utf8').matchAll(call)].map(match => `${path}: ${match[0]}`))
+    expect(found).toEqual([])
+  })
+
+  it('names every icon-only button for screen readers', () => {
+    // Un lector de pantalla lee «botón» y nada más: no hay forma de saber si
+    // cierra, borra o vuelve. `title` solo no alcanza (no lo anuncian todos).
+    const unnamed: string[] = []
+    for (const path of sourceFiles(src).filter(file => file.endsWith('.tsx') && !isTestOrStory(file))) {
+      const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      // Un ícono: componente autocerrado que no recibe texto; también
+      // `cargando ? <Loader2 /> : <Trash2 />` y `abierto && <X />`.
+      const isIcon = (node: ts.Node): boolean => {
+        if (ts.isJsxSelfClosingElement(node)) {
+          return /^[A-Z]/.test(node.tagName.getText(file)) && !node.attributes.properties.some(attribute =>
+            ts.isJsxAttribute(attribute) && ['label', 'name', 'text', 'children'].includes(attribute.name.getText(file)))
+        }
+        if (ts.isJsxExpression(node)) return node.expression != null && isIcon(node.expression)
+        if (ts.isParenthesizedExpression(node)) return isIcon(node.expression)
+        if (ts.isConditionalExpression(node)) return isIcon(node.whenTrue) && isIcon(node.whenFalse)
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return isIcon(node.right)
+        return false
+      }
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxElement(node) && node.openingElement.tagName.getText(file) === 'button') {
+          const named = node.openingElement.attributes.properties.some(attribute =>
+            ts.isJsxSpreadAttribute(attribute) || ['aria-label', 'aria-labelledby'].includes(attribute.name.getText(file)))
+          const content = node.children.filter(child => !(ts.isJsxText(child) && !child.getText(file).trim()))
+          if (!named && content.length > 0 && content.every(isIcon)) {
+            const { line } = file.getLineAndCharacterOfPosition(node.getStart(file))
+            unnamed.push(`${relative(src, path).split(/[\\/]/).join('/')}:${line + 1}`)
+          }
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(file)
+    }
+    expect(unnamed).toEqual([])
   })
 
   it('reads the backend base URL only in shared/config', () => {

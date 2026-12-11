@@ -97,11 +97,11 @@ export function ContactFormDialog({ contact, onClose }: Props) {
           <span className={labelClass}>Notas</span>
           <Textarea value={notas} onChange={event => setNotas(event.target.value)} rows={3} maxLength={2000} />
         </label>
-        <label className="flex items-start gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+        <label className="flex items-start gap-2 text-sm text-fg ">
           <Checkbox checked={consent} onCheckedChange={setConsent} className="mt-0.5" />
           <span>
             Aceptó recibir publicidad
-            <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+            <span className="block text-xs text-fg-muted ">
               Meta exige este permiso antes de mandarle plantillas de marketing.
             </span>
           </span>

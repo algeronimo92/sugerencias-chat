@@ -19,7 +19,11 @@ export function CallButton({ chatId, name }: { chatId: string; name: string | nu
     queryFn: () => fetchCallPermission(chatId),
     enabled,
     retry: false,
-    // El cliente puede aceptar el permiso mientras el chat está abierto.
+    // El permiso cambia fuera del CRM (el cliente lo acepta en su WhatsApp):
+    // al volver a la pestaña se pregunta de nuevo en vez de mostrar lo anterior.
+    staleTime: 0,
+    // El cliente puede aceptar el permiso mientras el chat está abierto. El
+    // aviso en vivo lo relee al instante; esto cubre el aviso que se pierde.
     refetchInterval: query => (query.state.data?.can_call ? false : 20_000),
   })
   if (!center || !enabled) return null
@@ -52,10 +56,10 @@ export function CallButton({ chatId, name }: { chatId: string; name: string | nu
       aria-disabled={idle}
       onClick={act}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
-        idle
-          ? 'text-wa-muted opacity-60 dark:text-wa-muted-dark'
-          : 'text-wa-primary-strong hover:bg-black/5 dark:text-wa-primary dark:hover:bg-white/5'
-      }`}
+ idle
+ ? 'text-fg-muted opacity-60'
+ : 'text-accent-strong hover:bg-black/5 dark:text-accent dark:hover:bg-white/5'
+ }`}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
     </button>

@@ -6,6 +6,7 @@ import { formatDayLabel, formatNumber } from './format'
 import { NoData } from './primitives'
 import { isSunday } from './salesFormat'
 import { MESSAGE_ORIGINS, groupByOrigin, originHeadline, originShares, segmentBox, type OriginBucket } from './messageOrigins'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Lo que recharts le pasa a `shape` por cada segmento de una barra. */
 type SegmentProps = { x: number; y: number; width: number; height: number; payload?: { bucket: OriginBucket } }
@@ -23,7 +24,7 @@ const TOOLTIP_ITEM = { color: 'var(--viz-text)', padding: '1px 0' }
 const TOOLTIP_LABEL = { color: 'var(--viz-muted)', marginBottom: 4 }
 
 function shortDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(APP_LOCALE, { day: 'numeric', month: 'short' })
 }
 
 /** Todo lo que mandó el negocio, por día y por de dónde salió: la app, los
@@ -51,14 +52,14 @@ export function MessagesByOriginPanel({ points, days }: { points: DashboardMessa
 
   return (
     <div>
-      <p className="mb-3 text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+      <p className="mb-3 text-sm font-semibold text-fg ">
         {originHeadline(formatNumber(total), pie)}
       </p>
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {/* La leyenda va pegada a las barras: la de la torta queda debajo en
               el celular y lejos del gráfico en pantallas anchas. */}
-          <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-wa-muted dark:text-wa-muted-dark" aria-label="Colores de cada origen">
+          <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted " aria-label="Colores de cada origen">
             {present.map((origin) => (
               <li key={origin.key} className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: origin.color }} aria-hidden="true" />
@@ -125,11 +126,11 @@ export function MessagesByOriginPanel({ points, days }: { points: DashboardMessa
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: item.color }} aria-hidden="true" />
-                    <span className="font-medium text-gray-700 dark:text-gray-200">{item.label}</span>
+                    <span className="font-medium text-fg">{item.label}</span>
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    <span className="font-medium text-gray-800 dark:text-wa-text-dark">{formatNumber(item.value)}</span>
-                    <span className="ml-1.5 text-wa-muted dark:text-wa-muted-dark">{item.share}%</span>
+                    <span className="font-medium text-fg">{formatNumber(item.value)}</span>
+                    <span className="ml-1.5 text-fg-muted ">{item.share}%</span>
                   </span>
                 </div>
               </li>
@@ -139,18 +140,18 @@ export function MessagesByOriginPanel({ points, days }: { points: DashboardMessa
       </div>
 
       <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-wa-muted dark:text-wa-muted-dark">Ver como tabla</summary>
+        <summary className="cursor-pointer text-fg-muted ">Ver como tabla</summary>
         <div className="mt-2 max-h-64 overflow-auto">
           <table className="w-full text-left">
-            <thead className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+            <thead className="text-xs text-fg-muted ">
               <tr>
                 <th scope="col" className="py-1 font-medium">{weekly ? 'Semana' : 'Día'}</th>
                 {MESSAGE_ORIGINS.map((origin) => <th key={origin.key} scope="col" className="py-1 text-right font-medium">{origin.short}</th>)}
               </tr>
             </thead>
-            <tbody className="tabular-nums text-gray-700 dark:text-gray-300">
+            <tbody className="tabular-nums text-fg">
               {buckets.map((bucket) => (
-                <tr key={bucket.date} className="border-t border-wa-border dark:border-wa-border-dark">
+                <tr key={bucket.date} className="border-t border-line ">
                   <td className="py-1">{label(bucket)}</td>
                   {MESSAGE_ORIGINS.map((origin) => <td key={origin.key} className="py-1 text-right">{formatNumber(bucket[origin.key])}</td>)}
                 </tr>

@@ -630,6 +630,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/organizations/{organization_id}/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Organization Admins
+         * @description Administradores del negocio y si tienen la verificación en dos pasos.
+         */
+        get: operations["get_organization_admins_api_platform_organizations__organization_id__admins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Organization Admin Mfa Reset
+         * @description Quita el segundo factor de un administrador que perdió el teléfono y
+         *     los códigos y no tiene otro administrador a quién pedírselo. El operador
+         *     verifica la identidad por otro canal antes y reconfirma su contraseña acá:
+         *     es la única acción del panel que le abre una cuenta ajena a quien solo
+         *     tenga su contraseña.
+         */
+        post: operations["post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/organizations/{organization_id}/ai": {
         parameters: {
             query?: never;
@@ -700,24 +744,6 @@ export interface paths {
         put?: never;
         /** Post Organization Starter Pack */
         post: operations["post_organization_starter_pack_api_platform_organizations__organization_id__starter_pack_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/organizations/{organization_id}/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Organization Integrations */
-        get: operations["get_organization_integrations_api_platform_organizations__organization_id__integrations_get"];
-        /** Put Organization Integrations */
-        put: operations["put_organization_integrations_api_platform_organizations__organization_id__integrations_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -849,6 +875,29 @@ export interface paths {
         put?: never;
         /** Send Password Reset */
         post: operations["send_password_reset_api_users__user_id__send_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Mfa
+         * @description Quita el segundo factor de otra persona que perdió el teléfono y los
+         *     códigos. Quien lo hace confirma su contraseña (y su propio código si tiene
+         *     2FA): con una sesión abierta ajena no alcanza para dejar una cuenta de
+         *     administrador entrando solo con contraseña.
+         */
+        post: operations["reset_mfa_api_users__user_id__reset_mfa_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1323,9 +1372,34 @@ export interface paths {
         put?: never;
         /**
          * Send Media
-         * @description Guarda y encola un adjunto sin esperar a Meta.
+         * @description Adjunto en base64 dentro del JSON. Lo siguen usando las versiones de la
+         *     app anteriores a ``/media/upload`` (PWA sin actualizar, el color viejo
+         *     durante un deploy).
          */
         post: operations["send_media_api_chats__chat_id__media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/media/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Media
+         * @description El mismo adjunto como multipart. En base64 dentro del JSON un video de
+         *     25 MB eran ~33 MB de texto en memoria en el navegador y en el servidor,
+         *     sin forma de mostrar el avance (auditoría 11, P4); así viaja en binario,
+         *     Starlette lo vuelca a disco y la app puede mostrar el porcentaje.
+         */
+        post: operations["upload_media_api_chats__chat_id__media_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3834,6 +3908,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/reminders/{reminder_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Reminder
+         * @description Vuelve a mandar ahora un recordatorio que falló. Lo puede hacer quien
+         *     configura los recordatorios: es quien ve el historial.
+         */
+        post: operations["retry_reminder_api_appointments_reminders__reminder_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/erp-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Erp Sync
+         * @description Cualquiera del equipo: el formulario de cita necesita saber si el
+         *     envío al ERP está activo para pedir el DNI, el paquete y el método de
+         *     pago. La dirección del ERP solo la recibe el admin.
+         */
+        get: operations["get_erp_sync_api_appointments_erp_sync_get"];
+        /** Put Erp Sync */
+        put: operations["put_erp_sync_api_appointments_erp_sync_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/erp-sync/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Erp Sync */
+        post: operations["test_erp_sync_api_appointments_erp_sync_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{appointment_id}/sync-erp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Appointment Erp */
+        post: operations["sync_appointment_erp_api_appointments__appointment_id__sync_erp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{appointment_id}/sync-calendar": {
         parameters: {
             query?: never;
@@ -4953,6 +5105,10 @@ export interface components {
                 [key: string]: unknown;
             };
             comprobante?: components["schemas"]["AppointmentAttachment"] | null;
+            /** Package Id */
+            package_id?: number | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "card" | "transfer" | "yape" | "plin") | null;
             /**
              * Test Mode
              * @default false
@@ -4966,8 +5122,7 @@ export interface components {
         };
         /**
          * AppointmentCreated
-         * @description Resultado de registrar una cita. Lleva además lo que devolvió el
-         *     workflow de n8n (por ejemplo ``citaDuplicada``), que viaja tal cual.
+         * @description Resultado de registrar una cita.
          */
         AppointmentCreated: {
             /** Success */
@@ -4979,6 +5134,11 @@ export interface components {
             eventLink?: string | null;
             /** Calendarsyncstatus */
             calendarSyncStatus: string;
+            /**
+             * Erpsyncstatus
+             * @default not_configured
+             */
+            erpSyncStatus: string;
             /** Integrationerrors */
             integrationErrors: string[];
             /**
@@ -4986,8 +5146,6 @@ export interface components {
              * @default false
              */
             alreadyRegistered: boolean;
-        } & {
-            [key: string]: unknown;
         };
         /** AppointmentDismiss */
         AppointmentDismiss: {
@@ -5022,6 +5180,8 @@ export interface components {
             hora: string;
             /** Vendedor */
             vendedor: string;
+            /** Vendedor User Id */
+            vendedor_user_id?: number | null;
             /** Adelanto */
             adelanto: number;
             /**
@@ -5035,6 +5195,8 @@ export interface components {
             };
             /** Comprobante Filename */
             comprobante_filename?: string | null;
+            /** Comprobante Url */
+            comprobante_url?: string | null;
             /** Test Mode */
             test_mode: boolean;
             /**
@@ -5042,8 +5204,6 @@ export interface components {
              * @enum {string}
              */
             status: "created" | "duplicate" | "created_with_errors" | "error";
-            /** N8N Status */
-            n8n_status?: string | null;
             /** Message */
             message?: string | null;
             /** Event Link */
@@ -5058,6 +5218,26 @@ export interface components {
             calendar_sync_status: "not_configured" | "pending" | "synced" | "error" | "skipped";
             /** Calendar Sync Error */
             calendar_sync_error?: string | null;
+            /** Calendar Event Missing At */
+            calendar_event_missing_at?: string | null;
+            /** Package Name */
+            package_name?: string | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "card" | "transfer" | "yape" | "plin") | null;
+            /** Erp Package Id */
+            erp_package_id?: string | null;
+            /** Erp Appointment Id */
+            erp_appointment_id?: string | null;
+            /** Erp Link */
+            erp_link?: string | null;
+            /**
+             * Erp Sync Status
+             * @default not_configured
+             * @enum {string}
+             */
+            erp_sync_status: "not_configured" | "pending" | "synced" | "error" | "skipped";
+            /** Erp Sync Error */
+            erp_sync_error?: string | null;
             /** Created At */
             created_at: string;
             /** Dismissed At */
@@ -5324,6 +5504,20 @@ export interface components {
          * @enum {string}
          */
         AutomationTrigger: "lead_created" | "conversation_started" | "stage_changed" | "message_received" | "seller_response_overdue" | "customer_response_overdue" | "task_due" | "manual";
+        /** Body_upload_media_api_chats__chat_id__media_upload_post */
+        Body_upload_media_api_chats__chat_id__media_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Caption */
+            caption?: string | null;
+            /** Reply To Message Id */
+            reply_to_message_id?: number | null;
+            /** Album Id */
+            album_id?: string | null;
+        };
         /** BrandingBody */
         BrandingBody: {
             /** Display Name */
@@ -6753,6 +6947,53 @@ export interface components {
              * @enum {string}
              */
             source: "tenant" | "platform";
+        };
+        /**
+         * ErpAppointmentsConfig
+         * @description Envío de las citas al ERP del negocio. ``active``: está encendido y
+         *     tiene todo para funcionar, así que el formulario de cita pide lo que el
+         *     ERP exige. ``url`` solo viaja para el admin; el token nunca.
+         */
+        ErpAppointmentsConfig: {
+            /** Active */
+            active: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Url */
+            url?: string | null;
+            /** Token Configured */
+            token_configured: boolean;
+            /** Catalog Connected */
+            catalog_connected: boolean;
+        };
+        /** ErpAppointmentsConfigUpdate */
+        ErpAppointmentsConfigUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /** Token */
+            token?: string | null;
+        };
+        /**
+         * ErpAppointmentsTest
+         * @description Lo que venga vacío se prueba con lo ya guardado.
+         */
+        ErpAppointmentsTest: {
+            /** Url */
+            url?: string | null;
+            /** Token */
+            token?: string | null;
+        };
+        /** ErpAppointmentsTestResult */
+        ErpAppointmentsTestResult: {
+            /** Ok */
+            ok: boolean;
+            /** Error */
+            error?: string | null;
         };
         /** ErpSamplePackage */
         ErpSamplePackage: {
@@ -8223,6 +8464,26 @@ export interface components {
             /** Otpauth Uri */
             otpauth_uri: string;
         };
+        /** MfaResetOut */
+        MfaResetOut: {
+            /** Notified */
+            notified: boolean;
+        };
+        /**
+         * MfaResetRequest
+         * @description Quien restablece el 2FA de otra persona confirma que es quien dice ser.
+         */
+        MfaResetRequest: {
+            /** Current Password */
+            current_password: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** MfaResetResult */
+        MfaResetResult: {
+            /** Notified */
+            notified: boolean;
+        };
         /** MfaStartRequest */
         MfaStartRequest: {
             /** Current Password */
@@ -8461,7 +8722,7 @@ export interface components {
          * NotificationType
          * @enum {string}
          */
-        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "service_window_closed" | "missed_call" | "calls_paused";
+        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "appointment_event_missing" | "service_window_closed" | "missed_call" | "call_permission_granted" | "calls_paused" | "appointment_reminders_blocked";
         /** OnboardingStatus */
         OnboardingStatus: {
             /** Steps */
@@ -8486,6 +8747,14 @@ export interface components {
             done: boolean;
             /** Optional */
             optional: boolean;
+        };
+        /**
+         * OperatorConfirmation
+         * @description El operador reconfirma su contraseña antes de una acción delicada.
+         */
+        OperatorConfirmation: {
+            /** Current Password */
+            current_password: string;
         };
         /** OperatorItem */
         OperatorItem: {
@@ -8512,6 +8781,19 @@ export interface components {
             /** Used This Month */
             used_this_month: number;
         };
+        /** OrganizationAdminItem */
+        OrganizationAdminItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+        };
         /** OrganizationDomainItem */
         OrganizationDomainItem: {
             /** Id */
@@ -8520,17 +8802,6 @@ export interface components {
             hostname: string;
             /** Is Primary */
             is_primary: boolean;
-        };
-        /** OrganizationIntegrationItem */
-        OrganizationIntegrationItem: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Configured */
-            configured: boolean;
-            /** Value */
-            value?: string | null;
         };
         /** OrganizationItem */
         OrganizationItem: {
@@ -8858,6 +9129,18 @@ export interface components {
             delivery_status?: ("sent" | "delivered" | "read" | "failed") | null;
             /** Created At */
             created_at: string;
+        };
+        /**
+         * ReminderRetryResult
+         * @description Cómo terminó el reintento: ``sent``, o ``failed``/``skipped`` con su
+         *     motivo en el historial.
+         */
+        ReminderRetryResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "failed" | "skipped";
         };
         /**
          * ReminderSettings
@@ -9844,6 +10127,11 @@ export interface components {
              * @default false
              */
             can_handle_calls: boolean;
+            /**
+             * Mfa Enabled
+             * @default false
+             */
+            mfa_enabled: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -11165,6 +11453,73 @@ export interface operations {
             };
         };
     };
+    get_organization_admins_api_platform_organizations__organization_id__admins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationAdminItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_organization_ai_api_platform_organizations__organization_id__ai_get: {
         parameters: {
             query?: never;
@@ -11335,72 +11690,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterPackResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_organization_integrations_api_platform_organizations__organization_id__integrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_organization_integrations_api_platform_organizations__organization_id__integrations_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePlatformSettingsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
                 };
             };
             /** @description Validation Error */
@@ -11771,6 +12060,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_mfa_api_users__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetOut"];
                 };
             };
             /** @description Validation Error */
@@ -12728,6 +13052,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SendMediaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_media_api_chats__chat_id__media_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_media_api_chats__chat_id__media_upload_post"];
             };
         };
         responses: {
@@ -17735,6 +18094,7 @@ export interface operations {
             query?: {
                 page?: number;
                 page_size?: number;
+                status?: ("pending" | "sent" | "failed" | "skipped") | null;
             };
             header?: never;
             path?: never;
@@ -17749,6 +18109,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReminderHistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_reminder_api_appointments_reminders__reminder_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderRetryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_erp_sync_api_appointments_erp_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpAppointmentsConfig"];
+                };
+            };
+        };
+    };
+    put_erp_sync_api_appointments_erp_sync_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErpAppointmentsConfigUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpAppointmentsConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_erp_sync_api_appointments_erp_sync_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErpAppointmentsTest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpAppointmentsTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_appointment_erp_api_appointments__appointment_id__sync_erp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentItem"];
                 };
             };
             /** @description Validation Error */
@@ -19104,8 +19612,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path: {
@@ -19149,8 +19655,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path?: never;
@@ -19181,11 +19685,10 @@ export interface operations {
     upload_media_api_media_upload_post: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
+                "X-Tenant-Context": string;
             };
             path?: never;
             cookie?: never;

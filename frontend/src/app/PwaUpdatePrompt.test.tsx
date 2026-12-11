@@ -151,6 +151,7 @@ describe('PwaUpdatePrompt', () => {
     reload.page.mockClear()
     resetReloadGuard()
     vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     setVisibility('visible')
   })
 
@@ -347,14 +348,87 @@ describe('PwaUpdatePrompt', () => {
       expect(sw.updateServiceWorker).not.toHaveBeenCalled()
     })
 
-    it('si el worker nuevo no toma el control, quita el velo y pide recargar a mano', () => {
+    it('si el worker nuevo no toma el control, quita el velo y dice que recargar no alcanza', () => {
       mount()
       newBuildWhileIn('chat-1')
       act(() => setPwaCurrentChatId('chat-2'))
       expect(screen.getByRole('status')).toBeInTheDocument()
       act(() => vi.advanceTimersByTime(APPLY_TIMEOUT_MS))
       expect(screen.queryByRole('status')).toBeNull()
-      expect(toastMock.error).toHaveBeenCalled()
+      // El worker sigue en espera: recargar devolvería el build viejo.
+      expect(toastMock.error).toHaveBeenCalledWith(
+        expect.stringMatching(/No se pudo aplicar/),
+        expect.objectContaining({ description: expect.stringMatching(/Cierra todas las pestañas/) }),
+      )
+      expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/Worker en espera: installed/))
+    })
+
+    it('si falla sin worker en espera, pide recargar', async () => {
+      mount(makeRegistration(null))
+      newBuildWhileIn('chat-1')
+      act(() => setPwaCurrentChatId('chat-2'))
+      await flush()
+      act(() => vi.advanceTimersByTime(APPLY_TIMEOUT_MS))
+      expect(toastMock.error).toHaveBeenCalledWith(
+        expect.stringMatching(/No se pudo aplicar/),
+        expect.objectContaining({ description: expect.stringMatching(/Recarga la página/) }),
+      )
+    })
+
+    it('tras un intento fallido no vuelve a intentarlo sola al cambiar de chat, pero el botón sigue sirviendo', async () => {
+      // 2026-12-10, Safari: el worker nuevo no se activaba y cada cambio de
+      // chat ponía el velo otros 25 s. La app quedaba inutilizable.
+      mount()
+      newBuildWhileIn('chat-1')
+      act(() => setPwaCurrentChatId('chat-2'))
+      await flush()
+      act(() => vi.advanceTimersByTime(APPLY_TIMEOUT_MS))
+      expect(sw.updateServiceWorker).toHaveBeenCalledTimes(1)
+      const offersAfterFailure = offers()
+
+      act(() => setPwaCurrentChatId('chat-3'))
+      act(() => setPwaCurrentSection('automations'))
+      await flush()
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(sw.updateServiceWorker).toHaveBeenCalledTimes(1)
+      // La versión sigue pendiente y se sigue ofreciendo.
+      expect(offers()).toBeGreaterThan(offersAfterFailure)
+      expect(screen.getByTestId('pending')).toHaveTextContent('pendiente')
+
+      act(() => lastOfferOptions().action.onClick())
+      await flush()
+      expect(sw.updateServiceWorker).toHaveBeenCalledTimes(2)
+      expect(screen.getByRole('status')).toHaveTextContent(/Actualizando/)
+    })
+
+    it('tampoco lo reintenta sola después de recargar, mientras la pestaña siga en el mismo build', async () => {
+      // El aviso pedía recargar; con el worker en espera la recarga trae el
+      // build viejo y la versión sigue pendiente.
+      const { view } = mount()
+      newBuildWhileIn('chat-1')
+      act(() => setPwaCurrentChatId('chat-2'))
+      await flush()
+      act(() => vi.advanceTimersByTime(APPLY_TIMEOUT_MS))
+      // La recarga que venga no es el resultado de aplicar una versión.
+      expect(sessionStorage.getItem('pwa-update-applied')).toBeNull()
+      view.unmount()
+      sw.updateServiceWorker.mockClear()
+
+      mount()
+      newBuildWhileIn('chat-3')
+      act(() => setPwaCurrentChatId('chat-4'))
+      await flush()
+      expect(sw.updateServiceWorker).not.toHaveBeenCalled()
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+
+    it('un fallo en un build anterior no frena la actualización automática del build que ya cargó', async () => {
+      sessionStorage.setItem('pwa-update-failed', 'build-anterior')
+      mount()
+      newBuildWhileIn('chat-1')
+      act(() => setPwaCurrentChatId('chat-2'))
+      await flush()
+      expect(sw.updateServiceWorker).toHaveBeenCalledWith(true)
     })
   })
 

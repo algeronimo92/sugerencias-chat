@@ -303,6 +303,8 @@ class FakeScheduling:
         self.cancelled_deadlines: list[str] = []
         self.team_replies: list[str] = []
         self.stopped_by_team_reply = 0
+        self.unreachable: list[str] = []
+        self.stopped_unreachable = 0
         self.deadline_messages: list[tuple[dict, int | None]] = []
         self.silences: dict[int, list[dict]] = {}
 
@@ -325,6 +327,10 @@ class FakeScheduling:
     async def stop_for_team_reply(self, lead_id, now):
         self.team_replies.append(lead_id)
         return self.stopped_by_team_reply
+
+    async def stop_for_unreachable_lead(self, lead_id, now):
+        self.unreachable.append(lead_id)
+        return self.stopped_unreachable
 
     async def cancel_customer_deadlines(self, lead_id, now):
         self.cancelled_deadlines.append(lead_id)

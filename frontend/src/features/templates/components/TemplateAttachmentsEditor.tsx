@@ -46,10 +46,10 @@ function Thumbnail({ item }: { item: DraftAttachment }) {
   const src = contentType.startsWith('image/') ? (localUrl ?? (remoteUrl ? resolveMediaUrl(remoteUrl) : null)) : null
   const { icon: Icon } = kindOf(contentType)
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-wa-border bg-wa-hover dark:border-wa-border-dark dark:bg-wa-head-dark">
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-subtle dark:bg-surface-raised">
       {src
         ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-        : <Icon className="h-5 w-5 text-wa-muted" aria-hidden="true" />}
+        : <Icon className="h-5 w-5 text-fg-muted" aria-hidden="true" />}
     </span>
   )
 }
@@ -107,8 +107,8 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
   return (
     <section aria-labelledby="template-attachments-title" className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id="template-attachments-title" className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Archivos</h3>
-        <span className="text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark">{items.length} de {MAX_TEMPLATE_ATTACHMENTS}</span>
+        <h3 id="template-attachments-title" className="text-xs font-medium text-fg-muted ">Archivos</h3>
+        <span className="text-xs tabular-nums text-fg-muted ">{items.length} de {MAX_TEMPLATE_ATTACHMENTS}</span>
       </div>
 
       {items.length > 0 && (
@@ -117,20 +117,20 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
             const filename = draftFilename(item)
             const kind = kindOf(draftContentType(item))
             return (
-              <li key={item.key} className="flex items-center gap-3 rounded-xl border border-wa-border bg-white p-2 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+              <li key={item.key} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2">
                 <Thumbnail item={item} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium" title={filename}>{filename}</p>
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted ">
                     {kind.label}
-                    {item.source !== 'saved' && <span className="rounded-full bg-wa-primary/10 px-1.5 py-px text-[10px] font-semibold text-wa-primary-strong dark:text-wa-primary">Nuevo</span>}
-                    {index === withCaption && <span className="inline-flex items-center gap-1 rounded-full bg-wa-hover px-1.5 py-px text-[10px] font-semibold text-wa-text dark:bg-wa-head-dark dark:text-wa-text-dark"><MessageSquareText className="h-3 w-3" aria-hidden="true" />Lleva el texto</span>}
+                    {item.source !== 'saved' && <span className="rounded-full bg-accent/10 px-1.5 py-px text-xs font-semibold text-accent-strong dark:text-accent">Nuevo</span>}
+                    {index === withCaption && <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-1.5 py-px text-xs font-semibold text-fg dark:bg-surface-raised "><MessageSquareText className="h-3 w-3" aria-hidden="true" />Lleva el texto</span>}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center">
                   <Button variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === 0} aria-label={`Subir ${filename}`} title="Subir" onClick={() => onChange(moveDraft(items, index, -1))}><ArrowUp className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === items.length - 1} aria-label={`Bajar ${filename}`} title="Bajar" onClick={() => onChange(moveDraft(items, index, 1))}><ArrowDown className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-red-600 dark:hover:text-red-400" disabled={disabled} aria-label={`Quitar ${filename}`} title="Quitar" onClick={() => onChange(items.filter(other => other.key !== item.key))}><X className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-danger-fg" disabled={disabled} aria-label={`Quitar ${filename}`} title="Quitar" onClick={() => onChange(items.filter(other => other.key !== item.key))}><X className="h-4 w-4" /></Button>
                 </div>
               </li>
             )
@@ -144,11 +144,11 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-4 text-center transition-colors ${dragging
-            ? 'border-wa-primary bg-wa-primary/5'
-            : 'border-wa-border dark:border-wa-border-dark'}`}
+ ? 'border-accent bg-accent/5'
+ : 'border-line'}`}
         >
-          <UploadCloud className="h-5 w-5 text-wa-muted" aria-hidden="true" />
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Arrastra archivos aquí o</p>
+          <UploadCloud className="h-5 w-5 text-fg-muted" aria-hidden="true" />
+          <p className="text-xs text-fg-muted ">Arrastra archivos aquí o</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => fileInput.current?.click()}><UploadCloud className="h-3.5 w-3.5" />Subir archivo</Button>
             <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setPicking(true)}><FolderOpen className="h-3.5 w-3.5" />Elegir de la biblioteca</Button>
@@ -159,7 +159,7 @@ export function TemplateAttachmentsEditor({ items, onChange, text, onError, disa
           />
         </div>
       )}
-      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Se envían en este orden. Hasta 25 MB por archivo; videos, hasta 100 MB.</p>
+      <p className="text-xs text-fg-muted ">Se envían en este orden. Hasta 25 MB por archivo; videos, hasta 100 MB.</p>
 
       {picking && (
         <MediaLibraryPicker

@@ -8,10 +8,10 @@ import {
   type EmailSettingsStatus,
 } from '../hooks/useEmailSettings'
 
-const cardClass = 'space-y-3 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark'
-const titleClass = 'flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark'
-const hintClass = 'text-[11px] text-wa-muted dark:text-wa-muted-dark'
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
+const titleClass = 'flex items-center gap-2 text-sm font-medium text-fg '
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 const OAUTH_PROVIDERS: { id: EmailOAuthProvider; label: string; hint: string }[] = [
   { id: 'google', label: 'Google', hint: 'Gmail y Google Workspace' },
@@ -31,11 +31,11 @@ export function EmailConnectCard({ status }: { status: EmailSettingsStatus }) {
     return (
       <div className={cardClass}>
         <div className={titleClass}>
-          <CheckCircle2 className="h-4 w-4 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-accent-strong dark:text-accent" aria-hidden="true" />
           Conectado con {provider?.label}
         </div>
         <p className={hintClass}>
-          Las invitaciones salen desde <span className="font-medium text-wa-text dark:text-wa-text-dark">{status.oauth_account_email}</span>.
+          Las invitaciones salen desde <span className="font-medium text-fg ">{status.oauth_account_email}</span>.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={() => connect.mutate(status.oauth_provider!)} disabled={connect.isPending || disconnect.isPending}>
@@ -77,7 +77,7 @@ export function EmailConnectCard({ status }: { status: EmailSettingsStatus }) {
               {connect.isPending && connect.variables === provider.id && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
               Conectar con {provider.label}
             </span>
-            <span className="text-[11px] font-normal text-wa-muted dark:text-wa-muted-dark">{provider.hint}</span>
+            <span className="text-xs font-normal text-fg-muted ">{provider.hint}</span>
           </Button>
         ))}
       </div>

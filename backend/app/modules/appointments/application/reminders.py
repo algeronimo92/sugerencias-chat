@@ -32,13 +32,23 @@ from app.modules.appointments.application.notice import (
     _variable_count,
     template_choices,
 )
-from app.modules.appointments.application.calendar_changes import PENDING_REASON, review_calendar_changes, scheduled
+from app.modules.appointments.application.calendar_changes import (
+    PENDING_REASON,
+    review_calendar_changes,
+    review_missing_events,
+    scheduled,
+)
 from app.modules.appointments.application.ports import appointment_ports
-from app.modules.appointments.domain.errors import CalendarUnavailable
-from app.modules.appointments.domain.notice import Audience, InvalidNotice, as_template, parameter_values, validate_parameters
+from app.db.uow import collect, unit_of_work
+from app.modules.appointments.domain.events import AppointmentRemindersBlocked
+from app.modules.appointments.domain.errors import CalendarUnavailable, ReminderNotFound, ReminderNotRetryable
+from app.modules.appointments.domain.notice import (
+    Audience, InvalidNotice, as_template, parameter_values, readable_name, validate_parameters,
+)
 from app.modules.appointments.domain.reminders import (
     REMINDER_FIELDS,
     REMINDER_SAMPLES,
+    STALE_CLAIM,
     CalendarEvent,
     Reminder,
     ReminderHours,
@@ -46,13 +56,15 @@ from app.modules.appointments.domain.reminders import (
     dump_reminders,
     extract_phone,
     parse_hours,
+    parse_manual_summary,
     parse_reminders,
     reminder_values,
-    service_from_summary,
     validate_hours,
     validate_offsets,
 )
+from app.modules.auth.ports.users import list_seller_names
 from app.modules.catalogs.ports.template_service import list_templates
+from app.modules.catalogs.public import list_lead_services
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
 from app.modules.platform.public import effective_country_code
 
@@ -116,12 +128,53 @@ async def get_settings(user_id: int) -> dict:
     }
 
 
-async def history(*, page: int = 1, page_size: int = 10) -> dict:
-    """Una página del historial de recordatorios, el más nuevo primero."""
+async def history(*, page: int = 1, page_size: int = 10, status: str | None = None) -> dict:
+    """Una página del historial de recordatorios, el más nuevo primero.
+    ``status`` deja solo los de ese estado (los fallidos, para reintentarlos)."""
     page = max(page, 1)
     page_size = min(max(page_size, 1), MAX_HISTORY_PAGE_SIZE)
-    items, total = await appointment_ports().reminders.history(page=page, page_size=page_size)
+    items, total = await appointment_ports().reminders.history(page=page, page_size=page_size, status=status)
     return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+async def retry_reminder(reminder_id: int, now: datetime | None = None) -> str:
+    """Vuelve a mandar ahora un recordatorio que falló, con lo que dice hoy
+    su evento. Antes uno fallido (Meta caída, la plantilla pausada) quedaba
+    así: la pasada no lo repite y su hora ya pasó (auditoría 19, B1).
+    Devuelve el estado en que terminó."""
+    now = now or datetime.now(timezone.utc)
+    ports = appointment_ports()
+    row = await ports.reminders.get(reminder_id)
+    if row is None:
+        raise ReminderNotFound()
+    if row["status"] != "failed":
+        raise ReminderNotRetryable()
+    reminders, _manual, _hours = await _stored()
+    reminder = next(
+        (item for item in reminders if item.offset_minutes == row["offset_minutes"] and item.template_id is not None),
+        None,
+    )
+    if reminder is None:
+        raise ReminderNotRetryable("Ese recordatorio ya no está configurado")
+    sender = await _sender()
+    if sender is None:
+        raise ReminderNotRetryable("No hay número de avisos para mandarlo")
+    event = await ports.calendar.find_event(row["calendar_event_id"])
+    if event is None or event.starts_at <= now:
+        raise ReminderNotRetryable("La cita ya pasó o su evento ya no está en el calendario")
+    target = await _target(event, services=await _catalog() if event.appointment_id is None else ())
+    if target is None:
+        raise ReminderNotRetryable("La cita está desestimada o es de prueba")
+    if not await ports.reminders.reclaim_failed(reminder_id):
+        raise ReminderNotRetryable()
+    template = next(
+        (item for item in await list_templates(_NO_USER)
+         if item["id"] == reminder.template_id and _sendable(item, Audience.CLIENT, sender)),
+        None,
+    )
+    result = await _attempt(reminder, target, template, sender, reminder_values(reminder, event.starts_at, now))
+    await ports.reminders.finish(reminder_id, result)
+    return result["status"]
 
 
 async def save_settings(
@@ -168,19 +221,32 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
     active = tuple(item for item in reminders if item.enabled and item.template_id is not None)
     if not active:
         return {}
+    now = now or datetime.now(timezone.utc)
+    ports = appointment_ports()
+    expired = await ports.reminders.expire_stale(now - STALE_CLAIM)
+    if expired:
+        logger.warning("Recordatorios de cita con la pasada cortada: %s pasaron a fallidos", expired)
     sender = await _sender()
     if sender is None:
+        await _blocked("sender", "No hay número de avisos: los recordatorios activos no pueden salir.")
         return {}
-    now = now or datetime.now(timezone.utc)
     # Más allá del primer recordatorio: así un cambio hecho en el calendario
     # se avisa con tiempo de confirmarlo antes de que le toque salir.
     horizon = max(item.offset for item in active) + CHANGE_LOOKAHEAD
-    ports = appointment_ports()
     try:
         events = await ports.calendar.upcoming_events(now, now + horizon)
     except CalendarUnavailable as exc:
         logger.warning("No se leyeron los eventos para los recordatorios de cita: %s", exc)
+        await _blocked("calendar", f"Google Calendar no respondió: {_short(exc)}")
         return {}
+    if events is None:
+        await _blocked("calendar", "Google Calendar no está conectado: los recordatorios activos no pueden salir.")
+        return {}
+    try:
+        await review_missing_events(events, now, now + horizon)
+    except Exception:
+        # Es un aviso aparte: si falla, los recordatorios salen igual.
+        logger.exception("No se pudieron revisar los eventos borrados del calendario")
     if not events:
         return {}
     try:
@@ -193,6 +259,10 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
     templates = {
         item["id"]: item for item in await list_templates(_NO_USER) if _sendable(item, Audience.CLIENT, sender)
     }
+    services, seller_names = (), ()
+    if manual and any(event.appointment_id is None for event in events):
+        services = await _catalog()
+        seller_names = await _seller_names()
     outcome: dict[str, int] = {}
     for event in events:
         if event.starts_at <= now or (event.appointment_id is None and not manual):
@@ -204,25 +274,70 @@ async def send_due_reminders(now: datetime | None = None) -> dict[str, int]:
         due = due_reminders(active, event, now)
         if not due:
             continue
-        target = await _target(event)
-        if target is None:
-            continue
-        if event.appointment_id in pending:
-            target = {**target, "skip": PENDING_REASON}
-        for reminder in due:
-            reminder_id = await ports.reminders.claim(event, reminder.offset_minutes)
-            if reminder_id is None:
-                continue
-            extra = reminder_values(reminder, event.starts_at, now)
-            result = await _attempt(reminder, target, templates.get(reminder.template_id), sender, extra)
-            await ports.reminders.finish(reminder_id, result)
-            outcome[result["status"]] = outcome.get(result["status"], 0) + 1
+        try:
+            await _remind(event, due, pending, templates, sender, services, now, outcome, seller_names=seller_names)
+        except Exception:
+            # Un evento que falla (la base, el lead) no puede dejar sin
+            # recordatorio a los que vienen después en la misma pasada.
+            logger.exception("No se pudo procesar el recordatorio del evento %s", event.id)
     if outcome:
         logger.info("Recordatorios de cita: %s", outcome)
     return outcome
 
 
-async def _target(event: CalendarEvent) -> dict | None:
+async def _remind(
+    event: CalendarEvent, due: list[Reminder], pending: set[int], templates: dict[int, dict],
+    sender: str, services: tuple[str, ...], now: datetime, outcome: dict[str, int], *, seller_names: tuple[str, ...],
+) -> None:
+    ports = appointment_ports()
+    target = await _target(event, services=services, seller_names=seller_names)
+    if target is None:
+        return
+    if event.appointment_id in pending:
+        target = {**target, "skip": PENDING_REASON}
+    for reminder in due:
+        reminder_id = await ports.reminders.claim(event, reminder.offset_minutes)
+        if reminder_id is None:
+            continue
+        extra = reminder_values(reminder, event.starts_at, now)
+        result = await _attempt(reminder, target, templates.get(reminder.template_id), sender, extra)
+        await ports.reminders.finish(reminder_id, result)
+        outcome[result["status"]] = outcome.get(result["status"], 0) + 1
+
+
+async def _blocked(cause: str, text: str) -> None:
+    """Avisa a los admins que los recordatorios no pueden salir. El
+    suscriptor de notificaciones decide cada cuánto repetirlo."""
+    try:
+        async with unit_of_work():
+            collect(AppointmentRemindersBlocked(cause=cause, title="Los recordatorios de cita no están saliendo", text=text))
+    except Exception:
+        logger.exception("No se pudo avisar que los recordatorios de cita están frenados")
+
+
+async def _catalog() -> tuple[str, ...]:
+    """Los nombres del catálogo de servicios, también los inactivos: sirven
+    para leer títulos, no para vender, y un evento pudo escribirse antes de
+    que el servicio se desactivara. Si no se pueden leer, los títulos se leen
+    sin catálogo y el recordatorio igual sale."""
+    try:
+        return tuple(item["name"] for item in await list_lead_services(include_inactive=True))
+    except Exception:
+        logger.warning("No se leyó el catálogo de servicios para los recordatorios de cita", exc_info=True)
+        return ()
+
+
+async def _seller_names() -> tuple[str, ...]:
+    try:
+        return await list_seller_names()
+    except Exception:
+        logger.warning("No se leyeron los nombres de vendedores para los recordatorios de cita", exc_info=True)
+        return ()
+
+
+async def _target(
+    event: CalendarEvent, *, services: tuple[str, ...] = (), seller_names: tuple[str, ...] = (),
+) -> dict | None:
     """A quién y con qué datos va el recordatorio del evento: ``{appointment,
     lead_id, lead, phone, skip}``. ``None`` si el evento no debe avisar (una
     cita de prueba o desestimada)."""
@@ -253,11 +368,15 @@ async def _target(event: CalendarEvent) -> dict | None:
     if match.e164 is None:
         return {"appointment": scheduled(base, event), "skip": f"El teléfono {raw} no es válido"}
     lead = await ports.leads.snapshot(match.lead_id) if match.lead_id else None
-    name = str((lead or {}).get("nombre") or "").strip()
-    # El título lo escribe el equipo a mano y suele traer el nombre y la
-    # fecha: como servicio va solo lo que queda sin eso.
-    service = service_from_summary(event.summary, name)
-    appointment = scheduled({**base, "telefono": match.e164, "nombre_completo": name, "tratamiento": service}, event)
+    name = readable_name((lead or {}).get("nombre"))
+    # El título lo escribe el equipo a mano y suele traer el nombre, la fecha
+    # y el precio. La paciente puede no ser el lead (un familiar agendó por
+    # ella): el saludo usa el nombre del título y el lead no se toca.
+    parsed = parse_manual_summary(event.summary, name, services=services, seller_names=seller_names)
+    appointment = scheduled(
+        {**base, "telefono": match.e164, "nombre_completo": parsed.patient_name or name, "tratamiento": parsed.service},
+        event,
+    )
     return {"appointment": appointment, "lead_id": match.lead_id, "lead": lead, "phone": match.e164}
 
 
@@ -268,7 +387,7 @@ async def _attempt(
     appointment = target["appointment"]
     lead = target.get("lead") or {}
     result = {
-        "recipient_name": appointment.get("nombre_completo") or str(lead.get("nombre") or "") or "Paciente",
+        "recipient_name": readable_name(appointment.get("nombre_completo")) or readable_name(lead.get("nombre")) or "Paciente",
         "phone": target.get("phone") or appointment.get("telefono") or None,
         "template_id": reminder.template_id,
     }

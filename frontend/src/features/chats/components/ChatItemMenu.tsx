@@ -26,8 +26,8 @@ interface Props {
   isMarkingUnread: boolean
 }
 
-const ITEM_CLASS = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-wa-text hover:bg-wa-hover disabled:opacity-50 dark:text-wa-text-dark dark:hover:bg-wa-active-dark'
-const ICON_CLASS = 'h-4 w-4 text-wa-muted dark:text-wa-muted-dark'
+const ITEM_CLASS = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-subtle disabled:opacity-50 dark:hover:bg-selected'
+const ICON_CLASS = 'h-4 w-4 text-fg-muted '
 
 /** Menú contextual de una fila de la lista de chats, con los diálogos que
  * abre. Los diálogos viven aquí y no dentro del menú: el menú se cierra al
@@ -111,7 +111,7 @@ export function ChatItemMenu({ chat, position, onPositionChange, onPreview, onMa
           role="menu"
           aria-label={`Acciones para ${displayName(chat)}`}
           style={{ left: position.x, top: position.y }}
-          className="fixed z-[100] max-h-[calc(100vh-16px)] w-52 overflow-y-auto rounded-xl border border-wa-border bg-white p-1.5 shadow-2xl dark:border-wa-border-dark dark:bg-wa-head-dark"
+          className="fixed z-[100] max-h-[calc(100vh-16px)] w-52 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-2xl dark:bg-surface-raised"
           onPointerDown={event => event.stopPropagation()}
         >
           <button type="button" role="menuitem" onClick={() => { close(); onPreview() }} className={ITEM_CLASS}>
@@ -125,7 +125,7 @@ export function ChatItemMenu({ chat, position, onPositionChange, onPreview, onMa
               onClick={() => { close(); onMarkUnread() }}
               className={ITEM_CLASS}
             >
-              {isMarkingUnread ? <Loader2 className="h-4 w-4 animate-spin text-wa-muted" /> : <Mail className={ICON_CLASS} />}
+              {isMarkingUnread ? <Loader2 className="h-4 w-4 animate-spin text-fg-muted" /> : <Mail className={ICON_CLASS} />}
               Marcar como no leído
             </button>
           )}
@@ -142,13 +142,13 @@ export function ChatItemMenu({ chat, position, onPositionChange, onPreview, onMa
               onClick={() => { close(); handleMarkNoShow() }}
               className={ITEM_CLASS}
             >
-              {isMarkingNoShow ? <Loader2 className="h-4 w-4 animate-spin text-wa-muted" /> : <CalendarX className={ICON_CLASS} />}
+              {isMarkingNoShow ? <Loader2 className="h-4 w-4 animate-spin text-fg-muted" /> : <CalendarX className={ICON_CLASS} />}
               Marcar no-show
             </button>
           )}
           {(canMerge || canDelete) && (
             <>
-              <div className="my-1.5 border-t border-wa-border dark:border-wa-border-dark" />
+              <div className="my-1.5 border-t border-line " />
               {canMerge && (
                 <button type="button" role="menuitem" onClick={() => { close(); setShowMergeDialog(true) }} className={ITEM_CLASS}>
                   <GitMerge className={ICON_CLASS} /> Fusionar con...
@@ -159,7 +159,7 @@ export function ChatItemMenu({ chat, position, onPositionChange, onPreview, onMa
                 role="menuitem"
                 disabled={isDeleting}
                 onClick={() => { close(); setShowDeleteConfirm(true) }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-danger-fg hover:bg-danger-soft disabled:opacity-50"
               >
                 {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 Eliminar lead

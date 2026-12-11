@@ -1,11 +1,11 @@
-import { Database, Globe2, LayoutDashboard, Package, Palette, ServerCog, Sparkles, Workflow, type LucideIcon } from 'lucide-react'
+import { Database, Globe2, LayoutDashboard, Package, Palette, ServerCog, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { Organization } from '../../types'
+import { BusinessAccess } from './sections/BusinessAccess'
 import { BusinessAssistant } from './sections/BusinessAssistant'
 import { BusinessBranding } from './sections/BusinessBranding'
 import { BusinessDatabase } from './sections/BusinessDatabase'
 import { BusinessDomains } from './sections/BusinessDomains'
-import { BusinessIntegrations } from './sections/BusinessIntegrations'
 import { BusinessOverview } from './sections/BusinessOverview'
 import { BusinessPlan } from './sections/BusinessPlan'
 import { BusinessSystem } from './sections/BusinessSystem'
@@ -32,8 +32,8 @@ export const APARTADOS_NEGOCIO: ApartadoNegocio[] = [
   { id: 'dominios', label: 'Dominios', icon: Globe2, Component: BusinessDomains },
   { id: 'paquete', label: 'Paquete', icon: Package, Component: BusinessPlan },
   { id: 'asistente', label: 'Asistente IA', icon: Sparkles, Component: BusinessAssistant },
-  { id: 'integraciones', label: 'Integraciones propias', icon: Workflow, Component: BusinessIntegrations },
   { id: 'marca', label: 'Marca', icon: Palette, Component: BusinessBranding },
+  { id: 'acceso', label: 'Acceso', icon: ShieldCheck, Component: BusinessAccess },
   { id: 'base', label: 'Base de datos', icon: Database, Component: BusinessDatabase },
   { id: 'sistema', label: 'Sistema', icon: ServerCog, Component: BusinessSystem },
 ]

@@ -24,10 +24,10 @@ from app.modules.conversations.call_queries import call_offer, chat_calls, ringi
 from app.modules.conversations.domain import calls as rules
 from app.modules.conversations.domain.events import CallEnded, CallRinging
 from app.tenancy.context import tenant_context
-from tests.meta_fixtures import webhook_body
+from tests.meta_fixtures import inbound_webhook, webhook_body
 from app.integrations.meta_webhook.inbox import CALLS_LANE, claim_events, split_changes, store_changes
 from app.integrations.meta_webhook.worker import run_event
-from tests.test_meta_webhook_postgres import _with_phone_number_id, fake_media, real_engine, tenant  # noqa: F401
+from tests.test_meta_webhook_postgres import _deliver as _deliver_message, _with_phone_number_id, fake_media, real_engine, tenant  # noqa: F401
 from tests.test_tenant_postgres_integration import pg_dsn  # noqa: F401
 
 SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\na=setup:actpass\r\n"
@@ -578,6 +578,33 @@ async def test_a_customer_who_rejects_or_does_not_answer(tenant, meta_calls, see
     with tenant_context(context):
         assert ((await _call(rejected))["status"], (await _call(rejected))["cause"]) == ("rejected", "customer_rejected")
         assert ((await _call(unanswered))["status"], (await _call(unanswered))["cause"]) == ("failed", "customer_no_answer")
+
+
+async def test_whoever_asked_for_permission_finds_out_when_the_customer_accepts(tenant) -> None:
+    context, _phone, _ids = tenant
+    with tenant_context(context):
+        ana, _bea = await _agents("Ana", "Bea")
+    # El cliente escribe: ya hay chat. Ana le pide permiso para llamarlo.
+    await _deliver_message(tenant, inbound_webhook("text"))
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            chat_id = str(await session.scalar(text("SELECT chat_id FROM wsp_messages ORDER BY id DESC LIMIT 1")))
+            await session.execute(text(
+                "INSERT INTO wsp_messages (chat_id, sender, content, sent_at, message_type, message_subtype, sent_by_user_id) "
+                "VALUES (:chat, 'vendedor', '¿Podemos llamarte por WhatsApp?', now(), 'interactive', 'call_permission_request', :ana)"
+            ), {"chat": chat_id, "ana": ana})
+            await session.commit()
+
+    await _deliver_message(tenant, inbound_webhook("interactive_call_permission_reply"))
+
+    with tenant_context(context):
+        async with get_sessionmaker()() as session:
+            rows = (await session.execute(text(
+                "SELECT user_id, notification_type, body, lead_id::text FROM user_notifications "
+                "WHERE source_id LIKE 'call-permission:%' ORDER BY user_id"
+            ))).all()
+    # Solo a quien lo pidió, y el aviso lleva al chat de ese cliente.
+    assert [tuple(row) for row in rows] == [(ana, "call_permission_granted", "Ana Cliente aceptó que le llames", chat_id)]
 
 
 def test_the_permission_summary_reads_limits_from_meta():

@@ -31,11 +31,11 @@ function PageButton({ label, disabled, current, onClick, children, className = '
       aria-current={current ? 'page' : undefined}
       disabled={disabled}
       onClick={onClick}
-      className={`${className} h-8 min-w-8 items-center justify-center rounded-md border px-2 text-sm font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wa-primary-strong disabled:cursor-not-allowed disabled:opacity-40 ${
-        current
-          ? 'border-wa-primary-strong bg-wa-primary-strong/10 text-wa-primary-strong dark:border-wa-primary dark:bg-wa-primary/15 dark:text-wa-primary'
-          : 'border-wa-border text-wa-text hover:bg-wa-hover disabled:hover:bg-transparent dark:border-wa-border-dark dark:text-wa-text-dark dark:hover:bg-wa-hover-dark'
-      }`}
+      className={`${className} h-8 min-w-8 items-center justify-center rounded-md border px-2 text-sm font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-40 ${
+ current
+ ? 'border-accent-strong bg-accent-strong/10 text-accent-strong dark:border-accent dark:bg-accent/15 dark:text-accent'
+ : 'border-line text-fg hover:bg-subtle disabled:hover:bg-transparent'
+ }`}
     >
       {children}
     </button>
@@ -53,17 +53,17 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
   return (
     // En el celular todo va en una fila (resumen, números, filas por página):
     // en dos filas se comía alto de la lista. Ahí se ven 3 números en vez de 5.
-    <nav aria-label={`Paginación de ${noun.many}`} className={cn('flex shrink-0 items-center gap-x-2 border-t border-wa-border bg-wa-panel px-4 py-2 sm:gap-x-4 sm:px-6 dark:border-wa-border-dark dark:bg-wa-panel-dark', className)}>
-      <p className="shrink-0 text-sm tabular-nums text-wa-muted dark:text-wa-muted-dark" aria-live="polite">
+    <nav aria-label={`Paginación de ${noun.many}`} className={cn('flex shrink-0 items-center gap-x-2 border-t border-line bg-surface px-4 py-2 sm:gap-x-4 sm:px-6 ', className)}>
+      <p className="shrink-0 text-sm tabular-nums text-fg-muted " aria-live="polite">
         {first}–{last} de {total}<span className="hidden sm:inline"> {total === 1 ? noun.one : noun.many}</span>
       </p>
-      <label className="order-3 flex shrink-0 items-center gap-2 text-sm text-wa-muted sm:order-2 sm:ml-auto dark:text-wa-muted-dark">
+      <label className="order-3 flex shrink-0 items-center gap-2 text-sm text-fg-muted sm:order-2 sm:ml-auto ">
         <span className="hidden sm:inline">Filas por página</span>
         <span className="sr-only sm:hidden">Filas por página</span>
         <Select
           value={pageSize}
           onChange={(event) => onPageSizeChange(Number(event.target.value) as PageSize)}
-          className="h-8 min-h-8 w-auto border-wa-border bg-wa-panel py-0 pr-8 text-sm focus:ring-wa-primary-strong dark:border-wa-border-dark dark:bg-wa-panel-dark"
+          className="h-8 min-h-8 w-auto border-line bg-surface py-0 pr-8 text-sm focus:ring-accent-strong "
         >
           {PAGE_SIZES.map((size) => (
             <option key={size} value={size}>{size}</option>

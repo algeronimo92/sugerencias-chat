@@ -17,12 +17,12 @@ export function FlowTrendChart({ manual, automatic }: { manual: DashboardPoint[]
 
   return (
     <div>
-      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted ">
         {SERIES.map(series => (
           <li key={series.key} className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[2px]" style={{ background: series.color }} aria-hidden="true" />
             {series.label}
-            <span className="font-semibold tabular-nums text-wa-text dark:text-wa-text-dark">{formatNumber(totals[series.key])}</span>
+            <span className="font-semibold tabular-nums text-fg ">{formatNumber(totals[series.key])}</span>
           </li>
         ))}
       </ul>
@@ -55,7 +55,7 @@ export function FlowTrendChart({ manual, automatic }: { manual: DashboardPoint[]
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex justify-between text-[10px] text-wa-muted">
+      <div className="flex justify-between text-xs text-fg-muted">
         <span>{points[0] ? formatDayLabel(points[0].date) : ''}</span>
         <span>{points.at(-1) ? formatDayLabel(points.at(-1)!.date) : ''}</span>
       </div>

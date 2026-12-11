@@ -13,6 +13,8 @@ from app.modules.auth.errors import (
 )
 from app.db.uow import session_scope
 
+_SELLER_ROLES = (UserRole.ADMIN, UserRole.SELLER)
+
 
 def _row_to_user(user: User) -> dict:
     return {
@@ -67,12 +69,19 @@ async def list_active_sellers() -> list[dict]:
     dejaría sin atención."""
     stmt = (
         select(User.id, User.name, User.role)
-        .where(User.is_active == true(), User.role.in_(("admin", "vendedor")))
+        .where(User.is_active == true(), User.role.in_(_SELLER_ROLES))
         .order_by(User.name.asc())
     )
     async with session_scope() as session:
         rows = (await session.execute(stmt)).mappings().all()
     return [dict(row) for row in rows]
+
+
+async def list_seller_names() -> tuple[str, ...]:
+    """Nombres del equipo de ventas, también de cuentas desactivadas."""
+    stmt = select(User.name).where(User.role.in_(_SELLER_ROLES)).distinct()
+    async with session_scope() as session:
+        return tuple((await session.scalars(stmt)).all())
 
 
 async def list_call_agents(roles: Iterable[str]) -> list[dict]:
@@ -101,6 +110,19 @@ async def names_by_ids(user_ids: Iterable[int]) -> dict[int, str]:
     async with session_scope() as session:
         rows = (await session.execute(stmt)).all()
     return {user_id: name for user_id, name in rows}
+
+
+async def emails_by_ids(user_ids: Iterable[int]) -> dict[int, str]:
+    """Correo de cada usuario pedido, incluidos los inactivos: identifica a la
+    misma persona en otro sistema del negocio (el ERP), aunque acá ya no
+    esté en el equipo."""
+    wanted = {int(user_id) for user_id in user_ids if user_id is not None}
+    if not wanted:
+        return {}
+    stmt = select(User.id, User.email).where(User.id.in_(wanted))
+    async with session_scope() as session:
+        rows = (await session.execute(stmt)).all()
+    return {user_id: email for user_id, email in rows}
 
 
 async def create_user(email: str, name: str, password_hash: str, role: str) -> dict:

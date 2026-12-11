@@ -17,7 +17,7 @@ export function ReminderHoursField({ value, disabled, onChange }: Props) {
   const invalid = value !== null && value.start >= value.end
   return (
     <div className="space-y-2">
-      <label className="flex items-start gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+      <label className="flex items-start gap-2 text-sm text-fg ">
         <Checkbox
           checked={value !== null}
           onCheckedChange={on => onChange(on ? DEFAULT_HOURS : null)}
@@ -25,7 +25,7 @@ export function ReminderHoursField({ value, disabled, onChange }: Props) {
         />
         <span>
           Recordar solo las citas de un horario
-          <span className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+          <span className="block text-xs text-fg-muted ">
             Las citas que empiezan fuera de ese horario no reciben recordatorios.
           </span>
         </span>
@@ -33,12 +33,12 @@ export function ReminderHoursField({ value, disabled, onChange }: Props) {
       {value !== null && (
         <div className="ml-6 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-wa-muted dark:text-wa-muted-dark">De</span>
+            <span className="text-sm text-fg-muted ">De</span>
             <Input
               type="time" value={value.start} aria-label="Horario de las citas: desde" className="w-36"
               disabled={disabled} onChange={event => onChange({ ...value, start: event.target.value })}
             />
-            <span className="text-sm text-wa-muted dark:text-wa-muted-dark">a</span>
+            <span className="text-sm text-fg-muted ">a</span>
             <Input
               type="time" value={value.end} aria-label="Horario de las citas: hasta" className="w-36"
               aria-invalid={invalid || undefined} aria-describedby={invalid ? 'reminder-hours-error' : undefined}
@@ -46,7 +46,7 @@ export function ReminderHoursField({ value, disabled, onChange }: Props) {
             />
           </div>
           {invalid && (
-            <p id="reminder-hours-error" role="alert" className="text-xs text-red-500 dark:text-red-400">
+            <p id="reminder-hours-error" role="alert" className="text-xs text-danger-fg">
               La hora de fin tiene que ser posterior a la de inicio.
             </p>
           )}

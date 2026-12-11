@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** De qué es el mapa: lo del CRM en el verde de marca, lo que salió por
  *  WhatsApp sin autor en su naranja. Los colores viven en index.css. */
@@ -10,7 +11,7 @@ export const TONE_CLASS: Record<HeatTone, string> = { crm: '', whatsapp: 'heat-w
 // "Sin nada" es un neutro aparte y no el arranque del degradado: una franja
 // con poco movimiento tiene que distinguirse de una vacía. En oscuro es casi
 // el fondo del panel, para que lo poco no quede más oscuro que lo vacío.
-const EMPTY_CLASS = 'bg-wa-field text-wa-muted dark:bg-white/5 dark:text-wa-muted-dark'
+const EMPTY_CLASS = 'bg-subtle text-fg-muted dark:bg-white/5 '
 
 /** Fondo (y tinta del número) de una celda según su intensidad, de 0 a 1. */
 export function heatCell(intensity: number): { className: string; style?: CSSProperties } {
@@ -31,7 +32,7 @@ export function intensityOf(value: number | null, max: number): number {
  */
 export function compactNumber(value: number): string {
   if (value <= 0) return ''
-  if (value >= 1000) return `${(value / 1000).toLocaleString('es-PE', { maximumFractionDigits: 1 })}k`
+  if (value >= 1000) return `${(value / 1000).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })}k`
   if (value >= 10) return String(Math.round(value))
-  return value.toLocaleString('es-PE', { maximumFractionDigits: value < 0.1 ? 2 : 1 })
+  return value.toLocaleString(APP_LOCALE, { maximumFractionDigits: value < 0.1 ? 2 : 1 })
 }

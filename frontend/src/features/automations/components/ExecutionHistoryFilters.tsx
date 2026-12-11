@@ -26,22 +26,22 @@ export function ExecutionHistoryFilters({
   flows, ruleId, onRuleChange, senderOptions, sender, onSenderChange,
 }: ExecutionHistoryFiltersProps) {
   return (
-    <section aria-label="Filtros del historial" className="mt-6 rounded-xl border border-wa-border bg-white p-4 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <section aria-label="Filtros del historial" className="mt-6 rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
-          <p className="mb-2 text-sm font-semibold text-wa-text dark:text-wa-text-dark">Período</p>
-          <div role="group" aria-label="Período del historial" className="inline-flex max-w-full rounded-lg border border-wa-border bg-wa-app p-1 dark:border-wa-border-dark dark:bg-wa-app-dark">
+          <p className="mb-2 text-sm font-semibold text-fg ">Período</p>
+          <div role="group" aria-label="Período del historial" className="inline-flex max-w-full rounded-lg border border-line bg-canvas p-1 ">
             {PERIODS.map(item => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => onPeriodChange(item.key)}
                 aria-pressed={period === item.key}
-                className={`min-h-10 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${
-                  period === item.key
-                    ? 'bg-white font-semibold text-wa-text shadow-sm dark:bg-wa-head-dark dark:text-wa-text-dark'
-                    : 'text-wa-muted hover:bg-wa-hover hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark'
-                }`}
+                className={`min-h-10 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent/60 ${
+ period === item.key
+ ? 'bg-surface font-semibold text-fg shadow-sm dark:bg-surface-raised'
+ : 'text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised'
+ }`}
               >
                 {item.label}
               </button>
@@ -50,11 +50,11 @@ export function ExecutionHistoryFilters({
         </div>
 
         <label className="block min-w-0 flex-1 lg:max-w-xs">
-          <span className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark">Automatización</span>
+          <span className="mb-2 block text-sm font-semibold text-fg ">Automatización</span>
           <Select
             value={ruleId ?? ''}
             onChange={event => onRuleChange(event.target.value ? Number(event.target.value) : null)}
-            className="min-h-10 w-full border-wa-border bg-white shadow-none dark:border-wa-border-dark dark:bg-wa-panel-dark"
+            className="min-h-10 w-full border-line bg-surface shadow-none"
           >
             <option value="">Todas las automatizaciones</option>
             {flows.map(flow => <option key={flow.id} value={flow.id}>{flow.name}</option>)}
@@ -63,14 +63,14 @@ export function ExecutionHistoryFilters({
 
         {senderOptions && (
           <label className="block min-w-0 flex-1 lg:max-w-xs">
-            <span className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark">Enviado por</span>
+            <span className="mb-2 block text-sm font-semibold text-fg ">Enviado por</span>
             <Select
               value={String(sender)}
               onChange={event => {
                 const value = event.target.value
                 onSenderChange(value === 'team' || value === 'me' ? value : Number(value))
               }}
-              className="min-h-10 w-full border-wa-border bg-white shadow-none dark:border-wa-border-dark dark:bg-wa-panel-dark"
+              className="min-h-10 w-full border-line bg-surface shadow-none"
             >
               <option value="team">Todo el equipo</option>
               <option value="me">Yo</option>
@@ -81,14 +81,14 @@ export function ExecutionHistoryFilters({
       </div>
 
       {period === 'custom' && (
-        <div className="mt-4 flex flex-col gap-3 border-t border-wa-border pt-4 sm:flex-row dark:border-wa-border-dark">
-          <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark sm:max-w-48">
+        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row ">
+          <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-fg sm:max-w-48">
             Desde
-            <input type="date" value={customFrom} max={customTo} onChange={event => onCustomFromChange(event.target.value)} className={cn(fieldClass, 'min-h-10 w-full border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-panel-dark')} />
+            <input type="date" value={customFrom} max={customTo} onChange={event => onCustomFromChange(event.target.value)} className={cn(fieldClass, 'min-h-10 w-full border-line bg-surface')} />
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark sm:max-w-48">
+          <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-fg sm:max-w-48">
             Hasta
-            <input type="date" value={customTo} min={customFrom} max={todayISODate()} onChange={event => onCustomToChange(event.target.value)} className={cn(fieldClass, 'min-h-10 w-full border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-panel-dark')} />
+            <input type="date" value={customTo} min={customFrom} max={todayISODate()} onChange={event => onCustomToChange(event.target.value)} className={cn(fieldClass, 'min-h-10 w-full border-line bg-surface')} />
           </label>
         </div>
       )}

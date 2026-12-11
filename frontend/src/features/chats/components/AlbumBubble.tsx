@@ -58,7 +58,7 @@ export function AlbumBubble({
   // El pie muestra la hora/estado del último envío del lote, igual que
   // WhatsApp agrupa el tique de todo el álbum en la última foto.
   const caption = messages.find(m => (m.content ?? '').trim())?.content?.trim() ?? null
-  const actionButtonClass = 'rounded-full p-1.5 text-wa-muted transition-colors hover:bg-black/5 hover:text-wa-text dark:text-wa-muted-dark dark:hover:bg-white/10 dark:hover:text-wa-text-dark'
+  const actionButtonClass = 'rounded-full p-1.5 text-fg-muted transition-colors hover:bg-black/5 hover:text-fg dark:hover:bg-white/10 '
 
   function tileFor(message: Message): { src: string | null; isVideo: boolean } {
     const failed = failedMediaIds.has(message.id)
@@ -83,10 +83,10 @@ export function AlbumBubble({
   return (
     <div
       className={`group flex items-center gap-1 ${isVendedor ? 'justify-end' : 'justify-start'} ${isFirstOfGroup ? 'mt-3' : 'mt-[3px]'} ${
-        selectionMode
-          ? `-mx-3 select-none px-3 sm:-mx-6 sm:px-6 cursor-pointer ${isSelected ? 'bg-wa-primary/10 dark:bg-wa-primary/15' : ''}`
-          : ''
-      }`}
+ selectionMode
+ ? `-mx-3 select-none px-3 sm:-mx-6 sm:px-6 cursor-pointer ${isSelected ? 'bg-accent/10 dark:bg-accent/15' : ''}`
+ : ''
+ }`}
       onClick={selectionMode ? onToggleSelect : undefined}
       role={selectionMode ? 'button' : undefined}
       tabIndex={selectionMode ? 0 : undefined}
@@ -97,8 +97,8 @@ export function AlbumBubble({
         <span
           aria-hidden="true"
           className={`mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${isVendedor ? 'mr-auto' : ''} ${
-            isSelected ? 'border-wa-primary bg-wa-primary text-white' : 'border-wa-muted/50 dark:border-wa-muted-dark/60'
-          }`}
+ isSelected ? 'border-accent bg-accent-fill text-on-accent' : 'border-fg-muted/50 dark:border-fg-muted/60'
+ }`}
         >
           {isSelected && <Check className="h-3 w-3" />}
         </span>
@@ -107,14 +107,14 @@ export function AlbumBubble({
       <div className="flex max-w-[85%] flex-col sm:max-w-[75%]">
         <div
           className={`relative w-60 rounded-bubble p-1.5 text-sm shadow-sm text-fg ${
-            isVendedor
-              ? `bg-bubble-out ${isFirstOfGroup ? 'rounded-tr-none bubble-tail-out' : ''}`
-              : `bg-bubble-in ${isFirstOfGroup ? 'rounded-tl-none bubble-tail-in' : ''}`
-          }`}
+ isVendedor
+ ? `bg-bubble-out ${isFirstOfGroup ? 'rounded-tr-none bubble-tail-out' : ''}`
+ : `bg-bubble-in ${isFirstOfGroup ? 'rounded-tl-none bubble-tail-in' : ''}`
+ }`}
         >
           {selectionMode && <span aria-hidden="true" className="absolute inset-0 z-20 rounded-bubble" />}
           {originLabel && isFirstOfGroup && (
-            <p data-testid="message-origin" className="mb-1 truncate px-1 pt-0.5 text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">
+            <p data-testid="message-origin" className="mb-1 truncate px-1 pt-0.5 text-xs font-semibold text-accent-strong dark:text-accent">
               {originLabel}
             </p>
           )}
@@ -139,7 +139,7 @@ export function AlbumBubble({
                       ? <video src={src} muted preload="metadata" onError={() => onMediaFailed(message.id)} className="h-full w-full object-cover" />
                       : <img src={src} alt="" onError={() => onMediaFailed(message.id)} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="absolute inset-0 flex items-center justify-center text-wa-muted dark:text-wa-text-dark/60">
+                    <span className="absolute inset-0 flex items-center justify-center text-fg-muted dark:text-fg/60">
                       <Download className="h-5 w-5" />
                     </span>
                   )}

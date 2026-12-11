@@ -54,16 +54,16 @@ export function AdvancedFiltersPanel({
   }
 
   return (
-    <div className="mt-2 max-h-80 space-y-3 overflow-y-auto rounded-xl border border-wa-border bg-wa-field/50 p-3 dark:border-wa-border-dark dark:bg-wa-field-dark/35">
+    <div className="mt-2 max-h-80 space-y-3 overflow-y-auto rounded-xl border border-line bg-subtle/50 p-3 dark:bg-subtle/35">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+        <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted ">
           Etapas
         </span>
         {activeAdvancedFilterCount > 0 && (
           <button
             type="button"
             onClick={clearAdvancedFilters}
-            className="flex items-center gap-1 text-[11px] text-red-500 hover:text-red-600"
+            className="flex items-center gap-1 text-xs text-danger-fg hover:text-danger-fg"
           >
             <X className="h-3 w-3" /> Limpiar
           </button>
@@ -77,11 +77,11 @@ export function AdvancedFiltersPanel({
             onClick={() => toggleStage(stage.key)}
             aria-pressed={selectedStages.has(stage.key)}
             title={stage.is_active ? undefined : "Etapa desactivada"}
-            className={`rounded-full border px-2 py-1 text-[11px] transition-colors ${stage.is_active ? "" : "border-dashed"} ${
-              selectedStages.has(stage.key)
-                ? "border-wa-primary bg-wa-primary/15 text-wa-primary-strong dark:bg-wa-primary/20 dark:text-wa-primary"
-                : "border-wa-border bg-white text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
-            }`}
+            className={`rounded-full border px-2 py-1 text-xs transition-colors ${stage.is_active ? "" : "border-dashed"} ${
+ selectedStages.has(stage.key)
+ ? "border-accent bg-accent/15 text-accent-strong dark:bg-accent/20 dark:text-accent"
+ : "border-line bg-surface text-fg-muted dark:bg-surface-raised"
+ }`}
           >
             {stage.name}
           </button>
@@ -91,7 +91,7 @@ export function AdvancedFiltersPanel({
       {tags.length > 0 && (
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+            <span className="text-xs font-semibold uppercase tracking-wide text-fg-muted ">
               Etiquetas
             </span>
             <Select
@@ -102,7 +102,7 @@ export function AdvancedFiltersPanel({
                   tagMode: event.target.value as "any" | "all",
                 })
               }
-              className="rounded border border-wa-border bg-white px-1.5 py-0.5 text-[10px] text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
+              className="rounded border border-line bg-surface px-1.5 py-0.5 text-xs text-fg-muted dark:bg-surface-raised "
             >
               <option value="any">Cualquiera</option>
               <option value="all">Todas</option>
@@ -151,7 +151,7 @@ export function AdvancedFiltersPanel({
             }
             placeholder={label}
             aria-label={label}
-            className="min-w-0 rounded-md border border-wa-border bg-white px-2 py-1.5 text-xs text-wa-text outline-none focus:border-wa-primary dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark"
+            className="min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-accent dark:bg-surface-raised "
           />
         ))}
         <Select
@@ -164,7 +164,7 @@ export function AdvancedFiltersPanel({
                 : null,
             })
           }
-          className="rounded-md border border-wa-border bg-white px-2 py-1.5 text-xs text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
+          className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg-muted dark:bg-surface-raised "
         >
           <option value="">Cualquier vendedor</option>
           {sellers.map((seller) => (
@@ -181,7 +181,7 @@ export function AdvancedFiltersPanel({
               lastSender: event.target.value as ChatFilters["lastSender"],
             })
           }
-          className="rounded-md border border-wa-border bg-white px-2 py-1.5 text-xs text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
+          className="rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg-muted dark:bg-surface-raised "
         >
           <option value="">Último emisor</option>
           <option value="cliente">Cliente</option>
@@ -201,7 +201,7 @@ export function AdvancedFiltersPanel({
           }
           placeholder="Inactivo (días)"
           aria-label="Días sin actividad"
-          className="min-w-0 rounded-md border border-wa-border bg-white px-2 py-1.5 text-xs text-wa-text outline-none focus:border-wa-primary dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark"
+          className="min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-accent dark:bg-surface-raised "
         />
         <Select
           value={advancedFilters.waitingTime}
@@ -213,7 +213,7 @@ export function AdvancedFiltersPanel({
             })
           }
           title="Tiempo desde el último mensaje del cliente sin respuesta del vendedor"
-          className="col-span-2 rounded-md border border-wa-border bg-white px-2 py-1.5 text-xs text-wa-muted dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark"
+          className="col-span-2 rounded-md border border-line bg-surface px-2 py-1.5 text-xs text-fg-muted dark:bg-surface-raised "
         >
           <option value="">Tiempo sin responder</option>
           <option value="any">Todos esperando respuesta</option>
@@ -223,7 +223,7 @@ export function AdvancedFiltersPanel({
         </Select>
       </div>
 
-      <label className="flex items-center gap-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <label className="flex items-center gap-2 text-xs text-fg-muted ">
         <Checkbox
           checked={advancedFilters.automationPaused}
           onCheckedChange={(checked) =>

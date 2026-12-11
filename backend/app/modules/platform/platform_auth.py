@@ -52,7 +52,7 @@ async def authenticate(email: str, password: str) -> str | None:
         ).scalars().first()
         password_hash = user.password_hash if user else _DUMMY_HASH
         try:
-            valid = verify_password(password, password_hash)
+            valid = await verify_password(password, password_hash)
         except ValueError:
             # Hash corrupto en la fila: se trata como credencial inválida en vez
             # de devolver un 500 que además delataría que el usuario existe.
@@ -73,6 +73,18 @@ async def authenticate(email: str, password: str) -> str | None:
         )
         user.last_login_at = now
     return token
+
+
+async def operator_password_is_valid(user: PlatformUser, password: str) -> bool:
+    """Reconfirma la contraseña del operador sin crear otra sesión.
+
+    Para lo más delicado del panel (quitarle el segundo factor a un
+    administrador de un negocio): una sesión abierta ajena no alcanza.
+    """
+    try:
+        return await verify_password(password, user.password_hash)
+    except ValueError:
+        return False
 
 
 async def resolve_platform_session(token: str | None) -> PlatformUser | None:

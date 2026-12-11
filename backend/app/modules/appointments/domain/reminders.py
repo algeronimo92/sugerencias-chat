@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 
@@ -30,6 +31,12 @@ DEFAULT_OFFSETS = (24 * 60, 5 * 60, 60)
 # movió a dentro de tres horas: pasado ese margen el recordatorio se saltea.
 _MIN_GRACE = timedelta(minutes=10)
 _MAX_GRACE = timedelta(hours=6)
+
+# Una reserva ``pending`` más vieja que esto es de una pasada que se cortó
+# (un deploy, un reinicio) entre reservar y anotar el resultado. Sin barrerla
+# bloqueaba el recordatorio para siempre y el historial decía "pendiente".
+STALE_CLAIM = timedelta(minutes=15)
+STALE_REASON = "La pasada se cortó antes de anotar el resultado: no se sabe si salió"
 
 
 @dataclass(frozen=True)
@@ -189,6 +196,8 @@ _LABELLED_PHONE = re.compile(rf"(?:{_PHONE_LABEL.pattern})?\s*(?P<phone>{_PHONE.
 # El guion que separa partes del título; el pegado de "Anti-age" o
 # "30-10-2026" no lo es. Uno espaciado de un solo lado ("Rosa -Botox") sí.
 _DASH = re.compile(r"\s+[-–—]+\s*|\s*[-–—]+\s+")
+# Formato antiguo: tratamiento - DNI de ocho dígitos - paciente - vendedor.
+_LEGACY_DNI = re.compile(r"[-–—]\s*[0-9]{8}\s*[-–—]")
 # Otros separadores dentro de una parte.
 _SEPARATOR = re.compile(r"\s+[|·•/]+\s+|[|·•]")
 _EDGES = " -–—|·•,;:/"
@@ -209,51 +218,292 @@ def _fold(text: str) -> str:
     )
 
 
-def _without(text: str, name: str) -> str:
-    words = name.split()
-    if not words:
-        return text
-    pattern = re.compile(r"(?<!\w)" + r"\s+".join(re.escape(_fold(word)) for word in words) + r"(?!\w)")
-    while match := pattern.search(_fold(text)):
-        text = text[:match.start()] + " " + text[match.end():]
-    return text
-
-
 def _tidy(piece: str) -> str:
     piece = re.sub(r"\s+,", ",", " ".join(piece.split())).strip(_EDGES)
     return _LOOSE_JOINER.sub("", piece).strip(_EDGES)
 
 
-def service_from_summary(summary: str, *names: str) -> str:
-    """El servicio de un evento cargado a mano, sacado de su título.
+# Un precio entre paréntesis: "(x 390 soles)", "(S/ 300)", "($ 150)", "(390)".
+# Un número suelto necesita dos cifras y nada pegado, para que "(2 zonas)",
+# "(3 sesiones)" o "(12D)" se queden: dicen algo del servicio.
+# No es el _PRICE de calendar_change.py, que borra cualquier paréntesis con
+# un dígito.
+_PRICE = re.compile(
+    r"\(\s*(?:precio\s*:?\s*)?(?:"
+    r"(?:x\s*)?(?:s/\.?|us\$|\$|€|usd)\s*\d[\d.,]*(?:\s*(?:soles|usd|d[oó]lares|c/u))*"
+    r"|(?:x\s*)?\d[\d.,]*\s*(?:soles|sol|usd|d[oó]lares|c/u)(?:\s*c/u)?"
+    r"|x\s*\d[\d.,]*"
+    r"|\d{2,}(?:[.,]\d+)?"
+    r")\s*\)",
+    re.IGNORECASE,
+)
+# Palabras que delatan un tratamiento aunque no esté en el catálogo. Se
+# buscan al inicio de palabra sobre el texto en ``_fold``: "hifu" cubre
+# "Hifu12D".
+_CLINICAL = re.compile(
+    r"(?<![a-z])(?:control|retoque|sesion|evaluacion|valoracion|consulta|limpieza|peel|facial|corporal"
+    r"|zona|full\s*face|anti[\s-]?age|botox|hifu|toxina|relleno|depilacion|laser|tratamiento|procedimiento)"
+    r"|\d+\s*d(?![a-z])|\d+\s*(?:ml|mg|ui|cc)(?![a-z])|[+&]"
+)
+# Etiquetas de estado que el equipo antepone al título: no son nombre ni
+# servicio.
+_ADMIN = re.compile(
+    r"(?:urgente|reagendad[oa]|reprogramad[oa]|confirmad[oa]|pendiente|pagad[oa]|sin\s+costo|cita"
+    r"|nuev[oa]|cancelad[oa])(?:\s+(?:urgente|reagendad[oa]|reprogramad[oa]|confirmad[oa]|pendiente"
+    r"|pagad[oa]|sin\s+costo|cita|nuev[oa]|cancelad[oa]))*"
+)
+_PERSON = re.compile(r"[a-z]+\.?(?:\s+[a-z]+\.?){0,4}")
+# Conectores que aparecen en los nombres del catálogo y no dicen nada.
+_STOPWORDS = frozenset({"de", "del", "la", "las", "los", "el", "con", "para", "por", "sin", "una", "uno", "y"})
+_CATALOG_DASH = r"(?:\s*[-–—]+\s*|\s+)"
+
+
+@dataclass(frozen=True)
+class ParsedSummary:
+    """Lo que se lee del título de un evento cargado a mano. ``patient_name``
+    vacío quiere decir que el título no nombra a nadie."""
+
+    patient_name: str
+    service: str
+
+
+@dataclass(frozen=True)
+class _Block:
+    start: int
+    end: int
+    text: str
+    after_dash: bool
+    catalog: bool = False
+    service: bool = False
+    person: bool = False
+
+
+def _blank(text: str, start: int, end: int) -> str:
+    """Borra un tramo sin mover el resto: las posiciones de lo ya encontrado
+    siguen valiendo."""
+    return text[:start] + " " * (end - start) + text[end:]
+
+
+def _blank_all(text: str, pattern: re.Pattern[str], keep=lambda match: False) -> tuple[str, list[tuple[int, int]]]:
+    removed: list[tuple[int, int]] = []
+    for match in reversed(list(pattern.finditer(text))):
+        if not keep(match):
+            text = _blank(text, match.start(), match.end())
+            removed.append((match.start(), match.end()))
+    return text, removed
+
+
+def _catalog_pattern(service: str) -> re.Pattern[str] | None:
+    """El nombre de un servicio como patrón: sin tildes ni mayúsculas, con su
+    guion interno escrito con o sin espacios ("HIFU 12D-Abdomen") y con
+    "Hifu12D" igual a "HIFU 12D"."""
+    segments = [segment.split() for segment in re.split(r"\s*[-–—]+\s*", _fold(" ".join(service.split()))) if segment.strip()]
+    if not segments:
+        return None
+
+    def words(segment: list[str]) -> str:
+        out = re.escape(segment[0])
+        for previous, word in zip(segment, segment[1:]):
+            glue = r"\s*" if previous[-1].isdigit() != word[0].isdigit() else r"\s+"
+            out += glue + re.escape(word)
+        return out
+
+    return re.compile(r"(?<!\w)" + _CATALOG_DASH.join(words(segment) for segment in segments) + r"(?!\w)")
+
+
+def _catalog_spans(folded: str, services: Iterable[str]) -> list[tuple[int, int]]:
+    """Dónde aparece cada servicio del catálogo; el más largo gana, así
+    "HIFU 12D - Rostro + Papada" no se parte en "HIFU 12D"."""
+    spans: list[tuple[int, int]] = []
+    for service in sorted({" ".join(s.split()) for s in services if s and s.strip()}, key=len, reverse=True):
+        pattern = _catalog_pattern(service)
+        if pattern is None:
+            continue
+        for match in pattern.finditer(folded):
+            if not any(match.start() < end and start < match.end() for start, end in spans):
+                spans.append((match.start(), match.end()))
+    return sorted(spans)
+
+
+def _catalog_words(services: Iterable[str]) -> frozenset[str]:
+    """Las palabras de los nombres del catálogo ("abdomen", "papada",
+    "jeringas"): una variante que no está cargada ("HIFU 12D - Cuello") no
+    se lee como el nombre de una persona."""
+    return frozenset(
+        word for service in services for word in re.findall(r"[a-z]+", _fold(service or ""))
+        if len(word) >= 3 and word not in _STOPWORDS
+    )
+
+
+def _overlaps(start: int, end: int, spans: Iterable[tuple[int, int]]) -> bool:
+    return any(start < span_end and span_start < end for span_start, span_end in spans)
+
+
+def _cuts(text: str, protected: list[tuple[int, int]]) -> list[tuple[int, int, bool]]:
+    """Los separadores del título que no caen dentro de un servicio del
+    catálogo: ``(inicio, fin, es_guion)``."""
+    found = [(m.start(), m.end(), True) for m in _DASH.finditer(text)]
+    found += [(m.start(), m.end(), False) for m in _SEPARATOR.finditer(text)]
+    cuts: list[tuple[int, int, bool]] = []
+    for start, end, dash in sorted(found):
+        if _overlaps(start, end, protected) or (cuts and start < cuts[-1][1]):
+            continue
+        cuts.append((start, end, dash))
+    return cuts
+
+
+def parse_manual_summary(
+    summary: str, *names: str, services: Iterable[str] = (), seller_names: Iterable[str] = (),
+) -> ParsedSummary:
+    """La paciente y el servicio de un evento cargado a mano, sacados de su
+    título.
 
     El equipo escribía títulos como "CONTROL Hifu12D 30/10 - Lucía Ramos
     Vega" y el recordatorio decía "tu procedimiento CONTROL Hifu12D 30/10 -
-    Lucía Ramos Vega para mañana" (2026-11-28). Desde entonces el acuerdo
-    con la clínica es que el tratamiento va al final, después del último
-    guion: se toma esa parte. Antes se quitan el nombre de la paciente, las
-    fechas, los teléfonos y quien atiende entre paréntesis ("(DIEGO)"); si la
-    última parte queda vacía (un título del formato viejo, con el nombre al
-    final), vale la anterior. Sin nada que quede, ``DEFAULT_SERVICE``: una
-    variable vacía no sale en una plantilla de Meta."""
+    Lucía Ramos Vega para mañana" (2026-11-28). Después llegó "HIFU 12D (x 390
+    soles) - Marta Quispe Ríos" en el chat de "Lili": el lead no es
+    siempre la paciente (2026-12-02).
+
+    ``names`` son los nombres del lead: se quitan donde aparezcan.
+    ``seller_names`` reconoce al vendedor en el último bloque de los títulos
+    que incluyen un paciente y un tratamiento.
+    ``services`` es el catálogo del negocio: un servicio que aparece se toma
+    entero aunque lleve guion ("HIFU 12D - Abdomen"), y antes de partir el
+    título. El resto se parte por guiones y separadores y cada parte se lee
+    como servicio (catálogo, palabras clínicas o un precio al lado), persona
+    o etiqueta de estado. Sin servicio reconocible vale el acuerdo con la
+    clínica: el tratamiento va al final. Sin nada que quede,
+    ``DEFAULT_SERVICE``: una variable vacía no sale en una plantilla de
+    Meta."""
+    services = tuple(services)
     text = " ".join((summary or "").split())
-    for name in sorted({" ".join((name or "").split()) for name in names}, key=len, reverse=True):
-        text = _without(text, name)
+    legacy_dni = _LEGACY_DNI.search(text)
     # Las fechas antes que los teléfonos: "987654321 01-12-2026" se leería
     # como un solo número demasiado largo y no se quitaría ninguno.
-    text = _DATE.sub(" ", text)
-    text = _LABELLED_PHONE.sub(
-        lambda match: " " if 8 <= len(re.sub(r"\D", "", match.group("phone"))) <= 15 else match.group(0),
-        text,
+    text, _ = _blank_all(text, _DATE)
+    text, _ = _blank_all(
+        text, _LABELLED_PHONE, keep=lambda m: not 8 <= len(re.sub(r"\D", "", m.group("phone"))) <= 15,
     )
-    text = _STAFF_TAG.sub(" ", text)
-    text = re.sub(r"\(\s*\)|\[\s*\]", " ", text)
-    for part in reversed(_DASH.split(text)):
-        pieces = [_tidy(piece) for piece in _SEPARATOR.split(part)]
-        service = " - ".join(piece for piece in pieces if piece)
-        if service:
-            return service
-    return DEFAULT_SERVICE
+    text, _ = _blank_all(text, _STAFF_TAG)
+    text, prices = _blank_all(text, _PRICE)
+    text, _ = _blank_all(text, re.compile(r"\(\s*\)|\[\s*\]"))
+
+    folded = _fold(text)
+    protected = _catalog_spans(folded, services)
+    vocabulary = _catalog_words(services)
+
+    # El vendedor se reconoce antes de quitar el nombre del lead: en una
+    # cita antigua el contacto de WhatsApp puede figurar con ese mismo nombre.
+    if seller_names:
+        blocks = _summary_blocks(text, protected, prices, vocabulary)
+        seller = _trailing_seller(blocks, seller_names)
+        if seller is not None:
+            if legacy_dni and legacy_dni.end() <= seller.start:
+                service = _tidy(text[:legacy_dni.start()])
+                patient = _tidy(text[legacy_dni.end():seller.start])
+                if service and _PERSON.fullmatch(_fold(patient)):
+                    return ParsedSummary(patient, service)
+            if any(block.person for block in blocks[:-1]):
+                text = _blank(text, seller.start, seller.end)
+                folded = _blank(folded, seller.start, seller.end)
+
+    # El nombre del lead se quita fuera de los servicios: un lead "Amber" no
+    # le borra la palabra a "Amber Glow".
+    matched_name = ""
+    for name in sorted({" ".join((name or "").split()) for name in names}, key=len, reverse=True):
+        words = name.split()
+        if not words:
+            continue
+        pattern = re.compile(r"(?<!\w)" + r"\s+".join(re.escape(_fold(word)) for word in words) + r"(?!\w)")
+        for match in reversed(list(pattern.finditer(folded))):
+            if _overlaps(match.start(), match.end(), protected):
+                continue
+            text = _blank(text, match.start(), match.end())
+            folded = _blank(folded, match.start(), match.end())
+            matched_name = matched_name or name
+
+    return _resolve(_summary_blocks(text, protected, prices, vocabulary), matched_name)
+
+
+def _trailing_seller(blocks: list[_Block], seller_names: Iterable[str]) -> _Block | None:
+    # Con solo dos bloques, el nombre puede ser del paciente aunque coincida
+    # con el de alguien del equipo. Tampoco se descarta un servicio del catálogo.
+    if len(blocks) < 3:
+        return None
+    last = blocks[-1]
+    if not last.after_dash or last.catalog:
+        return None
+    candidate = _fold(last.text)
+    for name in seller_names:
+        words = _fold(name).split()
+        if words and candidate in (words[0], " ".join(words)):
+            return last
+    return None
+
+
+def _summary_blocks(
+    text: str, protected: list[tuple[int, int]], prices: list[tuple[int, int]], vocabulary: frozenset[str],
+) -> list[_Block]:
+    blocks: list[_Block] = []
+    previous_end, after_dash = 0, False
+    for start, end, dash in [*_cuts(text, protected), (len(text), len(text), False)]:
+        piece = _tidy(text[previous_end:start])
+        if piece and not _ADMIN.fullmatch(" ".join(_fold(piece).split())):
+            blocks.append(_classify(piece, previous_end, start, after_dash, protected, prices, vocabulary))
+        previous_end, after_dash = end, dash
+    return blocks
+
+
+def _classify(
+    piece: str, start: int, end: int, after_dash: bool,
+    protected: list[tuple[int, int]], prices: list[tuple[int, int]], vocabulary: frozenset[str],
+) -> _Block:
+    folded = " ".join(_fold(piece).split())
+    catalog = _overlaps(start, end, protected)
+    service = (
+        catalog or _overlaps(start, end, prices) or bool(_CLINICAL.search(folded))
+        or any(word in vocabulary for word in re.findall(r"[a-z]+", folded))
+    )
+    person = not service and len(re.sub(r"[^a-z]", "", folded)) >= 2 and bool(_PERSON.fullmatch(folded))
+    return _Block(start, end, piece, after_dash, catalog, service, person)
+
+
+def _resolve(blocks: list[_Block], matched_name: str) -> ParsedSummary:
+    if not blocks:
+        return ParsedSummary(matched_name, DEFAULT_SERVICE)
+    services = [index for index, block in enumerate(blocks) if block.service]
+    if not services:
+        # Nada delata al servicio: el acuerdo con la clínica, el tratamiento
+        # al final y el nombre, si lo hay, adelante.
+        first = blocks[0]
+        patient = first.text if len(blocks) > 1 and first.person else matched_name
+        return ParsedSummary(patient, blocks[-1].text)
+    from_catalog = [index for index in services if blocks[index].catalog]
+    anchor = from_catalog[-1] if from_catalog else services[-1]
+
+    # Las partes de servicio vecinas van juntas si las separa "|" o "·", o si
+    # el servicio salió del catálogo ("HIFU 12D - Cuello"). Sin catálogo, de
+    # "Botox - Hifu 12D" vale la última, como antes.
+    low = high = anchor
+    while low > 0 and blocks[low - 1].service and (blocks[anchor].catalog or not blocks[low].after_dash):
+        low -= 1
+    while high + 1 < len(blocks) and blocks[high + 1].service and (
+        blocks[anchor].catalog or not blocks[high + 1].after_dash
+    ):
+        high += 1
+    service = " - ".join(block.text for block in blocks[low:high + 1])
+    patient = next(
+        (block.text for index, block in enumerate(blocks) if block.person and not low <= index <= high),
+        matched_name,
+    )
+    return ParsedSummary(patient, service)
+
+
+def service_from_summary(summary: str, *names: str) -> str:
+    """El servicio de un evento cargado a mano, sin catálogo: lo que queda del
+    título sin el nombre del lead, fechas, teléfonos, precios ni quien atiende.
+    Ver ``parse_manual_summary``."""
+    return parse_manual_summary(summary, *names).service
 
 
 _HOURS = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")

@@ -264,7 +264,7 @@ export function ChatWorkspace() {
   return (
     <>
       <div
-        className={`relative flex min-w-0 flex-1 overflow-hidden bg-[#edf2f0] dark:bg-[#081216] ${isMobile ? "" : "gap-2 p-2"}`}
+        className={`relative flex min-w-0 flex-1 overflow-hidden bg-canvas ${isMobile ? "" : "gap-2 p-2"}`}
       >
         <ChatListColumn
           chatFilters={chatFilters}
@@ -285,7 +285,7 @@ export function ChatWorkspace() {
         {/* Panel central — Conversación */}
         {showConversation && (
           <div
-            className={`h-full min-w-0 flex-1 overflow-hidden bg-white shadow-sm dark:bg-wa-panel-dark ${isMobile ? "" : "rounded-2xl border border-wa-border dark:border-wa-border-dark"}`}
+            className={`h-full min-w-0 flex-1 overflow-hidden bg-surface shadow-sm ${isMobile ? "" : "rounded-2xl border border-line"}`}
           >
             <ConversationPane
               selectedChat={selectedChat}

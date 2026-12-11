@@ -14,7 +14,7 @@ import time
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 
 from app.core.config import settings
 from app.db.models.control import WebhookInbox
@@ -23,7 +23,7 @@ from app.db.models.conversations import WhatsAppMessageEvent, WhatsAppThreadCont
 from app.db.session import close_engine, control_session, get_engine, get_sessionmaker
 from app.integrations.meta_webhook import metrics
 from app.integrations.meta_webhook import processor
-from app.integrations.meta_webhook.inbox import claim_events, split_changes, store_changes
+from app.integrations.meta_webhook.inbox import MAX_ATTEMPTS, claim_events, inbox_health, split_changes, store_changes
 from app.integrations.meta_webhook.worker import run_event
 from app.modules.conversations.chat_queries import get_customer_service_window
 from app.tenancy.context import tenant_context, validate_schema_name
@@ -378,6 +378,30 @@ async def test_outbound_records_the_exact_body_sent_and_the_meta_status(tenant, 
     with tenant_context(context):
         assert (await _message("WA-text")).meta_status == "delivered"
 
+
+@pytest.mark.asyncio
+async def test_inbox_health_counts_pending_and_exhausted_events(tenant) -> None:
+    # El inbox es de toda la plataforma: se miden diferencias, no totales.
+    _context, phone_number_id, inbox_ids = tenant
+    before = await inbox_health()
+    body = _with_phone_number_id(inbound_webhook("text"), phone_number_id)
+    accepted, _ = await store_changes(split_changes(body))
+    inbox_ids.extend(accepted)
+
+    waiting = await inbox_health()
+    assert waiting.pending == before.pending + 1
+    assert waiting.oldest_pending_age_seconds >= 0
+
+    async with control_session() as session:
+        await session.execute(
+            update(WebhookInbox)
+            .where(WebhookInbox.id.in_(accepted))
+            .values(status="failed", attempts=MAX_ATTEMPTS, last_error="token vencido")
+        )
+    lost = await inbox_health()
+    assert lost.pending == before.pending
+    assert lost.exhausted == before.exhausted + 1
+    assert lost.exhausted_last_hour == before.exhausted_last_hour + 1
 
 async def _noop(*_args, **_kwargs):
     return None

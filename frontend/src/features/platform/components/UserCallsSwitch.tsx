@@ -21,7 +21,7 @@ export function UserCallsSwitch({ user }: { user: AppUser }) {
   }
 
   return (
-    <div className="inline-flex min-h-11 items-center gap-2 text-xs text-wa-text dark:text-wa-text-dark">
+    <div className="inline-flex min-h-11 items-center gap-2 text-xs text-fg ">
       <button
         id={id}
         type="button"
@@ -30,7 +30,7 @@ export function UserCallsSwitch({ user }: { user: AppUser }) {
         aria-label={`${user.name} atiende llamadas`}
         disabled={isPending}
         onClick={toggle}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-wa-primary-strong disabled:cursor-wait disabled:opacity-60 ${checked ? 'bg-wa-primary-strong' : 'bg-wa-muted/40 dark:bg-wa-muted-dark/40'}`}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-strong disabled:cursor-wait disabled:opacity-60 ${checked ? 'bg-accent-strong' : 'bg-fg-muted/40'}`}
       >
         <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
       </button>

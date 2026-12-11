@@ -1,5 +1,5 @@
 import { AlertTriangle, Database, Loader2, Lock, PlugZap, Unlink } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '../../../shared/ui/Button'
@@ -31,30 +31,30 @@ function looksLikeUrl(value: string): boolean {
 function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alreadyConnected: boolean }) {
   if (!result.ok) {
     return (
-      <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950/30">
-        <p className="font-semibold text-red-800 dark:text-red-200">No se pudo leer el catálogo</p>
-        <p className="mt-0.5 text-red-700 dark:text-red-300">{result.error}</p>
-        <p className="mt-1 text-xs text-red-700/80 dark:text-red-300/80">Revisa que la URL sea correcta y pública.</p>
+      <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm">
+        <p className="font-semibold text-danger-fg">No se pudo leer el catálogo</p>
+        <p className="mt-0.5 text-danger-fg">{result.error}</p>
+        <p className="mt-1 text-xs text-danger-fg/80">Revisa que la URL sea correcta y pública.</p>
       </div>
     )
   }
   const missing = result.services_without_packages
   return (
-    <div role="status" className="rounded-lg border border-wa-primary/30 bg-wa-primary/5 p-3 text-sm dark:bg-wa-primary/10">
-      <p className="font-semibold text-wa-text dark:text-wa-text-dark">Conexión correcta · {hostOf(result.url ?? '')}</p>
-      <p className="text-wa-muted dark:text-wa-muted-dark">
+    <div role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm dark:bg-accent/10">
+      <p className="font-semibold text-fg ">Conexión correcta · {hostOf(result.url ?? '')}</p>
+      <p className="text-fg-muted ">
         {result.services_total} {result.services_total === 1 ? 'servicio' : 'servicios'} · {result.packages_total} {result.packages_total === 1 ? 'paquete' : 'paquetes'}
       </p>
       {result.sample.length > 0 && (
         <>
-          <p className="mt-2 text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Muestra de {result.sample.length} servicios</p>
+          <p className="mt-2 text-xs font-medium text-fg-muted ">Muestra de {result.sample.length} servicios</p>
           <ul className="mt-1 space-y-1">
             {result.sample.map(service => (
               <li key={service.name} className="text-sm">
-                <span className="font-medium text-wa-text dark:text-wa-text-dark">{service.name}</span>
+                <span className="font-medium text-fg ">{service.name}</span>
                 {service.packages.length > 0 && (
-                  <span className="block text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark">
-                    {service.packages.map(pkg => `${pkg.label} · ${pkg.sessions} ${pkg.sessions === 1 ? 'sesión' : 'sesiones'} · ${pkg.price}`).join('  |  ')}
+                  <span className="block text-xs tabular-nums text-fg-muted ">
+                    {service.packages.map(pkg => `${pkg.label} · ${pkg.sessions} ${pkg.sessions === 1 ? 'sesión' : 'sesiones'} · ${pkg.price}`).join(' | ')}
                   </span>
                 )}
               </li>
@@ -63,7 +63,7 @@ function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alrea
         </>
       )}
       {missing.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-fg">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {missing.length} {missing.length === 1 ? 'servicio sin paquetes' : 'servicios sin paquetes'}: {missing.slice(0, 3).join(', ')}
@@ -72,7 +72,7 @@ function TestResult({ result, alreadyConnected }: { result: ErpTestResult; alrea
         </p>
       )}
       {!alreadyConnected && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-fg-muted ">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Al guardar, los servicios y paquetes del ERP pasan a solo lectura en Catálogos; allí seguirás editando descripción y notas para la IA.
         </p>
@@ -180,7 +180,7 @@ function ErpUrlField({ erp }: { erp: ErpConnection }) {
         aria-describedby="erp-url-hint"
         aria-invalid={erp.touched && erp.trimmed !== '' && !erp.validUrl ? true : undefined}
       />
-      <p id="erp-url-hint" className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p id="erp-url-hint" className="mt-1 text-xs text-fg-muted ">
         Debe ser una URL pública.
         {pendingTest ? ' Prueba la URL antes de guardar.' : ''}
       </p>
@@ -209,7 +209,12 @@ function ErpTestArea({ erp }: { erp: ErpConnection }) {
  * fallaría en silencio cada hora. Al guardar se dispara la primera
  * sincronización para que el admin vea de inmediato que funciona.
  */
-export function ErpIntegrationCard() {
+export function ErpIntegrationCard({ appointments }: {
+  /** El envío de citas al ERP: es de la feature de citas (capa superior),
+   *  así que lo arma app/ y llega como prop. Solo con el catálogo conectado:
+   *  los paquetes de la cita salen de él. */
+  appointments?: ReactNode
+}) {
   const erp = useErpConnection()
   const [disconnecting, setDisconnecting] = useState(false)
 
@@ -221,7 +226,7 @@ export function ErpIntegrationCard() {
       state={erp.state}
       stateLabel={erp.state === 'connected' ? `Conectado · ${hostOf(erp.savedUrl)}` : undefined}
       actions={erp.configured ? (
-        <Button variant="ghost" size="sm" className="h-11 text-red-600 hover:text-red-700 dark:text-red-400 sm:h-9" onClick={() => setDisconnecting(true)} disabled={erp.busy}>
+        <Button variant="ghost" size="sm" className="h-11 text-danger-fg hover:text-danger-fg sm:h-9" onClick={() => setDisconnecting(true)} disabled={erp.busy}>
           <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
           Desconectar
         </Button>
@@ -241,6 +246,7 @@ export function ErpIntegrationCard() {
         </div>
         <ErpTestArea erp={erp} />
         {erp.configured && <ErpSyncCard />}
+        {erp.configured && appointments}
       </div>
       <ConfirmDialog
         open={disconnecting}

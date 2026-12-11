@@ -131,6 +131,20 @@ def validate_parameters(templates: list[str], *, expected: int, known_keys: set[
     return tuple(clean)
 
 
+# Los dos nombres de la paciente que puede llevar un aviso.
+_NAME_FIELDS = ("nombre_completo", "lead.nombre")
+# Un keycap (el 1 en un recuadro) es un emoji aunque arranque con un dígito.
+_KEYCAP = re.compile("[0-9#*]\ufe0f?\u20e3")
+
+
+def readable_name(value: object) -> str:
+    """El nombre, o "" si no trae ninguna letra ni número. El nombre del
+    lead sale del perfil de WhatsApp y hay pacientes que lo tienen como "."
+    o un emoji: el recordatorio salía "Hola ." (2026-12-02)."""
+    text = str(value or "").strip()
+    return text if any(char.isalnum() for char in _KEYCAP.sub("", text)) else ""
+
+
 def _lead_text(value: object) -> str:
     if value is None or value is False:
         return ""
@@ -153,6 +167,12 @@ def field_values(appointment: dict, lead: dict | None) -> dict[str, str]:
         values[key] = _lead_text(lead.get(key.removeprefix(LEAD_PREFIX)))
     for key, value in (lead.get("custom_fields") or {}).items():
         values[f"{LEAD_CUSTOM_PREFIX}{key}"] = _lead_text(value)
+    # Un nombre ilegible toma el otro nombre de la paciente; si ninguno se lee
+    # queda vacío, y la variable sale como cualquier dato que falta.
+    names = [readable_name(values[key]) for key in _NAME_FIELDS]
+    fallback = next((name for name in names if name), "")
+    for key, name in zip(_NAME_FIELDS, names):
+        values[key] = name or fallback
     return values
 
 

@@ -1,3 +1,5 @@
+import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
+
 /** Etiquetas y formato de los paneles. Vive aparte de `primitives.tsx` porque
  *  mezclar constantes con componentes en un mismo archivo rompe el fast refresh. */
 
@@ -8,8 +10,8 @@ export const PLACEHOLDER_NAMES = new Set(['Sin origen', 'Sin servicio', 'Sin asi
 
 export function formatDuration(minutes: number | null): string {
   if (minutes == null) return 'Sin datos'
-  if (minutes < 60) return `${minutes.toLocaleString('es-PE')} min`
-  return `${(minutes / 60).toLocaleString('es-PE', { maximumFractionDigits: 1 })} h`
+  if (minutes < 60) return `${minutes.toLocaleString(APP_LOCALE)} min`
+  return `${(minutes / 60).toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })} h`
 }
 
 export function formatRelativeTime(iso: string): string {
@@ -20,19 +22,18 @@ export function formatRelativeTime(iso: string): string {
 }
 
 export function formatNumber(value: number): string {
-  return value.toLocaleString('es-PE')
+  return value.toLocaleString(APP_LOCALE)
 }
 
 export function formatDayLabel(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE')
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(APP_LOCALE)
 }
 
 export function formatShortDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('es-PE', {
+  return new Date(iso).toLocaleString(APP_LOCALE, {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
+    ...CLOCK,
   })
 }
 
@@ -40,7 +41,7 @@ export function formatShortDateTime(iso: string): string {
  *  de más: "1250" o "1250.5". */
 export function formatAmount(value: string | number | null): string {
   if (value == null) return 'Sin datos'
-  return Number(value).toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  return Number(value).toLocaleString(APP_LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 }
 
 /** Importe con la moneda del negocio cuando la hay. El backend solo manda
@@ -50,7 +51,7 @@ export function formatMoney(value: number | null, currency: string | null): stri
   if (value == null) return 'Sin datos'
   if (currency) {
     try {
-      return value.toLocaleString('es-PE', { style: 'currency', currency, maximumFractionDigits: 0 })
+      return value.toLocaleString(APP_LOCALE, { style: 'currency', currency, maximumFractionDigits: 0 })
     } catch {
       // RangeError por un código que este navegador no tiene: sigue abajo.
     }

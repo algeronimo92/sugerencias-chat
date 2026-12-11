@@ -52,20 +52,20 @@ interface Props {
 function ReadOnlyPackages({ service }: { service: LeadService }) {
   const packages = service.packages ?? []
   return (
-    <div className="mt-3 rounded-lg border border-wa-border/70 p-2.5 dark:border-wa-border-dark/70">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-wa-muted dark:text-wa-muted-dark">
+    <div className="mt-3 rounded-lg border border-line/70 p-2.5 ">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted ">
         <Package className="h-3.5 w-3.5" aria-hidden="true" />
         Paquetes · los administra el ERP
       </p>
       {packages.length === 0 ? (
-        <p className="mt-2 text-xs text-wa-muted dark:text-wa-muted-dark">El ERP no trae paquetes para este servicio: no se cotiza.</p>
+        <p className="mt-2 text-xs text-fg-muted ">El ERP no trae paquetes para este servicio: no se cotiza.</p>
       ) : (
         <ul className="mt-2 flex flex-col gap-1" aria-label={`Paquetes de ${service.name}`}>
           {packages.map(pkg => (
-            <li key={pkg.id} className={`flex items-baseline justify-between gap-3 text-sm ${pkg.is_active ? 'text-wa-text dark:text-wa-text-dark' : 'text-wa-muted line-through dark:text-wa-muted-dark'}`}>
+            <li key={pkg.id} className={`flex items-baseline justify-between gap-3 text-sm ${pkg.is_active ? 'text-fg' : 'text-fg-muted line-through'}`}>
               <span className="min-w-0 truncate">
                 {pkg.name}
-                <span className="text-wa-muted dark:text-wa-muted-dark"> · {pkg.sessions} {pkg.sessions === 1 ? 'sesión' : 'sesiones'}</span>
+                <span className="text-fg-muted "> · {pkg.sessions} {pkg.sessions === 1 ? 'sesión' : 'sesiones'}</span>
               </span>
               <span className="shrink-0 tabular-nums">{pkg.price}</span>
             </li>
@@ -149,9 +149,9 @@ function EditablePackages({ service, onError }: Props) {
   const pendingId = updatePackage.isPending ? updatePackage.variables?.id : undefined
 
   return (
-    <div className="mt-3 rounded-lg border border-wa-border/70 p-2.5 dark:border-wa-border-dark/70">
+    <div className="mt-3 rounded-lg border border-line/70 p-2.5 ">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-wa-muted dark:text-wa-muted-dark">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted ">
           <Package className="h-3.5 w-3.5" aria-hidden="true" />
           Paquetes · lo que se vende
         </p>
@@ -164,7 +164,7 @@ function EditablePackages({ service, onError }: Props) {
       </div>
 
       {packages.length === 0 && !adding && (
-        <p className="mt-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-2 text-xs text-fg-muted ">
           Sin paquetes: el asistente IA no cotiza este servicio hasta que tenga al menos uno.
         </p>
       )}
@@ -185,7 +185,7 @@ function EditablePackages({ service, onError }: Props) {
                   onChange={event => setDraftField(pkg, 'name', event.target.value)}
                   maxLength={80}
                   aria-label={`Nombre del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white py-1 dark:bg-wa-panel-dark"
+                  className="bg-surface py-1"
                 />
                 <Input
                   type="number"
@@ -195,7 +195,7 @@ function EditablePackages({ service, onError }: Props) {
                   value={draft.sessions}
                   onChange={event => setDraftField(pkg, 'sessions', event.target.value)}
                   aria-label={`Sesiones del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white px-2 py-1 dark:bg-wa-panel-dark"
+                  className="bg-surface px-2 py-1"
                 />
                 <Input
                   type="number"
@@ -205,7 +205,7 @@ function EditablePackages({ service, onError }: Props) {
                   value={draft.price}
                   onChange={event => setDraftField(pkg, 'price', event.target.value)}
                   aria-label={`Precio del paquete ${pkg.name} de ${service.name}`}
-                  className="bg-white px-2 py-1 dark:bg-wa-panel-dark"
+                  className="bg-surface px-2 py-1"
                 />
                 <div className="flex items-center gap-1">
                   <Button
@@ -239,7 +239,7 @@ function EditablePackages({ service, onError }: Props) {
 
       {adding && (
         <form onSubmit={handleCreate} className="mt-2 grid grid-cols-[minmax(0,1fr)_4rem_6rem_auto] items-end gap-1.5">
-          <label className="block min-w-0 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <label className="block min-w-0 text-xs text-fg-muted ">
             Nombre
             <Input
               value={newDraft.name}
@@ -247,10 +247,10 @@ function EditablePackages({ service, onError }: Props) {
               maxLength={80}
               placeholder="Ej. Pack x3"
               aria-label={`Nombre del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white py-1 dark:bg-wa-panel-dark"
+              className="mt-1 bg-surface py-1"
             />
           </label>
-          <label className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+          <label className="block text-xs text-fg-muted ">
             Sesiones
             <Input
               type="number"
@@ -260,10 +260,10 @@ function EditablePackages({ service, onError }: Props) {
               value={newDraft.sessions}
               onChange={event => setNewDraft(current => ({ ...current, sessions: event.target.value }))}
               aria-label={`Sesiones del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white px-2 py-1 dark:bg-wa-panel-dark"
+              className="mt-1 bg-surface px-2 py-1"
             />
           </label>
-          <label className="block text-xs text-wa-muted dark:text-wa-muted-dark">
+          <label className="block text-xs text-fg-muted ">
             Precio
             <Input
               type="number"
@@ -274,7 +274,7 @@ function EditablePackages({ service, onError }: Props) {
               onChange={event => setNewDraft(current => ({ ...current, price: event.target.value }))}
               placeholder="0.00"
               aria-label={`Precio del nuevo paquete de ${service.name}`}
-              className="mt-1 bg-white px-2 py-1 dark:bg-wa-panel-dark"
+              className="mt-1 bg-surface px-2 py-1"
             />
           </label>
           <div className="flex items-center gap-1">

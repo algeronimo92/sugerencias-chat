@@ -54,6 +54,10 @@ services:
       # esto, en local ningún host es de plataforma y /api/platform/* responde
       # 404 "Tenant not found" también en admin.localhost:5173.
       - TENANT_PLATFORM_HOSTS=localhost,admin.localhost
+      # El código está montado desde tu carpeta: corriendo como el usuario
+      # `app` de la imagen, el arranque le cambiaría el dueño a backend/media
+      # en tu disco. En desarrollo se queda como root (ver docker-entrypoint.sh).
+      - RUN_AS_ROOT=1
     ports:
       - "8000:8000"
     restart: unless-stopped

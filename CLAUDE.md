@@ -21,7 +21,7 @@ Fuente completa: [docs/arquitectura-modular.md](docs/arquitectura-modular.md).
 |---|---|---|
 | `backend/app/{bootstrap,composition,runtime}.py` | Composición FastAPI, raíz de DI, arranque y workers | `backend/main.py` solo reexporta `app` |
 | `backend/app/modules/<capacidad>/` | 13 módulos: leads, conversations, automations, appointments, ai, auth, platform, catalogs, media, notifications, tasks, issue_reports | [backend/app/modules/README.md](backend/app/modules/README.md) (forma de cada módulo) |
-| `backend/app/{core,tenancy,db,realtime,integrations,workers}/` | Config/errores/eventos; resolución de tenant por `Host`; sesiones y modelos (`db/models/<módulo>.py`); WebSocket; Meta, n8n, storage, Google, correo, TTS | |
+| `backend/app/{core,tenancy,db,realtime,integrations,workers}/` | Config/errores/eventos; resolución de tenant por `Host`; sesiones y modelos (`db/models/<módulo>.py`); WebSocket; Meta, n8n, storage, Google, correo, TTS, ERP del negocio (citas) | |
 | `backend/alembic/versions/` | **Única fuente del esquema** (un solo head) | [backend/migrations/README.md](backend/migrations/README.md): los `.sql` están congelados |
 | `backend/tests/test_layering.py` · `frontend/src/test/architecture.test.ts` | Reglas de arquitectura como tests | ver abajo |
 | `frontend/src/{app,features/<15>,shared,realtime}` | Composición; una carpeta por feature; piezas sin reglas de negocio; bus de tiempo real | [frontend/src/app/README.md](frontend/src/app/README.md), [frontend/src/shared/README.md](frontend/src/shared/README.md) |
@@ -76,7 +76,7 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 
 **Backend — `backend/tests/test_layering.py`** (40+ invariantes):
 - `domain/` sin SQLAlchemy, FastAPI, httpx, `app.db`, `app.realtime`; `application/` solo habla con `ports/`.
-- `HTTPException` solo en `*api.py` (más `bootstrap.py` y `tenancy/dependencies.py`); los casos de uso levantan `DomainError`.
+- `HTTPException` solo en `*api.py` (más `bootstrap.py`); los casos de uso levantan `DomainError`.
 - Solo `app/db` abre sesiones; dentro de una unidad de trabajo nadie abre sesión a mano; `publish` solo en adaptadores sin transacción.
 - Solo `subscribers.py` habla con el WebSocket. Un módulo usa a otro por `public.py`, `schemas.py` o `ports/<op>.py` con `__all__`.
 - Tablas ajenas solo en `FOREIGN_TABLES`; módulos planos (`catalogs`, `media`, `notifications`, `issue_reports`, `tasks`) sin `service.py` que solo reenvíe.
@@ -122,8 +122,8 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 - Los exports de workflows de n8n (`rag*.json`, `analista*.json`, `webhook*.json`) están gitignoreados porque traen
   credenciales: no commitearlos. La versión saneada vive en `backend/tests/fixtures/n8n/`. Tampoco `db/tls/`,
   `.env*`, `monitoring/secrets/`.
-- `/api/webhooks/*` resuelve el tenant por header y `/api/platform/*` solo responde en hosts de plataforma:
-  leer `backend/app/tenancy/middleware.py` y `tenancy/dependencies.py` antes de añadir rutas ahí.
+- `/api/webhooks/*` y `/api/media/upload` resuelven el tenant por el `X-Tenant-Context` firmado de cada job y `/api/platform/*` solo responde en hosts de plataforma:
+  leer `backend/app/tenancy/middleware.py` y `app/modules/ai/ai_job_tokens.py` antes de añadir rutas ahí.
 - Nunca construir un `search_path` o nombre de schema desde input: `TENANT_SCHEMA_RE` en `app/tenancy/context.py`.
 - Varios `docs/*.md` tienen cabeceras de estado falsas (`multi-tenant-saas-plan` dice "no implementado" y está en
   producción; `refactor-integracion-meta-cloud-api-nativa` dice "propuesto" y está hecho).

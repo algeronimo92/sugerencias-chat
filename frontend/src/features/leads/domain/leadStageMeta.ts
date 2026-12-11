@@ -179,9 +179,9 @@ export function contrastRatio(foreground: string, background: string): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
-/** Fondo del panel oscuro (--color-wa-panel-dark) sobre el que se pinta la
- *  insignia en tema oscuro. */
-const DARK_SURFACE = '#111b21'
+/** Fondo del panel oscuro (--surface de .dark en index.css) sobre el que se
+ *  pinta la insignia en tema oscuro. */
+const DARK_SURFACE = '#11181d'
 
 /** Colores derivados de la insignia de una etapa. El texto no es el color
  *  puro (un ámbar sobre blanco no llega a 3:1): se oscurece en claro y se

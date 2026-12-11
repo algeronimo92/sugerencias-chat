@@ -223,7 +223,7 @@ export function MediaLightbox({ src, kind, alt, filename, onClose, items }: Prop
                 onClick={event => { event.stopPropagation(); selectMedia(index) }}
                 aria-label={`Ver ${item.kind === 'image' ? 'imagen' : 'video'} ${index + 1}`}
                 aria-current={index === activeIndex ? 'true' : undefined}
-                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${index === activeIndex ? 'ring-2 ring-wa-primary ring-offset-1 ring-offset-black' : 'opacity-65 hover:opacity-100'}`}
+                className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-md transition-all ${index === activeIndex ? 'ring-2 ring-accent ring-offset-1 ring-offset-black' : 'opacity-65 hover:opacity-100'}`}
               >
                 {item.kind === 'image'
                   ? <img src={item.src} alt="" className="h-full w-full object-cover" />
@@ -231,7 +231,7 @@ export function MediaLightbox({ src, kind, alt, filename, onClose, items }: Prop
               </button>
             ))}
           </div>
-          <span className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white">{activeIndex + 1} de {mediaItems.length}</span>
+          <span className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white">{activeIndex + 1} de {mediaItems.length}</span>
         </>
       )}
     </div>

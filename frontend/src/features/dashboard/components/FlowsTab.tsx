@@ -49,7 +49,7 @@ function FailuresPanel({ failures, period }: { failures: DashboardMetrics['autom
         <NoData label="Ninguna automatización falló" />
       ) : (
         <>
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-400">
+          <div className="mb-3 flex items-center gap-2 rounded-lg bg-danger-soft p-2.5 text-xs text-danger-fg">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {failed === 1 ? '1 automatización no llegó a enviarse' : `${formatNumber(failed)} automatizaciones no llegaron a enviarse`}
           </div>
@@ -82,7 +82,7 @@ export function FlowsTab({ data, days, subject, onOpenFlows }: Props) {
           <button
             type="button"
             onClick={onOpenFlows}
-            className="shrink-0 text-[11px] font-medium text-wa-primary-strong hover:underline dark:text-wa-primary"
+            className="shrink-0 text-xs font-medium text-accent-strong hover:underline dark:text-accent"
           >
             Ver historial de envíos
           </button>
@@ -133,7 +133,7 @@ export function FlowsTab({ data, days, subject, onOpenFlows }: Props) {
             { label: 'Pausadas', value: formatNumber(active.paused ?? 0), hint: 'Pausadas desde su tarjeta' },
           ]}
         />
-        {activeTotal === 0 && <p className="mt-3 text-[11px] text-wa-muted">No hay nada en cola.</p>}
+        {activeTotal === 0 && <p className="mt-3 text-xs text-fg-muted">No hay nada en cola.</p>}
       </Panel>
 
       <FailuresPanel failures={automations.failures} period={period} />

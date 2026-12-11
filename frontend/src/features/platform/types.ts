@@ -112,6 +112,8 @@ export type OrganizationList = Delivered<ApiSchemas['OrganizationList']>;
 export type ResumenNegocio = Delivered<ApiSchemas['OrganizationOverview']>;
 /** El login propio del negocio en la base, sin contraseña. */
 export type AccesoBase = Delivered<ApiSchemas['DbAccessStatus']>;
+/** Un administrador del negocio, tal como lo ve el operador: quién es y si tiene 2FA. */
+export type AdminNegocio = Delivered<ApiSchemas['OrganizationAdminItem']>;
 /** Credenciales del login del negocio: la contraseña solo llega una vez. */
 export type CredencialesBase = Delivered<ApiSchemas['DbAccessCredentials']>;
 
@@ -124,13 +126,6 @@ export type AsistenteNegocio = {
   enabled: boolean;
   monthly_quota: number | null;
   used_this_month: number;
-};
-
-export type IntegracionNegocio = {
-  key: string;
-  label: string;
-  configured: boolean;
-  value: string | null;
 };
 
 export type OperadorActual = Delivered<ApiSchemas['OperatorItem']>;

@@ -56,8 +56,8 @@ export function ContactsBulkBar({ ids, isAdmin, onDone }: Props) {
     // centraba sobre todo el ancho, se metía bajo la barra lateral y no
     // quedaba alineada con la cuadrícula de tarjetas.
     <div role="region" aria-label="Acciones sobre los seleccionados" className="sticky bottom-3 z-30 mt-4">
-      <div className="mx-auto flex flex-col gap-2 rounded-xl lg:w-[70%] border border-wa-border bg-white p-3 shadow-lg sm:flex-row sm:items-center dark:border-wa-border-dark dark:bg-wa-panel-dark">
-        <span className="shrink-0 text-sm font-medium text-wa-text dark:text-wa-text-dark">{label} seleccionados</span>
+      <div className="mx-auto flex flex-col gap-2 rounded-xl lg:w-[70%] border border-line bg-surface p-3 shadow-lg sm:flex-row sm:items-center">
+        <span className="shrink-0 text-sm font-medium text-fg ">{label} seleccionados</span>
         <form className="flex min-w-0 flex-1 gap-2" onSubmit={event => { event.preventDefault(); addTags() }}>
           <Input value={tagText} onChange={event => setTagText(event.target.value)} placeholder="Etiqueta" aria-label="Etiqueta para los seleccionados" className="h-9" />
           <Button type="submit" variant="secondary" disabled={busy || !tagText.trim()}>

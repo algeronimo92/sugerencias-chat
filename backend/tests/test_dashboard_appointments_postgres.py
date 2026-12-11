@@ -14,7 +14,7 @@ from app.db.models.appointments import Appointment
 from app.db.models.auth import User
 from app.db.uow import session_scope
 from app.modules.leads.dashboard.appointments_queries import collect
-from app.modules.leads.dashboard.scope import build_scope
+from app.modules.leads.dashboard.scope import BUSINESS_TIMEZONE, build_scope
 from app.tenancy.context import tenant_context
 from tests.postgres_fixtures import app_engine, pg_dsn, tenant  # noqa: F401
 
@@ -30,11 +30,14 @@ async def _user(name: str) -> int:
         return user.id
 
 
-async def _appointment(user_id: int, treatment: str, *, status: str = "created", test: bool = False, days_ago: int = 0) -> None:
+async def _appointment(
+    user_id: int, treatment: str, *, status: str = "created", test: bool = False, days_ago: int = 0,
+    fecha: date = date(2026, 12, 1),
+) -> None:
     async with session_scope() as session:
         session.add(Appointment(
             created_by_user_id=user_id, nombre_completo="Cliente", telefono="999", tratamiento=treatment,
-            fecha=date(2026, 12, 1), hora="10:00", vendedor="x", status=status, test_mode=test,
+            fecha=fecha, hora="10:00", vendedor="x", status=status, test_mode=test,
             created_at=datetime.now(timezone.utc) - timedelta(days=days_ago),
         ))
 
@@ -66,3 +69,21 @@ async def test_booked_appointments_group_spellings_and_skip_what_is_not_a_bookin
 
         mine = await collect(build_scope(30, "mine", seller))
         assert {row["key"] for row in mine["by_treatment_daily"]} == {"hifu12d", "hollywoodpeelx3"}
+
+
+async def test_the_agenda_keeps_an_appointment_whose_calendar_event_failed(tenant) -> None:
+    """Una cita guardada cuando Google no respondió (``created_with_errors``)
+    cuenta como venta: la agenda de próximas citas no puede esconderla. Las
+    duplicadas, fallidas y de prueba siguen fuera."""
+    with tenant_context(tenant):
+        seller = await _user("Lucía")
+        tomorrow = datetime.now(timezone.utc).astimezone(BUSINESS_TIMEZONE).date() + timedelta(days=1)
+        await _appointment(seller, "Hifu", fecha=tomorrow)
+        await _appointment(seller, "Botox", status="created_with_errors", fecha=tomorrow)
+        await _appointment(seller, "Peeling", status="duplicate", fecha=tomorrow)
+        await _appointment(seller, "Peeling", status="error", fecha=tomorrow)
+        await _appointment(seller, "Peeling", test=True, fecha=tomorrow)
+
+        upcoming = (await collect(build_scope(30, "team", seller)))["upcoming"]
+
+        assert sorted(row["treatment"] for row in upcoming) == ["Botox", "Hifu"]

@@ -15,10 +15,12 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const ana: AppointmentDetail = {
   id: 41, created_by_user_id: 7, created_by_name: 'Rosa', lead_id: 'lead-1', lead_owner_name: 'Rosa',
   nombre_completo: 'Ana Pérez Torres', dni: '45678912', telefono: '51987654321', tratamiento: 'HIFU 12D',
-  detalle: '', fecha: '2026-11-19', hora: '16:00', vendedor: 'Rosa Vendedora', adelanto: 350, duration_minutes: 60,
-  custom_fields: {}, comprobante_filename: null, test_mode: false, status: 'created', n8n_status: null, message: null,
-  event_link: null, calendar_event_id: 'evt-1', calendar_sync_status: 'synced', calendar_sync_error: null,
+  detalle: '', fecha: '2026-11-19', hora: '16:00', vendedor: 'Rosa Vendedora', vendedor_user_id: 7, adelanto: 350, duration_minutes: 60,
+  custom_fields: {}, comprobante_filename: null, comprobante_url: null, test_mode: false, status: 'created', message: null,
+  event_link: null, calendar_event_id: 'evt-1', calendar_sync_status: 'synced', calendar_sync_error: null, calendar_event_missing_at: null,
   created_at: '2026-11-19T15:06:20Z', dismissed_at: null, dismissed_by_name: null, dismissed_reason: null, notices: [],
+  erp_package_id: null, package_name: null, payment_method: null, erp_appointment_id: null,
+  erp_link: null, erp_sync_status: 'not_configured', erp_sync_error: null,
   calendar_change: {
     summary: 'BOTOX FULL FACE (x 850 soles) - Ana Pérez Torres - Rosa Vendedora',
     starts_at: '2026-11-27T21:00:00Z', detected_at: '2026-11-27T18:00:00Z', suggested_treatment: 'BOTOX FULL FACE',
@@ -52,7 +54,7 @@ describe('AppointmentChangePage', () => {
     expect(await screen.findByText('HIFU 12D')).toBeInTheDocument()
     expect(screen.getByText(ana.calendar_change!.summary)).toBeInTheDocument()
     const input = screen.getByLabelText('Servicio de la cita')
-    expect(input).toHaveValue('BOTOX FULL FACE')
+    await waitFor(() => expect(input).toHaveValue('BOTOX FULL FACE'))
 
     await userEvent.clear(input)
     await userEvent.type(input, 'Botox full face')

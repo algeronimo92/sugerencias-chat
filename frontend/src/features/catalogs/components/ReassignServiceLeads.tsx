@@ -35,8 +35,8 @@ export function ReassignServiceLeads({ serviceName, leadCount }: { serviceName: 
   }
 
   return (
-    <div className="mt-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
-      <label htmlFor="reassign-service-target" className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">
+    <div className="mt-3 rounded-lg border border-line p-3 ">
+      <label htmlFor="reassign-service-target" className="text-xs font-medium text-fg-muted ">
         {leadCount === 1 ? 'Pasar el lead a' : `Pasar los ${leads} a`}
       </label>
       <div className="mt-1 flex items-center gap-2">
@@ -53,7 +53,7 @@ export function ReassignServiceLeads({ serviceName, leadCount }: { serviceName: 
       {confirming && (
         // Al aparecer se trae a la vista: en un cuadro con scroll podía
         // quedar debajo del borde y parecer que "Aplicar" no hacía nada.
-        <div role="alert" ref={node => node?.scrollIntoView?.({ block: 'nearest' })} className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <div role="alert" ref={node => node?.scrollIntoView?.({ block: 'nearest' })} className="mt-2 rounded-md bg-warning-soft p-2 text-xs text-warning-fg">
           <p className="flex items-start gap-1.5">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>

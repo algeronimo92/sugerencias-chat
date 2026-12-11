@@ -7,8 +7,8 @@ import { WEEK_DAYS, hoursError, hoursFormFrom, hoursSlots, type HoursForm, type 
 import { useCallingSettings, useSaveCallingSettings } from '../hooks/useWhatsapp'
 import type { CallingSettings } from '../types'
 
-const muted = 'text-wa-muted dark:text-wa-muted-dark'
-const timeInput = 'rounded-md border border-wa-border bg-white px-2 py-1.5 text-sm text-wa-text dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark'
+const muted = 'text-fg-muted '
+const timeInput = 'rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-fg dark:bg-surface-raised '
 
 function ActivationForm({ settings }: { settings: CallingSettings }) {
   const { mutate: save, isPending } = useSaveCallingSettings()
@@ -33,8 +33,8 @@ function ActivationForm({ settings }: { settings: CallingSettings }) {
   return (
     <div className="space-y-3">
       <div>
-        <h4 className="text-xs font-semibold text-wa-text dark:text-wa-text-dark">Horario de atención de llamadas</h4>
-        <p className={`text-[11px] ${muted}`}>
+        <h4 className="text-xs font-semibold text-fg ">Horario de atención de llamadas</h4>
+        <p className={`text-xs ${muted}`}>
           Fuera de este horario tus clientes no pueden llamar. Si muchas llamadas quedan sin atender, WhatsApp oculta el botón de llamar.
         </p>
       </div>
@@ -44,7 +44,7 @@ function ActivationForm({ settings }: { settings: CallingSettings }) {
           return (
             <button
               key={day} type="button" aria-pressed={on} onClick={() => toggleDay(day)}
-              className={`min-h-9 min-w-11 rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${on ? 'border-wa-primary-strong bg-wa-primary-strong text-white' : 'border-wa-border text-wa-text dark:border-wa-border-dark dark:text-wa-text-dark'}`}
+              className={`min-h-9 min-w-11 rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${on ? 'border-accent-strong bg-accent-strong text-white' : 'border-line text-fg'}`}
             >
               {label}
             </button>
@@ -52,16 +52,16 @@ function ActivationForm({ settings }: { settings: CallingSettings }) {
         })}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs text-wa-text dark:text-wa-text-dark">
+        <label className="text-xs text-fg ">
           <span className="mb-1 block">Desde</span>
           <input type="time" value={form.open} onChange={event => setForm({ ...form, open: event.target.value })} className={timeInput} />
         </label>
-        <label className="text-xs text-wa-text dark:text-wa-text-dark">
+        <label className="text-xs text-fg ">
           <span className="mb-1 block">Hasta</span>
           <input type="time" value={form.close} onChange={event => setForm({ ...form, close: event.target.value })} className={timeInput} />
         </label>
       </div>
-      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger-fg">{error}</p>}
       {noAgents && !settings.enabled && (
         <p className={`text-xs ${muted}`}>Elige primero quiénes atienden: sin nadie, las llamadas sonarían en el vacío.</p>
       )}
@@ -73,7 +73,7 @@ function ActivationForm({ settings }: { settings: CallingSettings }) {
         {settings.enabled && (
           <Button variant="secondary" size="sm" disabled={isPending} onClick={() => submit(false)}>Desactivar</Button>
         )}
-        <span role="status" className={`text-xs ${settings.enabled ? 'font-medium text-green-700 dark:text-green-300' : muted}`}>
+        <span role="status" className={`text-xs ${settings.enabled ? 'font-medium text-success-fg' : muted}`}>
           {settings.enabled ? 'Las llamadas están activas' : 'Las llamadas están apagadas'}
         </span>
       </div>
@@ -88,7 +88,7 @@ export function CallsActivation() {
   if (isLoading) return <p className={`text-xs ${muted}`}>Leyendo la configuración de llamadas…</p>
   if (isError || !data) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-xs text-red-600 dark:text-red-400">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-xs text-danger-fg">
         No se pudo leer la configuración de llamadas en Meta.
         <Button variant="secondary" size="sm" onClick={() => refetch()}>Reintentar</Button>
       </div>

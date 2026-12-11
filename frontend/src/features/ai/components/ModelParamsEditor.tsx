@@ -95,7 +95,7 @@ function ParamField({ param, value, disabledReason, disabled, onChange }: {
     <div>
       <label htmlFor={id} className={labelClass}>{param.label}</label>
       <Field id={id} param={param} value={value} disabled={disabled || Boolean(disabledReason)} onChange={onChange} />
-      {hint && <p className="mt-1 text-[11px] text-wa-muted dark:text-wa-muted-dark">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-muted ">{hint}</p>}
     </div>
   )
 }
@@ -121,10 +121,10 @@ export function ModelParamsEditor({ title, schema, overrides, disabled, onSave }
   const byName = new Map(schema.params.map(param => [param.name, param]))
 
   return (
-    <section aria-label={title} className="space-y-3 rounded-lg border border-wa-border/70 p-3 dark:border-wa-border-dark/70">
+    <section aria-label={title} className="space-y-3 rounded-lg border border-line/70 p-3 ">
       <div>
-        <h4 className="text-xs font-semibold text-wa-text dark:text-wa-text-dark">{title} · {schema.label}</h4>
-        <p className="text-[11px] text-wa-muted dark:text-wa-muted-dark">
+        <h4 className="text-xs font-semibold text-fg ">{title} · {schema.label}</h4>
+        <p className="text-xs text-fg-muted ">
           {customized ? `${customized} ajuste${customized === 1 ? '' : 's'} personalizado${customized === 1 ? '' : 's'}` : 'Valores por defecto'}
           {schema.note ? ` · ${schema.note}` : ''}
         </p>
@@ -160,21 +160,21 @@ export function ModelParamsEditor({ title, schema, overrides, disabled, onSave }
 export function AdvancedModelSettings({ customized, children }: { customized: number; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-lg border border-wa-border/70 dark:border-wa-border-dark/70">
+    <div className="rounded-lg border border-line/70 ">
       <button type="button" onClick={() => setOpen(current => !current)} aria-expanded={open} aria-controls="ia-config-avanzada"
-        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-wa-text dark:text-wa-text-dark">
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm font-medium text-fg ">
         <span className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+          <SlidersHorizontal className="h-4 w-4 text-fg-muted " aria-hidden="true" />
           Configuración avanzada
-          <span className="text-xs font-normal text-wa-muted dark:text-wa-muted-dark">
+          <span className="text-xs font-normal text-fg-muted ">
             {customized ? `· ${customized} ajuste${customized === 1 ? '' : 's'} personalizado${customized === 1 ? '' : 's'}` : '· valores por defecto'}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <div id="ia-config-avanzada" className="space-y-3 border-t border-wa-border/70 p-3 dark:border-wa-border-dark/70">
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+        <div id="ia-config-avanzada" className="space-y-3 border-t border-line/70 p-3 ">
+          <p className="text-xs text-fg-muted ">
             Lo que dejes vacío usa el valor recomendado.
           </p>
           <div className="grid gap-3 lg:grid-cols-2">{children}</div>

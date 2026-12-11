@@ -35,7 +35,7 @@ export function MessageFooter({ sentAt, editedAt, onSaveTemplate, overlay = fals
           aria-label="Guardar como plantilla personal"
           title="Guardar como plantilla personal"
           onClick={onSaveTemplate}
-          className="mr-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-60 transition-opacity hover:bg-black/5 hover:text-wa-primary-strong hover:opacity-100 focus-visible:opacity-100 dark:hover:bg-white/10 dark:hover:text-wa-primary"
+          className="mr-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-60 transition-opacity hover:bg-black/5 hover:text-accent-strong hover:opacity-100 focus-visible:opacity-100 dark:hover:bg-white/10 dark:hover:text-accent"
         >
           <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

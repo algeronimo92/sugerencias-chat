@@ -160,6 +160,12 @@ SETTING_DEFS: list[SettingDef] = [
         secret=False,
     ),
     SettingDef("erp_catalog_synced_at", "Última sincronización", "erp", "ERP del negocio (lista de precios)", secret=False, hidden=True),
+    # Envío de las citas al ERP para que aparezcan en su agenda. Se editan solo
+    # desde su sección de Integraciones (appointments/application/erp_sync.py),
+    # que prueba la conexión antes de dejar activarlo.
+    SettingDef("erp_appointments_enabled", "Enviar las citas al ERP", "erp", "ERP del negocio (lista de precios)", secret=False, boolean=True, hidden=True),
+    SettingDef("erp_appointments_url", "Dirección del ERP", "erp", "ERP del negocio (lista de precios)", secret=False, hidden=True),
+    SettingDef("erp_appointments_token", "Token de la integración con el ERP", "erp", "ERP del negocio (lista de precios)", secret=True, hidden=True),
     # Claves de IA del propio negocio, una por proveedor. Hoy solo las usan
     # las sugerencias; si otra función de IA las necesita, las comparte.
     SettingDef("ai_gemini_api_key", "API key de Google Gemini", "ai", "IA del negocio (claves y sugerencias)", secret=True),
@@ -218,25 +224,6 @@ SETTING_DEFS: list[SettingDef] = [
         "leads",
         "Leads (CRM)",
         secret=False,
-    ),
-    # El workflow de citas sí es propio de cada negocio (agenda en su
-    # calendario, con sus campos), pero la URL la carga el operador desde el
-    # panel de plataforma: el negocio usa la función, no la configura.
-    SettingDef(
-        "n8n_citas_webhook_url",
-        "URL del webhook",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
-    ),
-    SettingDef(
-        "n8n_citas_webhook_test_url",
-        "URL del webhook de prueba (modo test, solo admins)",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
     ),
     SettingDef(
         "google_calendar_enabled",
@@ -325,9 +312,6 @@ SETTING_DEFS: list[SettingDef] = [
     # su propia ruta, que lo valida (app/modules/platform/business_hours.py).
     SettingDef("business_hours", "Horario de atención", "general", "General", secret=False, hidden=True),
 ]
-# Ajustes por negocio que administra el operador de la plataforma y no el
-# propio negocio (ver app/modules/platform/api.py).
-PLATFORM_MANAGED_TENANT_KEYS = ("n8n_citas_webhook_url", "n8n_citas_webhook_test_url")
 _DEFS_BY_KEY = {d.key: d for d in SETTING_DEFS}
 SETTINGS_CACHE_TTL_SECONDS = 30.0
 _effective_cache: dict[str | None, tuple[float, dict[str, str]]] = {}
@@ -393,6 +377,18 @@ def validate_business_timezone(value: str) -> str:
         raise ValueError("Zona horaria IANA inválida") from exc
     if normalized != "UTC" and not normalized.startswith(_BUSINESS_TIMEZONE_PREFIXES):
         raise ValueError("Selecciona una zona horaria geográfica")
+    return normalized
+
+
+def validate_erp_base_url(value: str) -> str:
+    """La dirección del ERP a la que se envían las citas: http(s) con host,
+    sin la barra final (las rutas de la integración se le agregan después)."""
+    normalized = value.strip().rstrip("/")
+    if not normalized:
+        return ""
+    parsed = urlsplit(normalized)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.query or parsed.fragment:
+        raise ValueError("La dirección del ERP debe empezar con http:// o https://")
     return normalized
 
 
@@ -586,6 +582,13 @@ async def update_settings(values: dict[str, str]) -> None:
     values = dict(values)
     if "erp_catalog_url" in values:
         values["erp_catalog_url"] = validate_erp_catalog_url(values["erp_catalog_url"])
+    if "erp_appointments_url" in values:
+        values["erp_appointments_url"] = validate_erp_base_url(values["erp_appointments_url"])
+    if "erp_appointments_enabled" in values:
+        enabled = values["erp_appointments_enabled"].strip().lower()
+        if enabled not in {"", "true", "false"}:
+            raise ValueError("El envío de citas al ERP debe ser true o false")
+        values["erp_appointments_enabled"] = enabled
     for key in ("ai_suggestions_primary_model", "ai_suggestions_fallback_model"):
         if values.get(key):
             values[key] = validate_ai_model(values[key])

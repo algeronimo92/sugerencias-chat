@@ -2,6 +2,7 @@ import { PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing } from 'lucide-reac
 
 import { formatDuration } from '../domain/callSession'
 import type { Call } from '../types'
+import { formatClockTime } from '../../../shared/utils/datetime'
 
 function describe(call: Call): { text: string; tone: 'ok' | 'bad' | 'live'; icon: typeof PhoneIncoming } {
   const inbound = call.direction === 'inbound'
@@ -26,15 +27,15 @@ function describe(call: Call): { text: string; tone: 'ok' | 'bad' | 'live'; icon
 }
 
 const TONES = {
-  ok: 'bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark',
-  bad: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
-  live: 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-200',
+  ok: 'bg-subtle text-fg-muted ',
+  bad: 'bg-danger-soft text-danger-fg',
+  live: 'bg-success-soft text-success-fg',
 }
 
 /** Una llamada dentro del hilo del chat, en el momento en que ocurrió. */
 export function CallCard({ call }: { call: Call }) {
   const { text, tone, icon: Icon } = describe(call)
-  const time = new Date(call.ringing_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+  const time = formatClockTime(call.ringing_at)
   return (
     <div className="my-2 flex justify-center">
       <p className={`inline-flex max-w-[90%] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${TONES[tone]}`}>

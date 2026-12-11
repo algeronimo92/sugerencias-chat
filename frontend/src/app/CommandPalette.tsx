@@ -122,11 +122,11 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
         <DialogPrimitive.Overlay className={dialogOverlayClass} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} !top-[15%] !translate-y-0 w-[calc(100vw-2rem)] max-w-lg overflow-hidden rounded-2xl border border-wa-border bg-white shadow-2xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} !top-[15%] !translate-y-0 w-[calc(100vw-2rem)] max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl`}
         >
           <DialogPrimitive.Title className="sr-only">Buscar leads y pantallas</DialogPrimitive.Title>
-          <div className="flex items-center gap-2 border-b border-wa-border px-4 dark:border-wa-border-dark">
-            <Search className="h-4 w-4 shrink-0 text-wa-muted dark:text-wa-muted-dark" />
+          <div className="flex items-center gap-2 border-b border-line px-4 ">
+            <Search className="h-4 w-4 shrink-0 text-fg-muted " />
             <input
               autoFocus
               value={query}
@@ -138,9 +138,9 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
               aria-expanded
               aria-controls="command-palette-list"
               aria-activedescendant={items[active] ? `palette-${items[active].id}` : undefined}
-              className="h-12 w-full bg-transparent text-sm text-wa-text outline-none placeholder:text-wa-muted dark:text-wa-text-dark dark:placeholder:text-wa-muted-dark"
+              className="h-12 w-full bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted "
             />
-            {isFetching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-wa-muted" />}
+            {isFetching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-fg-muted" />}
           </div>
 
           <ul id="command-palette-list" role="listbox" className="max-h-80 overflow-y-auto p-1.5">
@@ -155,31 +155,31 @@ export function CommandPalette({ viewer, onOpenSettings }: Props) {
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => runItem(item)}
                   className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-                    index === active ? 'bg-wa-primary/10 text-wa-primary-strong dark:bg-wa-primary/15 dark:text-wa-primary' : 'text-wa-text dark:text-wa-text-dark'
-                  }`}
+ index === active ? 'bg-accent/10 text-accent-strong dark:bg-accent/15 dark:text-accent' : 'text-fg'
+ }`}
                 >
                   <Icon className="h-4 w-4 shrink-0 opacity-70" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="shrink-0 text-[11px] text-wa-muted dark:text-wa-muted-dark">{item.hint}</span>}
+                  {item.hint && <span className="shrink-0 text-xs text-fg-muted ">{item.hint}</span>}
                 </li>
               )
             })}
             {items.length === 0 && (
-              <li className="px-3 py-6 text-center text-xs text-wa-muted dark:text-wa-muted-dark">
+              <li className="px-3 py-6 text-center text-xs text-fg-muted ">
                 {isFetching ? 'Buscando…' : 'Sin resultados'}
               </li>
             )}
           </ul>
 
-          <div className="border-t border-wa-border bg-wa-field/50 px-4 py-2.5 dark:border-wa-border-dark dark:bg-wa-field-dark/40">
-            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+          <div className="border-t border-line bg-subtle/50 px-4 py-2.5 dark:bg-subtle/40">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-muted ">
               <Keyboard className="h-3.5 w-3.5" /> Atajos
             </p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
               {SHORTCUTS.map(([keys, description]) => (
                 <div key={keys} className="contents">
-                  <dt className="font-mono text-wa-text dark:text-wa-text-dark">{keys}</dt>
-                  <dd className="text-wa-muted dark:text-wa-muted-dark">{description}</dd>
+                  <dt className="font-mono text-fg ">{keys}</dt>
+                  <dd className="text-fg-muted ">{description}</dd>
                 </div>
               ))}
             </dl>

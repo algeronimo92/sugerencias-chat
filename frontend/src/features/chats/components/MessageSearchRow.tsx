@@ -18,7 +18,7 @@ export function Highlighted({ text, search }: { text: string; search: string }) 
     <>
       {highlightSegments(text, search).map((segment, index) =>
         segment.match
-          ? <mark key={index} className="bg-transparent font-semibold text-wa-primary-strong dark:text-wa-primary">{segment.text}</mark>
+          ? <mark key={index} className="bg-transparent font-semibold text-accent-strong dark:text-accent">{segment.text}</mark>
           : <span key={index}>{segment.text}</span>,
       )}
     </>
@@ -36,23 +36,23 @@ export function MessageSearchRow({ hit, search, isSelected, onClick }: Props) {
     <button
       type="button"
       onClick={onClick}
-      className={`mx-2 my-0.5 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wa-primary/60 ${
-        isSelected
-          ? 'bg-wa-primary/10 ring-1 ring-inset ring-wa-primary/15 dark:bg-wa-primary/15 dark:ring-wa-primary/20'
-          : 'hover:bg-wa-hover dark:hover:bg-wa-hover-dark'
-      }`}
+      className={`mx-2 my-0.5 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${
+ isSelected
+ ? 'bg-accent/10 ring-1 ring-inset ring-accent/15 dark:bg-accent/15 dark:ring-accent/20'
+ : 'hover:bg-subtle'
+ }`}
     >
-      <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-wa-primary to-wa-primary-strong text-sm font-bold text-white shadow-sm">
+      <div aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-sm font-bold text-white shadow-sm">
         {avatarInitial({ username: hit.username ?? null, name: hit.name ?? null })}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-sm font-medium text-wa-text dark:text-wa-text-dark">{hitName(hit)}</span>
-          <time dateTime={hit.sent_at ?? undefined} className="shrink-0 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+          <span className="truncate text-sm font-medium text-fg ">{hitName(hit)}</span>
+          <time dateTime={hit.sent_at ?? undefined} className="shrink-0 text-xs text-fg-muted ">
             {formatHitDate(hit.sent_at)}
           </time>
         </div>
-        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-wa-muted dark:text-wa-muted-dark">
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-fg-muted ">
           {fromBusiness && (
             <CheckCheck className="h-3.5 w-3.5 shrink-0" role="img" aria-label="Enviado por el negocio" />
           )}

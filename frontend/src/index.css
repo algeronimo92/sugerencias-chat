@@ -73,6 +73,9 @@
   --bubble-meta: #54656f;
   /* Iconos y datos técnicos menores dentro de la burbuja. */
   --bubble-faint: #8696a0;
+  /* Doble check de "Leído". El celeste de WhatsApp (#53bdeb) da 1,9:1 sobre
+     bubble-out y solo el color lo distingue de "Entregado"; este da 3,2:1. */
+  --bubble-read: #1b8fd0;
 }
 
 /* Oscuro se re-apunta, no se invierte. En oscuro la marca va tal cual: el
@@ -99,18 +102,20 @@
   --on-accent: #0b141a; /* texto oscuro sobre verde, como WhatsApp oscuro */
   --ring: var(--brand-dark, var(--brand));
 
+  /* Los -soft se mezclan con surface y no con transparent: son opacos, así
+     un aviso o un menú flotante no deja ver lo que tiene detrás. */
   --danger: #f07167;
   --danger-fg: #f07167;
-  --danger-soft: color-mix(in srgb, #f07167 14%, transparent);
+  --danger-soft: color-mix(in srgb, #f07167 14%, var(--surface));
   --warning: #e5a43a;
   --warning-fg: #e5a43a;
-  --warning-soft: color-mix(in srgb, #e5a43a 14%, transparent);
+  --warning-soft: color-mix(in srgb, #e5a43a 14%, var(--surface));
   --success: #4cc38a;
   --success-fg: #4cc38a;
-  --success-soft: color-mix(in srgb, #4cc38a 14%, transparent);
+  --success-soft: color-mix(in srgb, #4cc38a 14%, var(--surface));
   --info: #6aa8f5;
   --info-fg: #6aa8f5;
-  --info-soft: color-mix(in srgb, #6aa8f5 14%, transparent);
+  --info-soft: color-mix(in srgb, #6aa8f5 14%, var(--surface));
 
   --elev-popover: 0 0 0 1px var(--line);
   --elev-overlay: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / 0.5);
@@ -124,6 +129,7 @@
   --bubble-in: #202c33;
   --bubble-meta: var(--fg-muted);
   --bubble-faint: color-mix(in srgb, var(--fg) 60%, transparent);
+  --bubble-read: #53bdeb; /* 3,7:1 sobre bubble-out */
 }
 
 /* 3. Utilidades. `inline` hace que la clase emita var(--x) tal cual, así
@@ -171,38 +177,23 @@
   --color-bubble-in: var(--bubble-in);
   --color-bubble-meta: var(--bubble-meta);
   --color-bubble-faint: var(--bubble-faint);
+  --color-bubble-read: var(--bubble-read);
 }
 
-/* 4. Puente temporal wa-* -> semánticos. Las ~3.700 clases wa-* existentes
-      toman el aspecto nuevo sin tocar componentes. Las dos variantes (x y
-      x-dark) apuntan al mismo semántico, que ya cambia solo con el tema, así
-      que `bg-wa-panel dark:bg-wa-panel-dark` sigue dando lo correcto. Se borra
-      en la fase 8 del plan. wa-field queda en `subtle` (no en surface) hasta
-      que Input tenga borde: si no, los campos serían blanco sobre blanco. */
-@theme inline {
-  --color-wa-primary: var(--accent);
-  --color-wa-primary-strong: var(--accent-strong);
-  --color-wa-primary-deep: var(--accent-deep);
-
-  --color-wa-panel: var(--surface);
-  --color-wa-panel-dark: var(--surface);
-  --color-wa-app: var(--canvas);
-  --color-wa-app-dark: var(--canvas);
-  --color-wa-head: var(--surface);
-  --color-wa-head-dark: var(--surface-raised);
-  --color-wa-field: var(--subtle);
-  --color-wa-field-dark: var(--subtle);
-  --color-wa-hover: var(--subtle);
-  --color-wa-hover-dark: var(--subtle);
-  --color-wa-active: var(--selected);
-  --color-wa-active-dark: var(--selected);
-  --color-wa-border: var(--line);
-  --color-wa-border-dark: var(--line);
-
-  --color-wa-text: var(--fg);
-  --color-wa-text-dark: var(--fg);
-  --color-wa-muted: var(--fg-muted);
-  --color-wa-muted-dark: var(--fg-muted);
+/* 4. Visores de imagen, video, cámara y dibujo. Son oscuros en los dos temas,
+      como en WhatsApp: la foto se ve sobre negro. Por eso no cambian con el
+      tema y no pasan por los semánticos. */
+@theme {
+  --color-viewer-canvas: #0b141a;
+  --color-viewer-surface: #111b21; /* cabecera y pie */
+  --color-viewer-raised: #202c33; /* campos y botones */
+  --color-viewer-hover: #2a3942;
+  --color-viewer-line: #374248;
+  --color-viewer-fg: #e9edef; /* 15:1 sobre viewer-surface */
+  --color-viewer-fg-soft: #d1d7db;
+  --color-viewer-muted: #aebac1; /* 8,8:1: iconos y texto secundario */
+  --color-viewer-faint: #8696a0; /* solo placeholder */
+  --color-viewer-document: #7c5cff; /* icono de documento, como WhatsApp */
 }
 
 @theme {
@@ -212,29 +203,10 @@
   --text-md--line-height: 1.375rem;
 }
 
-/* Tokens que todavía no pasan por los semánticos: los gráficos y el editor
-   de flujos. Se convierten aparte, sin cambiar sus valores. Los wa-* del hilo
-   quedan solo como respaldo: el código usa thread, bubble-out, bubble-in,
-   bubble-meta y bubble-faint. */
+/* Tokens con valores propios: los gráficos y el editor de flujos. Los alias
+   wa-* se borraron (fase 8 del plan): el código usa los semánticos y el hilo
+   thread, bubble-*. design-tokens.test.ts impide que vuelvan. */
 @theme {
-  --color-wa-accent: #53bdeb; /* informativo / enlaces / tick leído */
-
-  /* Fondo del hilo de chat */
-  --color-wa-chat: #efeae2;
-  --color-wa-chat-dark: #0b141a;
-
-  /* Burbujas */
-  --color-wa-out: #d9fdd3;
-  --color-wa-out-dark: #005c4b;
-  --color-wa-in: #ffffff;
-  --color-wa-in-dark: #202c33;
-
-  --color-wa-faint: #8696a0; /* metadatos dentro de burbujas (claro) */
-  --color-wa-faint-dark: #667781;
-  /* Pie de burbuja (hora, Editado, ticks) a 12 px: wa-faint sobre wa-out da
-     2,75:1 y no pasa WCAG AA; este da 5,06:1. En oscuro basta wa-muted-dark. */
-  --color-wa-faint-strong: #54656f;
-
   /* Gráficos del dashboard. Dos pasos por rol (claro/oscuro), elegidos para
      la superficie de cada modo y validados como conjunto: banda de luminosidad,
      piso de croma, separación para daltonismo y contraste contra el fondo. No
@@ -619,7 +591,7 @@ html.dark {
 /* Picker de emojis (emoji-picker-react) fundido con la paleta: el
    borde/sombra/radio los pone el wrapper (.rounded-xl), acá solo se mapean las
    CSS vars internas del picker a los semánticos, que ya cambian con el tema.
-   Se usan --x y no --color-wa-x: con `@theme inline` Tailwind no garantiza
+   Se usan --x y no --color-x: con `@theme inline` Tailwind no garantiza
    emitir la variable --color-* si ninguna clase la usa. */
 .wa-emoji .EmojiPickerReact {
   border: none;

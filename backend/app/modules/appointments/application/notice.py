@@ -34,6 +34,7 @@ from app.modules.appointments.domain.notice import (
     field_values,
     from_template_parameter,
     parameter_values,
+    readable_name,
     validate_parameters,
 )
 from app.modules.catalogs.ports.custom_fields import list_definitions
@@ -235,7 +236,7 @@ async def _client_attempt(appointment: dict, config: NoticeConfig, *, dedupe_key
     ports = appointment_ports()
     appointment_id = appointment["id"]
     notice = {
-        "audience": Audience.CLIENT.value, "recipient_name": appointment.get("nombre_completo") or "Cliente",
+        "audience": Audience.CLIENT.value, "recipient_name": readable_name(appointment.get("nombre_completo")) or "Cliente",
         "phone": appointment.get("telefono") or None, "template_id": config.template_id,
     }
     if not appointment.get("lead_id"):
@@ -316,7 +317,7 @@ async def send_staff_notice(appointment_id: int) -> dict[int, str]:
     sender = await _sender()
     results: dict[int, str] = {}
     notices: list[dict] = []
-    for recipient in await ports.staff.recipients(appointment.get("vendedor") or ""):
+    for recipient in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id")):
         result = await _staff_attempt(appointment_id, recipient, template, parameters, sender)
         notices.append(result)
         results[recipient["id"]] = result["status"]
@@ -397,7 +398,7 @@ async def _staff_retry_context(
     lead = await ports.leads.snapshot(appointment["lead_id"]) if appointment.get("lead_id") else None
     phones = {
         member["id"]: member["phone"]
-        for member in await ports.staff.recipients(appointment.get("vendedor") or "")
+        for member in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id"))
     }
     return template, parameter_values(appointment, config.parameters, lead), await _sender(), phones
 

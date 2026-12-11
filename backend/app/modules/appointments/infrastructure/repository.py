@@ -15,9 +15,19 @@ from app.integrations.whatsapp.identity import lead_id_for_identifier
 from app.modules.auth.ports.users import list_active_sellers
 from app.modules.conversations.ports.message_queries import phoneless_chats_mentioning
 from app.modules.conversations.public import NoteAuthor, create_note
-from app.modules.leads.public import Actor, LeadAlreadyExists, create_lead, fetch_lead_raw, register_appointment
+from app.modules.leads.public import (
+    Actor,
+    LeadAlreadyExists,
+    LeadNotFound,
+    create_lead,
+    fetch_lead_raw,
+    move_next_appointment,
+    register_appointment,
+    withdraw_appointment_conversion,
+)
 from app.modules.leads.ports.visibility import seller_scope_by_id
-from app.modules.appointments.domain.reminders import CalendarEvent
+from app.modules.appointments.domain.calendar_change import PENDING_REASON
+from app.modules.appointments.domain.reminders import STALE_REASON, CalendarEvent
 from app.modules.appointments.queries import _query, _serialize
 
 # Así se reconoce en el CRM el lead que nació de una cita cargada desde Citas.
@@ -27,9 +37,14 @@ NEW_LEAD_ORIGIN = "Cita"
 CHAT_MENTION_WINDOW = timedelta(days=7)
 
 _INTEGRATION_FIELDS = (
-    "status", "n8n_status", "message", "event_link",
+    "status", "message", "event_link",
     "calendar_event_id", "calendar_sync_status", "calendar_sync_error",
+    "erp_package_id", "package_name",
+    "erp_appointment_id", "erp_link", "erp_sync_status", "erp_sync_error",
 )
+# Las que todavía son citas: las de ``duplicate``/``error`` son de n8n y no
+# tienen evento propio que vigilar.
+_BOOKED = ("created", "created_with_errors")
 
 
 class SqlAppointmentRepository:
@@ -39,6 +54,7 @@ class SqlAppointmentRepository:
         # dos filas, ni un error que el formulario mostraría como fallo.
         stmt = pg_insert(Appointment).values(**{
             **values,
+            "vendedor_user_id": await _seller_id(values.get("vendedor") or ""),
             "fecha": date.fromisoformat(values["fecha"]),
             "adelanto": Decimal(str(values["adelanto"])),
             "created_at": datetime.now(timezone.utc),
@@ -159,15 +175,51 @@ class SqlAppointmentRepository:
             row = (await session.execute(_query().where(Appointment.id == appointment_id))).mappings().one()
         return _serialize(row)
 
-    async def record_integrations(self, appointment_id: int, *, clear_calendar_sync_error: bool = False, **values) -> dict:
+    async def record_integrations(self, appointment_id: int, *, clear_calendar_sync_error: bool = False, clear_erp_sync_error: bool = False, **values) -> dict:
         changes = {key: value for key, value in values.items() if key in _INTEGRATION_FIELDS and value is not None}
         if clear_calendar_sync_error:
             changes["calendar_sync_error"] = None
+            # Un evento nuevo reemplaza al que se había borrado.
+            changes["calendar_event_missing_at"] = None
+        if clear_erp_sync_error:
+            changes["erp_sync_error"] = None
         async with session_scope() as session:
             if changes:
                 await session.execute(update(Appointment).where(Appointment.id == appointment_id).values(**changes))
             row = (await session.execute(_query().where(Appointment.id == appointment_id))).mappings().one()
         return _serialize(row)
+
+
+    async def reschedule(self, appointment_id: int, *, fecha: date, hora: str) -> None:
+        async with session_scope() as session:
+            await session.execute(update(Appointment).where(Appointment.id == appointment_id).values(fecha=fecha, hora=hora))
+
+    async def synced_between(self, first: date, last: date) -> list[dict]:
+        stmt = _query().where(
+            Appointment.test_mode.is_(False), Appointment.dismissed_at.is_(None),
+            Appointment.status.in_(_BOOKED), Appointment.calendar_event_id.is_not(None),
+            Appointment.calendar_event_missing_at.is_(None), Appointment.fecha.between(first, last),
+        )
+        async with session_scope() as session:
+            rows = (await session.execute(stmt)).mappings().all()
+        return [_serialize(row) for row in rows]
+
+    async def flag_event_missing(self, appointment_id: int, *, at: datetime) -> bool:
+        async with session_scope() as session:
+            result = await session.execute(
+                update(Appointment).where(
+                    Appointment.id == appointment_id, Appointment.calendar_event_missing_at.is_(None),
+                ).values(calendar_event_missing_at=at)
+            )
+        return bool(result.rowcount)
+
+    async def clear_event_missing(self, appointment_id: int) -> None:
+        async with session_scope() as session:
+            await session.execute(
+                update(Appointment).where(
+                    Appointment.id == appointment_id, Appointment.calendar_event_missing_at.is_not(None),
+                ).values(calendar_event_missing_at=None)
+            )
 
 
 async def _seller_id(name: str) -> int | None:
@@ -223,6 +275,20 @@ class SqlAppointmentLeads:
         )
         # Sin menciones, el nombre del autor no se usa (solo arma el aviso).
         await create_note(lead_id, note, [], NoteAuthor(id=actor_user_id, name=""))
+
+    async def move_next_appointment(
+        self, lead_id: str, *, appointment_id: int, previous: datetime | None, starts_at: datetime | None,
+    ) -> None:
+        try:
+            await move_next_appointment(
+                lead_id, appointment_id=appointment_id, previous=previous, starts_at=starts_at, actor=Actor.system(),
+            )
+        except LeadNotFound:
+            # El lead se borró después de la cita: no hay próxima cita que mover.
+            return
+
+    async def withdraw_conversion(self, lead_id: str, appointment_id: int) -> None:
+        await withdraw_appointment_conversion(lead_id, appointment_id)
 
 
 # Un estado de Meta solo avanza: un aviso leído no vuelve a "entregado" si
@@ -344,14 +410,27 @@ class SqlAppointmentReminders:
         stmt = pg_insert(AppointmentReminder).values(
             calendar_event_id=event.id, offset_minutes=offset_minutes, starts_at=event.starts_at,
             appointment_id=event.appointment_id, event_summary=event.summary[:300], status="pending",
-        ).on_conflict_do_nothing(
+        ).on_conflict_do_update(
             index_elements=[
                 AppointmentReminder.calendar_event_id, AppointmentReminder.offset_minutes,
                 AppointmentReminder.starts_at,
             ],
+            # Solo la retenida por un cambio sin confirmar vuelve a la cola;
+            # cualquier otra ya decidió (salió, falló o no correspondía).
+            set_={"status": "pending", "reason": None, "created_at": func.now()},
+            where=(AppointmentReminder.status == "skipped") & (AppointmentReminder.reason == PENDING_REASON),
         ).returning(AppointmentReminder.id)
         async with session_scope() as session:
             return (await session.execute(stmt)).scalar_one_or_none()
+
+    async def expire_stale(self, cutoff: datetime) -> int:
+        async with session_scope() as session:
+            result = await session.execute(
+                update(AppointmentReminder)
+                .where(AppointmentReminder.status == "pending", AppointmentReminder.created_at < cutoff)
+                .values(status="failed", reason=STALE_REASON)
+            )
+        return result.rowcount or 0
 
     async def finish(self, reminder_id: int, result: dict) -> None:
         async with session_scope() as session:
@@ -365,13 +444,33 @@ class SqlAppointmentReminders:
                 )
             )
 
-    async def history(self, *, page: int, page_size: int) -> tuple[list[dict], int]:
+    async def get(self, reminder_id: int) -> dict | None:
+        async with session_scope() as session:
+            row = await session.get(AppointmentReminder, reminder_id)
+        if row is None:
+            return None
+        return {
+            "id": row.id, "calendar_event_id": row.calendar_event_id, "offset_minutes": row.offset_minutes,
+            "starts_at": row.starts_at, "appointment_id": row.appointment_id, "status": row.status,
+        }
+
+    async def reclaim_failed(self, reminder_id: int) -> bool:
+        async with session_scope() as session:
+            result = await session.execute(
+                update(AppointmentReminder)
+                .where(AppointmentReminder.id == reminder_id, AppointmentReminder.status == "failed")
+                .values(status="pending", reason=None, created_at=func.now())
+            )
+        return bool(result.rowcount)
+
+    async def history(self, *, page: int, page_size: int, status: str | None = None) -> tuple[list[dict], int]:
+        conditions = [AppointmentReminder.status == status] if status else []
         stmt = (
-            select(AppointmentReminder).order_by(AppointmentReminder.id.desc())
+            select(AppointmentReminder).where(*conditions).order_by(AppointmentReminder.id.desc())
             .offset((page - 1) * page_size).limit(page_size)
         )
         async with session_scope() as session:
-            total = await session.scalar(select(func.count()).select_from(AppointmentReminder))
+            total = await session.scalar(select(func.count()).select_from(AppointmentReminder).where(*conditions))
             rows = (await session.execute(stmt)).scalars().all()
         return [
             {

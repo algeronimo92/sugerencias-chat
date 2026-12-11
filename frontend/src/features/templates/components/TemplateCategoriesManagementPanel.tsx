@@ -11,6 +11,7 @@ useCreateTemplateCategory,
 useTemplateCategories,
 useUpdateTemplateCategory,
 } from '../hooks/useTemplateCategories'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 export function TemplateCategoriesManagementPanel() {
   const { data: categories = [], isLoading, error: loadError, refetch } = useTemplateCategories(true)
@@ -94,7 +95,7 @@ export function TemplateCategoriesManagementPanel() {
       formError={error}
       createForm={
         <form onSubmit={handleCreate} className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
-          <label htmlFor="new-template-category-name" className="block min-w-0 flex-1 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <label htmlFor="new-template-category-name" className="block min-w-0 flex-1 text-sm font-medium text-fg ">
             Nombre de la nueva categoría
             <Input
               id="new-template-category-name"
@@ -102,10 +103,10 @@ export function TemplateCategoriesManagementPanel() {
               onChange={event => setNewName(event.target.value)}
               maxLength={60}
               placeholder="Ej. Promociones"
-              className="mt-2 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
-          <Button type="submit" disabled={!newName.trim() || createCategory.isPending} className="h-10 shrink-0 bg-wa-primary-strong hover:bg-wa-primary-deep">
+          <Button type="submit" disabled={!newName.trim() || createCategory.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
             {createCategory.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Crear categoría
           </Button>
@@ -118,11 +119,11 @@ export function TemplateCategoriesManagementPanel() {
             onChange={event => setDrafts(current => ({ ...current, [category.id]: event.target.value }))}
             maxLength={60}
             aria-label={`Nombre de ${category.name}`}
-            className="w-full bg-white py-1.5 dark:bg-wa-panel-dark"
+            className="w-full bg-surface py-1.5"
           />
-          <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-1 text-xs text-fg-muted ">
             Creada por {category.created_by_name ?? 'Sistema'}
-            {category.created_at ? ` · ${new Date(category.created_at).toLocaleDateString('es-PE')}` : ''}
+            {category.created_at ? ` · ${new Date(category.created_at).toLocaleDateString(APP_LOCALE)}` : ''}
           </p>
         </div>
       )}

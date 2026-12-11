@@ -22,7 +22,7 @@ export function FlowNodeConnections({ incoming, outgoing, onGo, onRemove }: {
   onRemove: (edgeId: string) => void
 }) {
   return (
-    <div className="mt-5 space-y-4 border-t border-wa-border pt-4 dark:border-wa-border-dark">
+    <div className="mt-5 space-y-4 border-t border-line pt-4 ">
       <ConnectionList title="Llega desde" empty="Ningún paso conecta con este." icon="in" items={incoming} onGo={onGo} onRemove={onRemove} />
       <ConnectionList title="Sale hacia" empty="Sin conexiones." icon="out" items={outgoing} onGo={onGo} onRemove={onRemove} />
     </div>
@@ -40,19 +40,19 @@ function ConnectionList({ title, empty, icon, items, onGo, onRemove }: {
   const Icon = icon === 'in' ? ArrowLeft : ArrowRight
   return (
     <section aria-label={title}>
-      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-wa-muted">{title}</p>
-      {items.length === 0 ? <p className="text-[10px] text-wa-muted">{empty}</p> : items.map(item => (
-        <div key={item.edgeId} className="mb-1 flex items-center gap-1 rounded-lg bg-wa-hover text-[10px] dark:bg-wa-head-dark">
+      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-fg-muted">{title}</p>
+      {items.length === 0 ? <p className="text-xs text-fg-muted">{empty}</p> : items.map(item => (
+        <div key={item.edgeId} className="mb-1 flex items-center gap-1 rounded-lg bg-subtle text-xs dark:bg-surface-raised">
           <button
             type="button"
             onClick={() => onGo(item.nodeId)}
             title="Ir a este paso"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-wa-primary/10"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-accent/10"
           >
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
             {item.number != null && <span className="shrink-0 font-bold tabular-nums">#{item.number}</span>}
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            <span className="shrink-0 text-wa-muted">{item.handle}</span>
+            <span className="shrink-0 text-fg-muted">{item.handle}</span>
           </button>
           <button type="button" onClick={() => onRemove(item.edgeId)} aria-label={`Quitar la conexión con el paso #${item.number ?? ''}`} className="px-2 text-red-500">
             <X className="h-3 w-3" />

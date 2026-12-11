@@ -154,6 +154,9 @@ class UserItem(BaseModel):
     phone: str | None = None
     # Le suenan las llamadas de WhatsApp del negocio y puede llamar a clientes.
     can_handle_calls: bool = False
+    # Tiene la verificación en dos pasos activa: otro administrador se la
+    # puede restablecer si perdió el teléfono y los códigos.
+    mfa_enabled: bool = False
 
 class CreateUserRequest(BaseModel):
     email: str
@@ -184,3 +187,17 @@ class MfaEnrollmentOut(BaseModel):
 
 class RecoveryCodesOut(BaseModel):
     recovery_codes: list[str]
+
+
+class MfaResetRequest(BaseModel):
+    """Quien restablece el 2FA de otra persona confirma que es quien dice ser."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+    # Solo si quien lo hace tiene su propio 2FA activo.
+    code: str | None = Field(default=None, max_length=32)
+
+
+class MfaResetOut(BaseModel):
+    # Si el aviso por correo a los administradores salió. Con el correo sin
+    # configurar el restablecimiento igual se hace y esto llega en falso.
+    notified: bool

@@ -20,6 +20,7 @@ import { SalesTab } from './SalesTab'
 import { SummaryTab } from './SummaryTab'
 import { TagsTab } from './TagsTab'
 import { formatRelativeTime } from './format'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'summary', label: 'Resumen' },
@@ -30,7 +31,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'calls', label: 'Llamadas' },
 ]
 
-const SELECT_CLASS = 'rounded-lg border border-wa-border bg-white px-3 py-2 text-sm dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark'
+const SELECT_CLASS = 'rounded-lg border border-line bg-surface px-3 py-2 text-sm dark:text-fg'
 
 /** El selector mezcla alcances y personas: una vendedora va como "vendedora:12". */
 function viewValue(view: DashboardView): string {
@@ -106,7 +107,7 @@ function ViewSelect({ view, sellers, sellerId, sellerName, onChange }: {
 
 function DashboardTabs({ tab, hasCalls, onChange }: { tab: TabId; hasCalls: boolean; onChange: (tab: TabId) => void }) {
   return (
-  <div role="tablist" aria-label="Secciones del dashboard" className="mb-5 flex gap-1 overflow-x-auto border-b border-wa-border pb-px dark:border-wa-border-dark">
+  <div role="tablist" aria-label="Secciones del dashboard" className="mb-5 flex gap-1 overflow-x-auto border-b border-line pb-px">
     {/* Llamadas solo aparece si el negocio tuvo alguna: a quien no las
         usa no se le suma una pestaña vacía. */}
     {TABS.filter(item => item.id !== 'calls' || hasCalls || tab === 'calls').map((item) => (
@@ -118,8 +119,8 @@ function DashboardTabs({ tab, hasCalls, onChange }: { tab: TabId; hasCalls: bool
         onClick={() => onChange(item.id)}
         className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
           tab === item.id
-            ? 'border-wa-primary text-wa-primary-strong dark:text-wa-primary'
-            : 'border-transparent text-wa-muted hover:text-wa-text dark:text-wa-muted-dark dark:hover:text-wa-text-dark'
+            ? 'border-accent text-accent-strong dark:text-accent'
+            : 'border-transparent text-fg-muted hover:text-fg'
         }`}
       >
         {item.label}
@@ -189,7 +190,7 @@ function useDashboardView(viewer: Viewer) {
 
 function UpdatedAt({ generatedAt }: { generatedAt: string }) {
   return (
-    <span className="text-[11px] text-wa-muted dark:text-wa-muted-dark" title={new Date(generatedAt).toLocaleString('es-PE')}>
+    <span className="text-xs text-fg-muted" title={new Date(generatedAt).toLocaleString(APP_LOCALE)}>
       Actualizado {formatRelativeTime(generatedAt)}
     </span>
   )
@@ -217,11 +218,11 @@ export function DashboardPage({ viewer, onOpenTasks, onOpenFlows, onOpenChat, on
   useSectionHighlight(Boolean(data), tab)
 
   return (
-    <div className="h-full overflow-y-auto bg-wa-app p-3 sm:p-6 dark:bg-wa-app-dark">
+    <div className="h-full overflow-y-auto bg-canvas p-3 sm:p-6">
       <div className="mx-auto max-w-7xl">
         <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-wa-text dark:text-white">Dashboard CRM</h1>
+            <h1 className="text-xl font-semibold text-fg dark:text-white">Dashboard CRM</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {data && <UpdatedAt generatedAt={data.generated_at} />}
@@ -247,12 +248,12 @@ export function DashboardPage({ viewer, onOpenTasks, onOpenFlows, onOpenChat, on
 
         {isLoading && (
           <div className="flex justify-center py-24">
-            <Loader2 className="h-7 w-7 animate-spin text-wa-primary-strong" />
+            <Loader2 className="h-7 w-7 animate-spin text-accent-strong" />
           </div>
         )}
 
         {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400">
+          <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-fg">
             <AlertCircle className="h-4 w-4" /> {extractErrorMessage(error)}
           </div>
         )}
