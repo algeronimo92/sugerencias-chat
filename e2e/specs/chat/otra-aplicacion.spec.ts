@@ -15,6 +15,9 @@ test('con el número conectado a otra aplicación, el chat dice quién atiende e
     free_entry_point_open: false,
     free_entry_point_expires_at: null,
     ad_reply_deadline: null,
+    channel: 'whatsapp' as const,
+    human_agent_open: false,
+    human_agent_expires_at: null,
   }))
 
   await page.goto(`/chat/${CHAT_ID}`)
