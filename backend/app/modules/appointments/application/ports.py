@@ -118,10 +118,6 @@ class PackageCatalog(Protocol):
 
 
 class ReceiptStore(Protocol):
-    async def save(self, receipt: Receipt) -> str | None:
-        """Guarda el comprobante y devuelve dónde quedó, o None si no se
-        pudo: la cita no se pierde por eso."""
-
     async def load(self, url: str, filename: str | None) -> Receipt | None:
         """El comprobante guardado, o None si ya no está."""
 

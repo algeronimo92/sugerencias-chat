@@ -15,7 +15,6 @@ from app.modules.appointments.domain.erp_push import (
     erp_error,
 )
 from app.modules.catalogs.ports.service_packages import sellable_packages
-from app.modules.media.ports.media_upload import save_decoded_media
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
 from app.tenancy.context import get_current_tenant
 
@@ -97,17 +96,7 @@ class CatalogPackages:
 
 
 class MediaReceiptStore:
-    """El comprobante va al mismo almacenamiento que el resto de archivos del
-    negocio. Guardarlo o leerlo no puede tumbar el alta ni el reintento."""
-
-    async def save(self, receipt: Receipt) -> str | None:
-        try:
-            return await asyncio.to_thread(
-                save_decoded_media, receipt.content_type, receipt.content, receipt.filename,
-            )
-        except Exception:
-            logger.exception("No se pudo guardar el comprobante de la cita")
-            return None
+    """Lee el comprobante guardado por el CRM al registrar la cita."""
 
     async def load(self, url: str, filename: str | None) -> Receipt | None:
         try:

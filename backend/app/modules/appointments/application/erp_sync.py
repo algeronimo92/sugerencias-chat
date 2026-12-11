@@ -38,9 +38,9 @@ def _missing(dni: str | None, adelanto, payment_method: str | None) -> str | Non
     return "Para enviar la cita al ERP falta " + " y ".join(missing) if missing else None
 
 
-async def prepare(request: AppointmentRequest, receipt: Receipt | None) -> AppointmentRequest:
+async def prepare(request: AppointmentRequest) -> AppointmentRequest:
     """La cita lista para el ERP: con lo que este exige, el paquete del
-    catálogo resuelto y el comprobante guardado. Solo con el envío activo.
+    catálogo resuelto. Solo con el envío activo.
 
     Un servicio que no está en el ERP (cargado a mano en el CRM) no frena la
     venta: la cita se guarda sin paquete y queda marcada como no enviada.
@@ -52,8 +52,6 @@ async def prepare(request: AppointmentRequest, receipt: Receipt | None) -> Appoi
     package = choose_package(await ports.catalog.packages(request.tratamiento), request.package_id)
     if package is not None:
         request = replace(request, erp_package_id=package["external_id"], package_name=package["name"])
-    if receipt is not None and not request.comprobante_url:
-        request = replace(request, comprobante_url=await ports.receipts.save(receipt))
     return request
 
 
@@ -88,6 +86,8 @@ async def push(appointment: dict, receipt: Receipt | None = None) -> dict:
         receipt = None
     elif receipt is None and appointment.get("comprobante_url"):
         receipt = await ports.receipts.load(appointment["comprobante_url"], appointment.get("comprobante_filename"))
+        if receipt is None:
+            return erp_error("No se pudo leer el comprobante guardado. Vuelve a intentar el envío")
 
     form = erp_form(
         appointment,

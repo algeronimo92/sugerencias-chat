@@ -125,7 +125,7 @@ async def create_appointment(
     # medias ni se crea un lead por una cita que se va a rechazar.
     erp_active = not request.test_mode and await ports.erp.active()
     if erp_active:
-        request = await erp_sync.prepare(request, receipt)
+        request = await erp_sync.prepare(request)
     if lead is not None:
         if not await ports.leads.exists(lead.lead_id):
             raise AppointmentLeadNotFound()
