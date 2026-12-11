@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chat } from '../../leads/types'
 import { ChatItem } from './ChatItem'
 
@@ -75,13 +75,14 @@ beforeEach(() => {
 })
 
 describe('ChatItem vista rápida', () => {
+  afterEach(() => vi.useRealTimers())
   it('muestra la ayuda diseñada al enfocar la fila y permite cerrarla con Escape', async () => {
     renderItem()
     const item = screen.getByRole('button', { name: /Ana Torres/ })
 
     expect(item).not.toHaveAttribute('title')
     fireEvent.focus(item)
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Mantén pulsado o usa clic derecho para vista rápida')
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Mantén pulsado en móvil o usa clic derecho para ver las opciones')
     fireEvent.keyDown(item, { key: 'Escape' })
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
@@ -121,19 +122,47 @@ describe('ChatItem vista rápida', () => {
     expect(screen.getByLabelText('2 mensajes sin leer')).toBeInTheDocument()
   })
 
-  it('abre la vista rápida tras una pulsación prolongada', () => {
+  it('abre las opciones al mantener pulsado y solo muestra la vista rápida si se elige', () => {
     vi.useFakeTimers()
+    currentUser.role = 'admin'
     const { onClick, onPreview } = renderItem()
     const item = screen.getByRole('button', { name: /Ana Torres/ })
 
-    fireEvent.pointerDown(item, { pointerType: 'touch', clientX: 10, clientY: 10 })
+    fireEvent.pointerDown(item, { pointerType: 'touch', isPrimary: true, button: 0, clientX: 120, clientY: 180 })
+    act(() => vi.advanceTimersByTime(450))
+
+    expect(screen.getByRole('menu')).toHaveStyle({ left: '120px', top: '180px' })
+    expect(screen.getByRole('menuitem', { name: 'Copiar teléfono' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Eliminar lead' })).toBeInTheDocument()
+
+    // Incluso después de varios segundos, soltar el dedo no abre el chat.
+    act(() => vi.advanceTimersByTime(2_000))
+    fireEvent.pointerUp(item)
+    fireEvent.click(item, { detail: 1 })
+    expect(onClick).not.toHaveBeenCalled()
+    expect(onPreview).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Vista rápida' }))
+    expect(onPreview).toHaveBeenCalledOnce()
+  })
+
+  it('permite desplazarse por la lista sin abrir el menú y conserva el toque breve', () => {
+    vi.useFakeTimers()
+    const { onClick, onPreview } = renderItem()
+    const item = screen.getByRole('button', { name: /Ana Torres/ })
+    const touch = { pointerType: 'touch', isPrimary: true, button: 0, clientX: 60, clientY: 120 }
+
+    fireEvent.pointerDown(item, touch)
+    fireEvent.pointerMove(item, { ...touch, clientY: 144 })
     act(() => vi.advanceTimersByTime(450))
     fireEvent.pointerUp(item)
-    fireEvent.click(item)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
-    expect(onPreview).toHaveBeenCalledOnce()
-    expect(onClick).not.toHaveBeenCalled()
-    vi.useRealTimers()
+    fireEvent.pointerDown(item, touch)
+    fireEvent.pointerUp(item)
+    fireEvent.click(item, { detail: 1 })
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onPreview).not.toHaveBeenCalled()
   })
 })
 

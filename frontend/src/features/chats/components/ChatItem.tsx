@@ -36,7 +36,10 @@ function rowStateClass(isSelected: boolean, isHighlighted: boolean): string {
 
 export function ChatItem({ chat, isSelected, isHighlighted, search = '', showMatchReason = false, onClick, onPreview, onMarkUnread, isMarkingUnread = false, hideHint = false }: Props) {
   const [contextMenu, setContextMenu] = useState<MenuPosition | null>(null)
-  const longPress = useLongPress(onPreview)
+  const longPress = useLongPress(({ x, y, pointerType }) => {
+    if (pointerType === 'mouse') onPreview()
+    else setContextMenu({ x, y })
+  })
   const matchReason = showMatchReason ? contactMatchReason(chat, search) : null
 
   function openContextMenu(event: ReactMouseEvent<HTMLButtonElement>) {
@@ -49,7 +52,7 @@ export function ChatItem({ chat, isSelected, isHighlighted, search = '', showMat
 
   return (
     <>
-    <Tooltip content={hideHint ? null : "Mantén pulsado o usa clic derecho para vista rápida"} side="bottom">
+    <Tooltip content={hideHint ? null : "Mantén pulsado en móvil o usa clic derecho para ver las opciones"} side="bottom">
     <button type="button"
       onClick={(event) => {
         if (longPress.consumeSuppressedClick(event)) return
@@ -63,7 +66,9 @@ export function ChatItem({ chat, isSelected, isHighlighted, search = '', showMat
           onPreview()
         }
       }}
-      className={`mx-2 my-0.5 flex w-[calc(100%-1rem)] items-start gap-3 rounded-lg px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${rowStateClass(isSelected, isHighlighted)}`}
+      aria-haspopup="menu"
+      aria-expanded={contextMenu !== null}
+      className={`[@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none] mx-2 my-0.5 flex w-[calc(100%-1rem)] items-start gap-3 rounded-lg px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${rowStateClass(isSelected, isHighlighted)}`}
     >
       {/* Tono estable por lead (no por nombre): no cambia al renombrarlo. */}
       <Avatar name={displayName(chat)} seed={chat.chat_id} />

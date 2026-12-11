@@ -5,9 +5,8 @@ const LONG_PRESS_MOVE_TOLERANCE_PX = 10
 
 /** Mantener pulsada una fila dispara `onLongPress` sin abrirla: el click que
  * el navegador emite al soltar se descarta con `consumeSuppressedClick`. */
-export function useLongPress(onLongPress: () => void) {
+export function useLongPress(onLongPress: (press: { x: number; y: number; pointerType: string }) => void) {
   const longPressTimerRef = useRef<number | null>(null)
-  const suppressClickTimerRef = useRef<number | null>(null)
   const longPressStartRef = useRef({ x: 0, y: 0 })
   const suppressClickRef = useRef(false)
 
@@ -16,22 +15,16 @@ export function useLongPress(onLongPress: () => void) {
     longPressTimerRef.current = null
   }
 
-  function clearClickSuppression() {
-    if (suppressClickTimerRef.current != null) window.clearTimeout(suppressClickTimerRef.current)
-    suppressClickTimerRef.current = null
-    suppressClickRef.current = false
-  }
-
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (!event.isPrimary || event.button !== 0) return
+    // Un nuevo gesto puede comenzar sin que el anterior haya emitido click.
+    suppressClickRef.current = false
     cancel()
-    longPressStartRef.current = { x: event.clientX, y: event.clientY }
+    const press = { x: event.clientX, y: event.clientY, pointerType: event.pointerType }
+    longPressStartRef.current = press
     longPressTimerRef.current = window.setTimeout(() => {
       suppressClickRef.current = true
-      // Algunos navegadores móviles no emiten click después del long press.
-      // El seguro caduca para no tragarse el siguiente toque normal.
-      suppressClickTimerRef.current = window.setTimeout(clearClickSuppression, 1_000)
-      onLongPress()
+      onLongPress(press)
       longPressTimerRef.current = null
     }, LONG_PRESS_MS)
   }
@@ -44,16 +37,13 @@ export function useLongPress(onLongPress: () => void) {
 
   /** true si este click es el que sigue a un long press y hay que ignorarlo. */
   function consumeSuppressedClick(event: ReactMouseEvent<HTMLElement>): boolean {
-    if (!suppressClickRef.current) return false
+    if (!suppressClickRef.current || event.detail === 0) return false
     event.preventDefault()
-    clearClickSuppression()
+    suppressClickRef.current = false
     return true
   }
 
-  useEffect(() => () => {
-    cancel()
-    clearClickSuppression()
-  }, [])
+  useEffect(() => cancel, [])
 
   return {
     cancel,
