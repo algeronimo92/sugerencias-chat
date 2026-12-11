@@ -32,15 +32,17 @@ from app.modules.catalogs import custom_fields_api as custom_fields, services_ap
 from app.modules.leads import stages_api as lead_stages
 from app.modules.leads.dashboard import api as dashboard
 from app.modules.tasks import api as tasks
+from app.modules.contacts import api as contacts
 from app.integrations.meta_webhook import api as meta_webhook
 from app.modules.ai import assistant_api as ai_assistant, suggestions_api as suggestions
-from app.modules.auth import api as auth, users_api as users
+from app.modules.auth import api as auth, roles_api as roles, users_api as users
 from app.modules.automations import api as automations
 from app.modules.platform import api as platform
 from app.modules.conversations import api as chats
 from app.modules.leads import api as lead_routes
 from app.integrations.n8n import api as webhooks
 from app.modules.platform import branding_api as branding
+from app.modules.conversations import calls_api as calls
 from app.modules.conversations import internal_notes_api as internal_notes
 from app.modules.media import api as media
 from app.modules.media import library_api as media_library
@@ -52,16 +54,16 @@ from app.modules.platform import google_calendar_api as google_calendar
 from app.modules.platform import email_settings_api as email_settings
 from app.modules.catalogs import templates_api as templates
 from app.modules.ai import tts_api as tts
+from app.modules.ai.ports.ai_job_tokens import require_ai_job_context
 from app.modules.platform import whatsapp_api as whatsapp
 from app.modules.platform import onboarding_api as onboarding
-from app.modules.auth.auth_service import COOKIE_NAME, get_current_user, get_user_from_token, require_admin, verify_webhook_token, websocket_origin_allowed
-from app.modules.auth.role_policy import realtime_allowed_for
+from app.modules.auth.auth_service import COOKIE_NAME, get_user_from_token, require_permission, verify_webhook_token, websocket_origin_allowed
+from app.modules.auth.permissions import Permission, can
 from app.realtime.ws_manager import manager
 from app.core.request_metrics import begin_request_metrics, finish_request_metrics
 from app.core.request_context import reset_request_id, set_request_id
 from app.integrations.storage.media_storage import MediaStorageError, check_media_storage
 from app.tenancy.middleware import TenantResolutionMiddleware
-from app.tenancy.dependencies import bind_integration_tenant
 from app.runtime import prepare, start_background, stop_background
 
 logger = logging.getLogger(__name__)
@@ -148,31 +150,37 @@ app.include_router(branding.router)
 # middleware de tenancy solo lo deja responder en TENANT_PLATFORM_HOSTS.
 app.include_router(platform.router)
 app.include_router(users.router)
-app.include_router(lead_routes.router, dependencies=[Depends(get_current_user)])
-app.include_router(chats.router, dependencies=[Depends(get_current_user)])
-app.include_router(suggestions.router, dependencies=[Depends(get_current_user)])
-app.include_router(tts.router, dependencies=[Depends(get_current_user)])
-app.include_router(settings_router.router, dependencies=[Depends(require_admin)])
-app.include_router(google_calendar.router, dependencies=[Depends(require_admin)])
-app.include_router(email_settings.router, dependencies=[Depends(require_admin)])
+app.include_router(roles.router)
+app.include_router(lead_routes.router, dependencies=[Depends(require_permission(Permission.LEADS_VIEW))])
+app.include_router(chats.router, dependencies=[Depends(require_permission(Permission.CONVERSATIONS_VIEW))])
+app.include_router(suggestions.router, dependencies=[Depends(require_permission(Permission.CONVERSATIONS_SEND))])
+app.include_router(tts.router, dependencies=[Depends(require_permission(Permission.CONVERSATIONS_SEND))])
+app.include_router(settings_router.router, dependencies=[Depends(require_permission(Permission.SETTINGS_MANAGE))])
+app.include_router(google_calendar.router, dependencies=[Depends(require_permission(Permission.SETTINGS_MANAGE))])
+app.include_router(email_settings.router, dependencies=[Depends(require_permission(Permission.SETTINGS_MANAGE))])
 # Vuelta de Google, Microsoft o Zoho tras "Conectar con…" del correo: igual
 # que la de Calendar, una URL común sin sesión; el negocio sale del state.
 app.include_router(email_settings.callback_router)
 # Vuelta de Google tras "Conectar con Google": una URL para todos los
 # negocios, sin sesión; el negocio sale del state firmado.
 app.include_router(google_calendar.callback_router)
-app.include_router(ai_assistant.router, dependencies=[Depends(require_admin)])
-app.include_router(whatsapp.router, dependencies=[Depends(require_admin)])
-app.include_router(onboarding.router, dependencies=[Depends(require_admin)])
+app.include_router(ai_assistant.router, dependencies=[Depends(require_permission(Permission.AI_CONFIGURE))])
+app.include_router(whatsapp.router, dependencies=[Depends(require_permission(Permission.SETTINGS_MANAGE))])
+# Si WhatsApp está conectado lo ve quien atiende chats: tiene que saber que sus
+# mensajes no salen. Conectarlo sigue siendo settings.manage.
+app.include_router(whatsapp.status_router, dependencies=[Depends(require_permission(Permission.CONVERSATIONS_VIEW))])
+app.include_router(onboarding.router, dependencies=[Depends(require_permission(Permission.SETTINGS_MANAGE))])
 app.include_router(tags.router)
 app.include_router(lead_services.router)
 app.include_router(lead_stages.router)
 app.include_router(template_categories.router)
 app.include_router(tasks.router)
+app.include_router(contacts.router)
 app.include_router(scheduled_messages.router)
 app.include_router(templates.router)
 app.include_router(media_library.router)
 app.include_router(internal_notes.router)
+app.include_router(calls.router)
 app.include_router(issue_reports.router)
 app.include_router(appointments.router)
 app.include_router(custom_fields.router)
@@ -183,20 +191,27 @@ app.include_router(automations.router)
 # El webhook de Meta se autentica con la firma HMAC de Meta, no con el token
 # compartido: Meta no lo manda.
 app.include_router(meta_webhook.router)
-# webhooks y media.upload los llaman los workflows de IA de n8n (autenticados
-# con su propio token, ver INBOUND_WEBHOOK_TOKEN) — no son sesiones de usuario.
-app.include_router(
-    webhooks.router,
-    dependencies=[Depends(verify_webhook_token), Depends(bind_integration_tenant)],
-)
+# webhooks y media.upload los llaman los workflows de IA de n8n — no son
+# sesiones de usuario. El token compartido (INBOUND_WEBHOOK_TOKEN) solo dice que
+# la llamada viene de n8n; el negocio lo fija el X-Tenant-Context firmado de cada
+# job (ai_job_tokens), nunca un header que elija el cliente. Antes el negocio
+# salía de X-Meta-Phone-Number-Id: con el token compartido filtrado y un
+# phone_number_id —visible en la consola de Meta— se escribía en cualquier
+# negocio (auditoría 11, S1).
+app.include_router(webhooks.router, dependencies=[Depends(verify_webhook_token)])
 app.include_router(
     media.router,
-    dependencies=[Depends(verify_webhook_token), Depends(bind_integration_tenant)],
+    dependencies=[Depends(verify_webhook_token), Depends(require_ai_job_context)],
 )
 # /media/<archivo> sí es contenido de clientes (fotos, audios, documentos) y
 # solo lo consume el navegador del vendedor. La cookie es SameSite=Lax y tanto
 # dev como producción son same-site, así que <img>/<audio>/<video> la envían.
-app.include_router(media.files_router, dependencies=[Depends(get_current_user)])
+# Cualquiera que vea chats o edite algo que adjunta archivos (plantillas,
+# biblioteca, recursos de la IA) necesita ver su vista previa.
+app.include_router(media.files_router, dependencies=[Depends(require_permission(
+    Permission.CONVERSATIONS_VIEW, Permission.TEMPLATES_MANAGE,
+    Permission.MEDIA_LIBRARY_MANAGE, Permission.AI_CONFIGURE,
+))])
 
 
 @app.get("/health", tags=["health"])
@@ -232,12 +247,16 @@ async def chats_websocket(websocket: WebSocket):
     if user is None:
         await websocket.close(code=4401)
         return
-    if not realtime_allowed_for(user.role):
+    # El socket empuja chats, avisos y el timbre de llamadas: todo trae leads.
+    if not can(user, Permission.LEADS_VIEW):
         await websocket.close(code=4403)
         return
 
-    await manager.connect(websocket, user.id)
+    # Quien no ve todos los leads recibe solo los avisos de los suyos
+    # (leads/visibility.py decide la audiencia de cada aviso).
+    await manager.connect(websocket, user.id, is_seller=not can(user, Permission.LEADS_VIEW_ALL))
     try:
+        await websocket.send_json({"type": "lead_visibility_changed"})
         await websocket.send_json({"type": "notifications_updated"})
         while True:
             raw = await websocket.receive_text()

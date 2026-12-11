@@ -13,7 +13,7 @@ export function TemplateMessagePreview({ template }: { template: TemplateMessage
         <img src={headerImageSrc} alt="" loading="lazy" className="mb-1.5 max-h-48 w-full rounded-lg object-cover" />
       )}
       {template.title && (
-        <p className="text-[13px] font-semibold text-wa-text dark:text-wa-text-dark">{template.title}</p>
+        <p className="text-[13px] font-semibold text-fg">{template.title}</p>
       )}
     </>
   )
@@ -33,7 +33,7 @@ export function TemplateMessageButtons({
   isVendedor: boolean
 }) {
   if (!template.buttons.length) return null
-  const surface = isVendedor ? 'bg-wa-out dark:bg-wa-out-dark' : 'bg-white dark:bg-wa-in-dark'
+  const surface = isVendedor ? 'bg-bubble-out' : 'bg-bubble-in'
   const base = `flex items-center justify-center gap-2 rounded-bubble px-3 py-2.5 text-[13px] font-medium shadow-sm ${surface}`
 
   return (
@@ -45,7 +45,7 @@ export function TemplateMessageButtons({
             href={button.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${base} text-sky-600 transition-colors hover:brightness-95 dark:text-wa-accent`}
+            className={`${base} text-info-fg transition-colors hover:brightness-95`}
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{button.text}</span>
@@ -54,7 +54,7 @@ export function TemplateMessageButtons({
           <p
             key={index}
             title="Botón que ve el cliente en WhatsApp"
-            className={`${base} text-sky-600 dark:text-wa-accent`}
+            className={`${base} text-info-fg`}
           >
             <CornerUpLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{button.text}</span>

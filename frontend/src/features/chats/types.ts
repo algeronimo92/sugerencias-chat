@@ -92,7 +92,12 @@ export interface AudioPayload {
 
 export interface MediaPayload {
   contentType: string
-  dataBase64: string
+  /** Viaja en binario (multipart): en base64 un video ocupaba un tercio más,
+   * se armaba entero en memoria y no había forma de mostrar el avance. */
+  file: Blob
+  /** URL local (`blob:`) para la burbuja optimista. La crea quien elige el
+   * archivo y se libera al terminar el envío (ver useOutboundMessage). */
+  previewUrl: string
   filename?: string
   /** Epígrafe opcional (el texto debajo de la imagen/video), como en WhatsApp. */
   caption?: string
@@ -102,6 +107,8 @@ export interface MediaPayload {
    * tiempo — la Cloud API de WhatsApp no tiene álbum saliente, así que esto
    * es puramente para la vista del propio CRM. */
   albumId?: string
+  /** Fracción subida (0 a 1) mientras viaja; `null` cuando terminó, bien o mal. */
+  onUploadProgress?: (fraction: number | null) => void
 }
 
 export interface SendTemplatePayload {

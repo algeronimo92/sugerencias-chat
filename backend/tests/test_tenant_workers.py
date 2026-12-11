@@ -4,7 +4,9 @@ import asyncio
 from uuid import uuid4
 
 from app.tenancy.context import TenantContext, get_current_tenant
-from app.workers.tenant_supervisor import CachedTenants, TenantLoop, run_tenant_loop, run_tick
+from app.workers.tenant_supervisor import (
+    CachedTenants, TenantLoop, TickSlots, run_tenant_loop, run_tick, worker_ticks_waiting_slot,
+)
 
 
 def _tenant(name: str) -> TenantContext:
@@ -23,6 +25,10 @@ async def _run_until(loop: TenantLoop, tenants, condition, timeout: float = 2.0)
             await task
         except asyncio.CancelledError:
             pass
+
+
+def _gauge(gauge) -> float:
+    return gauge.collect()[0].samples[0].value
 
 
 def _source(contexts):
@@ -153,3 +159,65 @@ async def test_two_tenants_never_share_context_concurrently() -> None:
     await asyncio.gather(*(run_tick(loop, context) for context in tenants))
 
     assert {item.organization_id for item in observed} == {context.organization_id for context in tenants}
+
+
+async def test_all_loops_together_never_run_more_passes_than_the_pool_allows() -> None:
+    # Auditoría 11, P2: once ciclos × ocho pasadas pedían más conexiones que
+    # las 30 del pool y las que sobraban fallaban por timeout sin avisar.
+    slots = TickSlots(3)
+    running = 0
+    peak = 0
+    finished = 0
+
+    async def tick() -> bool:
+        nonlocal running, peak, finished
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.03)
+        running -= 1
+        finished += 1
+        return False
+
+    async def forever() -> None:
+        await asyncio.Event().wait()
+
+    tenants = _source([_tenant(str(n)) for n in range(5)])
+    loops = [TenantLoop(f"loop-{n}", tick, forever, concurrency=8) for n in range(3)]
+    tasks = [asyncio.create_task(run_tenant_loop(loop, tenants, slots)) for loop in loops]
+    try:
+        async with asyncio.timeout(2.0):
+            while finished < 15:
+                await asyncio.sleep(0.01)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    assert peak == 3
+    assert _gauge(worker_ticks_waiting_slot) == 0
+
+
+def test_tick_slots_leave_the_api_its_own_connections(monkeypatch) -> None:
+    from app import runtime
+
+    monkeypatch.setattr(runtime.settings, "database_pool_size", 10)
+    monkeypatch.setattr(runtime.settings, "database_max_overflow", 20)
+
+    assert runtime.tick_slots_for_pool(api=False) == 26
+    assert runtime.tick_slots_for_pool(api=True) == 16
+
+    monkeypatch.setattr(runtime.settings, "database_pool_size", 2)
+    monkeypatch.setattr(runtime.settings, "database_max_overflow", 0)
+    assert runtime.tick_slots_for_pool(api=True) == 1
+
+
+def test_pool_gauges_read_the_live_pool(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.db import pool_metrics, session
+
+    monkeypatch.setattr(session, "_engine", SimpleNamespace(pool=SimpleNamespace(checkedout=lambda: 7)))
+    assert _gauge(pool_metrics.db_pool_checked_out) == 7
+
+    monkeypatch.setattr(session, "_engine", None)
+    assert _gauge(pool_metrics.db_pool_checked_out) == 0

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ComponentProps } from "react";
 import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
@@ -11,6 +11,7 @@ import { useMe } from '../features/auth/public/queries';
 import { asApiError } from "../shared/http/errors";
 import { extractErrorMessage } from "../shared/utils/errors";
 import { MainLayout } from "./layout";
+import { can, type Permission } from "../shared/permissions";
 import { canSeeDashboard, homePathFor } from "./navigation";
 import { AccountActionProviders, CrmProviders, DataProviders } from "./providers";
 import { RouteError } from "./RouteError";
@@ -41,9 +42,19 @@ const TasksPage = lazy(() =>
     default: module.TasksPage,
   })),
 );
+const ContactsPage = lazy(() =>
+  import("../features/contacts/page").then((module) => ({
+    default: module.ContactsPage,
+  })),
+);
 const TemplatesPage = lazy(() =>
   import("../features/templates/page").then((module) => ({
     default: module.TemplatesPage,
+  })),
+);
+const TemplateEditorPage = lazy(() =>
+  import("../features/templates/page").then((module) => ({
+    default: module.TemplateEditorPage,
   })),
 );
 const DashboardPage = lazy(() =>
@@ -71,6 +82,16 @@ const IntegrationsPage = lazy(() =>
     default: module.IntegrationsPage,
   })),
 );
+const SettingsPage = lazy(() =>
+  import("../features/platform/settings-page").then((module) => ({
+    default: module.SettingsPage,
+  })),
+);
+const AppointmentNoticesSettings = lazy(() =>
+  import("./AppointmentNoticesSettings").then((module) => ({
+    default: module.AppointmentNoticesSettings,
+  })),
+);
 const CatalogsPage = lazy(() =>
   import("./CatalogsPage").then((module) => ({
     default: module.CatalogsPage,
@@ -86,38 +107,52 @@ const NewAppointmentPage = lazy(() =>
     default: module.NewAppointmentPage,
   })),
 );
+// Confirmar una cita cambiada en el calendario: llega desde su notificación.
+const AppointmentChangePage = lazy(() =>
+  import("../features/appointments/page").then((module) => ({
+    default: module.AppointmentChangePage,
+  })),
+);
+// El panel de "Separar cita" de la agenda: se baja recién al abrirlo.
+const LeadAppointmentLauncher = lazy(() =>
+  import("../features/appointments/public/LeadAppointmentLauncher").then((module) => ({
+    default: module.LeadAppointmentLauncher,
+  })),
+);
 const IssueReportsPage = lazy(() =>
   import("../features/issue-reports/page").then((module) => ({
     default: module.IssueReportsPage,
   })),
 );
-function useRole() {
-  return useMe().data?.role;
-}
-
-/** La "bandeja" de cada rol: los chats, salvo para el analista, que vive en
- *  el dashboard. */
+/** La "bandeja" de cada quien: los chats, o el dashboard para quien no los
+ *  ve (por defecto, el analista). */
 function HomeRedirect() {
-  return <Navigate to={homePathFor(useRole())} replace />;
+  return <Navigate to={homePathFor(useMe().data)} replace />;
 }
 
-function RequireAdmin() {
+/** Deja pasar a quien tenga alguno de `anyOf`; si no, a su bandeja. Un enlace
+ *  guardado no debe dejar a nadie frente al 403 del backend. */
+function RequirePermission({ anyOf }: { anyOf: Permission[] }) {
   const layoutContext = useLayoutContext();
-  return useRole() === "admin" ? (
+  return can(useMe().data, ...anyOf) ? (
     <Outlet context={layoutContext} />
   ) : (
     <HomeRedirect />
   );
 }
 
-/** Lo que opera el CRM (chats, kanban, tareas, citas…). El analista solo mira
- *  el dashboard, y el backend le niega estas rutas (role_policy.py). */
-function RequireOperator() {
-  const layoutContext = useLayoutContext();
-  return useRole() === "analista" ? (
-    <HomeRedirect />
-  ) : (
-    <Outlet context={layoutContext} />
+/** Configuración con la sección de avisos de cita, que arma app/ porque sus
+ *  tarjetas son de una feature de capa superior a la de la página. */
+function SettingsRoute({ section }: { section?: "avisos" }) {
+  return (
+    <SettingsPage
+      section={section}
+      notices={(
+        <Suspense fallback={null}>
+          <AppointmentNoticesSettings />
+        </Suspense>
+      )}
+    />
   );
 }
 
@@ -131,21 +166,41 @@ function TasksRoute() {
   return <TasksPage onOpenChat={(id) => navigate(`/chat/${id}`)} />;
 }
 
+// Suspense propio: mientras baja el panel, la agenda sigue a la vista en vez
+// de cambiarse por el cargador de la ruta.
+function ContactAppointmentPanel(props: ComponentProps<typeof LeadAppointmentLauncher>) {
+  return (
+    <Suspense fallback={null}>
+      <LeadAppointmentLauncher {...props} />
+    </Suspense>
+  );
+}
+
+function ContactsRoute() {
+  const navigate = useNavigate();
+  return (
+    <ContactsPage
+      onOpenChat={(id) => navigate(`/chat/${id}`)}
+      AppointmentPanel={ContactAppointmentPanel}
+    />
+  );
+}
+
 function IssueReportsRoute() {
   const { openIssueReport } = useLayoutContext();
   return <IssueReportsPage onCreate={openIssueReport} />;
 }
 
 function DashboardRoute() {
-  const role = useRole();
+  const { data: me } = useMe();
   const navigate = useNavigate();
   const { chatFilters } = useLayoutContext();
   // Un enlace guardado o compartido no puede dejar al vendedor frente a un
   // error: el backend le niega el dashboard, así que vuelve a su bandeja.
-  if (!canSeeDashboard(role)) return <HomeRedirect />;
+  if (!canSeeDashboard(me)) return <HomeRedirect />;
   return (
     <DashboardPage
-      role={role}
+      viewer={me}
       onOpenTasks={() => navigate("/tasks")}
       onOpenFlows={() => navigate("/mis-flujos")}
       onOpenChat={(leadId) => navigate(`/chat/${leadId}`)}
@@ -176,8 +231,8 @@ function AuthGate() {
   }
 
   const fullScreenLoader = (
-    <div className="flex items-center justify-center h-full bg-wa-app dark:bg-wa-app-dark">
-      <Loader2 className="w-6 h-6 animate-spin text-wa-muted dark:text-wa-muted-dark" />
+    <div className="flex items-center justify-center h-full bg-canvas ">
+      <Loader2 className="w-6 h-6 animate-spin text-fg-muted " />
     </div>
   );
 
@@ -202,24 +257,57 @@ const crmRoutes = createRoutesFromElements(
   <Route element={<MainLayout />} errorElement={<RouteError />}>
     <Route errorElement={<RouteError />}>
       <Route path="dashboard" element={<DashboardRoute />} />
-      <Route element={<RequireOperator />}>
+      <Route path="reports" element={<IssueReportsRoute />} />
+      <Route element={<RequirePermission anyOf={["conversations.view"]} />}>
         <Route element={<ChatWorkspace />}>
           <Route index element={null} />
           <Route path="chat/:chatId" element={null} />
         </Route>
+      </Route>
+      <Route element={<RequirePermission anyOf={["leads.view"]} />}>
         <Route path="kanban" element={<KanbanRoute />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["tasks.use"]} />}>
         <Route path="tasks" element={<TasksRoute />} />
-        <Route path="reports" element={<IssueReportsRoute />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["contacts.view"]} />}>
+        <Route path="contacts" element={<ContactsRoute />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["automations.run"]} />}>
         <Route path="mis-flujos" element={<MyAutomationExecutionsPage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["appointments.edit"]} />}>
         <Route path="citas/nueva" element={<NewAppointmentPage />} />
-        <Route element={<RequireAdmin />}>
-          <Route path="templates" element={<TemplatesPage />} />
-          <Route path="media-library" element={<MediaLibraryPage />} />
-          <Route path="automations" element={<AutomationsPage />} />
-          <Route path="catalogs" element={<CatalogsPage />} />
-          <Route path="integraciones" element={<IntegrationsPage />} />
-          <Route path="ai-assistant" element={<AiAssistantPage />} />
-        </Route>
+        <Route path="citas/:appointmentId/cambio" element={<AppointmentChangePage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["templates.manage"]} />}>
+        <Route path="templates" element={<TemplatesPage />} />
+        <Route path="templates/nueva" element={<TemplateEditorPage />} />
+        <Route path="templates/:templateId" element={<TemplateEditorPage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["media_library.manage"]} />}>
+        <Route path="media-library" element={<MediaLibraryPage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["automations.manage"]} />}>
+        <Route path="automations" element={<AutomationsPage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["catalogs.manage"]} />}>
+        <Route path="catalogs" element={<CatalogsPage />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["settings.manage"]} />}>
+        <Route path="integraciones" element={<IntegrationsPage />} />
+      </Route>
+      {/* Avisos y recordatorios de cita: ajuste del negocio, el mismo permiso
+          que tenían cuando vivían en Integraciones. */}
+      <Route element={<RequirePermission anyOf={["settings.manage"]} />}>
+        <Route path="configuracion/avisos" element={<SettingsRoute section="avisos" />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["settings.manage", "users.manage"]} />}>
+        <Route path="configuracion" element={<SettingsRoute />} />
+        <Route path="configuracion/:section" element={<SettingsRoute />} />
+      </Route>
+      <Route element={<RequirePermission anyOf={["ai.configure"]} />}>
+        <Route path="ai-assistant" element={<AiAssistantPage />} />
       </Route>
       <Route path="*" element={<HomeRedirect />} />
     </Route>

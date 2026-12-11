@@ -1,22 +1,28 @@
-"""Los conectores externos de las citas: Google Calendar, el workflow de
-citas de n8n y el envío por WhatsApp de los avisos de cita."""
+"""Los conectores externos de las citas: Google Calendar y el envío por
+WhatsApp de los avisos de cita."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 
 import httpx
 
-from app.integrations.google_calendar import create_google_event
+from app.integrations.google_calendar import CalendarUnavailable as GoogleCalendarUnavailable
+from app.integrations.google_calendar import create_google_event, find_google_event, list_google_events
 from app.integrations.meta.channel import MetaAccountNumbers, MetaMessageSender
 from app.integrations.storage.media_storage import read_media_bytes, stat_media
-from app.integrations.n8n.client import post_form
-from app.modules.appointments.domain.appointment import SyncResult
 from app.modules.appointments.domain.calendar_event import EventContent
 from app.integrations.whatsapp.channel import SEND_FAILURES
 from app.integrations.whatsapp.channels import current_channel
-from app.modules.appointments.domain.errors import NoticeAccountUnavailable, NoticeNotSent, NoticeSenderNotLinked
+from app.modules.appointments.domain.errors import (
+    CalendarUnavailable,
+    NoticeAccountUnavailable,
+    NoticeNotSent,
+    NoticeSenderNotLinked,
+)
+from app.modules.appointments.domain.reminders import CalendarEvent
 from app.modules.auth.ports.users import emails_by_ids, list_active_sellers, staff_phones
 from app.modules.conversations.ports.template_sending import (
     ChatMessagingError,
@@ -25,47 +31,28 @@ from app.modules.conversations.ports.template_sending import (
 )
 from app.modules.platform.ports.settings_service import get_effective
 
-REQUEST_TIMEOUT_SECONDS = 60.0
-
 logger = logging.getLogger(__name__)
 
 
 class GoogleCalendar:
-    async def create_event(self, appointment: dict, content: EventContent) -> dict:
-        return await create_google_event(appointment, title=content.title, description=content.description)
+    async def create_event(self, appointment: dict, content: EventContent, *, reuse_existing: bool = False) -> dict:
+        return await create_google_event(
+            appointment, title=content.title, description=content.description, reuse_existing=reuse_existing,
+        )
 
-
-class N8nAppointmentSync:
-    """Manda la cita al webhook de citas de n8n y traduce su respuesta. El
-    workflow responde un objeto (o una lista con uno) con ``success`` y
-    ``message``; un error se explica en ``description`` o ``message``."""
-
-    async def submit(self, *, test_mode: bool, form: dict, files: dict | None) -> SyncResult:
-        setting_key = "n8n_citas_webhook_test_url" if test_mode else "n8n_citas_webhook_url"
-        webhook_url = await get_effective(setting_key)
-        if not webhook_url:
-            return SyncResult(configured=False)
+    async def find_event(self, event_id: str) -> CalendarEvent | None:
         try:
-            response = await post_form(webhook_url, form, files, REQUEST_TIMEOUT_SECONDS)
-        except httpx.HTTPError as exc:
-            return SyncResult(configured=True, error=f"No se pudo sincronizar con n8n: {exc}")
-        if response.status_code >= 400:
-            message = response.text
-            try:
-                error_payload = response.json()
-                message = error_payload.get("description") or error_payload.get("message") or message
-            except ValueError:
-                pass
-            return SyncResult(configured=True, error=message or "n8n rechazó la sincronización")
-        try:
-            payload = response.json()
-        except ValueError:
-            payload = {"success": True, "message": "Cita sincronizada"}
-        if isinstance(payload, list):
-            payload = payload[0] if payload else {"success": True, "message": "Cita sincronizada"}
-        error = (payload.get("message") or "n8n informó un error") if payload.get("success") is False else None
-        return SyncResult(configured=True, payload=payload, error=error)
+            item = await find_google_event(event_id)
+        except GoogleCalendarUnavailable as exc:
+            raise CalendarUnavailable(str(exc)) from exc
+        return None if item is None else CalendarEvent(**item)
 
+    async def upcoming_events(self, time_min: datetime, time_max: datetime) -> list[CalendarEvent] | None:
+        try:
+            items = await list_google_events(time_min, time_max)
+        except GoogleCalendarUnavailable as exc:
+            raise CalendarUnavailable(str(exc)) from exc
+        return None if items is None else [CalendarEvent(**item) for item in items]
 
 
 class WhatsAppNoticeMessenger:
@@ -168,34 +155,48 @@ class MetaNoticeSenders:
     async def unregister(self, phone_number_id: str) -> None:
         await MetaAccountNumbers().unregister(phone_number_id)
 
-    async def complete_signup(self, code: str, waba_id: str, phone_number_id: str | None) -> dict[str, str]:
+    async def complete_signup(
+        self, code: str, waba_id: str, phone_number_id: str | None, *, mode: str = "business_app",
+    ) -> dict[str, str]:
         try:
-            return await MetaAccountNumbers().complete_signup(code, waba_id, phone_number_id)
+            return await MetaAccountNumbers().complete_signup(code, waba_id, phone_number_id, mode=mode)
         except (*SEND_FAILURES, httpx.HTTPError) as exc:
             logger.warning("No se vinculó el número de avisos: %s", exc)
             raise NoticeSenderNotLinked(str(exc)) from exc
 
 
 class TeamDirectory:
-    """El responsable se guarda en la cita por nombre: el formulario ofrece
-    los nombres del equipo."""
+    """El formulario ofrece los nombres del equipo y la cita guarda el nombre
+    y, desde el 2026-12-03, el id del elegido: con solo el nombre, renombrar a
+    una vendedora la dejaba sin los avisos de sus citas (auditoría 19, M6).
+    Las citas anteriores siguen encontrando al responsable por nombre.
 
-    async def recipients(self, seller_name: str) -> list[dict]:
+    Los admins van por rol a propósito: no se decide un acceso, se elige a
+    quién avisar, y ``appointments.manage`` lo tienen también roles que el
+    negocio no quiere despertar con cada cita."""
+
+    async def recipients(self, seller_name: str, seller_user_id: int | None = None) -> list[dict]:
         wanted = seller_name.strip().casefold()
         team = await list_active_sellers()
-        ids = [
-            member["id"] for member in team
-            if member["role"] == "admin" or (wanted and member["name"].strip().casefold() == wanted)
-        ]
+
+        def is_responsible(member: dict) -> bool:
+            if seller_user_id is not None:
+                return member["id"] == seller_user_id
+            return bool(wanted) and member["name"].strip().casefold() == wanted
+
+        ids = [member["id"] for member in team if member["role"] == "admin" or is_responsible(member)]
         phones = await staff_phones(ids)
         names = {member["id"]: member["name"] for member in team}
         return [{"id": user_id, "name": names[user_id], "phone": phones.get(user_id)} for user_id in ids]
 
-    async def email_for(self, seller_name: str, fallback_user_id: int | None) -> str | None:
+    async def email_for(
+        self, seller_name: str, fallback_user_id: int | None, *, seller_user_id: int | None = None,
+    ) -> str | None:
         wanted = seller_name.strip().casefold()
         seller_id = next(
             (member["id"] for member in await list_active_sellers()
-             if wanted and member["name"].strip().casefold() == wanted),
+             if (member["id"] == seller_user_id if seller_user_id is not None
+                 else wanted and member["name"].strip().casefold() == wanted)),
             None,
         )
         user_id = seller_id if seller_id is not None else fallback_user_id

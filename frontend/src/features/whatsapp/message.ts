@@ -24,7 +24,8 @@ type LucideIcon,
 import type { JsonObject, JsonValue } from '../../shared/types';
 import { isJsonObject } from '../../shared/utils/json';
 import { META_CONTRACT } from "./domain/metaContract";
-import type { MessageAnalysis, MessageType } from './types'
+import type { Message, MessageAnalysis, MessageType } from './types'
+import { APP_LOCALE, formatClockTime } from "../../shared/utils/datetime";
 
 /** Tipo literal de Meta (`messages[].type`). Un tipo que el contrato todavía
  * no conoce llega igual, con su nombre, y se muestra con un renderer genérico. */
@@ -61,6 +62,7 @@ const INTERACTIVE_META: Record<string, KindMeta> = {
   button_reply: { icon: CornerUpLeft, label: "Respuesta" },
   list_reply: { icon: CornerUpLeft, label: "Selección" },
   nfm_reply: { icon: Workflow, label: "Formulario" },
+  call_permission_reply: { icon: PhoneCall, label: "Permiso de llamada" },
   button: { icon: MousePointerClick, label: "Botones" },
   list: { icon: List, label: "Lista" },
   product: { icon: ShoppingBag, label: "Producto" },
@@ -68,6 +70,7 @@ const INTERACTIVE_META: Record<string, KindMeta> = {
   catalog_message: { icon: LayoutGrid, label: "Catálogo" },
   flow: { icon: Workflow, label: "Formulario" },
   call_permission_request: { icon: PhoneCall, label: "Permiso de llamada" },
+  voice_call: { icon: PhoneCall, label: "Botón Llámanos" },
 };
 
 function unknownKindMeta(kind: string, subtype: string | null): KindMeta {
@@ -195,6 +198,8 @@ function interactiveTemplate(interactive: JsonObject): TemplateMessage | null {
     buttons = cta ? [{ text: cta, url: null }] : [];
   } else if (subtype === "catalog_message") {
     buttons = [{ text: "Ver catálogo", url: null }];
+  } else if (subtype === "voice_call") {
+    buttons = [{ text: asString(asObject(action.parameters).display_text) || "Llamar ahora", url: null }];
   } else if (subtype === "call_permission_request") {
     buttons = [{ text: "Permitir llamadas", url: null }];
   }
@@ -301,6 +306,13 @@ export function messageAdReferral(parsed: Pick<ParsedContent, "meta" | "payload"
   };
 }
 
+/** Meta contó la conversación como de anuncio (`referral_conversion`) pero
+ * el mensaje llegó sin `referral`: el backend lo marca en
+ * `payload.ad_referral_missing`. Se sabe que vino de un anuncio, no de cuál. */
+export function messageFromUnidentifiedAd(parsed: Pick<ParsedContent, "meta" | "payload">): boolean {
+  return parsed.payload?.ad_referral_missing === true && messageAdReferral(parsed) === null;
+}
+
 /** Un contacto compartido, ya desarmado para pintarlo y para poder abrirle
  * (o crearle) su lead. */
 export interface SharedContact {
@@ -388,7 +400,7 @@ export function messageOrder(meta: JsonObject): MetaOrder {
 }
 
 export function formatMoney(amount: number, currency: string): string {
-  const value = amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const value = amount.toLocaleString(APP_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return currency ? `${currency} ${value}` : value;
 }
 
@@ -541,10 +553,25 @@ export function messageUnsupported(meta: JsonObject): UnsupportedMessage {
   };
 }
 
+// Varias fotos mandadas juntas: Meta entrega cada foto como su propio
+// mensaje y además este aviso sin contenido (131051), con o sin coexistencia.
+// Espejo de ALBUM_TYPE en backend/app/integrations/meta/text.py.
+const ALBUM_TYPE = "album";
+
+/** El aviso de álbum no trae nada que mostrar: las fotos ya están en el hilo.
+ * Mostrarlo decía "míralo en el celular" y partía el álbum en dos. */
+export function isAlbumNotice(message: Pick<Message, "message_type" | "provider_payload">): boolean {
+  return (
+    message.message_type === "unsupported" &&
+    asString(asObject(asObject(message.provider_payload as JsonValue | undefined).unsupported).type) === ALBUM_TYPE
+  );
+}
+
 // Texto de la lista de chats y de las citas: "No soportado" a secas hace
 // pensar en un envío fallido o en un cliente que no escribió nada.
 function unsupportedText(unsupported: UnsupportedMessage): string {
-  const { typeLabel, fromPhone, unavailable } = unsupported;
+  const { type, typeLabel, fromPhone, unavailable } = unsupported;
+  if (type === ALBUM_TYPE) return "Varias fotos";
   if (fromPhone) return typeLabel ? `Mensaje ${typeLabel} enviado desde el celular` : "Mensaje enviado desde el celular";
   if (unavailable) return "Mensaje no disponible en el CRM: revísalo en el celular";
   return typeLabel ? `Mensaje ${typeLabel} que WhatsApp no comparte con el CRM` : "";
@@ -563,6 +590,37 @@ export function metaErrors(source: JsonObject | null | undefined): MetaError[] {
     title: asString(error.title) || asString(error.message),
     details: asString(asObject(error.error_data).details) || asString(error.details),
   }));
+}
+
+// Meta rechaza con 130497 todo mensaje a un cliente de un país que la cuenta
+// no puede alcanzar: a Brasil e Indonesia solo les escribe una empresa
+// registrada allá. Lo que el cliente manda sí entra, así que el chat parece
+// vivo; en noviembre de 2026 una vendedora le escribió nueve veces en vano a
+// un lead de São Paulo. Espejo de ``domain/delivery.py`` del backend.
+export const COUNTRY_RESTRICTED_ERROR_CODE = "130497";
+
+export const COUNTRY_RESTRICTED_REASON = "WhatsApp no permite escribir a números del país de este cliente";
+
+export function isCountryRestricted(statusPayload: JsonObject | null | undefined): boolean {
+  return metaErrors(statusPayload).some((error) => error.code === COUNTRY_RESTRICTED_ERROR_CODE);
+}
+
+interface OutboundAck {
+  sender: string;
+  meta_status?: string | null;
+  status_payload?: JsonObject | null;
+}
+
+/** Si al cliente del hilo no le llega nada por su país. Decide el último
+ * acuse de Meta a un mensaje nuestro: si Meta levanta la restricción, el
+ * siguiente que llegue lo desmiente y el aviso se va solo. */
+export function recipientCountryBlocked(messages: readonly OutboundAck[]): boolean {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.sender !== "vendedor" || !message.meta_status) continue;
+    return message.meta_status === "failed" && isCountryRestricted(message.status_payload);
+  }
+  return false;
 }
 
 export interface QuotePreview {
@@ -668,8 +726,7 @@ export function splitOnMatch(
 
 export function formatMessageTime(sentAt: string | null): string {
   if (!sentAt) return "";
-  const d = new Date(sentAt);
-  return d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  return formatClockTime(sentAt);
 }
 
 export function formatDayLabel(sentAt: string): string {
@@ -679,7 +736,7 @@ export function formatDayLabel(sentAt: string): string {
   yesterday.setDate(yesterday.getDate() - 1);
   if (date.toDateString() === today.toDateString()) return "Hoy";
   if (date.toDateString() === yesterday.toDateString()) return "Ayer";
-  return date.toLocaleDateString("es-AR", {
+  return date.toLocaleDateString(APP_LOCALE, {
     day: "numeric",
     month: "long",
     year: date.getFullYear() !== today.getFullYear() ? "numeric" : undefined,

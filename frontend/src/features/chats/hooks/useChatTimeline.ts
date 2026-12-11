@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import type { MediaLightboxItem } from '../../../shared/ui/MediaLightbox'
 import { useAutomationExecutions } from '../../automations/public/queries'
+import { useChatCalls, type Call } from '../../calls/public/CallCard'
 import type { AutomationExecution } from '../../automations/types'
 import { useLeadActivity } from '../../leads/public/useLeadMeta'
 import type { InternalNote } from '../types'
 import type { LeadActivity } from '../../leads/types'
 import type { Message } from '../../whatsapp/types'
-import { groupByDay, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
+import { groupByDay, isAlbumNotice, parseContent, resolveMediaUrl } from '../../whatsapp/public/message'
 import type { FlowNamesByExecution } from '../domain/messageOrigin'
 import { messageMediaFilename } from '../utils/messageMedia'
 import { useInternalNotes } from './useInternalNotes'
@@ -20,9 +21,10 @@ const TIMELINE_ACTIVITY_TYPES: ReadonlySet<string> = new Set(['stage_changed'])
 /** Qué ejecuciones de flujo se ven como evento del hilo: las que alguien
  *  lanzó a propósito sobre este lead (a mano o desde otro flujo). Las de
  *  sistema (bienvenida, seguimiento) ya se explican por sus mensajes, y una
- *  omitida no hizo nada que valga la pena contar. */
+ *  que no aplicó no hizo nada que valga la pena contar. Las canceladas siguen
+ *  fuera, como cuando se guardaban junto a las omitidas. */
 function isFlowEvent(execution: AutomationExecution): boolean {
-  return execution.start_source !== 'system' && execution.status !== 'skipped'
+  return execution.start_source !== 'system' && execution.status !== 'skipped' && execution.status !== 'cancelled'
 }
 
 /** Todo lo que puede aparecer en el hilo. */
@@ -31,6 +33,7 @@ export type TimelineItem =
   | { kind: 'note'; key: string; sentAt: string; note: InternalNote }
   | { kind: 'activity'; key: string; sentAt: string; activity: LeadActivity }
   | { kind: 'flow'; key: string; sentAt: string; execution: AutomationExecution }
+  | { kind: 'call'; key: string; sentAt: string; call: Call }
 
 /** Cuántos mensajes enviados se ofrecen para reenviar o guardar como plantilla. */
 const SENT_HISTORY_LIMIT = 10
@@ -55,13 +58,18 @@ export function useChatTimeline(chatId: string, highlightMessageId: number | nul
   // Las páginas llegan desde la más reciente hacia atrás. Se invierte el
   // orden de páginas, pero se conserva el orden ascendente dentro de cada
   // página, para renderizar el historial de viejo a nuevo.
+  // Sin el aviso de álbum de Meta: sus fotos llegan aparte y, en medio de
+  // ellas, el aviso partía la grilla y pedía mirar el celular.
   const messages = useMemo(
-    () => [...(messagePages?.pages ?? [])].reverse().flatMap((page) => page.items),
+    () => [...(messagePages?.pages ?? [])].reverse()
+      .flatMap((page) => page.items)
+      .filter((message) => !isAlbumNotice(message)),
     [messagePages],
   )
 
   const { data: notes = [] } = useInternalNotes(chatId)
   const { data: leadActivity = [] } = useLeadActivity(chatId)
+  const { data: calls = [] } = useChatCalls(chatId)
   // Misma clave de caché que el panel de automatizaciones del chat: una sola
   // consulta alimenta el panel (activas), los eventos del hilo y el nombre
   // del flujo en las burbujas que mandó.
@@ -107,6 +115,13 @@ export function useChatTimeline(chatId: string, highlightMessageId: number | nul
         sentAt: execution.created_at,
         execution,
       })),
+    // Llamadas de WhatsApp, en el momento en que sonaron.
+    ...calls.map(call => ({
+      kind: 'call' as const,
+      key: `call-${call.id}`,
+      sentAt: call.ringing_at,
+      call,
+    })),
   ].sort((a, b) => {
     const aTime = a.sentAt ? new Date(a.sentAt).getTime() : Number.MAX_SAFE_INTEGER
     const bTime = b.sentAt ? new Date(b.sentAt).getTime() : Number.MAX_SAFE_INTEGER
@@ -118,7 +133,7 @@ export function useChatTimeline(chatId: string, highlightMessageId: number | nul
       return a.message.id - b.message.id
     }
     return a.key.localeCompare(b.key)
-  }), [messages, notes, leadActivity, executions])
+  }), [messages, notes, leadActivity, executions, calls])
 
   // Una sección por día: es lo que permite fijar el chip de fecha arriba
   // mientras se navega ese día y que el del día siguiente lo empuje al llegar.

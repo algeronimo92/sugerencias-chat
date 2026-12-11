@@ -15,6 +15,9 @@ export interface AutomationConditions {
   tag_id?: number | null
   require_open_window?: boolean
   business_hours_only?: boolean
+  /** No decide si el flujo empieza sino cuándo se corta: al escribir alguien
+   *  del equipo, lo que el sistema tenía pendiente con ese cliente se cancela. */
+  stop_when_team_replies?: boolean
   cooldown_minutes?: number | null
 }
 
@@ -152,6 +155,14 @@ export interface QuestionButton {
   label: string
 }
 
+/** «Seguir según el botón que toque» de un paso Enviar plantilla: los botones
+ *  de respuesta rápida de la plantilla (`btn_1..btn_n`, las salidas del paso
+ *  junto con «Otra respuesta» y «Sin respuesta») y cuánto se espera. */
+export interface TemplateReply {
+  buttons: QuestionButton[]
+  timeout_seconds: number
+}
+
 /** Salida de un bloque Round robin. El id es posicional (`out_1..out_n`) y es
  *  el handle con el que el lienzo dibuja su conexión. */
 export interface RoundRobinOutput {
@@ -185,7 +196,7 @@ export type AutomationFlowNode =
       condition_type?: AutomationFlowConditionType
       value?: string | number | boolean | null
     }>
-  | BaseAutomationFlowNode<typeof FlowNodeType.Action, { action: AutomationAction }>
+  | BaseAutomationFlowNode<typeof FlowNodeType.Action, { action: AutomationAction; reply?: TemplateReply }>
   | BaseAutomationFlowNode<typeof FlowNodeType.InvokeFlow, { flow_rule_id: number | null }>
   | BaseAutomationFlowNode<typeof FlowNodeType.Wait, { seconds: number }>
   | BaseAutomationFlowNode<typeof FlowNodeType.WaitAny, { conditions: WaitAnyCondition[] }>
@@ -217,17 +228,13 @@ export type ContractAutomationRule = Delivered<ApiSchemas['AutomationRuleItem']>
  * abierto refinado en la frontera (`toAutomationRule`): la configuración, las
  * condiciones, las acciones y el flujo son JSON que valida el dominio del
  * backend.
- *
- * `visible_to_sellers` solo aplica a flujos visuales con trigger manual: si es
- * true aparece en "Iniciar flujo" del chat (el admin siempre puede).
  */
 export type AutomationRule = Omit<
   ContractAutomationRule,
-  'trigger_config' | 'conditions' | 'actions' | 'flow_definition' | 'published_flow_definition'
+  'trigger_config' | 'conditions' | 'flow_definition' | 'published_flow_definition'
 > & {
   trigger_config: { minutes?: number }
   conditions: AutomationConditions
-  actions: AutomationAction[]
   flow_definition: AutomationFlowDefinition | Record<string, never>
   published_flow_definition: AutomationFlowDefinition | null
 }
@@ -236,8 +243,8 @@ export type AutomationExecutionStartSource = 'system' | 'manual' | 'flow'
 
 export interface AutomationActionResult {
   position?: number
-  /** En una regla simple es el tipo de acción; en un flujo visual, el tipo de
-   *  nodo (`wait`, `wait_any`, `question`, `condition`, `end`…). */
+  /** El tipo de acción en un bloque Acción; en los demás, el tipo de nodo
+   *  (`wait`, `wait_any`, `question`, `condition`, `end`…). */
   type?: AutomationActionType | FlowNodeTypeValue
   status?: string
   error?: string
@@ -249,9 +256,24 @@ export interface AutomationActionResult {
   seconds?: number
   /** Salida por la que resolvió un bloque Pausa/Pregunta. */
   branch?: string
+  /** El texto del botón por el que siguió un Enviar plantilla. */
+  branch_label?: string
   conditions?: WaitAnyCondition[]
   message_ids?: number[]
+  /** Lo que hizo un paso que no manda mensajes: a qué etapa movió, a quién
+   *  asignó o avisó, qué etiqueta tocó, qué tarea creó. */
+  stage?: string
+  user_id?: number | null
+  tag_id?: number
+  task_id?: number
+  service?: string | null
+  /** Explicación del propio motor cuando un paso se omitió. */
+  detail?: string
+  reason?: string
 }
+
+/** Un mensaje que mandó una ejecución y lo último que se supo de él. */
+export type ExecutionMessage = Delivered<ApiSchemas['AutomationExecutionMessageItem']>
 
 /** Una ejecución tal como la entrega el backend (contrato `AutomationExecutionItem`). */
 export type ContractAutomationExecution = Delivered<ApiSchemas['AutomationExecutionItem']>
@@ -281,16 +303,11 @@ export type AutomationExecution = Omit<ContractAutomationExecution, 'action_resu
   }
 }
 
+/** Lo único que se edita de un flujo fuera del constructor. */
 export interface AutomationRuleInput {
   name: string
-  trigger_type: AutomationTrigger
-  trigger_config: { minutes?: number }
-  conditions: AutomationConditions
-  actions: AutomationAction[]
-  delay_minutes: number
   max_executions_per_hour: number | null
   is_active: boolean
-  visible_to_sellers: boolean
 }
 
 export interface AutomationExecutionFilters {
@@ -301,6 +318,12 @@ export interface AutomationExecutionFilters {
   chatId?: string
   status?: AutomationExecutionStatusValue
   excludeSkipped?: boolean
+  /** Por la entrega de sus mensajes: `ok` (salieron, o no mandó ninguno),
+   *  `pending` (en cola) o `failed` (alguno no se entregó). */
+  delivery?: 'ok' | 'pending' | 'failed'
+  /** Cuántas trae la lista (por defecto EXECUTIONS_PAGE_LIMIT). «Cargar más»
+   *  del historial lo sube de a una página. El total no lo usa. */
+  limit?: number
   /** true = solo ejecuciones no terminales (scheduled/running/paused), false
    *  = solo terminales (completed/failed/skipped). Se ignora en el backend
    *  si `status` también viene informado. */

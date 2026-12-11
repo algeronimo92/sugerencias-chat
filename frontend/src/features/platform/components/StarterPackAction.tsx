@@ -24,7 +24,7 @@ export function StarterPackAction({ organizacion }: { organizacion: Organization
         <button
           type="button"
           disabled={aplicar.isPending}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-wa-border px-3 text-sm font-semibold text-wa-muted transition hover:bg-wa-hover hover:text-wa-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary disabled:cursor-wait disabled:opacity-50 dark:border-wa-border-dark dark:text-wa-muted-dark dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark"
+          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-muted transition hover:bg-subtle hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50 dark:hover:bg-surface-raised "
         >
           {aplicar.isPending
             ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -33,12 +33,12 @@ export function StarterPackAction({ organizacion }: { organizacion: Organization
         </button>
       </ConfirmDialog>
       {aplicar.isSuccess && (
-        <p role="status" className="max-w-xs text-right text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p role="status" className="max-w-xs text-right text-xs text-fg-muted ">
           {describeStarterPackResult(aplicar.data)}
         </p>
       )}
       {aplicar.isError && (
-        <p role="alert" className="max-w-xs text-right text-xs font-medium text-red-600 dark:text-red-300">
+        <p role="alert" className="max-w-xs text-right text-xs font-medium text-danger-fg">
           {extractErrorMessage(aplicar.error)}
         </p>
       )}

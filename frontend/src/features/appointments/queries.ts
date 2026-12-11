@@ -1,8 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../shared/queryClient'
-import { copyNoticeTemplates, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, fetchCalendarEventTemplate, fetchErpAppointmentsConfig, fetchNotice, fetchNoticeSender, linkNoticeSender, saveCalendarEventTemplate, saveErpAppointmentsConfig, saveNotice, saveNoticeSender, syncAppointmentCalendar, syncAppointmentErp, testErpAppointments } from './api'
+import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, retryReminder, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar, fetchErpAppointmentsConfig, saveErpAppointmentsConfig, syncAppointmentErp, testErpAppointments } from './api'
 import { appointmentKeys } from './keys'
-import type { NoticeAudience, NoticeUpdate } from './types'
+import type { NoticeAudience, NoticeUpdate, ReminderStatusFilter, ReminderUpdate } from './types'
 import { leadKeys } from '../leads/public/keys'
 
 export type { AppointmentAttachmentInput } from './types'
@@ -12,6 +12,8 @@ export type { CreateAppointmentInput } from './types'
 export type { AppointmentResult } from './types'
 
 export type { AppointmentListItem } from './types'
+
+export type { AppointmentDetail } from './types'
 
 export function useAppointments() {
   return useQuery({
@@ -39,9 +41,31 @@ export function useCreateAppointment() {
   })
 }
 
+export function useAppointment(appointmentId: number) {
+  return useQuery({
+    queryKey: appointmentKeys.detail(appointmentId),
+    queryFn: () => fetchAppointment(appointmentId),
+    enabled: Number.isFinite(appointmentId) && appointmentId > 0,
+  })
+}
+
+export function useConfirmAppointmentCalendarChange() {
+  return useMutation({
+    mutationFn: ({ id, tratamiento }: { id: number; tratamiento: string }) => confirmAppointmentCalendarChange(id, tratamiento),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
+  })
+}
+
 export function useSyncAppointmentCalendar() {
   return useMutation({
     mutationFn: syncAppointmentCalendar,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
+  })
+}
+
+export function useRetryAppointmentNotices() {
+  return useMutation({
+    mutationFn: retryAppointmentNotices,
     onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
   })
 }
@@ -150,5 +174,39 @@ export function useCopyNoticeTemplates() {
   return useMutation({
     mutationFn: copyNoticeTemplates,
     onSuccess: (sender) => queryClient.setQueryData(appointmentKeys.noticeSender, sender),
+  })
+}
+
+export function useReminders() {
+  return useQuery({ queryKey: appointmentKeys.reminders, queryFn: fetchReminders })
+}
+
+/** Una página del historial de recordatorios; se pide solo con el modal abierto. */
+export function useReminderHistory(page: number, pageSize: number, status: ReminderStatusFilter = null) {
+  return useQuery({
+    queryKey: appointmentKeys.reminderHistory(page, pageSize, status),
+    queryFn: () => fetchReminderHistory(page, pageSize, status),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Vuelve a mandar un recordatorio fallido; el historial se relee entero
+ *  porque el reintentado cambia de estado y puede salir del filtro. */
+export function useRetryReminder() {
+  return useMutation({
+    mutationFn: retryReminder,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.reminderHistoryAll }),
+  })
+}
+
+export function useSaveReminders() {
+  return useMutation({
+    mutationFn: (values: ReminderUpdate) => saveReminders(values),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(appointmentKeys.reminders, settings)
+      // Una plantilla nueva en un recordatorio también hay que copiarla a la
+      // cuenta propia del número de avisos.
+      void queryClient.invalidateQueries({ queryKey: appointmentKeys.noticeSender })
+    },
   })
 }

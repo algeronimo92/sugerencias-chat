@@ -29,13 +29,13 @@ from app.modules.appointments.infrastructure.erp import (
 from app.modules.appointments.infrastructure.integrations import (
     MetaNoticeSenders,
     GoogleCalendar,
-    N8nAppointmentSync,
     TeamDirectory,
     WhatsAppNoticeMessenger,
 )
 from app.modules.appointments.infrastructure.repository import (
     SqlAppointmentLeads,
     SqlAppointmentNotices,
+    SqlAppointmentReminders,
     SqlAppointmentRepository,
 )
 from app.modules.automations.application.ports import AutomationPorts, provide_automation_ports
@@ -46,6 +46,8 @@ from app.modules.automations.infrastructure.sql_scheduling import SqlSchedulingS
 from app.modules.conversations.application.ports import ConversationPorts, provide_conversation_ports
 from app.modules.conversations.chat_queries import get_customer_service_window
 from app.modules.conversations.infrastructure.meta_contract import MetaMessageContract
+from app.modules.auth.ports.users import list_call_agents
+from app.modules.conversations.infrastructure.sql_calls import SqlCallStore
 from app.modules.conversations.infrastructure.sql_inbox import SqlInboxState
 from app.modules.conversations.infrastructure.sql_messages import SqlMessageStore
 from app.modules.conversations.infrastructure.sql_outbox import SqlOutboxStore
@@ -67,6 +69,7 @@ SUBSCRIBER_MODULES: tuple[str, ...] = (
     "app.modules.automations.subscribers",
     "app.modules.ai.subscribers",
     "app.modules.tasks.subscribers",
+    "app.modules.contacts.subscribers",
     "app.modules.appointments.subscribers",
     "app.modules.notifications.subscribers",
 )
@@ -115,6 +118,8 @@ def register_adapters() -> None:
         contract=MetaMessageContract(),
         service_window=get_customer_service_window,
         channel=current_channel,
+        calls=SqlCallStore(),
+        call_agents=list_call_agents,
     ))
     # Por negocio: n8n (por defecto) o el copiloto nativo con sus propias claves.
     provide_ai_provider(RoutingAiProvider(N8nAiProvider(), NativeAiProvider()))
@@ -127,12 +132,12 @@ def register_adapters() -> None:
     provide_appointment_ports(AppointmentPorts(
         repository=SqlAppointmentRepository(),
         calendar=GoogleCalendar(),
-        sync=N8nAppointmentSync(),
         leads=SqlAppointmentLeads(),
         messenger=WhatsAppNoticeMessenger(),
         staff=TeamDirectory(),
         notices=SqlAppointmentNotices(),
         senders=MetaNoticeSenders(),
+        reminders=SqlAppointmentReminders(),
         erp=ErpAppointmentsGateway(),
         catalog=CatalogPackages(),
         receipts=MediaReceiptStore(),

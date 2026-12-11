@@ -51,7 +51,7 @@ def world(monkeypatch, in_memory_appointments):
 async def test_a_phone_nobody_has_gets_its_own_lead(world):
     result = await appointments.post_appointment(_body(), SELLER)
 
-    assert world.leads.created == [{"phone": "51980000275", "name": "Lucía Torres", "actor_user_id": SELLER.id}]
+    assert world.leads.created == [{"phone": "51980000275", "name": "Lucía Torres", "actor_user_id": SELLER.id, "seller_name": "Antonella"}]
     assert result["appointment"]["lead_id"] == "lead-nuevo-1"
     # El lead nuevo se entera de la cita como si se hubiera agendado desde su
     # ficha: próxima cita, actividad, nota y etapa.
@@ -75,8 +75,8 @@ async def test_a_phoneless_lead_that_wrote_the_number_is_used_instead(world):
 
     assert world.leads.created == []
     assert result["appointment"]["lead_id"] == "lead-con-bsuid"
-    # Igual que cuando se encuentra por teléfono: el lead no se toca.
-    assert world.leads.registered == []
+    # Igual que cuando se encuentra por teléfono: el lead se entera de la cita.
+    assert [item["lead_id"] for item in world.leads.registered] == ["lead-con-bsuid"]
 
 
 async def test_two_phoneless_candidates_link_nothing_and_create_nothing(world):

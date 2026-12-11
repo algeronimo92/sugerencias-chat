@@ -14,6 +14,7 @@ from app.modules.appointments.domain.notice import (
     InvalidNotice,
     NoticeConfig,
     parameter_values,
+    readable_name,
 )
 from app.modules.appointments.infrastructure.integrations import TeamDirectory
 from app.modules.appointments.infrastructure import integrations
@@ -78,6 +79,19 @@ def test_an_empty_optional_field_goes_as_a_dash():
     # Meta rechaza una variable vacía: un DNI o un detalle sin llenar no
     # puede frenar el aviso de la venta.
     assert parameter_values(APPOINTMENT, ("dni", "detalle", "custom.sede")) == ["-", "-", "Miraflores"]
+
+
+def test_a_name_without_letters_does_not_greet_the_patient():
+    # Perfiles de WhatsApp como "." o un emoji: el recordatorio salía "Hola .".
+    greeting = ("Hola {nombre_completo}", "Hola {lead.nombre}")
+    lead = {"nombre": "Rosa"}
+    assert parameter_values({**APPOINTMENT, "nombre_completo": "."}, greeting, lead) == ["Hola Rosa", "Hola Rosa"]
+    assert parameter_values(APPOINTMENT, greeting, {"nombre": "\u270c\ufe0f"}) == [
+        f"Hola {APPOINTMENT['nombre_completo']}", f"Hola {APPOINTMENT['nombre_completo']}",
+    ]
+    assert parameter_values({**APPOINTMENT, "nombre_completo": "."}, ("{nombre_completo}",), {"nombre": " "}) == ["-"]
+    assert readable_name("1\ufe0f\u20e3") == ""
+    assert readable_name("  Ana  ") == "Ana"
 
 
 def test_unreadable_settings_count_as_not_configured():
@@ -493,6 +507,82 @@ async def test_a_failed_send_from_the_notice_number_is_recorded(stored, in_memor
     assert (row["status"], row["reason"]) == ("failed", "Meta rechazó el número")
 
 
+async def test_failed_notices_can_be_sent_again(stored, in_memory_appointments):
+    # Pasó con el número de avisos desconectado: todos los avisos del día
+    # fallaron y había que mandarlos sin volver a cargar las citas.
+    await notice.save_settings(Audience.CLIENT, enabled=True, template_id=7, parameters=CLIENT_FIELDS, user_id=1)
+    await notice.save_settings(Audience.STAFF, enabled=True, template_id=12, parameters=STAFF_FIELDS, user_id=1)
+    await notice.save_sender("AVISOS_ID", 1)
+    world = in_memory_appointments
+    world.staff.team = [
+        {"id": 1, "name": "Admin", "phone": "51900000001"},
+        {"id": 5, "name": "Grecia", "phone": "51900000002"},
+        {"id": 6, "name": "Sin número", "phone": None},
+    ]
+    world.messenger.error = RuntimeError("Object with ID 'AVISOS_ID' does not exist")
+    world.messenger.failing_phones = {"51900000001", "51900000002"}
+    appointment_id = await _appointment(world)
+    await notice.send_client_notice(appointment_id)
+    await notice.send_staff_notice(appointment_id)
+    assert [row["status"] for row in world.notices.rows] == ["failed", "failed", "failed", "skipped"]
+
+    world.messenger.error = None
+    # Grecia corrigió su número en Usuarios después del fallo.
+    world.staff.team[1] = {"id": 5, "name": "Grecia", "phone": "51900000009"}
+
+    assert await notice.retry_failed_notices(appointment_id) == {"retried": 3, "sent": 3}
+
+    # Cada reintento reemplaza al fallido: el sin número no se toca.
+    rows = [(row["id"], row["recipient_name"], row["status"]) for row in world.notices.rows]
+    assert rows == [(1, "AYME", "sent"), (2, "Admin", "sent"), (3, "Grecia", "sent"), (4, "Sin número", "skipped")]
+    assert world.messenger.from_sender[0]["sender"] == "AVISOS_ID"
+    assert [item["phone"] for item in world.messenger.to_phones] == ["51900000001", "51900000009"]
+    # Sin nada fallido no se manda nada más.
+    assert await notice.retry_failed_notices(appointment_id) == {"retried": 0, "sent": 0}
+
+
+async def test_a_retry_through_the_crm_chat_is_a_new_send(stored, in_memory_appointments):
+    # El outbox descarta lo que ya tiene con la misma clave: el reintento
+    # necesita una propia.
+    await notice.save_settings(Audience.CLIENT, enabled=True, template_id=7, parameters=CLIENT_FIELDS, user_id=1)
+    world = in_memory_appointments
+    world.messenger.error = NoticeNotSent("Meta no respondió")
+    appointment_id = await _appointment(world)
+    await notice.send_client_notice(appointment_id)
+
+    world.messenger.error = None
+    assert await notice.retry_failed_notices(appointment_id) == {"retried": 1, "sent": 1}
+
+    [sent] = world.messenger.sent
+    assert sent["dedupe_key"].startswith(f"appointment-client-notice:{appointment_id}:retry:1:")
+    [row] = world.notices.rows
+    assert (row["status"], row["wsp_message_id"]) == ("sent", 9001)
+
+
+async def test_a_retry_with_a_stale_template_stays_failed(stored, in_memory_appointments):
+    await notice.save_settings(Audience.STAFF, enabled=True, template_id=12, parameters=STAFF_FIELDS, user_id=1)
+    world = in_memory_appointments
+    world.staff.team = [{"id": 1, "name": "Admin", "phone": "51900000001"}]
+    world.messenger.error = NoticeNotSent("Meta rechazó")
+    world.messenger.failing_phones = {"51900000001"}
+    appointment_id = await _appointment(world)
+    await notice.send_staff_notice(appointment_id)
+    notice.list_templates.return_value = [APPROVED]
+
+    assert await notice.retry_failed_notices(appointment_id) == {"retried": 1, "sent": 0}
+    [row] = world.notices.rows
+    assert (row["status"], row["reason"]) == ("failed", notice._STALE_TEMPLATE)
+
+
+async def test_a_test_appointment_has_nothing_to_retry(stored, in_memory_appointments):
+    from app.modules.appointments.domain.errors import AppointmentNotFound
+
+    appointment_id = await _appointment(in_memory_appointments, test_mode=True)
+
+    with pytest.raises(AppointmentNotFound):
+        await notice.retry_failed_notices(appointment_id)
+
+
 async def test_with_a_notice_number_the_team_can_use_a_template_with_image(stored, in_memory_appointments):
     # Desde el número del CRM la imagen del encabezado la sube el outbox de
     # los chats, que no interviene en el aviso al equipo; desde el número de
@@ -598,11 +688,36 @@ async def test_linking_a_number_with_meta_makes_it_the_notice_number(stored, in_
     result = await notice.link_sender("CODE", "WABA_ID", None, 1)
 
     assert in_memory_appointments.senders.signups == [
-        {"code": "CODE", "waba_id": "WABA_ID", "phone_number_id": None},
+        {"code": "CODE", "waba_id": "WABA_ID", "phone_number_id": None, "mode": "business_app"},
     ]
     assert result["phone_number_id"] == "AVISOS_ID"
     assert stored[notice.SENDER_KEY] == "AVISOS_ID"
     assert in_memory_appointments.senders.registered == ["AVISOS_ID"]
+
+
+async def test_a_notice_number_left_only_in_the_api_says_so_to_meta(stored, in_memory_appointments):
+    await notice.link_sender("CODE", "WABA_ID", "AVISOS_ID", 1, mode="cloud_api")
+
+    assert in_memory_appointments.senders.signups[0]["mode"] == "cloud_api"
+
+
+async def test_a_notice_number_left_only_in_the_api_is_registered_with_its_own_pin(monkeypatch):
+    meta_client, calls, saved = _graph(monkeypatch, ["CRM_ID", "AVISOS_ID"])
+
+    await meta_client.complete_notice_number_signup("CODE", "WABA_ID", "AVISOS_ID", "cloud_api")
+
+    assert ("POST", meta_client._graph_url("AVISOS_ID/register")) in calls
+    # El PIN del número de avisos no pisa el del número de los chats.
+    assert [list(values) for values in saved] == [[meta_client.NOTICE_PIN_KEY]]
+
+
+async def test_a_notice_number_from_the_phone_app_is_not_registered_again(monkeypatch):
+    meta_client, calls, saved = _graph(monkeypatch, ["CRM_ID", "AVISOS_ID"])
+
+    await meta_client.complete_notice_number_signup("CODE", "WABA_ID")
+
+    assert not any(url.endswith("/register") for _method, url in calls)
+    assert saved == []
 
 
 async def test_a_failed_link_changes_nothing(stored, in_memory_appointments):
@@ -705,6 +820,102 @@ async def test_relinking_the_crm_with_two_numbers_skips_the_notice_number(monkey
     await meta_client.complete_embedded_signup("CODE", "WABA_ID")
 
     assert saved[0]["meta_phone_number_id"] == "CRM_ID"
+
+
+NOTICE_NUMBER = "appointment_notice_phone_number_id"
+
+
+def _relink_world(monkeypatch, *, stored: dict[str, str], unreachable: set[str] = frozenset(), fail: set[str] = frozenset()):
+    """Reconexión del CRM con un negocio en curso: lo guardado antes, los
+    números que el token nuevo ya no ve y lo que se dio de baja en el ruteo."""
+    from app.integrations.meta import client as meta_client
+    from app.tenancy import provisioning
+    from app.tenancy.context import TenantContext
+    from uuid import uuid4
+
+    saved: list[dict] = []
+    disabled: list[str] = []
+
+    async def fake_request(method, url, token, **_kwargs):
+        target = url.rsplit("/", 1)[-1]
+        if target in unreachable:
+            raise meta_client.MetaApiError(
+                "no existe", error={"code": 100, "error_subcode": 33}, status_code=400,
+            )
+        if target in fail:
+            raise meta_client.MetaApiError("caído", error={"code": 2}, status_code=500)
+        return {"success": True}
+
+    async def fake_update(values):
+        saved.append(values)
+
+    async def fake_disable(_organization_id, *, phone_number_id):
+        disabled.append(phone_number_id)
+
+    monkeypatch.setattr(meta_client, "_exchange_code", AsyncMock(return_value="NUEVO_TOKEN"))
+    monkeypatch.setattr(meta_client, "_request", fake_request)
+    monkeypatch.setattr(meta_client, "update_settings", fake_update)
+    monkeypatch.setattr(meta_client, "get_effective_many", AsyncMock(
+        side_effect=lambda keys: {key: stored.get(key, "") for key in keys},
+    ))
+    organization_id = uuid4()
+    context = TenantContext(organization_id, f"tenant_{organization_id.hex}", "demo.localhost")
+    monkeypatch.setattr(meta_client, "get_current_tenant", lambda: context)
+    monkeypatch.setattr(provisioning, "sync_whatsapp_connection", AsyncMock())
+    monkeypatch.setattr(provisioning, "disable_whatsapp_connection", fake_disable)
+    return meta_client, saved, disabled
+
+
+async def test_moving_the_crm_to_another_number_stops_routing_the_old_one(monkeypatch):
+    # Pasó en DermicaPro al dejar la app del celular: el número viejo seguía activo.
+    meta_client, _saved, disabled = _relink_world(monkeypatch, stored={"meta_phone_number_id": "VIEJO"})
+
+    await meta_client.complete_embedded_signup("CODE", "WABA_NUEVA", "NUEVO", meta_client.CLOUD_API)
+
+    assert disabled == ["VIEJO"]
+
+
+async def test_relinking_the_same_number_keeps_it_routed(monkeypatch):
+    meta_client, _saved, disabled = _relink_world(monkeypatch, stored={"meta_phone_number_id": "MISMO"})
+
+    await meta_client.complete_embedded_signup("CODE", "WABA", "MISMO")
+
+    assert disabled == []
+
+
+async def test_a_notice_number_the_new_connection_cannot_see_goes_back_to_the_crm(monkeypatch):
+    meta_client, saved, disabled = _relink_world(
+        monkeypatch, stored={"meta_phone_number_id": "VIEJO", NOTICE_NUMBER: "AVISOS"},
+        unreachable={"AVISOS"},
+    )
+
+    await meta_client.complete_embedded_signup("CODE", "WABA_NUEVA", "NUEVO", meta_client.CLOUD_API)
+
+    assert {meta_client.NOTICE_NUMBER_KEY: "", meta_client.NOTICE_WABA_KEY: ""} in saved
+    assert disabled == ["VIEJO", "AVISOS"]
+
+
+async def test_a_notice_number_the_new_connection_still_sees_stays(monkeypatch):
+    meta_client, saved, disabled = _relink_world(
+        monkeypatch, stored={"meta_phone_number_id": "NUEVO", NOTICE_NUMBER: "AVISOS"},
+    )
+
+    await meta_client.complete_embedded_signup("CODE", "WABA", "NUEVO")
+
+    assert all(meta_client.NOTICE_NUMBER_KEY not in values for values in saved)
+    assert disabled == []
+
+
+async def test_a_meta_outage_does_not_drop_the_notice_number(monkeypatch):
+    meta_client, saved, disabled = _relink_world(
+        monkeypatch, stored={"meta_phone_number_id": "NUEVO", NOTICE_NUMBER: "AVISOS"},
+        fail={"AVISOS"},
+    )
+
+    await meta_client.complete_embedded_signup("CODE", "WABA", "NUEVO")
+
+    assert all(meta_client.NOTICE_NUMBER_KEY not in values for values in saved)
+    assert disabled == []
 
 
 # --- Número de avisos en su propia WABA (coexistencia) ---------------------
@@ -842,3 +1053,16 @@ async def test_a_template_event_of_the_notice_account_refreshes_its_card(stored,
     assert await notice.notice_account_template_changed("WABA_ID") is False
     assert await notice.notice_account_template_changed("WABA_AVISOS") is True
     assert collected == [NoticeTemplatesChanged()]
+
+
+async def test_a_client_notice_the_outbox_gave_up_on_ends_failed(in_memory_appointments, monkeypatch):
+    """Sin número de avisos el aviso va por el chat: si el outbox agota los
+    intentos Meta nunca manda un estado (auditoría 19, M4)."""
+    from app.modules.appointments import subscribers
+    from app.modules.conversations.public import MessageFailed
+
+    await subscribers.mark_the_client_notice_failed(MessageFailed(chat_id="lead-1", message_id=9001))
+
+    assert in_memory_appointments.notices.deliveries[-1] == {
+        "provider_message_id": None, "wsp_message_id": 9001, "status": "failed", "at": None,
+    }

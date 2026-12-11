@@ -1,9 +1,13 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { isoDateOffset, todayISODate } from '../../shared/utils/datetime'
 import { useChatSocketConnected } from '../../realtime/useRealtime'
 import { queryClient } from '../../shared/queryClient'
-import { fetchAutomationExecution, fetchAutomationExecutions, fetchAutomationRules, cancelExecution, createAutomation, createVisualFlow, deleteAutomation, duplicateAutomation, fetchFlowVersions, fetchManualFlows, pauseExecution, publishVisualFlow, restoreFlowVersion, resumeExecution, retryExecution, saveVisualFlow, simulateVisualFlow, startManualFlow, updateAutomation } from './api'
+import { fetchAutomationExecution, fetchAutomationExecutions, fetchAutomationExecutionsCount, fetchExecutionMessages, retryChatMessage, fetchAutomationRules, cancelExecution, dismissExecution, createVisualFlow, deleteAutomation, duplicateAutomation, fetchFlowVersions, fetchManualFlows, pauseExecution, publishVisualFlow, restoreFlowVersion, resumeExecution, retryExecution, saveVisualFlow, simulateVisualFlow, startManualFlow, updateAutomation } from './api'
 import type { AutomationExecutionFilters, AutomationRule } from './types'
 import { automationKeys, executionKeys } from './keys'
+import { AutomationExecutionStatus } from './domain/automationCatalog'
+import { ATTENTION_WINDOW_DAYS, attentionCount, groupAttention } from './utils/attention'
 
 export type { AutomationRuleInput } from './types'
 
@@ -19,13 +23,12 @@ export function useAutomationRules() {
 export interface AutomationRuleSummary {
   id: number
   name: string
-  builder_mode: AutomationRule['builder_mode']
   is_active: boolean
   published: boolean
 }
 
 function summarize(rules: AutomationRule[]): AutomationRuleSummary[] {
-  return rules.map(rule => ({ id: rule.id, name: rule.name, builder_mode: rule.builder_mode, is_active: rule.is_active, published: rule.published_flow_definition !== null }))
+  return rules.map(rule => ({ id: rule.id, name: rule.name, is_active: rule.is_active, published: rule.published_flow_definition !== null }))
 }
 
 /**
@@ -52,11 +55,13 @@ export function useAutomationRuleSummaries() {
 // en curso" y su botón de cancelar no queden congelados.
 const ACTIVE_EXECUTION_POLL_MS = 12_000
 
-export function useAutomationExecutions({ ruleId, chatId, status, excludeSkipped = false, active, dateFrom, dateTo, mine = false, startedBy, team }: AutomationExecutionFilters = {}) {
+export function useAutomationExecutions({ ruleId, chatId, status, excludeSkipped = false, delivery, active, dateFrom, dateTo, mine = false, startedBy, team, limit }: AutomationExecutionFilters = {}) {
   const connected = useChatSocketConnected()
   return useQuery({
-    queryKey: executionKeys.list({ ruleId, chatId, status, excludeSkipped, active, dateFrom, dateTo, mine, startedBy, team }),
-    queryFn: () => fetchAutomationExecutions({ ruleId, chatId, status, excludeSkipped, active, dateFrom, dateTo, mine, startedBy, team }),
+    queryKey: executionKeys.list({ ruleId, chatId, status, excludeSkipped, delivery, active, dateFrom, dateTo, mine, startedBy, team, limit }),
+    queryFn: () => fetchAutomationExecutions({ ruleId, chatId, status, excludeSkipped, delivery, active, dateFrom, dateTo, mine, startedBy, team, limit }),
+    // Al cargar más, la lista anterior sigue a la vista mientras llega la nueva.
+    placeholderData: limit ? keepPreviousData : undefined,
     refetchInterval: (query) => {
       if (connected) return false
       if (chatId) {
@@ -73,6 +78,16 @@ export function useAutomationExecutions({ ruleId, chatId, status, excludeSkipped
       }
       return 60_000
     },
+  })
+}
+
+/** Cuántas ejecuciones hay con esos filtros, sin el tope de la lista: lo
+ *  que deja decir «200 de 1.234» en vez de «200 resultados». */
+export function useAutomationExecutionsCount(filters: AutomationExecutionFilters, enabled = true) {
+  return useQuery({
+    queryKey: executionKeys.count(filters),
+    queryFn: () => fetchAutomationExecutionsCount(filters),
+    enabled,
   })
 }
 
@@ -106,13 +121,6 @@ function invalidateAutomations() {
     queryClient.invalidateQueries({ queryKey: automationKeys.all }),
     queryClient.invalidateQueries({ queryKey: executionKeys.all }),
   ])
-}
-
-export function useCreateAutomation() {
-  return useMutation({
-    mutationFn: createAutomation,
-    onSuccess: invalidateAutomations,
-  })
 }
 
 export function useUpdateAutomation() {
@@ -155,6 +163,37 @@ export function useAutomationExecution(executionId: number | null) {
     queryKey: executionKeys.detail(executionId),
     queryFn: () => fetchAutomationExecution(executionId),
     enabled: executionId !== null,
+  })
+}
+
+/** Las marcas de cada mensaje de una ejecución. Solo se piden al abrir su
+ *  detalle: la lista trae cientos de filas y casi ninguna se abre. */
+export function useExecutionMessages(executionId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: executionKeys.messages(executionId),
+    queryFn: () => fetchExecutionMessages(executionId),
+    enabled,
+  })
+}
+
+/** Reenvía los mensajes de una ejecución que no se entregaron. Devuelve
+ *  cuántos volvió a poner en la cola. */
+export function useResendUndelivered() {
+  return useMutation({
+    mutationFn: async ({ executionId, chatId }: { executionId: number; chatId: string }) => {
+      const failed = (await fetchExecutionMessages(executionId)).filter(message => message.state === 'failed')
+      await Promise.all(failed.map(message => retryChatMessage(chatId, message.message_id)))
+      return failed.length
+    },
+    onSuccess: invalidateAutomations,
+  })
+}
+
+/** «Ya lo vi, no hay nada que hacer»: la saca de «Por atender». */
+export function useDismissExecution() {
+  return useMutation({
+    mutationFn: dismissExecution,
+    onSuccess: invalidateAutomations,
   })
 }
 
@@ -228,4 +267,28 @@ export function useSimulateVisualFlow() {
   return useMutation({
     mutationFn: simulateVisualFlow,
   })
+}
+
+/** Lo que no salió como debía y espera una decisión: los fallos recientes y
+ *  lo que quedó olvidado en pausa, ya agrupado por causa. */
+export function useAttention() {
+  const failed = useAutomationExecutions({
+    status: AutomationExecutionStatus.Failed,
+    dateFrom: isoDateOffset(-ATTENTION_WINDOW_DAYS),
+    dateTo: todayISODate(),
+  })
+  // Sin fechas: una pausa olvidada es justamente la que empezó hace mucho.
+  const paused = useAutomationExecutions({ status: AutomationExecutionStatus.Paused })
+  // Recorrieron sus pasos pero algún mensaje no le llegó al cliente.
+  const undelivered = useAutomationExecutions({
+    status: AutomationExecutionStatus.Completed,
+    delivery: 'failed',
+    dateFrom: isoDateOffset(-ATTENTION_WINDOW_DAYS),
+    dateTo: todayISODate(),
+  })
+  const groups = useMemo(
+    () => groupAttention([...(failed.data ?? []), ...(undelivered.data ?? []), ...(paused.data ?? [])], Date.now()),
+    [failed.data, undelivered.data, paused.data],
+  )
+  return { groups, count: attentionCount(groups), isLoading: failed.isLoading || paused.isLoading || undelivered.isLoading }
 }

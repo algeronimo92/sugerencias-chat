@@ -9,13 +9,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from app.modules.automations.domain.types import AutomationBuilderMode, AutomationExecutionStatus, AutomationRecipient, AutomationTrigger
+from app.modules.automations.domain.types import AutomationExecutionStatus, AutomationRecipient, AutomationTrigger
 from app.modules.automations.domain.errors import StepFailed
 
 TERMINAL_STATUSES = frozenset({
     AutomationExecutionStatus.COMPLETED,
     AutomationExecutionStatus.FAILED,
     AutomationExecutionStatus.SKIPPED,
+    AutomationExecutionStatus.CANCELLED,
 })
 
 # Más profundo que esto es casi seguro un error de armado, y cada nivel es una
@@ -29,9 +30,7 @@ class Rule:
     name: str
     trigger_type: str
     is_active: bool = True
-    builder_mode: str = AutomationBuilderMode.SIMPLE
     conditions: dict = field(default_factory=dict)
-    actions: list = field(default_factory=list)
     flow_version: int = 0
     published_flow_definition: dict | None = None
     max_executions_per_hour: int | None = None
@@ -53,14 +52,6 @@ class Execution:
     window_override_by_user_id: int | None = None
     start_source: str = "system"
     error: str | None = None
-
-
-def resumable_results(results: list[dict]) -> list[dict]:
-    """Lo ya hecho que un reintento conserva: todo salvo lo que falló."""
-    return [
-        result for result in results
-        if result.get("status") != AutomationExecutionStatus.FAILED
-    ]
 
 
 def execution_actor(execution: Any) -> tuple[str, int | None]:
@@ -116,9 +107,9 @@ def child_flow_payload(parent: Any, flow_rule_id: int) -> dict:
     ancestry = [int(item) for item in (payload.get("flow_ancestry") or [])]
     ancestry.append(parent.rule_id)
     if flow_rule_id in ancestry:
-        raise StepFailed("Estos flujos se inician entre sí en círculo y se repetirían sin fin. Quita uno de los bloques «Iniciar otro flujo».")
+        raise StepFailed("Estas automatizaciones se inician entre sí en círculo y se repetirían sin fin. Quita uno de los pasos «Iniciar otra automatización».")
     if len(ancestry) >= MAX_FLOW_INVOCATION_DEPTH:
-        raise StepFailed("La cadena de flujos invocados es demasiado profunda")
+        raise StepFailed("La cadena de automatizaciones lanzadas es demasiado profunda")
     message_context = execution_message_context(parent)
     child_payload = {
         "parent_execution_id": parent.id,
@@ -132,18 +123,14 @@ def child_flow_payload(parent: Any, flow_rule_id: int) -> dict:
 
 def require_invocable(target: Any) -> None:
     if target is None or target.deleted_at is not None:
-        raise StepFailed("El flujo hijo ya no existe")
-    if target.builder_mode != AutomationBuilderMode.VISUAL:
-        raise StepFailed("El destino ya no es un flujo visual")
+        raise StepFailed("La automatización lanzada ya no existe")
     if not target.is_active or not target.published_flow_definition:
-        raise StepFailed(f"El flujo hijo {target.name} no está publicado y activo")
+        raise StepFailed(f"La automatización lanzada {target.name} no está publicada y activa")
 
 
-def initial_flow_state(builder_mode: str, flow_version: int) -> dict:
-    """El estado con el que arranca una ejecución: los flujos visuales fijan
-    la versión publicada que van a recorrer."""
-    if builder_mode != AutomationBuilderMode.VISUAL:
-        return {}
+def initial_flow_state(flow_version: int) -> dict:
+    """El estado con el que arranca una ejecución: fija la versión publicada
+    que va a recorrer."""
     return {"flow_version": flow_version, "current_node_id": None, "path": []}
 
 

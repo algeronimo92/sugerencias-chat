@@ -1,10 +1,10 @@
 """Modelos ORM del dominio automations."""
 
 from datetime import datetime
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, text
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from app.modules.automations.ports.types import AutomationBuilderMode, AutomationExecutionStatus
+from app.modules.automations.ports.types import AutomationExecutionStatus
 from app.db.base import Base
 
 
@@ -16,25 +16,19 @@ class AutomationRule(Base):
     trigger_type: Mapped[str] = mapped_column(Text)
     trigger_config: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     conditions: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
-    actions: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")
-    builder_mode: Mapped[str] = mapped_column(
-        Text,
-        default=AutomationBuilderMode.SIMPLE,
-        server_default=AutomationBuilderMode.SIMPLE.value,
-    )
     flow_definition: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     published_flow_definition: Mapped[dict | None] = mapped_column(JSONB)
     flow_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    delay_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Tope de seguridad: si se completan >= N ejecuciones en la última hora,
     # las siguientes se re-agendan para más tarde en vez de correr — protege
     # contra un bug o una condición mal armada que dispare de más y arriesgue
     # el número de WhatsApp por spam. None = sin límite.
     max_executions_per_hour: Mapped[int | None] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    # Solo aplica a flujos visuales con trigger_type=manual: si está en True,
-    # el flujo aparece en el selector "Iniciar flujo" del vendedor dentro del
-    # chat. El admin siempre puede dispararlo aunque esté en False.
+    # Sin uso desde el 2026-11-27: toda automatización manual activa la puede
+    # lanzar el equipo. La columna se queda hasta que ninguna versión en
+    # servicio la lea (el despliegue blue-green tiene a la anterior viva
+    # mientras corre la migración); borrarla va en una revisión aparte.
     visible_to_sellers: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -43,7 +37,6 @@ class AutomationRule(Base):
 
     __table_args__ = (
         Index("idx_automation_rules_trigger_active", trigger_type, is_active),
-        Index("idx_automation_rules_builder_mode", builder_mode, is_active),
         Index("idx_automation_rules_created_by", created_by_user_id),
     )
 
@@ -133,6 +126,16 @@ class AutomationExecution(Base):
     # próxima ejecución de la misma regla vuelve a respetar la ventana.
     window_override_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     window_override_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Alguien la vio en «Por atender» y decidió que no hay nada que hacer.
+    # Sin esto esa lista no se vaciaba nunca y no se podía entrar ahí por
+    # defecto. Se limpia cuando la ejecución vuelve a moverse (reintento,
+    # pausa): si vuelve a fallar, vuelve a pedir atención.
+    attention_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Qué pasó con los mensajes que mandó: 'pending', 'delivered' o 'failed';
+    # NULL si no mandó ninguno. Es un resumen de automation_execution_messages
+    # guardado acá para poder filtrar y contar sin agrupar en cada consulta.
+    # No lo escribe el motor: `status` sigue diciendo solo si recorrió sus pasos.
+    delivery_state: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint("pause_scope IN ('lead', 'execution')", name="ck_automation_executions_pause_scope"),
@@ -168,4 +171,46 @@ class AutomationExecution(Base):
             "start_source IN ('system', 'manual', 'flow')",
             name="ck_automation_executions_start_source",
         ),
+        CheckConstraint(
+            "delivery_state IN ('pending', 'delivered', 'failed')",
+            name="ck_automation_executions_delivery_state",
+        ),
+        # Lo que no se entregó o sigue enviando es una fracción mínima: el
+        # índice solo las cubre a ellas, que es lo que se busca.
+        Index(
+            "idx_automation_executions_undelivered",
+            "delivery_state", created_at.desc(),
+            postgresql_where=text("delivery_state IN ('pending', 'failed')"),
+        ),
     )
+
+
+class AutomationExecutionMessage(Base):
+    """Un mensaje que encoló una ejecución y lo último que se supo de él.
+
+    Los avisos de envío (`MessageSent`, `MessageFailed`…) traen el id del
+    mensaje y no el de la ejecución: esta tabla es el puente. `message_id` es
+    el id de `wsp_messages`, sin clave foránea: esa tabla es de conversaciones
+    y acá solo se guarda la referencia.
+    """
+
+    __tablename__ = "automation_execution_messages"
+
+    message_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    execution_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("automation_executions.id", ondelete="CASCADE"),
+    )
+    state: Mapped[str] = mapped_column(Text, default="pending", server_default="pending")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Cuándo se encoló. `updated_at` cambia con cada acuse, así que no sirve
+    # para contar cuántos mensajes recibió un cliente en las últimas 24 horas.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('pending', 'sent', 'delivered', 'read', 'failed')",
+            name="ck_automation_execution_messages_state",
+        ),
+        Index("idx_automation_execution_messages_execution", execution_id),
+    )
+

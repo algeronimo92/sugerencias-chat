@@ -10,7 +10,7 @@ const HOURS: DashboardHours = {
   weekday_occurrences: [1, 1, 1, 1, 1, 1, 1],
   start_date: '2026-11-05',
   person_peaks: { messages: 10, flows_manual: 3 },
-  cells: [{ weekday: 3, slot: 5, phone_messages: 200, conversations: 0, settled: 0, engaged: 0, flows_manual: 0, flows_automatic: 0, messages: 0 }],
+  cells: [{ weekday: 3, slot: 5, phone_messages: 200, conversations: 0, settled: 0, engaged: 0, flows_manual: 0, flows_automatic: 0, messages: 0, separations: 0 }],
   people: [
     { user_id: 2, name: 'Antonella', cells: [{ weekday: 3, slot: 5, messages: 1, flows_manual: 0 }] },
     { user_id: 1, name: 'Grecia', cells: [{ weekday: 3, slot: 5, messages: 10, flows_manual: 3 }] },
@@ -43,8 +43,8 @@ describe('TeamHoursPanel', () => {
     expect(within(source).getByText('200 mensajes')).toBeInTheDocument()
     // No está entre las personas.
     expect(within(screen.getByRole('list', { name: 'En el CRM, por persona' })).queryByText(/WhatsApp/)).not.toBeInTheDocument()
-    expect(screen.getByText('Personas: hasta 10 por franja, misma escala para todas')).toBeInTheDocument()
-    expect(screen.getByText('WhatsApp: hasta 200 por franja, escala propia')).toBeInTheDocument()
+    expect(screen.getByText('Personas: hasta 10 en una franja, misma escala para todas')).toBeInTheDocument()
+    expect(screen.getByText('WhatsApp: hasta 200 en una franja, escala propia')).toBeInTheDocument()
   })
 
   it('al comparar flujos solo quedan las personas', async () => {
@@ -53,13 +53,13 @@ describe('TeamHoursPanel', () => {
 
     // Dos pestañas del mismo tipo: lo que hizo alguien y quedó con su nombre.
     expect(screen.getAllByRole('button', { pressed: undefined }).filter(button => button.hasAttribute('aria-pressed'))).toHaveLength(2)
-    await user.click(screen.getByRole('button', { name: 'Flujos a mano' }))
+    await user.click(screen.getByRole('button', { name: 'Automatizaciones a mano' }))
 
-    expect(screen.getByText('3 flujos iniciados a mano: Grecia 3.')).toBeInTheDocument()
+    expect(screen.getByText('3 automatizaciones lanzadas a mano: Grecia 3.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /WhatsApp/ })).not.toBeInTheDocument()
     const people = within(screen.getByRole('list', { name: 'En el CRM, por persona' })).getAllByRole('listitem')
-    expect(within(people[0]).getByText('3 flujos')).toBeInTheDocument()
-    expect(within(people[1]).getByText('Ningún flujo iniciado')).toBeInTheDocument()
+    expect(within(people[0]).getByText('3 automatizaciones')).toBeInTheDocument()
+    expect(within(people[1]).getByText('Ninguna automatización lanzada')).toBeInTheDocument()
   })
 
   it('al tocar una celda dice de quién es y qué pasó ahí', async () => {

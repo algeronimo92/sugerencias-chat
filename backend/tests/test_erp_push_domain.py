@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.modules.appointments.domain.appointment import SyncResult, outcome
+from app.modules.appointments.domain.appointment import outcome
 from app.modules.appointments.domain.erp_push import (
     choose_package,
     erp_appointment_link,
@@ -108,8 +108,8 @@ def test_an_erp_error_is_reported_with_its_origin():
     calendar = {"status": "synced", "event_id": "e", "event_link": None, "error": None}
     erp = {"status": "error", "erp_appointment_id": None, "erp_link": None, "error": "El ERP no respondió a tiempo"}
 
-    result = outcome(calendar, SyncResult(configured=False), None, erp)
+    result = outcome(calendar, None, erp)
 
     assert result.status == "created_with_errors"
     assert result.integration_errors == ["ERP: El ERP no respondió a tiempo"]
-    assert outcome(calendar, SyncResult(configured=False), None, {**erp, "status": "synced"}).status == "created"
+    assert outcome(calendar, None, {**erp, "status": "synced"}).status == "created"

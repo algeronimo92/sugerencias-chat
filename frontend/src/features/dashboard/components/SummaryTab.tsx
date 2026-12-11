@@ -11,12 +11,13 @@ import { BarList, MetricCard, NoData, Panel, StatGrid, TrendChart } from './prim
 import { HoursHeatmap, type HoursReadingOption } from './HoursHeatmap'
 import { MessagesByOriginPanel } from './MessagesByOriginPanel'
 import { TeamHoursPanel } from './TeamHoursPanel'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 // "Cuántas llegan" dice cuándo escribe la gente (y cuándo Meta muestra los
 // anuncios); "Siguieron conversando" es lo que responde a qué hora reaccionan
 // mejor. Van juntas para no leer el volumen como si fuera calidad.
 const CONVERSATION_READINGS: HoursReadingOption[] = [
-  { key: 'conversations', label: 'Cuántas llegan', hint: 'Conversaciones nuevas, en promedio por día de la semana.' },
+  { key: 'conversations', label: 'Cuántas llegan', hint: 'Conversaciones nuevas: el total del período en cada franja.' },
   {
     key: 'engaged',
     label: 'Siguieron conversando',
@@ -56,7 +57,7 @@ interface Props {
 /** La hora llega tal como se registró en el formulario (texto), así que no se
  *  reformatea: solo se le pone delante la fecha. */
 function formatAppointmentDate(date: string, time: string): string {
-  const label = new Date(`${date}T00:00:00`).toLocaleDateString('es-PE', {
+  const label = new Date(`${date}T00:00:00`).toLocaleDateString(APP_LOCALE, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -79,11 +80,11 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           casi dos pantallas antes del primer gráfico. */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
         <MetricCard label="Citas registradas" value={summary.appointments_created} hint={period} icon={CalendarCheck} />
-        <MetricCard label={who(subject, { me: 'Flujos que inicié', team: 'Flujos iniciados', seller: (name) => `Flujos que inició ${name}` })} value={summary.flows_started} hint={`${formatNumber(summary.flows_active)} sin terminar`} icon={Send} onClick={onOpenFlows} />
+        <MetricCard label={who(subject, { me: 'Automatizaciones que lancé', team: 'Automatizaciones iniciadas', seller: (name) => `Automatizaciones que lanzó ${name}` })} value={summary.flows_started} hint={`${formatNumber(summary.flows_active)} sin terminar`} icon={Send} onClick={onOpenFlows} />
         <MetricCard
           label="Mensajes escritos en el CRM"
           value={summary.messages_sent}
-          hint={`Los envió una persona desde el CRM, no un flujo ni WhatsApp · ${period}`}
+          hint={`Los envió una persona desde el CRM, no una automatización ni WhatsApp · ${period}`}
           icon={MessagesSquare}
         />
         <MetricCard label="Leads etiquetados" value={summary.tagged_leads} hint={data.tags.coverage.rate != null ? `${data.tags.coverage.rate}% de cobertura` : 'Sin leads'} icon={Tag} />
@@ -177,7 +178,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
             <button
               type="button"
               onClick={onOpenSales}
-              className="shrink-0 text-xs font-semibold text-wa-primary-strong hover:underline dark:text-wa-primary"
+              className="shrink-0 text-xs font-semibold text-accent-strong hover:underline dark:text-accent"
             >
               Ver ventas
             </button>
@@ -204,11 +205,11 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           />
           {!isPersonal(subject) && (
             <>
-              <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">Quién registró (monto)</p>
+              <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">Quién registró (monto)</p>
               <BarList items={sellerAmounts} emptyLabel="Nadie registró separaciones en el período" />
             </>
           )}
-          <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">Tratamientos más separados</p>
+          <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">Tratamientos más separados</p>
           <BarList items={topTreatments} emptyLabel="Sin separaciones en el período" />
         </Panel>
 
@@ -223,7 +224,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
               },
             ]}
           />
-          <p className="mt-4 mb-2 text-[11px] font-medium text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-4 mb-2 text-xs font-medium text-fg-muted ">
             Leads sin ningún toque
           </p>
           <BarList
@@ -244,19 +245,19 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
           {appointments.upcoming.length === 0 ? (
             <NoData label="Sin citas agendadas para esta semana" />
           ) : (
-            <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+            <ul className="divide-y divide-line ">
               {appointments.upcoming.map((appointment) => {
                 const row = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 dark:text-wa-text-dark">
+                      <span className="block truncate font-medium text-fg">
                         {appointment.name}
                       </span>
                       {appointment.treatment && (
-                        <span className="block truncate text-[11px] text-wa-muted">{appointment.treatment}</span>
+                        <span className="block truncate text-xs text-fg-muted">{appointment.treatment}</span>
                       )}
                     </span>
-                    <span className="shrink-0 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+                    <span className="shrink-0 text-xs text-fg-muted ">
                       {formatAppointmentDate(appointment.date, appointment.time)}
                     </span>
                   </>
@@ -269,7 +270,7 @@ export function SummaryTab({ data, days, subject, onOpenTasks, onOpenFlows, onOp
                       <button
                         type="button"
                         onClick={() => onOpenChat(appointment.lead_id!)}
-                        className="flex w-full items-center justify-between gap-3 py-2 text-left text-xs transition-colors hover:text-wa-primary-strong"
+                        className="flex w-full items-center justify-between gap-3 py-2 text-left text-xs transition-colors hover:text-accent-strong"
                       >
                         {row}
                       </button>

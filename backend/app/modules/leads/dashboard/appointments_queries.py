@@ -25,10 +25,13 @@ from app.db.models.appointments import Appointment
 from app.db.models.auth import User
 from app.db.models.leads import Lead, LeadStage
 
-from app.modules.leads.dashboard.scope import BUSINESS_TIMEZONE, DashboardScope, execute_mapping, items, local_day, series
+from app.modules.leads.dashboard.scope import (
+    BUSINESS_TIMEZONE, DashboardScope, execute_mapping, items, local_day, local_slot, local_weekday, series,
+)
 
 
-# Los estados que devuelve n8n al registrar la cita (ck_appointments_status).
+# Los estados de una cita (ck_appointments_status). ``duplicate`` y ``error``
+# solo los tienen citas viejas: los devolvía el workflow de n8n, ya retirado.
 STATUS_LABELS = {
     "created": "Registrada",
     "duplicate": "Duplicada",
@@ -70,7 +73,10 @@ async def _upcoming(scope: DashboardScope) -> list[dict]:
                 Appointment.tratamiento.label("treatment"),
             )
             .where(
-                Appointment.status == "created",
+                # Con las mismas que cuentan como venta: una cita cuyo evento
+                # de Google falló (``created_with_errors``) también está
+                # agendada, y es la que más necesita que alguien la vea.
+                Appointment.status.in_(BOOKED_STATUSES),
                 Appointment.test_mode.is_(False),
                 Appointment.fecha >= today,
                 Appointment.fecha < today + timedelta(days=UPCOMING_DAYS),
@@ -167,6 +173,22 @@ def _booked(scope: DashboardScope, start, end=None):
     if end is not None:
         conditions.append(Appointment.created_at < end)
     return and_(*conditions)
+
+
+def separations_by_hour_stmt(scope: DashboardScope):
+    """A qué hora de la semana se registran las separaciones.
+
+    Es la hora en que alguien llenó "Separar cita", no la hora de la cita: lo
+    que se quiere ver es cuándo se cierra, para saber en qué franjas tiene que
+    haber alguien atendiendo. Mismo corte que el resto de la pestaña (`_booked`),
+    para que el mapa sume lo mismo que el total de arriba.
+    """
+    weekday, slot = local_weekday(Appointment.created_at), local_slot(Appointment.created_at)
+    return (
+        select(weekday.label("weekday"), slot.label("slot"), func.count(Appointment.id).label("separations"))
+        .where(_booked(scope, scope.start))
+        .group_by(weekday, slot)
+    )
 
 
 def _treatment_key(column):
@@ -491,6 +513,7 @@ def _appointment_export_stmt(condition):
             Appointment.tratamiento.label("treatment"),
             DEPOSIT.label("amount"),
             Appointment.comprobante_filename.label("receipt"),
+            Appointment.comprobante_url.label("receipt_url"),
             Appointment.status.label("status"),
             Appointment.dismissed_at.label("dismissed_at"),
             func.coalesce(User.name, "Sin asignar").label("registered_by"),

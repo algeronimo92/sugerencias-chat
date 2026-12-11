@@ -231,7 +231,7 @@ jobs:
       - name: Verify nginx.conf against a real "backend" hostname
         run: |
           docker network create ci-net
-          docker run -d --name backend --network ci-net python:3.12-slim python -m http.server 8000
+          docker run -d --name backend --network ci-net python:3.12.16-slim-trixie python -m http.server 8000
           docker run -d --name frontend --network ci-net frontend-check
           sleep 2
           docker exec frontend nginx -t

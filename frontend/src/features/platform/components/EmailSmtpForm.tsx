@@ -5,8 +5,8 @@ import { Input, Select, labelClass } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useSaveEmailSettings, type EmailSettingsStatus } from '../hooks/useEmailSettings'
 
-const hintClass = 'text-[11px] text-wa-muted dark:text-wa-muted-dark'
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 type Security = 'starttls' | 'ssl'
 
@@ -146,15 +146,14 @@ export function EmailSmtpForm({ status }: { status: EmailSettingsStatus }) {
       </div>
       <p className={`${hintClass} flex items-start gap-1.5`}>
         <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Si tu cuenta tiene verificación en dos pasos, crea una contraseña de aplicación en la seguridad de tu cuenta; la
-        contraseña normal no funciona.
+        Con verificación en dos pasos, usa una contraseña de aplicación.
       </p>
 
       {save.isError && <p className={errorClass} role="alert">{extractErrorMessage(save.error)}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {saved && (
-          <span className="mr-auto flex items-center gap-1 text-xs text-wa-primary-strong dark:text-wa-primary">
+          <span className="mr-auto flex items-center gap-1 text-xs text-accent-strong dark:text-accent">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </span>
         )}

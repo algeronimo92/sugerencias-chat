@@ -33,13 +33,26 @@ from app.modules.conversations.ports.inbound import (
     set_message_payload,
 )
 from app.modules.conversations.ports.message_queries import chat_id_for_wa_message, chat_wa_message_ids
+from app.integrations.meta.calls import parse_call, without_sdp
 from app.integrations.meta.wamid import message_key
+from app.modules.conversations.ports.calls_inbound import (
+    is_known_meta_code,
+    receive_call,
+    record_call_end,
+    record_outbound_end,
+    record_outbound_progress,
+)
 from app.modules.media.ports.media_upload import (save_decoded_media)
 from app.integrations.meta.contract import contract, is_known_inbound, message_subtype
 from app.integrations.meta_webhook import metrics
-from app.integrations.meta_webhook.inbox import InboxEvent
+from app.integrations.meta_webhook.inbox import InboxEvent, replace_payload
 from app.integrations.meta_webhook.projection import project, quoted_wa_message_id
 from app.modules.catalogs.ports.template_service import (replace_official_template_from_meta)
+from app.modules.contacts.public import (
+    apply_whatsapp_app_contacts,
+    apply_whatsapp_history,
+    without_history_threads,
+)
 from app.modules.platform.ports.settings_service import get_effective_many
 from app.integrations.whatsapp.identity import (
     WA_ID,
@@ -59,6 +72,12 @@ TEMPLATE_FIELDS = frozenset({
     "template_category_update",
     "message_template_components_update",
 })
+ACCOUNT_FIELD = "account_update"
+# Eventos de ``account_update`` con los que la WABA deja de estar vinculada a
+# esta app. Son los dos que mandó Meta el 20-11-2026 cuando DermicaPro
+# desconectó su número desde WhatsApp; el resto (términos firmados, webhook
+# reconfigurado, app instalada) no cambia nada acá.
+ACCOUNT_DISCONNECTION_EVENTS = frozenset({"PARTNER_REMOVED", "PARTNER_APP_UNINSTALLED"})
 # Raíces que cambian un mensaje ya enviado en vez de ser uno nuevo.
 MESSAGE_CHANGES = frozenset({"edit", "revoke"})
 
@@ -92,6 +111,10 @@ async def _tenant_for(change: dict) -> TenantContext | None:
     if field in TEMPLATE_FIELDS:
         waba_id = change.get("entry_id")
         context = await resolve_tenant_by_waba_id(str(waba_id)) if waba_id else None
+    elif field == ACCOUNT_FIELD:
+        # ``entry_id`` acá es el portfolio del negocio, no la WABA.
+        waba_id = _account_waba_id(value)
+        context = await resolve_tenant_by_waba_id(waba_id) if waba_id else None
     else:
         phone_number_id = _phone_number_id(value)
         context = await resolve_tenant_by_phone_number_id(phone_number_id) if phone_number_id else None
@@ -360,13 +383,128 @@ async def _template_change(change: dict, _webhook_event_id: str) -> None:
         await notice_account_template_changed(str(change.get("entry_id") or ""))
 
 
+def _account_waba_id(value: dict) -> str | None:
+    info = value.get("waba_info") if isinstance(value.get("waba_info"), dict) else {}
+    waba_id = info.get("waba_id")
+    return str(waba_id) if waba_id else None
+
+
+def _is_account_disconnection(change: dict) -> bool:
+    value = change.get("value") if isinstance(change.get("value"), dict) else {}
+    return value.get("event") in ACCOUNT_DISCONNECTION_EVENTS
+
+
+async def _account_change(change: dict, _webhook_event_id: str) -> None:
+    """El negocio desvinculó su cuenta de WhatsApp de esta app. Meta deja de
+    mandar mensajes en ese instante, así que este aviso es lo último que se
+    recibe: si se pierde, el CRM se queda mostrando "conectado"."""
+    value = change.get("value") if isinstance(change.get("value"), dict) else {}
+    waba_id = _account_waba_id(value)
+    crm_waba = (await get_effective_many(("meta_waba_id",)))["meta_waba_id"]
+    if waba_id != crm_waba:
+        # La WABA propia del número de avisos: los chats siguen funcionando.
+        logger.warning("Meta desvinculó la WABA %s, que no es la del CRM (%s)", waba_id, value.get("event"))
+        return
+    if await meta_service.mark_disconnected():
+        logger.warning("Meta desvinculó la WABA del CRM %s (%s)", waba_id, value.get("event"))
+
+
+async def _app_data_change(change: dict, _webhook_event_id: str) -> None:
+    """Coexistencia: la agenda (``smb_app_state_sync``) y el historial
+    (``history``) de la app WhatsApp Business del celular. Los del número de
+    avisos no son del CRM y se ignoran."""
+    value = change.get("value") if isinstance(change.get("value"), dict) else {}
+    phone_number_id = _phone_number_id(value)
+    if phone_number_id is None:
+        raise UnroutableChange(f"Evento {change['field']} sin metadata.phone_number_id")
+    if await _is_notice_number(phone_number_id):
+        metrics.webhook_ignored_extra_number_messages.labels(field=change["field"]).inc()
+        return
+    if change["field"] == "history":
+        await apply_whatsapp_history(phone_number_id, value)
+    else:
+        await apply_whatsapp_app_contacts(phone_number_id, value)
+
+
+async def _calls_change(change: dict, _webhook_event_id: str, *, received_at: datetime | None = None) -> None:
+    """Llamadas de voz: las que hace el cliente al número del negocio y los
+    avisos de las que hace el negocio (sonando, contestó, rechazó, terminó)."""
+    value = change.get("value") if isinstance(change.get("value"), dict) else {}
+    phone_number_id = _phone_number_id(value)
+    if phone_number_id is None:
+        raise UnroutableChange("Evento de llamadas sin metadata.phone_number_id")
+    if await _is_notice_number(phone_number_id):
+        metrics.webhook_ignored_extra_number_messages.labels(field=change["field"]).inc(len(value.get("calls") or []))
+        return
+    contacts = value.get("contacts") if isinstance(value.get("contacts"), list) else []
+    for raw in value.get("calls") or []:
+        call = parse_call(raw, value.get("errors")) if isinstance(raw, dict) else None
+        if call is None:
+            continue
+        metrics.call_events.labels(event=call.event).inc()
+        if not call.user_initiated:
+            await _outbound_call_event(call, raw)
+            continue
+        if call.error_code and not is_known_meta_code(call.error_code):
+            metrics.call_unknown_error_codes.labels(code=call.error_code).inc()
+        identity = identity_from_inbound(phone_number_id, raw, contacts)
+        resolved = await resolve_whatsapp_identity(identity)
+        if call.event == "connect":
+            if received_at is not None:
+                metrics.call_notice_delay_seconds.observe(
+                    max(0.0, (datetime.now(timezone.utc) - received_at).total_seconds())
+                )
+            await receive_call(
+                chat_id=resolved.chat_id, wa_call_id=call.wa_call_id, phone_number_id=phone_number_id,
+                sdp=call.sdp, occurred_at=call.occurred_at, received_at=received_at, event=raw,
+                caller_name=identity.profile_name,
+            )
+        elif call.event == "terminate":
+            await record_call_end(
+                chat_id=resolved.chat_id, wa_call_id=call.wa_call_id, phone_number_id=phone_number_id,
+                duration_seconds=call.duration_seconds, started_at=call.started_at, ended_at=call.ended_at,
+                error_code=call.error_code, occurred_at=call.occurred_at, event=raw,
+                caller_name=identity.profile_name,
+            )
+        else:
+            logger.info("Evento de llamada de Meta sin tratamiento: %s", call.event)
+    for status in value.get("statuses") or []:
+        if isinstance(status, dict) and status.get("type") == "call" and isinstance(status.get("id"), str):
+            await record_outbound_progress(
+                wa_call_id=status["id"], opaque=_opaque(status), status=str(status.get("status") or ""),
+                sdp=None, event=status,
+            )
+
+
+def _opaque(raw: dict) -> str | None:
+    value = raw.get("biz_opaque_callback_data")
+    return value if isinstance(value, str) and value else None
+
+
+async def _outbound_call_event(call, raw: dict) -> None:
+    if call.event == "connect":
+        # La respuesta de audio del cliente a la oferta del navegador.
+        await record_outbound_progress(
+            wa_call_id=call.wa_call_id, opaque=_opaque(raw), status=None, sdp=call.sdp, event=raw,
+        )
+    elif call.event == "terminate":
+        await record_outbound_end(
+            wa_call_id=call.wa_call_id, opaque=_opaque(raw), duration_seconds=call.duration_seconds,
+            started_at=call.started_at, ended_at=call.ended_at, error_code=call.error_code, event=raw,
+        )
+
+
 ChangeHandler = Callable[[dict, str], Awaitable[None]]
 
 FIELD_HANDLERS: dict[str, ChangeHandler] = {
     "messages": _messages_change,
     # Coexistencia: lo que el negocio manda desde la app de WhatsApp Business.
     "smb_message_echoes": _messages_change,
+    "smb_app_state_sync": _app_data_change,
+    "history": _app_data_change,
     **{field: _template_change for field in TEMPLATE_FIELDS},
+    "calls": _calls_change,
+    ACCOUNT_FIELD: _account_change,
 }
 
 
@@ -377,7 +515,29 @@ async def process_change(event: InboxEvent) -> None:
         metrics.webhook_ignored_fields.labels(field=str(change.get("field"))).inc()
         logger.info("Field de Meta sin handler: %s", change.get("field"))
         return
-    context = await _tenant_for(change)
+    if handler is _account_change and not _is_account_disconnection(change):
+        # Antes de buscar el negocio: el alta de una cuenta avisa por acá
+        # cuando su WABA todavía no pertenece a ninguno.
+        metrics.webhook_ignored_fields.labels(field=ACCOUNT_FIELD).inc()
+        return
+    try:
+        context = await _tenant_for(change)
+    except UnroutableChange:
+        if handler is not _account_change:
+            raise
+        # Una cuenta que no llegó a quedar conectada a un negocio: no hay a
+        # quién avisarle, y reintentar el evento no la va a encontrar.
+        logger.info("Meta desvinculó una WABA que no es de ningún negocio activo")
+        return
     scope = tenant_context(context) if context is not None else contextlib.nullcontext()
     with scope:
-        await handler(change, event.id)
+        if handler is _calls_change:
+            await _calls_change(change, event.id, received_at=event.received_at)
+            # Ya procesada: la oferta SDP no se queda en el inbox.
+            await replace_payload(event.id, without_sdp(change))
+        elif change.get("field") == "history":
+            await _app_data_change(change, event.id)
+            # Ya procesado: los chats de pacientes no se quedan en el inbox.
+            await replace_payload(event.id, without_history_threads(change))
+        else:
+            await handler(change, event.id)

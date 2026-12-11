@@ -15,6 +15,8 @@ from app.modules.auth.auth_service import (
     set_session_cookie,
     verify_password,
 )
+from app.modules.auth.roles_service import permissions_for_role
+from app.modules.platform.ports.plan import current_plan
 from app.modules.auth.users_service import get_user_by_email
 from app.modules.auth.admin_totp import (
     TotpSetupError,
@@ -55,8 +57,18 @@ from app.modules.auth.session_service import (
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-def _to_user_out(user: User) -> UserOut:
-    return UserOut(id=user.id, email=user.email, name=user.name, role=user.role)
+async def _to_user_out(user: User) -> UserOut:
+    plan = await current_plan()
+    return UserOut(
+        id=user.id, email=user.email, name=user.name, role=user.role,
+        can_handle_calls=bool(getattr(user, "can_handle_calls", False)),
+        # El login no pasa por get_current_user: se lee la matriz acá.
+        permissions=sorted(await permissions_for_role(user.role)),
+        plan=plan.id.value,
+        features=sorted(plan.features),
+        max_seats=plan.max_seats,
+        max_active_automations=plan.max_active_automations,
+    )
 
 
 async def _reserve_mfa_attempt(user: User, request: Request, scope: str) -> None:
@@ -86,13 +98,28 @@ async def login(body: LoginRequest, response: Response, request: Request):
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
     user = await get_user_by_email(email)
-    if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
+    if user is None or not user.is_active or not await verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email o contraseña incorrectos")
 
-    mfa_enabled = user.role == "admin" and (await mfa_status(user.id))["enabled"]
+    # Lo decide tener el segundo factor activo, no el rol de hoy: una cuenta
+    # que lo activó siendo administradora lo sigue debiendo aunque le hayan
+    # cambiado el rol. Con la condición por rol bastaba ese cambio para que
+    # entrara solo con contraseña.
+    mfa_enabled = (await mfa_status(user.id))["enabled"]
     if mfa_enabled:
-        if not body.mfa_code or not await verify_mfa(user.id, body.mfa_code):
-            raise HTTPException(status_code=403, detail="Ingresa un código de verificación o recuperación válido")
+        # El código se pide en un segundo paso: el formulario no lo muestra
+        # hasta que el backend dice que esta cuenta lo necesita. Con el campo
+        # siempre visible, quien no tenía 2FA no sabía si debía llenarlo.
+        if not body.mfa_code:
+            raise HTTPException(status_code=403, detail={
+                "code": "mfa_required",
+                "message": "Ingresa el código de tu app de autenticación",
+            })
+        if not await verify_mfa(user.id, body.mfa_code):
+            raise HTTPException(status_code=403, detail={
+                "code": "mfa_invalid",
+                "message": "El código no es válido o ya se usó. Prueba con el siguiente",
+            })
     await clear_account_attempts(email)
 
     device_name = describe_device(request.headers.get("user-agent"))
@@ -124,7 +151,7 @@ async def login(body: LoginRequest, response: Response, request: Request):
         persistent=auth_session.persistent,
         absolute_expires_at=auth_session.absolute_expires_at,
     )
-    return _to_user_out(user)
+    return await _to_user_out(user)
 
 
 @router.get("/pin/status", response_model=PinStatusOut)
@@ -147,8 +174,9 @@ async def pin_login(body: PinLoginRequest, response: Response, request: Request)
     except PinInvalidError:
         raise HTTPException(status_code=401, detail="PIN incorrecto")
 
-    if user.role == "admin" and (await mfa_status(user.id))["enabled"]:
-        raise HTTPException(status_code=403, detail="Este administrador debe ingresar con contraseña y código de verificación")
+    # Igual que en el login: manda el segundo factor activo, no el rol.
+    if (await mfa_status(user.id))["enabled"]:
+        raise HTTPException(status_code=403, detail="Esta cuenta debe ingresar con contraseña y código de verificación")
 
     auth_session = await create_session(
         user.id,
@@ -165,7 +193,7 @@ async def pin_login(body: PinLoginRequest, response: Response, request: Request)
         persistent=True,
         absolute_expires_at=auth_session.absolute_expires_at,
     )
-    return _to_user_out(user)
+    return await _to_user_out(user)
 
 
 @router.post("/pin/setup", response_model=PinStatusOut)
@@ -181,7 +209,7 @@ async def setup_pin(
         raise HTTPException(
             status_code=400, detail=f"El PIN debe tener exactamente {PIN_LENGTH} dígitos"
         )
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         # 400, no 401: la sesión sigue siendo válida. El interceptor global
         # interpreta 401 como "sesión vencida" y mandaría al usuario al login.
         raise HTTPException(status_code=400, detail="La contraseña actual es incorrecta")
@@ -217,7 +245,7 @@ async def start_mfa(body: MfaStartRequest, request: Request, user: User = Depend
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Solo para administradores")
     await _reserve_mfa_attempt(user, request, "mfa_setup")
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="La contraseña actual es incorrecta")
     try:
         result = await start_enrollment(user.id, user.email)
@@ -248,7 +276,7 @@ async def remove_mfa(body: MfaDisableRequest, request: Request, user: User = Dep
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Solo para administradores")
     await _reserve_mfa_attempt(user, request, "mfa_code")
-    if not verify_password(body.current_password, user.password_hash):
+    if not await verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Credenciales incorrectas")
     if not await disable_mfa(user.id, body.code):
         raise HTTPException(status_code=400, detail="Credenciales incorrectas")
@@ -294,7 +322,7 @@ async def logout_all(
 
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)):
-    return _to_user_out(user)
+    return await _to_user_out(user)
 
 
 @router.post("/forgot-password", status_code=202)

@@ -26,13 +26,13 @@ export function RouteError() {
       : extractErrorMessage(error)
 
   return (
-    <main className="flex h-full items-center justify-center bg-wa-app p-4 dark:bg-wa-app-dark">
-      <div role="alert" className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-6 text-center shadow-xl dark:border-red-900 dark:bg-wa-panel-dark">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+    <main className="flex h-full items-center justify-center bg-canvas p-4 ">
+      <div role="alert" className="w-full max-w-md rounded-2xl border border-danger/30 bg-surface p-6 text-center shadow-xl">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger-fg">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-4 text-lg font-semibold text-wa-text dark:text-wa-text-dark">{title}</h1>
-        <p className="mt-3 rounded-lg bg-wa-field px-3 py-2 text-xs text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+        <h1 className="mt-4 text-lg font-semibold text-fg ">{title}</h1>
+        <p className="mt-3 rounded-lg bg-subtle px-3 py-2 text-xs text-fg-muted ">
           {detail}
         </p>
         <div className="mt-5 flex justify-center gap-2">

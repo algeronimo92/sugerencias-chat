@@ -73,6 +73,9 @@ class ExternalMessagesSynced(ConversationEvent):
 class MessageStatusChanged(ConversationEvent):
     message_id: int
     meta_status: str
+    # Meta rechazó el mensaje porque no deja escribir al país del cliente:
+    # tampoco le va a llegar ninguno de los que sigan.
+    country_restricted: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -87,10 +90,11 @@ class MessageMediaReady(ConversationEvent):
 
 @dataclass(frozen=True, kw_only=True)
 class ProviderMessageChanged(ConversationEvent):
-    """Un mensaje ya guardado se editó o se eliminó desde WhatsApp."""
+    """Un mensaje ya guardado se editó o se eliminó desde WhatsApp, o llegó
+    el contenido del aviso de "mensaje no disponible"."""
 
     message_id: int
-    change: str  # edited | deleted
+    change: str  # edited | deleted | filled
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -142,3 +146,58 @@ class NoteMentionsAdded(ConversationEvent):
 class NoteMentionsRead(ConversationEvent):
     user_id: int
     mentions_changed: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallEvent(ConversationEvent):
+    """Algo cambió en una llamada de WhatsApp."""
+
+    call_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallRinging(CallEvent):
+    """Un cliente está llamando: les suena a quienes atienden llamadas."""
+
+    caller_name: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallClaimed(CallEvent):
+    """Alguien pulsó Atender: a los demás deja de sonarles."""
+
+    user_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallReleased(CallEvent):
+    """Meta rechazó el atender: vuelve a sonar para todos."""
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallAnswered(CallEvent):
+    user_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallDismissed(CallEvent):
+    """Una persona la ignoró: deja de sonarle solo a ella."""
+
+    user_id: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallPermissionGranted(ConversationEvent):
+    """El cliente aceptó que el negocio lo llame por WhatsApp."""
+
+    message_id: int
+    # Meta distingue el permiso por unos días del que no vence.
+    permanent: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class CallEnded(CallEvent):
+    status: str
+    cause: str | None
+    handled_by_user_id: int | None
+    caller_name: str | None = None

@@ -17,6 +17,7 @@ from app.integrations.meta_webhook import metrics
 from app.modules.leads.attribution import events as conversions
 from app.modules.leads.attribution import repository
 from app.modules.leads.dashboard.currency import business_currency
+from app.modules.platform.ports.plan import Feature, has_feature
 from app.modules.platform.ports.settings_service import get_effective_many
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,11 @@ def _now() -> datetime:
 
 
 async def conversions_enabled() -> bool:
-    return (await get_effective_many((ENABLED_KEY,)))[ENABLED_KEY].strip().lower() == "true"
+    # Si el negocio bajó a un paquete sin eventos a Meta, el ajuste puede haber
+    # quedado encendido: el paquete manda y no se encola nada.
+    if (await get_effective_many((ENABLED_KEY,)))[ENABLED_KEY].strip().lower() != "true":
+        return False
+    return await has_feature(Feature.META_CONVERSIONS)
 
 
 def wake() -> None:
@@ -140,3 +145,15 @@ async def queue_appointment_conversions(
         ):
             queued.append(conversions.PURCHASE)
     return queued
+
+
+async def withdraw_appointment_conversion(lead_id: str, appointment_id: int) -> bool:
+    """La cita se desestimó: su ``Purchase`` no sale si todavía está en cola.
+    Uno ya enviado no se puede retirar (la API de Conversiones no tiene cómo
+    deshacer un evento); el worker suele mandarlo en segundos, así que esto
+    solo alcanza a los que esperaban un reintento. ``QualifiedLead`` queda:
+    el lead sí calificó aunque la cita no cuente."""
+    withdrawn = await repository.skip_pending(conversions.purchase_key(lead_id, appointment_id), conversions.SKIP_DISMISSED)
+    if withdrawn:
+        metrics.meta_conversions_skipped.labels(reason=conversions.SKIP_DISMISSED).inc()
+    return withdrawn

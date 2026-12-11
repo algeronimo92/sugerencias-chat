@@ -2,12 +2,14 @@ import asyncio
 import base64
 import contextlib
 import logging
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 
+
 from app.modules.auth.public import User
-from app.modules.catalogs.schemas import PersonalTemplateCreate, TemplateAttachmentCreate, TemplateAttachmentItem, TemplateCapabilities, TemplateCreate, TemplateFavoriteUpdate, TemplateItem, MetaTemplateRaw, TemplateLibraryAttachmentCreate, TemplateMetaImport, TemplateUpdate
-from app.modules.auth.ports.auth_service import (get_current_user, require_admin)
+from app.modules.catalogs.schemas import PersonalTemplateCreate, TemplateAttachmentCreate, TemplateAttachmentItem, TemplateCapabilities, TemplateCreate, TemplateFavoriteUpdate, TemplateItem, MetaTemplateRaw, TemplateAttachmentOrder, TemplateLibraryAttachmentCreate, TemplateMetaImport, TemplateUpdate
+from app.modules.auth.ports.auth_service import (Permission, can, require_permission)
 from app.modules.catalogs.queries import get_lead_service_by_name
 from app.modules.catalogs.template_service import (
     add_template_attachment,
@@ -17,10 +19,12 @@ from app.modules.catalogs.template_service import (
     record_template_use,
     replace_official_template_from_meta,
     remove_template_attachment,
+    reorder_template_attachments,
     set_template_favorite,
     update_template,
 )
 from app.modules.catalogs.template_categories_queries import get_template_category_by_name
+from app.modules.catalogs.template_edit_quota import next_edit_at, record_edit
 from app.modules.catalogs.template_queries import list_templates
 from app.modules.media.ports.media_upload import (normalize_media_content_type, save_media_file)
 from app.modules.media.ports.media_library_service import (create_media_asset, delete_media_asset, get_media_asset)
@@ -43,6 +47,39 @@ from app.modules.catalogs.template_validation import (
 )
 
 logger = logging.getLogger(__name__)
+
+_EDIT_QUOTA_HINT = (
+    "Meta admite un cambio cada 24 horas y diez cada 30 días en una plantilla aprobada."
+)
+# Sin la fecha: la pantalla la toma de `official_next_edit_at` y la muestra
+# en la hora del equipo.
+_EDIT_QUOTA_MESSAGE = (
+    "Ya enviaste un cambio de esta plantilla a Meta. " + _EDIT_QUOTA_HINT
+    + " Todavía no acepta otro. El nombre, la categoría y el atajo sí se pueden guardar."
+)
+
+
+def _meta_error_summary(exc: MetaApiError) -> dict:
+    """Lo que sirve para diagnosticar un rechazo de Meta, sin datos del negocio."""
+    error = exc.error
+    return {
+        key: error.get(key)
+        for key in ("code", "error_subcode", "type", "message", "error_user_title", "error_user_msg")
+        if error.get(key) is not None
+    }
+
+
+def _edit_rejection_message(exc: MetaApiError, approved: bool) -> str:
+    """El rechazo de Meta al editar, con la causa más probable si la plantilla
+    estaba aprobada: el cupo pudo gastarse desde WhatsApp Manager, que la app
+    no ve."""
+    message = f"Meta no aceptó el cambio: {describe_template_error(exc)}"
+    if not approved:
+        return message
+    return f"{message} {_EDIT_QUOTA_HINT} Si ya la editaron hoy, también desde WhatsApp Manager, hay que esperar."
+require_templates_manage = require_permission(Permission.TEMPLATES_MANAGE)
+require_templates_use = require_permission(Permission.TEMPLATES_USE)
+
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 
 TEMPLATE_ERROR_STATUS: dict[type[Exception], int] = {
@@ -69,12 +106,12 @@ async def _canonical_service(value: str | None) -> str | None:
 
 
 @router.get("", response_model=list[TemplateItem])
-async def get_templates(include_inactive: bool = False, user: User = Depends(get_current_user)):
-    return await list_templates(user.id, include_inactive and user.role == "admin")
+async def get_templates(include_inactive: bool = False, user: User = Depends(require_templates_use)):
+    return await list_templates(user.id, include_inactive and can(user, Permission.TEMPLATES_MANAGE))
 
 
 @router.get("/meta", response_model=list[MetaTemplateRaw])
-async def get_meta_templates(_admin: User = Depends(require_admin)):
+async def get_meta_templates(_admin: User = Depends(require_templates_manage)):
     """Lista tal cual las devuelve Meta (`GET /{waba_id}/message_templates`),
     sin pasar por las plantillas guardadas en la BD -- sirve para ver el
     estado real de la WABA, por ejemplo plantillas creadas desde el WhatsApp
@@ -86,7 +123,7 @@ async def get_meta_templates(_admin: User = Depends(require_admin)):
 
 
 @router.get("/meta/{meta_template_id}", response_model=MetaTemplateRaw)
-async def get_meta_template_detail(meta_template_id: str, _admin: User = Depends(require_admin)):
+async def get_meta_template_detail(meta_template_id: str, _admin: User = Depends(require_templates_manage)):
     """Detalle completo (con `components`) de una plantilla puntual de Meta --
     lo que necesita el diálogo de importación para mostrar cuántas variables
     tiene el body antes de pedirle al admin sus valores por defecto."""
@@ -183,7 +220,7 @@ async def _parse_meta_template(remote: dict, admin_id: int) -> dict:
 
 @router.post("/meta/{meta_template_id}/import", response_model=TemplateItem, status_code=201)
 async def post_import_meta_template(
-    meta_template_id: str, body: TemplateMetaImport, admin: User = Depends(require_admin),
+    meta_template_id: str, body: TemplateMetaImport, admin: User = Depends(require_templates_manage),
 ):
     """Vincula a la app una plantilla que ya existe (y está aprobada o en
     revisión) del lado de Meta -- por ejemplo, creada desde el WhatsApp
@@ -234,12 +271,12 @@ async def post_import_meta_template(
 
 
 @router.get("/capabilities", response_model=TemplateCapabilities)
-async def get_capabilities(_user: User = Depends(get_current_user)):
+async def get_capabilities(_user: User = Depends(require_templates_use)):
     return await get_whatsapp_capabilities()
 
 
 @router.post("", response_model=TemplateItem, status_code=201)
-async def post_template(body: TemplateCreate, admin: User = Depends(require_admin)):
+async def post_template(body: TemplateCreate, admin: User = Depends(require_templates_manage)):
     values = body.model_dump()
     with _template_errors():
         values = await validate_template_values(values)
@@ -268,7 +305,7 @@ async def post_template(body: TemplateCreate, admin: User = Depends(require_admi
 
 
 @router.post("/personal", response_model=TemplateItem, status_code=201)
-async def post_personal_template(body: PersonalTemplateCreate, user: User = Depends(get_current_user)):
+async def post_personal_template(body: PersonalTemplateCreate, user: User = Depends(require_templates_use)):
     values = {
         "name": body.name,
         "content": body.content,
@@ -288,21 +325,21 @@ async def post_personal_template(body: PersonalTemplateCreate, user: User = Depe
 
 
 @router.put("/{template_id}/favorite")
-async def put_favorite(template_id: int, body: TemplateFavoriteUpdate, user: User = Depends(get_current_user)):
+async def put_favorite(template_id: int, body: TemplateFavoriteUpdate, user: User = Depends(require_templates_use)):
     if not await set_template_favorite(template_id, user.id, body.is_favorite):
         raise HTTPException(404, "Plantilla no encontrada")
     return {"status": "ok"}
 
 
 @router.post("/{template_id}/use")
-async def post_template_use(template_id: int, user: User = Depends(get_current_user)):
+async def post_template_use(template_id: int, user: User = Depends(require_templates_use)):
     if not await record_template_use(template_id, user.id):
         raise HTTPException(404, "Plantilla no encontrada")
     return {"status": "ok"}
 
 
 @router.post("/{template_id}/attachments", response_model=TemplateAttachmentItem, status_code=201)
-async def post_attachment(template_id: int, body: TemplateAttachmentCreate, admin: User = Depends(require_admin)):
+async def post_attachment(template_id: int, body: TemplateAttachmentCreate, admin: User = Depends(require_templates_manage)):
     content_type = normalize_media_content_type(body.content_type, body.filename)
     try:
         media_url = await asyncio.to_thread(
@@ -358,7 +395,7 @@ async def post_attachment(template_id: int, body: TemplateAttachmentCreate, admi
 async def post_library_attachment(
     template_id: int,
     body: TemplateLibraryAttachmentCreate,
-    _admin: User = Depends(require_admin),
+    _admin: User = Depends(require_templates_manage),
 ):
     asset = await get_media_asset(body.asset_id)
     if asset is None:
@@ -378,8 +415,19 @@ async def post_library_attachment(
     return item
 
 
+@router.put("/{template_id}/attachments/order", response_model=list[TemplateAttachmentItem])
+async def put_attachment_order(template_id: int, body: TemplateAttachmentOrder, _admin: User = Depends(require_templates_manage)):
+    """El orden de los adjuntos: el texto de la plantilla va como pie del
+    primero que lo admite, así que elegir cuál va primero cambia el mensaje."""
+    with _template_errors():
+        items = await reorder_template_attachments(template_id, body.attachment_ids)
+    if items is None:
+        raise HTTPException(404, "Plantilla no encontrada")
+    return items
+
+
 @router.delete("/attachments/{attachment_id}")
-async def delete_attachment(attachment_id: int, _admin: User = Depends(require_admin)):
+async def delete_attachment(attachment_id: int, _admin: User = Depends(require_templates_manage)):
     attachment = await remove_template_attachment(attachment_id)
     if attachment is None:
         raise HTTPException(404, "Adjunto no encontrado")
@@ -392,7 +440,7 @@ async def delete_attachment(attachment_id: int, _admin: User = Depends(require_a
 
 
 @router.patch("/{template_id}", response_model=TemplateItem)
-async def patch_template(template_id: int, body: TemplateUpdate, _admin: User = Depends(require_admin)):
+async def patch_template(template_id: int, body: TemplateUpdate, _admin: User = Depends(require_templates_manage)):
     values = body.model_dump(exclude_unset=True)
     current = next((item for item in await list_templates(_admin.id, True) if item["id"] == template_id), None)
     if current is None:
@@ -436,6 +484,13 @@ async def patch_template(template_id: int, body: TemplateUpdate, _admin: User = 
             )
         )
         category_changed_meta = merged.get("official_category") != current.get("official_category")
+        approved = current.get("official_status") == "APPROVED"
+        now = datetime.now(timezone.utc)
+        if content_changed and approved:
+            # Se frena antes de llamar a Meta: su rechazo por cupo llega sin
+            # decir desde cuándo se puede volver a intentar.
+            if next_edit_at(current.get("official_edit_times"), now) is not None:
+                raise HTTPException(409, _EDIT_QUOTA_MESSAGE)
         if content_changed or category_changed_meta:
             with _template_errors():
                 components = (await build_meta_components(merged)) if content_changed else None
@@ -446,12 +501,20 @@ async def patch_template(template_id: int, body: TemplateUpdate, _admin: User = 
                     merged["official_category"] if category_changed_meta else None,
                 )
             except MetaApiError as exc:
-                raise HTTPException(502, describe_template_error(exc))
+                # El cuerpo del error no quedaba en ningún lado: el 23-11-2026
+                # hubo que adivinar por qué Meta había respondido 400.
+                logger.warning(
+                    "Meta rechazó el cambio de la plantilla %s (estado %s): %s",
+                    template_id, current.get("official_status"), _meta_error_summary(exc),
+                )
+                raise HTTPException(502, _edit_rejection_message(exc, approved))
             if content_changed:
                 # Meta la vuelve a revisar: hasta que responda, no está
                 # aprobada ni rechazada.
                 merged["official_status"] = "PENDING"
                 values["official_rejected_reason"] = None
+                if approved:
+                    values["official_edit_times"] = record_edit(current.get("official_edit_times"), now)
     for key in ("name", "content", "category", "shortcut", "service"):
         if key in values:
             values[key] = merged[key]
@@ -474,7 +537,7 @@ async def patch_template(template_id: int, body: TemplateUpdate, _admin: User = 
 
 
 @router.delete("/{template_id}")
-async def delete_template(template_id: int, _admin: User = Depends(require_admin)):
+async def delete_template(template_id: int, _admin: User = Depends(require_templates_manage)):
     try:
         deleted = await delete_template_record(template_id)
     except ValueError as exc:
@@ -494,7 +557,7 @@ async def delete_template(template_id: int, _admin: User = Depends(require_admin
 
 
 @router.post("/{template_id}/sync", response_model=TemplateItem)
-async def post_sync_template(template_id: int, admin: User = Depends(require_admin)):
+async def post_sync_template(template_id: int, admin: User = Depends(require_templates_manage)):
     """Reemplaza los campos administrados por Meta con su version vigente."""
     current = next((item for item in await list_templates(admin.id, True) if item["id"] == template_id), None)
     if current is None:

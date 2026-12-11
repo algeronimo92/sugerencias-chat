@@ -11,9 +11,9 @@ import dataclasses
 import itertools
 from datetime import timedelta
 
+from app.db.uow import unit_of_work
 from app.integrations.whatsapp.channel import SEND_FAILURES, is_transient_send_failure
 from app.modules.automations.domain.types import AutomationActionType, AutomationExecutionStatus
-from app.modules.catalogs.ports.types import InteractiveType, TemplateType
 from app.modules.notifications.ports.types import NotificationType
 
 from app.modules.automations.application.deps import AutomationDeps
@@ -25,11 +25,13 @@ from app.modules.automations.domain.events import (
 from app.modules.automations.domain.execution import execution_actor, resolve_recipient
 from app.modules.automations.domain.limits import MAX_MEDIA_CAPTION_LENGTH, MAX_WHATSAPP_TEXT_LENGTH
 from app.modules.automations.domain.rules import render_variables
+from app.modules.automations.domain.templates import automatic_template_problem, is_official, official_parameters
 from app.modules.catalogs.ports.template_delivery import build_internal_template_items
+from app.modules.conversations.ports.template_sending import ChatMessagingError
 from app.modules.conversations.ports.message_items import interactive_item, media_item, text_item
 from app.modules.conversations.ports.message_media import mediatype_from_content_type
 from app.modules.conversations.ports.service_window import SERVICE_WINDOW_CLOSED_ERROR
-from app.modules.automations.domain.errors import StepFailed
+from app.modules.automations.domain.errors import DailyCapReached, StepFailed
 from app.modules.automations.domain.types import ExecutionErrorCode
 
 
@@ -166,15 +168,37 @@ async def _queued(chat: dict, deps: AutomationDeps) -> None:
     await deps.publish(AutomationMessagesQueued(chat_id=chat["chat_id"]))
 
 
+async def _send_official_template(template: dict, chat, rule, deps: AutomationDeps) -> dict:
+    """Una plantilla aprobada por Meta sale aunque la ventana de 24 h esté
+    cerrada: es justamente lo que Meta permite para volver a escribirle a un
+    lead que dejó de contestar. Cada envío lo cobra Meta."""
+    parameters = official_parameters(template, chat)
+    if any(not value for value in parameters):
+        raise StepFailed(
+            "Una variable de la plantilla de Meta quedó vacía para este lead "
+            "(por ejemplo, el lead no tiene nombre o servicio de interés)"
+        )
+    try:
+        items = await deps.build_official_template_items(template, parameters)
+    except ChatMessagingError as exc:
+        raise StepFailed(str(exc)) from exc
+    sent = await deps.enqueue_messages(chat["chat_id"], items)
+    await deps.record_template_use(template["id"], rule.created_by_user_id)
+    await _queued(chat, deps)
+    return {
+        "status": AutomationExecutionStatus.COMPLETED,
+        "message_ids": [message["id"] for message in sent],
+        "template_id": template["id"],
+    }
+
+
 async def _action_send_template(action, chat, execution, rule, deps: AutomationDeps) -> dict:
     template = await deps.load_template(action["template_id"])
-    if (
-        not template
-        or not template["is_active"]
-        or template["template_type"] != TemplateType.INTERNAL
-        or template["interactive_type"] != InteractiveType.NONE
-    ):
-        raise StepFailed("La plantilla automática dejó de ser una plantilla interna válida")
+    problem = automatic_template_problem(template)
+    if problem:
+        raise StepFailed(problem)
+    if is_official(template):
+        return await _send_official_template(template, chat, rule, deps)
     attachments = template["attachments"]
     await require_service_window(chat, execution, deps)
     text = render_variables(template["content"], chat).strip()
@@ -357,6 +381,43 @@ ACTION_HANDLERS = {
 }
 
 
+# Las acciones cuyo handler llama a ``require_service_window``. El simulador
+# las usa para anticipar el fallo: antes solo lo hacía con SEND_TEMPLATE y
+# daba por buenos los envíos de texto, audio o archivo con la ventana cerrada.
+# Un test compara esta lista con los handlers. SEND_TEMPLATE la exige solo
+# con una plantilla interna: una de Meta aprobada sale con la ventana cerrada.
+SERVICE_WINDOW_ACTIONS = frozenset({
+    AutomationActionType.SEND_TEMPLATE,
+    AutomationActionType.SEND_MESSAGE,
+    AutomationActionType.SEND_AUDIO,
+    AutomationActionType.SEND_ATTACHMENT,
+    AutomationActionType.SEND_MEDIA,
+})
+
+
+DAILY_CAP_REACHED = "Este cliente ya recibió el máximo de mensajes automáticos de hoy ({cap}). La automatización espera y retoma sola."
+# Cada cuánto vuelve a mirar un flujo que quedó esperando por el tope.
+DAILY_CAP_RETRY = timedelta(hours=1)
+
+
+async def _require_under_daily_cap(deps: AutomationDeps, lead_id: str, execution_id: int) -> None:
+    """El tope de mensajes automáticos por cliente en 24 horas, si el negocio
+    puso uno. Varias automatizaciones sobre el mismo lead podían sumar una
+    ráfaga que ninguna, por separado, mandaba.
+
+    Lo que ya encoló esta misma ejecución no cuenta contra ella: reintentar
+    un paso devuelve el mismo mensaje, no manda otro."""
+    cap = await deps.daily_message_cap()
+    if not cap:
+        return
+    since = deps.now() - timedelta(hours=24)
+    sent = await deps.executions.messages_queued_for_lead_since(lead_id, since)
+    if sent >= cap:
+        own = len((await deps.executions.tracked_message_states([execution_id])).get(execution_id, {}))
+        if sent - own >= cap:
+            raise DailyCapReached(DAILY_CAP_REACHED.format(cap=cap), retry_at=deps.now() + DAILY_CAP_RETRY)
+
+
 def with_outbox_dedupe(deps: AutomationDeps, execution_id: int, position: int) -> AutomationDeps:
     """Claves de deduplicación estables por ejecución y paso: un reintento
     tras un crash no vuelve a encolar lo que ya quedó en la outbox."""
@@ -365,7 +426,16 @@ def with_outbox_dedupe(deps: AutomationDeps, execution_id: int, position: int) -
     async def enqueue_messages(chat_id: str, items: list[dict]) -> list[dict]:
         scope = f"automation:{execution_id}:{position}:{next(calls)}"
         keyed = [{**item, "dedupe_key": f"{scope}:{index}"} for index, item in enumerate(items)]
-        return await deps.enqueue_messages(chat_id, keyed)
+        await _require_under_daily_cap(deps, chat_id, execution_id)
+        # En la misma transacción que encola: la cola de envío no ve el
+        # mensaje hasta el commit, así que su aviso de «enviado» nunca puede
+        # llegar antes de que la ejecución sepa que ese mensaje es suyo.
+        async with unit_of_work():
+            sent = await deps.enqueue_messages(chat_id, keyed)
+            await deps.executions.track_messages(
+                execution_id, [message["id"] for message in sent if message.get("id") is not None], deps.now(),
+            )
+        return sent
 
     return dataclasses.replace(deps, enqueue_messages=enqueue_messages)
 

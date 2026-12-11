@@ -54,7 +54,13 @@ export function useOutboundMessage(chatId: string) {
       if (message.kind === 'template') void queryClient.invalidateQueries({ queryKey: templateKeys.all })
     },
     onError: (_error, _message, context) => removeOptimisticMessages(queryClient, chatId, context),
-    onSettled: () => refetchAfterLastSend(queryClient, chatId),
+    onSettled: (_messages, _error, message) => {
+      // La burbuja optimista ya se reemplazó o se quitó: la copia local del
+      // archivo (un video puede pesar 100 MB) no tiene que vivir hasta que se
+      // cierre la pestaña.
+      if (message.kind === 'media') URL.revokeObjectURL(message.previewUrl)
+      refetchAfterLastSend(queryClient, chatId)
+    },
   })
 }
 

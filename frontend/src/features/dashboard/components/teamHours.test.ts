@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardHourCell, DashboardHours, DashboardPersonHourCell } from '../types'
-import { LEVELS } from './hoursGrid'
 import { buildTeamHours, teamHeadline } from './teamHours'
 
 const cell = (weekday: number, slot: number, values: Partial<DashboardPersonHourCell> = {}): DashboardPersonHourCell => ({
@@ -8,7 +7,7 @@ const cell = (weekday: number, slot: number, values: Partial<DashboardPersonHour
 })
 
 const whatsapp = (weekday: number, slot: number, phone_messages: number): DashboardHourCell => ({
-  weekday, slot, phone_messages, conversations: 0, settled: 0, engaged: 0, flows_manual: 0, flows_automatic: 0, messages: 0,
+  weekday, slot, phone_messages, conversations: 0, settled: 0, engaged: 0, flows_manual: 0, flows_automatic: 0, messages: 0, separations: 0,
 })
 
 // Una semana que empieza en jueves: cada día de la semana cae una sola vez.
@@ -32,19 +31,19 @@ describe('el equipo por horas', () => {
     const team = buildTeamHours(WEEK, 'messages')
 
     expect(team.people.map(person => [person.name, person.total])).toEqual([['Grecia', 15], ['Antonella', 2], ['Zoe', 0]])
-    expect(team.people[2].rows.flatMap(row => row.cells).every(item => item.level === 0)).toBe(true)
+    expect(team.people[2].rows.flatMap(row => row.cells).every(item => item.intensity === 0)).toBe(true)
   })
 
   it('pinta a todas contra el mismo tope: lo poco de una se ve más claro que lo mucho de otra', () => {
     const team = buildTeamHours(WEEK, 'messages')
-    const level = (name: string) => {
+    const peak = (name: string) => {
       const person = team.people.find(item => item.name === name)!
-      return Math.max(...person.rows.flatMap(row => row.cells.map(item => item.level)))
+      return Math.max(...person.rows.flatMap(row => row.cells.map(item => item.intensity)))
     }
 
     expect(team.max).toBe(10)
-    expect(level('Grecia')).toBe(LEVELS)
-    expect(level('Antonella')).toBe(1)
+    expect(peak('Grecia')).toBe(1)
+    expect(peak('Antonella')).toBeCloseTo(0.2)
   })
 
   it('con una semana cada fila es una fecha, de la más vieja a hoy', () => {
@@ -58,7 +57,7 @@ describe('el equipo por horas', () => {
     expect(grecia.rows[6].cells[6].value).toBe(5)
   })
 
-  it('con un mes va de lunes a domingo y en promedio por día de la semana', () => {
+  it('con un mes va de lunes a domingo y cada celda suma los días de ese nombre', () => {
     const month: DashboardHours = { ...WEEK, weekday_occurrences: [5, 5, 4, 4, 4, 4, 4], start_date: '2026-10-13' }
     const team = buildTeamHours(month, 'messages')
     const grecia = team.people[0]
@@ -66,8 +65,8 @@ describe('el equipo por horas', () => {
     expect(team.dated).toBe(false)
     expect(grecia.rows.map(row => row.label)).toEqual(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'])
     expect(grecia.total).toBe(15)
-    expect(grecia.rows[3].cells[5].description).toBe('Jue, 10–12 h: 2.5 mensajes escritos en el CRM en promedio')
-    expect(team.whatsapp!.rows[3].cells[5].description).toBe('Jue, 10–12 h: 50 mensajes en promedio, sin autor')
+    expect(grecia.rows[3].cells[5].description).toBe('Jue, 10–12 h: 10 mensajes escritos en el CRM en 4 jueves')
+    expect(team.whatsapp!.rows[3].cells[5].description).toBe('Jue, 10–12 h: 200 mensajes en 4 jueves, sin autor')
   })
 
   it('sin la fecha de inicio (backend anterior) no inventa fechas', () => {
@@ -88,7 +87,7 @@ describe('lo que sale por WhatsApp fuera del CRM', () => {
     // No comparte tope con las personas: con el suyo (200) las dejaría en blanco.
     expect(team.whatsapp!.max).toBe(200)
     expect(team.max).toBe(10)
-    expect(team.whatsapp!.rows[0].cells[5]).toMatchObject({ value: 200, level: LEVELS })
+    expect(team.whatsapp!.rows[0].cells[5]).toMatchObject({ value: 200, intensity: 1 })
     expect(team.whatsapp!.rows[0].cells[5].description).toMatch(/^Jue 5 nov\.?, 10–12 h: 200 mensajes, sin autor$/)
     // Y no le suma a nadie.
     expect(team.people.reduce((sum, person) => sum + person.total, 0)).toBe(17)
@@ -124,8 +123,8 @@ describe('el titular del panel', () => {
   })
 
   it('en flujos solo cuenta lo iniciado a mano', () => {
-    expect(teamHeadline(buildTeamHours(WEEK, 'flows_manual'), 'flows_manual')).toBe('2 flujos iniciados a mano: Grecia 2.')
+    expect(teamHeadline(buildTeamHours(WEEK, 'flows_manual'), 'flows_manual')).toBe('2 automatizaciones lanzadas a mano: Grecia 2.')
     const none = { ...WEEK, people: [{ user_id: 3, name: 'Zoe', cells: [] }] }
-    expect(teamHeadline(buildTeamHours(none, 'flows_manual'), 'flows_manual')).toBe('Nadie inició flujos a mano en el período.')
+    expect(teamHeadline(buildTeamHours(none, 'flows_manual'), 'flows_manual')).toBe('Nadie lanzó automatizaciones a mano en el período.')
   })
 })

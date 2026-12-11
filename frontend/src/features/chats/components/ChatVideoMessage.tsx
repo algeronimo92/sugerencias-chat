@@ -98,7 +98,7 @@ export function ChatVideoMessage({ src, alt, style, className = '', footer, onEr
         </button>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/20 to-transparent px-2.5 pb-2 pt-9 text-[11px] font-medium text-white">
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/20 to-transparent px-2.5 pb-2 pt-9 text-xs font-medium text-white">
         <span onClick={event => event.stopPropagation()} className="inline-flex items-center gap-1 drop-shadow-sm"><Video className="h-3.5 w-3.5 fill-current" />{formatDuration(duration)}</span>
         <span onClick={event => event.stopPropagation()} className="inline-flex items-center gap-1 drop-shadow-sm">{footer}</span>
       </div>

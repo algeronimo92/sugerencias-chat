@@ -32,7 +32,7 @@ export const FLOW_TONES: Record<FlowTone, ToneStyle> = {
   condition: { border: 'border-l-teal-600 dark:border-l-teal-400', icon: 'text-teal-600 dark:text-teal-400', fill: ['#0d9488', '#2dd4bf'] },
   question: { border: 'border-l-pink-600 dark:border-l-pink-400', icon: 'text-pink-600 dark:text-pink-400', fill: ['#db2777', '#f472b6'] },
   roundRobin: { border: 'border-l-lime-600 dark:border-l-lime-400', icon: 'text-lime-600 dark:text-lime-400', fill: ['#65a30d', '#a3e635'] },
-  neutral: { border: 'border-l-slate-500 dark:border-l-slate-400', icon: 'text-slate-500 dark:text-slate-400', fill: ['#64748b', '#94a3b8'] },
+  neutral: { border: 'border-l-slate-500 dark:border-l-slate-400', icon: 'text-fg-muted', fill: ['#64748b', '#94a3b8'] },
 }
 
 /** Lo que no es un tipo: "revisar" (marcado desde Catálogos) en el minimapa. */

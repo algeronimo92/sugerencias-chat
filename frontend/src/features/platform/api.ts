@@ -1,6 +1,7 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
-import type { AppUser, AsistenteNegocio, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, IntegracionNegocio, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
+import type { AccesoBase, CredencialesBase, DbPrivileges, RolesMatrix } from './types'
+import type { AdminNegocio, AppUser, AsistenteNegocio, Paquete, PaqueteId, PaqueteNegocio, CallingReadiness, CallingSettings, CallingUpdate, BusinessDayHours, BusinessHours, BusinessTimezoneItem, CreateUserPayload, EmailOAuthProvider, EmailSettingsPayload, EmailSettingsStatus, EmailTestResult, GoogleCalendarItem, GoogleCalendarStatus, InvitationLink, MarcaGuardada, MetaConversionPage, MetaConversionsStatus, MetaConversionsUpdate, MetaEmbeddedSignupPayload, MetaPublicConfig, OnboardingStatus, OperadorActual, Organization, OrganizationList, PlatformEmailPayload, PlatformEmailStatus, PlatformSetting, ResumenNegocio, SellerOption, SettingItem, StarterPackResult, UpdateUserPayload, WhatsappCostsSummary, WhatsappStatus, KnowledgeTemplate, KnowledgeTemplateInput } from './types';
 
 export async function fetchUsers(): Promise<AppUser[]> {
   const { data } = await client.get<ApiResponse<'/api/users', 'get'>>('/api/users')
@@ -25,6 +26,13 @@ export async function sendPasswordReset(id: number) {
   await client.post<ApiResponse<'/api/users/{user_id}/send-password-reset', 'post'>>(`/api/users/${id}/send-password-reset`)
 }
 
+/** Quita el segundo factor de otra persona. `code` solo si quien lo hace tiene el suyo activo. */
+export async function resetUserMfa({ id, currentPassword, code }: { id: number; currentPassword: string; code?: string }): Promise<{ notified: boolean }> {
+  return (
+      await client.post<ApiResponse<'/api/users/{user_id}/reset-mfa', 'post'>>(`/api/users/${id}/reset-mfa`, { current_password: currentPassword, code: code?.trim() || null })
+    ).data
+}
+
 export async function resendInvitation(id: number): Promise<AppUser> {
   return (
       await client.post<ApiResponse<'/api/users/{user_id}/resend-invitation', 'post'>>(`/api/users/${id}/resend-invitation`)
@@ -39,6 +47,21 @@ export async function createInvitationLink(id: number): Promise<InvitationLink> 
 
 export async function fetchStatus(): Promise<WhatsappStatus> {
   const { data } = await client.get<ApiResponse<'/api/whatsapp/status', 'get'>>('/api/whatsapp/status')
+  return data
+}
+
+export async function fetchCallingReadiness(): Promise<CallingReadiness> {
+  const { data } = await client.get<ApiResponse<'/api/whatsapp/calling-readiness', 'get'>>('/api/whatsapp/calling-readiness')
+  return data
+}
+
+export async function fetchCallingSettings(): Promise<CallingSettings> {
+  const { data } = await client.get<ApiResponse<'/api/whatsapp/calling', 'get'>>('/api/whatsapp/calling')
+  return data
+}
+
+export async function saveCallingSettings(payload: CallingUpdate): Promise<CallingSettings> {
+  const { data } = await client.put<ApiResponse<'/api/whatsapp/calling', 'put'>>('/api/whatsapp/calling', payload)
   return data
 }
 
@@ -156,6 +179,14 @@ export async function fetchBusinessTimezones(): Promise<BusinessTimezoneItem[]> 
     ).data
 }
 
+export async function fetchBusinessHours(): Promise<BusinessHours> {
+  return (await client.get<ApiResponse<'/api/settings/business-hours', 'get'>>('/api/settings/business-hours')).data
+}
+
+export async function saveBusinessHours(days: BusinessDayHours[]): Promise<BusinessHours> {
+  return (await client.put<ApiResponse<'/api/settings/business-hours', 'put'>>('/api/settings/business-hours', { days })).data
+}
+
 export async function loginOperator(email: string, password: string) {
   return (await client.post<ApiResponse<'/api/platform/auth/login', 'post'>>("/api/platform/auth/login", { email, password })).data
 }
@@ -210,20 +241,22 @@ export async function fetchOrganizationAi(organizacion: Organization): Promise<A
   return (await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/ai', 'get'>>(`/api/platform/organizations/${organizacion.id}/ai`)).data
 }
 
-export async function fetchOrganizationIntegrations(organizacion: Organization): Promise<IntegracionNegocio[]> {
-  return (await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/integrations', 'get'>>(`/api/platform/organizations/${organizacion.id}/integrations`)).data
+export async function fetchPlans(): Promise<Paquete[]> {
+  return (await client.get<ApiResponse<'/api/platform/plans', 'get'>>('/api/platform/plans')).data
+}
+
+export async function fetchOrganizationPlan(organizacion: Organization): Promise<PaqueteNegocio> {
+  return (await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/plan', 'get'>>(`/api/platform/organizations/${organizacion.id}/plan`)).data
+}
+
+export async function saveOrganizationPlan(organizacion: Organization, plan: PaqueteId): Promise<PaqueteNegocio> {
+  return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/plan', 'put'>>(`/api/platform/organizations/${organizacion.id}/plan`, { plan })).data
 }
 
 export async function saveOrganizationAi(organizacion: Organization, habilitado: boolean, monthlyQuota: number | null): Promise<AsistenteNegocio> {
   return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/ai', 'put'>>(`/api/platform/organizations/${organizacion.id}/ai`, {
           enabled: habilitado,
           monthly_quota: monthlyQuota,
-        })).data
-}
-
-export async function saveOrganizationIntegrations(organizacion: Organization, integraciones: Record<string, string>): Promise<IntegracionNegocio[]> {
-  return (await client.put<ApiResponse<'/api/platform/organizations/{organization_id}/integrations', 'put'>>(`/api/platform/organizations/${organizacion.id}/integrations`, {
-          values: integraciones,
         })).data
 }
 
@@ -311,4 +344,42 @@ export async function saveKnowledgeTemplate({ id, ...body }: { id: number | null
   return id
     ? (await client.put<ApiResponse<'/api/platform/knowledge-templates/{template_id}', 'put'>>(`/api/platform/knowledge-templates/${id}`, body)).data
     : (await client.post<ApiResponse<'/api/platform/knowledge-templates', 'post'>>('/api/platform/knowledge-templates', body)).data
+}
+
+export async function fetchRoles(): Promise<RolesMatrix> {
+  return (await client.get<ApiResponse<'/api/roles', 'get'>>('/api/roles')).data
+}
+
+export async function updateRolePermissions({ role, permissions }: { role: string; permissions: string[] }): Promise<RolesMatrix> {
+  return (
+    await client.put<ApiResponse<'/api/roles/{role}/permissions', 'put'>>(`/api/roles/${role}/permissions`, { permissions })
+  ).data
+}
+
+export async function fetchDbPrivileges(): Promise<DbPrivileges> {
+  return (await client.get<ApiResponse<'/api/roles/db-privileges', 'get'>>('/api/roles/db-privileges')).data
+}
+
+export async function fetchOrganizationDbAccess(organizacion: Organization): Promise<AccesoBase> {
+  return (
+    await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/db-access', 'get'>>(`/api/platform/organizations/${organizacion.id}/db-access`)
+  ).data
+}
+
+export async function resetOrganizationDbAccess(organizacion: Organization): Promise<CredencialesBase> {
+  return (
+    await client.post<ApiResponse<'/api/platform/organizations/{organization_id}/db-access/reset', 'post'>>(`/api/platform/organizations/${organizacion.id}/db-access/reset`)
+  ).data
+}
+
+export async function fetchOrganizationAdmins(organizacion: Organization): Promise<AdminNegocio[]> {
+  return (
+    await client.get<ApiResponse<'/api/platform/organizations/{organization_id}/admins', 'get'>>(`/api/platform/organizations/${organizacion.id}/admins`)
+  ).data
+}
+
+export async function resetOrganizationAdminMfa(organizacion: Organization, userId: number, currentPassword: string): Promise<{ notified: boolean }> {
+  return (
+    await client.post<ApiResponse<'/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa', 'post'>>(`/api/platform/organizations/${organizacion.id}/admins/${userId}/reset-mfa`, { current_password: currentPassword })
+  ).data
 }

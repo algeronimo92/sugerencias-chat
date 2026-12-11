@@ -23,15 +23,15 @@ const FILTERS: readonly { key: Filter; label: string }[] = [
 ]
 
 const chipClass = (active: boolean) =>
-  `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-wa-primary/60 ${
-    active
-      ? 'border-wa-primary/40 bg-wa-primary/12 text-wa-primary-strong dark:bg-wa-primary/20 dark:text-wa-primary'
-      : 'border-wa-border text-wa-muted hover:bg-wa-hover hover:text-wa-text dark:border-wa-border-dark dark:text-wa-muted-dark dark:hover:bg-wa-head-dark dark:hover:text-wa-text-dark'
-  }`
+  `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 ${
+ active
+ ? 'border-accent/40 bg-accent/12 text-accent-strong dark:bg-accent/20 dark:text-accent'
+ : 'border-line text-fg-muted hover:bg-subtle hover:text-fg dark:hover:bg-surface-raised'
+ }`
 
 function LoadingRows() {
   return (
-    <ul aria-hidden="true" className="mt-2 divide-y divide-wa-border dark:divide-wa-border-dark">
+    <ul aria-hidden="true" className="mt-2 divide-y divide-line ">
       {[0, 1, 2].map(index => (
         <li key={index} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 py-4">
           <Skeleton className="h-20 w-20 sm:row-span-3 sm:h-28 sm:w-40" />
@@ -61,17 +61,17 @@ export function AiResourcesPanel() {
     // Ancho acotado: un campo de texto a todo lo ancho de una pantalla grande
     // pierde la medida de lectura y deja la miniatura flotando.
     <div className={`${panelClass} mx-auto w-full max-w-3xl`}>
-      <p className="text-sm leading-6 text-wa-text dark:text-wa-text-dark">
+      <p className="text-sm leading-6 text-fg ">
         La IA solo sugiere en el chat los archivos que tienen descripción. Escribe cuándo conviene enviar cada uno; los que dejes vacíos no los usará.
       </p>
-      <p className="mt-1 text-xs leading-5 text-wa-muted dark:text-wa-muted-dark">
+      <p className="mt-1 text-xs leading-5 text-fg-muted ">
         Para subir archivos nuevos ve a{' '}
-        <Link to="/media-library" className="font-semibold text-wa-primary-strong hover:underline dark:text-wa-primary">Archivos</Link>.
+        <Link to="/media-library" className="font-semibold text-accent-strong hover:underline dark:text-accent">Archivos</Link>.
       </p>
 
       {isLoading && <LoadingRows />}
       {error && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-red-600 dark:text-red-300">
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm text-danger-fg">
           <span>No pudimos cargar la biblioteca. {extractErrorMessage(error)}</span>
           <Button variant="secondary" size="sm" onClick={() => void refetch()}>Reintentar</Button>
         </div>
@@ -103,7 +103,7 @@ export function AiResourcesPanel() {
                 : 'Describe un archivo para que la IA pueda sugerirlo en los chats.'}
             />
           ) : (
-            <ul className="mt-2 divide-y divide-wa-border dark:divide-wa-border-dark">
+            <ul className="mt-2 divide-y divide-line ">
               {visibleRows.map(asset => <ResourceCard key={asset.id} asset={asset} />)}
             </ul>
           )}

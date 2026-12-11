@@ -9,15 +9,106 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, func, literal, select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy import DateTime, String, and_, cast, exists, func, literal, not_, or_, select, update
+from sqlalchemy.orm import aliased
+from sqlalchemy.dialects.postgresql import JSONB, insert as pg_insert
 
-from app.db.models.automations import AutomationExecution, AutomationFlowVersion, AutomationRoundRobinState, AutomationRule
+from app.db.models.automations import AutomationExecution, AutomationExecutionMessage, AutomationFlowVersion, AutomationRoundRobinState, AutomationRule
 from app.db.uow import session_scope
-from app.modules.automations.domain.types import AutomationExecutionStatus
+from app.modules.automations.domain.types import AutomationExecutionStatus, ExecutionStartSource
+from app.modules.automations.domain.delivery import ExecutionDeliveryState, MessageDeliveryState, advance, message_ids_in, summarize
 from app.modules.automations.domain.execution import Execution, Rule, initial_flow_state
 from app.modules.automations.domain.limits import PAUSE_SCOPE_EXECUTION
 from app.modules.automations.queries import get_automation_execution
+
+
+# Cuántas filas mira el reclamo por cada una que puede tomar: las que sobran
+# son de leads que ya tienen otra en el mismo lote.
+CLAIM_SCAN_FACTOR = 5
+
+
+def _has_started(execution):
+    """Ya recorrió algún paso: una espera del flujo la devuelve a la cola sin
+    marca de inicio, pero sigue a medias."""
+    # Sin jsonb_array_length: una fila antigua con un escalar ahí haría
+    # fallar el reclamo entero, y con él todas las automatizaciones.
+    def non_empty_list(value):
+        # coalesce: sin la clave, jsonb_typeof da NULL y el NOT de quien
+        # pregunta "¿no empezó?" quedaría en NULL en vez de verdadero.
+        return func.coalesce(
+            and_(func.jsonb_typeof(value) == "array", value != cast(literal("[]"), JSONB)),
+            False,
+        )
+
+    return or_(non_empty_list(execution.action_results), non_empty_list(execution.flow_state["path"]))
+
+
+def _started_and_waiting(execution):
+    """A medias y fuera del worker: esperando un plazo o una respuesta, o
+    congelada a mano desde el chat."""
+    return and_(
+        execution.status.in_([AutomationExecutionStatus.SCHEDULED, AutomationExecutionStatus.PAUSED]),
+        _has_started(execution),
+    )
+
+
+def _blocking_execution_exists(candidate):
+    """Otra ejecución del mismo lead impide arrancar ``candidate``.
+
+    Lo que está corriendo bloquea siempre. Lo que quedó a medias (en una
+    espera o pausado) bloquea a las que todavía no empezaron, pero no a otra
+    que también está a medias: si no, dos flujos esperando a la vez se
+    trabarían para siempre. Un flujo hijo puede correr mientras su padre
+    espera, y el padre retomar mientras el hijo espera: «Iniciar otro flujo»
+    no retiene al padre.
+
+    Lo que una persona lanza a mano manda sobre lo que estaba esperando: no
+    hace cola detrás de un seguimiento a medias, y mientras el suyo sigue
+    activo ese seguimiento no retoma. Antes el lanzamiento se rechazaba y la
+    vendedora tenía que cancelar el seguimiento para mandar un precio (643
+    cancelaciones a mano en DermicaPro). El seguimiento vuelve solo cuando el
+    flujo manual termina, con el plazo que ya tenía vencido o por vencer.
+    """
+    other = aliased(AutomationExecution)
+    same_lead = and_(other.lead_id == candidate.lead_id, other.id != candidate.id)
+    # coalesce: sin padre, ->> da NULL, y NOT (NULL) también es NULL. La
+    # ejecución dejaba de contar como bloqueante justo en el caso común.
+    family = or_(
+        func.coalesce(other.event_payload["parent_execution_id"].astext, "") == cast(candidate.id, String),
+        func.coalesce(candidate.event_payload["parent_execution_id"].astext, "") == cast(other.id, String),
+    )
+    running = exists().where(same_lead, other.status == AutomationExecutionStatus.RUNNING)
+    waiting = exists().where(same_lead, not_(family), _started_and_waiting(other))
+    is_manual = candidate.start_source == ExecutionStartSource.MANUAL
+    # Posterior (id mayor): entre dos lanzadas a mano gana la última, y nunca
+    # se esperan una a la otra. Una congelada a mano (paused) no retiene a
+    # nadie: puede quedar así semanas.
+    newer_manual = exists().where(
+        same_lead, not_(family),
+        other.start_source == ExecutionStartSource.MANUAL,
+        other.id > candidate.id,
+        other.status == AutomationExecutionStatus.SCHEDULED,
+    )
+    return or_(
+        running,
+        and_(not_(_has_started(candidate)), not_(is_manual), waiting),
+        newer_manual,
+    )
+
+
+async def _refresh_delivery(session, execution_id: int) -> None:
+    """Recalcula el resumen de entrega de una ejecución desde sus mensajes."""
+    # Se bloquea la ejecución antes de leer: los acuses de dos mensajes suyos
+    # pueden llegar a la vez, y cada uno resumiría sin ver el cambio del otro.
+    await session.execute(
+        select(AutomationExecution.id).where(AutomationExecution.id == execution_id).with_for_update()
+    )
+    states = (await session.execute(
+        select(AutomationExecutionMessage.state).where(AutomationExecutionMessage.execution_id == execution_id)
+    )).scalars().all()
+    await session.execute(update(AutomationExecution).where(
+        AutomationExecution.id == execution_id,
+    ).values(delivery_state=summarize(states)))
 
 
 def to_rule(row: AutomationRule) -> Rule:
@@ -26,9 +117,7 @@ def to_rule(row: AutomationRule) -> Rule:
         name=row.name,
         trigger_type=row.trigger_type,
         is_active=row.is_active,
-        builder_mode=row.builder_mode,
         conditions=row.conditions or {},
-        actions=row.actions or [],
         flow_version=row.flow_version or 0,
         published_flow_definition=row.published_flow_definition,
         max_executions_per_hour=row.max_executions_per_hour,
@@ -92,7 +181,9 @@ class SqlExecutionStore:
         async with session_scope() as session:
             result = await session.execute(update(AutomationExecution).where(
                 AutomationExecution.id == execution_id,
-                AutomationExecution.status != AutomationExecutionStatus.SKIPPED,
+                AutomationExecution.status.not_in([
+                    AutomationExecutionStatus.SKIPPED, AutomationExecutionStatus.CANCELLED,
+                ]),
             ).values(**values))
         return bool(result.rowcount)
 
@@ -118,6 +209,24 @@ class SqlExecutionStore:
             )
         return recent is not None
 
+    async def started_for_lead_since(
+        self, rule_id: int, lead_id: str, since: datetime, *, exclude_event_key: str,
+    ) -> str | None:
+        async with session_scope() as session:
+            return await session.scalar(
+                select(AutomationExecution.start_source).where(
+                    AutomationExecution.rule_id == rule_id,
+                    AutomationExecution.lead_id == lead_id,
+                    AutomationExecution.created_at >= since,
+                    AutomationExecution.event_key != exclude_event_key,
+                    AutomationExecution.status.notin_([
+                        AutomationExecutionStatus.FAILED,
+                        AutomationExecutionStatus.CANCELLED,
+                        AutomationExecutionStatus.SKIPPED,
+                    ]),
+                ).order_by(AutomationExecution.created_at.desc()).limit(1)
+            )
+
     async def flow_definition(self, rule_id: int, version: int) -> dict | None:
         async with session_scope() as session:
             return await session.scalar(select(AutomationFlowVersion.definition).where(
@@ -138,7 +247,7 @@ class SqlExecutionStore:
                 status=AutomationExecutionStatus.SCHEDULED,
                 scheduled_for=now,
                 action_results=[],
-                flow_state=initial_flow_state(rule.builder_mode, rule.flow_version),
+                flow_state=initial_flow_state(rule.flow_version),
                 created_at=now,
                 start_source="flow",
                 started_by_user_id=parent.started_by_user_id,
@@ -173,13 +282,38 @@ class SqlExecutionStore:
         # disparadores creen ejecuciones nuevas (ver schedule_in_session). Lo
         # que ya estaba en marcha sigue; quien quiera detenerlo lo pausa o
         # cancela desde su tarjeta en el chat.
+        #
+        # Una sola automatización por lead a la vez: un mensaje entrante
+        # dispara «conversación iniciada», «mensaje recibido» y a veces «lead
+        # nuevo», y el lote las corría en paralelo, así que el cliente recibía
+        # los mensajes de dos flujos intercalados. Lo que llega mientras otra
+        # está en curso queda en cola y sale cuando esa termina.
+        candidate = AutomationExecution
+        blocking = _blocking_execution_exists(candidate)
         async with session_scope() as session:
-            ids = (await session.execute(
-                select(AutomationExecution.id).where(
-                    AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
-                    AutomationExecution.scheduled_for <= now,
-                ).order_by(AutomationExecution.scheduled_for.asc()).limit(limit).with_for_update(skip_locked=True)
-            )).scalars().all()
+            # Dos réplicas del worker (blue-green) no deben reclamar a la vez
+            # dos ejecuciones del mismo lead: ninguna vería la otra sin
+            # confirmar. El reclamo es corto, así que se serializa por negocio.
+            await session.execute(select(func.pg_advisory_xact_lock(
+                func.hashtext(func.concat(func.current_schema(), literal(".automation_claim")))
+            )))
+            rows = (await session.execute(
+                select(candidate.id, candidate.lead_id).where(
+                    candidate.status == AutomationExecutionStatus.SCHEDULED,
+                    candidate.scheduled_for <= now,
+                    not_(blocking),
+                ).order_by(candidate.scheduled_for.asc(), candidate.id.asc()).limit(limit * CLAIM_SCAN_FACTOR)
+            )).all()
+            ids: list[int] = []
+            leads: set[str] = set()
+            for execution_id, lead_id in rows:
+                if lead_id is not None and lead_id in leads:
+                    continue
+                if lead_id is not None:
+                    leads.add(lead_id)
+                ids.append(execution_id)
+                if len(ids) >= limit:
+                    break
             if ids:
                 await session.execute(update(AutomationExecution).where(
                     AutomationExecution.id.in_(ids)
@@ -188,7 +322,7 @@ class SqlExecutionStore:
                     started_at=now,
                     error=None,
                 ))
-        return list(ids)
+        return ids
 
     async def find_by_event_key(self, rule_id: int, event_key: str) -> int | None:
         async with session_scope() as session:
@@ -214,6 +348,7 @@ class SqlExecutionStore:
                 finished_at=None,
                 error=None,
                 error_code=None,
+                attention_dismissed_at=None,
                 attempts=0,
                 window_override_by_user_id=override_by_user_id,
                 window_override_at=now if override_by_user_id is not None else None,
@@ -233,6 +368,102 @@ class SqlExecutionStore:
             ).values(**_resume_values(now)))
         return result.rowcount or 0
 
+    async def track_messages(self, execution_id: int, message_ids: list[int], now: datetime) -> None:
+        if not message_ids:
+            return
+        async with session_scope() as session:
+            await session.execute(pg_insert(AutomationExecutionMessage).values([
+                {
+                    "message_id": message_id, "execution_id": execution_id, "state": MessageDeliveryState.PENDING,
+                    "updated_at": now, "created_at": now,
+                }
+                for message_id in message_ids
+            ]).on_conflict_do_nothing(index_elements=[AutomationExecutionMessage.message_id]))
+            await _refresh_delivery(session, execution_id)
+
+    async def messages_queued_for_lead_since(self, lead_id: str, since: datetime) -> int:
+        async with session_scope() as session:
+            return await session.scalar(
+                select(func.count(AutomationExecutionMessage.message_id))
+                .join(AutomationExecution, AutomationExecution.id == AutomationExecutionMessage.execution_id)
+                .where(AutomationExecution.lead_id == lead_id, AutomationExecutionMessage.created_at >= since)
+            ) or 0
+
+    async def record_message_state(
+        self, message_id: int, state: str, now: datetime, *, resent: bool = False,
+    ) -> int | None:
+        async with session_scope() as session:
+            # FOR UPDATE: dos acuses del mismo mensaje llegan a la vez (Meta
+            # los reintenta) y sin el bloqueo el más viejo podía ganar.
+            row = (await session.execute(
+                select(AutomationExecutionMessage.execution_id, AutomationExecutionMessage.state)
+                .where(AutomationExecutionMessage.message_id == message_id)
+                .with_for_update()
+            )).first()
+            if row is None:
+                return None
+            execution_id, current = row
+            new_state = state if resent and current == MessageDeliveryState.FAILED else advance(current, state)
+            if new_state != current:
+                await session.execute(update(AutomationExecutionMessage).where(
+                    AutomationExecutionMessage.message_id == message_id,
+                ).values(state=new_state, updated_at=now))
+                await _refresh_delivery(session, execution_id)
+        return execution_id
+
+    async def queued_message_ids(self, after_id: int, limit: int) -> list[tuple[int, list[int]]]:
+        async with session_scope() as session:
+            rows = (await session.execute(
+                select(AutomationExecution.id, AutomationExecution.action_results)
+                .where(AutomationExecution.id > after_id)
+                .order_by(AutomationExecution.id.asc()).limit(limit)
+            )).all()
+        return [(execution_id, message_ids_in(results)) for execution_id, results in rows]
+
+    async def tracked_message_states(self, execution_ids: list[int]) -> dict[int, dict[int, str]]:
+        tracked: dict[int, dict[int, str]] = {execution_id: {} for execution_id in execution_ids}
+        if not execution_ids:
+            return tracked
+        async with session_scope() as session:
+            rows = (await session.execute(
+                select(
+                    AutomationExecutionMessage.execution_id, AutomationExecutionMessage.message_id,
+                    AutomationExecutionMessage.state,
+                ).where(AutomationExecutionMessage.execution_id.in_(execution_ids))
+            )).all()
+        for execution_id, message_id, state in rows:
+            tracked[execution_id][message_id] = state
+        return tracked
+
+    async def replace_message_states(self, execution_id: int, states: dict[int, str], now: datetime) -> None:
+        if not states:
+            return
+        async with session_scope() as session:
+            insert = pg_insert(AutomationExecutionMessage).values([
+                {"message_id": message_id, "execution_id": execution_id, "state": state, "updated_at": now}
+                for message_id, state in states.items()
+            ])
+            await session.execute(insert.on_conflict_do_update(
+                index_elements=[AutomationExecutionMessage.message_id],
+                set_={"state": insert.excluded.state, "updated_at": now},
+            ))
+            await _refresh_delivery(session, execution_id)
+
+    async def dismiss(self, execution_id: int, now: datetime) -> bool:
+        async with session_scope() as session:
+            result = await session.execute(update(AutomationExecution).where(
+                AutomationExecution.id == execution_id,
+                or_(
+                    AutomationExecution.status.in_([
+                        AutomationExecutionStatus.FAILED, AutomationExecutionStatus.PAUSED,
+                    ]),
+                    # Recorrió sus pasos pero algún mensaje no se entregó:
+                    # también aparece en «Por atender».
+                    AutomationExecution.delivery_state == ExecutionDeliveryState.FAILED,
+                ),
+            ).values(attention_dismissed_at=now))
+        return bool(result.rowcount)
+
     async def pause(self, execution_id: int, now: datetime) -> bool:
         async with session_scope() as session:
             result = await session.execute(update(AutomationExecution).where(
@@ -242,6 +473,7 @@ class SqlExecutionStore:
                 status=AutomationExecutionStatus.PAUSED,
                 paused_at=now,
                 pause_scope=PAUSE_SCOPE_EXECUTION,
+                attention_dismissed_at=None,
                 error=None,
             ))
         return bool(result.rowcount)
@@ -266,7 +498,7 @@ class SqlExecutionStore:
                     AutomationExecutionStatus.PAUSED,
                 ]),
             ).values(
-                status=AutomationExecutionStatus.SKIPPED,
+                status=AutomationExecutionStatus.CANCELLED,
                 error="Cancelada manualmente",
                 paused_at=None,
                 pause_scope=None,

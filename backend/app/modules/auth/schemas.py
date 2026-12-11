@@ -31,6 +31,78 @@ class UserOut(BaseModel):
     email: str
     name: str
     role: UserRole
+    # Le suenan las llamadas de WhatsApp: la app monta el timbre solo para ellos.
+    can_handle_calls: bool = False
+    # Los de su rol hoy (``app/modules/auth/permissions.py``). La app decide
+    # qué mostrar con esto; el backend igual los exige en cada ruta.
+    permissions: list[str] = []
+    # Paquete del negocio y las funciones que trae
+    # (``app/modules/platform/plans.py``). Igual que los permisos: la app
+    # esconde con esto y el backend igual lo exige.
+    plan: str | None = None
+    features: list[str] = []
+    max_seats: int | None = None
+    max_active_automations: int | None = None
+
+
+class RoleItem(BaseModel):
+    key: UserRole
+    name: str
+    # ``admin`` no se edita: tiene todos los permisos.
+    editable: bool
+    permissions: list[str]
+    active_users: int
+
+
+class PermissionItem(BaseModel):
+    key: str
+    group: str
+    label: str
+    # No se puede dar a un rol que no sea admin.
+    admin_only: bool
+
+
+class RolesOut(BaseModel):
+    roles: list[RoleItem]
+    permissions: list[PermissionItem]
+
+
+class RolePermissionsUpdate(BaseModel):
+    permissions: list[str] = Field(max_length=200)
+
+
+class DbSystemPrivileges(BaseModel):
+    """Atributos del rol en PostgreSQL y lo que puede hacer con el schema."""
+    superuser: bool
+    create_db: bool
+    create_role: bool
+    login: bool
+    bypass_rls: bool
+    schema_usage: bool
+    # Crear objetos (DDL) en el schema del negocio: debe ser siempre falso.
+    schema_create: bool
+
+
+class DbObjectPrivileges(BaseModel):
+    # "tabla" o "tabla.columna".
+    object: str
+    privileges: list[str]
+
+
+class DbRolePrivileges(BaseModel):
+    db_role: str
+    system: DbSystemPrivileges
+    objects: list[DbObjectPrivileges]
+
+
+class DbPrivilegesOut(BaseModel):
+    # Si las peticiones de este proceso corren hoy con SET LOCAL ROLE.
+    enforcement_active: bool
+    # Si el usuario de la base puede crear los roles de un negocio. Sin
+    # CREATEROLE, scripts.migrate avisa y el negocio queda sin roles: la
+    # pantalla tiene que decir eso y no "corre las migraciones".
+    can_create_roles: bool
+    roles: list[DbRolePrivileges]
 
 class PinStatusOut(BaseModel):
     available: bool
@@ -80,6 +152,11 @@ class UserItem(BaseModel):
     invitation_pending: bool
     # WhatsApp para el aviso de cita al equipo; nulo si no lo cargaron.
     phone: str | None = None
+    # Le suenan las llamadas de WhatsApp del negocio y puede llamar a clientes.
+    can_handle_calls: bool = False
+    # Tiene la verificación en dos pasos activa: otro administrador se la
+    # puede restablecer si perdió el teléfono y los códigos.
+    mfa_enabled: bool = False
 
 class CreateUserRequest(BaseModel):
     email: str
@@ -92,6 +169,7 @@ class UpdateUserRequest(BaseModel):
     is_active: bool | None = None
     # Vacío lo borra.
     phone: str | None = Field(default=None, max_length=30)
+    can_handle_calls: bool | None = None
 
 class InvitationLinkOut(BaseModel):
     url: str
@@ -109,3 +187,17 @@ class MfaEnrollmentOut(BaseModel):
 
 class RecoveryCodesOut(BaseModel):
     recovery_codes: list[str]
+
+
+class MfaResetRequest(BaseModel):
+    """Quien restablece el 2FA de otra persona confirma que es quien dice ser."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+    # Solo si quien lo hace tiene su propio 2FA activo.
+    code: str | None = Field(default=None, max_length=32)
+
+
+class MfaResetOut(BaseModel):
+    # Si el aviso por correo a los administradores salió. Con el correo sin
+    # configurar el restablecimiento igual se hace y esto llega en falso.
+    notified: bool

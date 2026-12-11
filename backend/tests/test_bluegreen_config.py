@@ -98,6 +98,27 @@ def test_backend_is_not_published() -> None:
     assert config["services"]["backend"].get("ports", []) == []
 
 
+
+
+@requires_docker
+def test_prod_file_alone_publishes_nothing_to_the_internet() -> None:
+    """Sin el override de blue-green, compose.prod.yml tampoco abre la API ni
+    nginx en todas las interfaces: levantarlo a secas por error no debe dejar
+    /metrics y /docs en Internet saltándose Traefik (auditoría 11, S4)."""
+    result = subprocess.run(
+        ["docker", "compose", "-p", "test-prod-solo", "-f", str(ROOT / "compose.prod.yml"),
+         "config", "--format", "json"],
+        capture_output=True, text=True, env=dict(os.environ),
+    )
+    if result.returncode != 0:
+        pytest.skip(f"docker compose no disponible: {result.stderr[:150]}")
+    services = json.loads(result.stdout)["services"]
+    published = [
+        (name, port) for name, service in services.items() for port in service.get("ports", [])
+    ]
+    assert published, "el test dejó de mirar algo: no hay puertos publicados"
+    assert all(port.get("host_ip") == "127.0.0.1" for _name, port in published), published
+
 @requires_docker
 def test_frontend_is_bound_to_loopback_only() -> None:
     """Sin el 127.0.0.1, cualquiera entraría por el puerto del color y se

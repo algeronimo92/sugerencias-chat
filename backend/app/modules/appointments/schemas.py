@@ -1,7 +1,7 @@
 """Contratos HTTP de appointments."""
 
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 # Con qué se pagó el adelanto, en los términos del ERP que registra el pago.
@@ -54,6 +54,13 @@ class AppointmentCreate(BaseModel):
     # Lo que el vendedor corrigió en la cita y pidió llevar también al lead.
     # Solo vale con ``lead_id``.
     lead_updates: AppointmentLeadUpdates | None = None
+    # El formulario manda el mismo valor en cada reintento de guardar esta
+    # cita: si ya se guardó (la respuesta se perdió en un corte de conexión),
+    # se devuelve esa en vez de crear otra con sus avisos y su evento.
+    client_request_id: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+    )
 
 
 class AppointmentDismiss(BaseModel):
@@ -76,22 +83,27 @@ class AppointmentItem(BaseModel):
     fecha: str
     hora: str
     vendedor: str
+    vendedor_user_id: int | None = None
     adelanto: float
     duration_minutes: int = 60
     custom_fields: dict[str, Any] = Field(default_factory=dict)
     comprobante_filename: str | None = None
+    # Para abrir o descargar el comprobante; None en citas sin comprobante o
+    # anteriores a que se guardara el archivo (solo tienen el nombre).
+    comprobante_url: str | None = None
     test_mode: bool
     status: Literal["created", "duplicate", "created_with_errors", "error"]
-    n8n_status: str | None = None
     message: str | None = None
     event_link: str | None = None
     calendar_event_id: str | None = None
     calendar_sync_status: SyncStatus = "not_configured"
     calendar_sync_error: str | None = None
+    # Su evento se borró de Google Calendar: no tendrá recordatorios hasta
+    # que se vuelva a sincronizar (o se desestime si se canceló).
+    calendar_event_missing_at: str | None = None
     # Envío al ERP del negocio. ``erp_link`` abre la cita en su agenda.
     package_name: str | None = None
     payment_method: PaymentMethod | None = None
-    comprobante_url: str | None = None
     erp_package_id: str | None = None
     erp_appointment_id: str | None = None
     erp_link: str | None = None
@@ -102,7 +114,28 @@ class AppointmentItem(BaseModel):
     dismissed_at: str | None = None
     dismissed_by_name: str | None = None
     dismissed_reason: str | None = None
+    # El evento se editó a mano en Google Calendar y el cambio espera que
+    # alguien lo confirme: mientras tanto la cita no manda recordatorios.
+    calendar_change: "AppointmentCalendarChange | None" = None
     notices: list["AppointmentNoticeItem"] = Field(default_factory=list)
+
+
+class AppointmentCalendarChange(BaseModel):
+    """Lo que dice hoy el evento del calendario (``starts_at`` en UTC) y
+    ``suggested_treatment``, el servicio que se lee de su título para
+    proponerlo al confirmar."""
+
+    summary: str
+    starts_at: str | None = None
+    detected_at: str
+    suggested_treatment: str = ""
+
+
+class AppointmentChangeConfirm(BaseModel):
+    """El servicio que la cita tiene de verdad después del cambio. La fecha
+    y la hora se toman del calendario."""
+
+    tratamiento: str = Field(min_length=1, max_length=200)
 
 
 class AppointmentNoticeItem(BaseModel):
@@ -123,11 +156,16 @@ class AppointmentNoticeItem(BaseModel):
 
 AppointmentItem.model_rebuild()
 
-class AppointmentCreated(BaseModel):
-    """Resultado de registrar una cita. Lleva además lo que devolvió el
-    workflow de n8n (por ejemplo ``citaDuplicada``), que viaja tal cual."""
 
-    model_config = ConfigDict(extra="allow")
+class NoticeRetryResult(BaseModel):
+    """Cuántos avisos fallidos se volvieron a intentar y cuántos salieron."""
+
+    retried: int
+    sent: int
+
+
+class AppointmentCreated(BaseModel):
+    """Resultado de registrar una cita."""
 
     success: bool
     message: str | None = None
@@ -136,6 +174,9 @@ class AppointmentCreated(BaseModel):
     calendarSyncStatus: str
     erpSyncStatus: str = "not_configured"
     integrationErrors: list[str]
+    # True cuando el pedido era un reintento de una cita ya guardada: no se
+    # volvió a crear ni a avisar.
+    alreadyRegistered: bool = False
 
 
 class ErpAppointmentsConfig(BaseModel):
@@ -207,7 +248,7 @@ class NoticeTemplate(BaseModel):
 class NoticeField(BaseModel):
     key: str
     label: str
-    # cita | cita_personalizado | lead | lead_personalizado
+    # cita | cita_personalizado | lead | lead_personalizado | recordatorio (solo en los recordatorios)
     group: str
 
 
@@ -251,9 +292,10 @@ class NoticeSenderAccount(BaseModel):
 class NoticeSenderTemplate(BaseModel):
     """Una plantilla de los avisos y su copia en la cuenta del número de
     avisos. ``status``: el de Meta (``APPROVED``, ``PENDING``, ``REJECTED``…)
-    o ``MISSING`` si todavía no se copió."""
+    o ``MISSING`` si todavía no se copió. ``audience`` ``reminder``: la usa
+    un recordatorio de cita."""
 
-    audience: Literal["client", "staff"]
+    audience: Literal["client", "staff", "reminder"]
     template_id: int
     name: str
     status: str
@@ -281,9 +323,85 @@ class NoticeSenderSignup(BaseModel):
     waba_id: str = Field(min_length=1, max_length=64)
     # Ausente en coexistencia: Meta no lo manda y se resuelve en el backend.
     phone_number_id: str | None = Field(default=None, max_length=64)
+    # Si el número sigue en la app del celular o quedó solo en la API (este
+    # hay que registrarlo). Lo dice el evento de Meta que vio el navegador.
+    mode: Literal["business_app", "cloud_api"] = "business_app"
 
 
 class NoticeSettingsUpdate(BaseModel):
     enabled: bool
     template_id: int | None = None
     parameters: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ReminderItem(BaseModel):
+    """Un recordatorio de cita: sale ``offset_minutes`` antes del inicio del
+    evento en Google Calendar, con su plantilla y el contenido de cada
+    variable (como en los avisos)."""
+
+    offset_minutes: int = Field(ge=15, le=7 * 24 * 60)
+    enabled: bool
+    template_id: int | None = None
+    parameters: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ReminderLogItem(BaseModel):
+    """Un recordatorio que tocó mandar. ``status``: ``pending`` mientras se
+    envía, después ``sent``, ``failed`` o ``skipped`` (con ``reason``)."""
+
+    id: int
+    offset_minutes: int
+    starts_at: str
+    appointment_id: int | None = None
+    event_summary: str
+    recipient_name: str
+    status: Literal["pending", "sent", "failed", "skipped"]
+    reason: str | None = None
+    delivery_status: Literal["sent", "delivered", "read", "failed"] | None = None
+    created_at: str
+
+
+class ReminderHoursItem(BaseModel):
+    """Solo reciben recordatorios las citas que empiezan entre ``start`` y
+    ``end`` (``HH:MM``, los dos incluidos), en la zona del negocio."""
+
+    start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class ReminderSettings(BaseModel):
+    """Los recordatorios de cita. Se leen de Google Calendar y salen desde el
+    número de avisos: sin alguno de los dos (``calendar_ready``,
+    ``sender_ready``) no sale ninguno."""
+
+    include_manual_events: bool
+    # None: todas las citas, a cualquier hora.
+    hours: ReminderHoursItem | None = None
+    reminders: list[ReminderItem]
+    fields: list[NoticeField]
+    templates: list[NoticeTemplate]
+    preview: NoticePreview | None = None
+    calendar_ready: bool
+    sender_ready: bool
+
+
+class ReminderHistoryPage(BaseModel):
+    """Una página del historial de recordatorios, el más nuevo primero."""
+
+    items: list[ReminderLogItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class ReminderRetryResult(BaseModel):
+    """Cómo terminó el reintento: ``sent``, o ``failed``/``skipped`` con su
+    motivo en el historial."""
+
+    status: Literal["sent", "failed", "skipped"]
+
+
+class ReminderSettingsUpdate(BaseModel):
+    include_manual_events: bool
+    hours: ReminderHoursItem | None = None
+    reminders: list[ReminderItem] = Field(default_factory=list, max_length=5)

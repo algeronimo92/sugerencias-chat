@@ -31,15 +31,18 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
+from app.db.privileges import check_db_roles
 from app.db.session import close_engine, get_engine
 from app.db.signals import run_bus
 from app.integrations.meta import client as meta_client
 from app.integrations.meta.client import close_meta_client
-from app.integrations.meta_webhook.worker import watch_meta_webhook_inbox
+from app.integrations.meta_webhook.worker import watch_meta_calls_inbox, watch_meta_webhook_inbox
 from app.integrations.n8n.client import close_n8n_client
 from app.integrations.storage.media_storage import storage_backend
 from app.integrations.tts_service import close_tts_client
+from app.integrations.google_calendar import close_google_client
 from app.modules.ai.public import rechunk_outdated_documents
+from app.modules.appointments.public import send_due_reminders
 from app.modules.auth.auth_service import hash_password
 from app.modules.auth.users_repository import seed_admin_if_needed
 from app.modules.automations.public import (
@@ -49,6 +52,7 @@ from app.modules.automations.public import (
     wait_for_automation_work,
 )
 from app.modules.conversations.chat_queries import set_unaccent_enabled
+from app.modules.conversations.ports.calls_inbound import reap_calls
 from app.modules.conversations.chat_watcher import POLL_INTERVAL_SECONDS, chat_watcher_tick, forget_chat_watcher
 from app.modules.conversations.infrastructure.outbox_worker import forget_outbox, outbox_tick, wait_for_outbox_work
 from app.modules.conversations.infrastructure.scheduled_worker import POLL_SECONDS as SCHEDULED_POLL_SECONDS
@@ -57,7 +61,7 @@ from app.modules.catalogs.erp_catalog import SYNC_INTERVAL_SECONDS as ERP_CATALO
 from app.modules.leads.attribution.worker import conversions_tick, wait_for_conversions_work
 from app.modules.catalogs.erp_catalog import erp_catalog_tick
 from app.modules.platform.meta_costs import SYNC_INTERVAL_SECONDS as META_COSTS_SYNC_SECONDS
-from app.modules.platform.meta_costs import sync_meta_costs
+from app.modules.platform.meta_costs import sync_all_meta_costs
 from app.modules.platform.platform_settings import migrate_legacy_platform_settings, platform_setting
 from app.modules.platform.settings_service import migrate_settings_encryption
 from app.modules.tasks.task_reminder import deliver_due_reminders
@@ -65,7 +69,10 @@ from app.realtime.queue_metrics import POLL_SECONDS as METRICS_POLL_SECONDS
 from app.realtime.queue_metrics import queue_metrics_tick
 from app.tenancy.context import tenant_context, validate_schema_name
 from app.tenancy.resolver import list_active_tenants
-from app.workers.tenant_supervisor import CachedTenants, TenantLoop, run_tenant_loop, single_tenant, sleeping
+from app.db import pool_metrics  # noqa: F401  (registra los gauges del pool)
+from app.workers.tenant_supervisor import (
+    CachedTenants, TenantLoop, TickSlots, run_tenant_loop, single_tenant, sleeping,
+)
 
 logger = logging.getLogger(__name__)
 DATABASE_RETRY_MAX_SECONDS = 30
@@ -404,6 +411,8 @@ async def prepare(*, maintenance: bool) -> None:
     await _log_database_encryption()
     await _verify_schema_is_current()
     await _detect_search_capabilities()
+    async with get_engine().connect() as connection:
+        await check_db_roles(connection, enabled=settings.db_role_enforcement)
 
     if maintenance:
         await _maintain()
@@ -420,12 +429,27 @@ async def meta_costs_tick() -> None:
     if not await meta_client.is_configured():
         return
     try:
-        await sync_meta_costs(meta_client.fetch_pricing_analytics)
+        await sync_all_meta_costs(meta_client.fetch_pricing_analytics, await meta_client.notice_waba_id())
     except meta_client.MetaApiError as exc:
         logger.warning("No se pudieron sincronizar los costos de Meta: %s", exc)
 
 
+APPOINTMENT_REMINDERS_SECONDS = 60.0
+
+
+async def appointment_reminders_tick() -> None:
+    await send_due_reminders()
+
+
 # Lo que depende de este proceso: sus conexiones WebSocket y su /metrics.
+CALLS_REAPER_SECONDS = 20.0
+
+
+async def calls_reaper_tick() -> bool:
+    await reap_calls()
+    return False
+
+
 API_LOOPS = (
     TenantLoop("task-reminders", deliver_due_reminders, sleeping(30.0)),
     TenantLoop("queue-metrics", queue_metrics_tick, sleeping(METRICS_POLL_SECONDS)),
@@ -436,13 +460,37 @@ BACKGROUND_LOOPS = (
     TenantLoop("chat-watcher", chat_watcher_tick, sleeping(POLL_INTERVAL_SECONDS), forget_chat_watcher),
     TenantLoop("automations", automations_tick, wait_for_automation_work, forget_automations),
     TenantLoop("message-outbox", outbox_tick, wait_for_outbox_work, forget_outbox),
+    # Cierra las llamadas de WhatsApp que quedaron colgadas porque Meta nunca
+    # avisó que terminaron.
+    TenantLoop("calls-reaper", calls_reaper_tick, sleeping(CALLS_REAPER_SECONDS)),
     TenantLoop("scheduled-messages", scheduled_tick, sleeping(SCHEDULED_POLL_SECONDS), forget_scheduled),
     TenantLoop("meta-costs", meta_costs_tick, sleeping(META_COSTS_SYNC_SECONDS)),
+    # Recordatorios de cita leídos de Google Calendar. Cada minuto alcanza:
+    # el margen más corto de un recordatorio es de diez minutos.
+    TenantLoop("appointment-reminders", appointment_reminders_tick, sleeping(APPOINTMENT_REMINDERS_SECONDS)),
     TenantLoop("meta-conversions", conversions_tick, wait_for_conversions_work),
     # La pasada decide sola si le toca (mira la última sincronización): el
     # sondeo corto solo sirve para recoger pronto una URL recién configurada.
     TenantLoop("erp-catalog", erp_catalog_tick, sleeping(ERP_CATALOG_SYNC_SECONDS / 12)),
 )
+
+
+# Conexiones que las pasadas no pueden tomar: los dos inboxes de Meta, la
+# lectura de negocios activos y el NOTIFY de un aviso.
+RESERVED_CONNECTIONS = 4
+
+
+def tick_slots_for_pool(*, api: bool) -> int:
+    """Cuántas pasadas pueden correr a la vez sin agotar el pool del proceso.
+
+    Cada pasada retiene una conexión mientras corre. Si el proceso también
+    atiende la API, las peticiones se quedan con ``pool_size`` y las pasadas
+    solo con el desborde: un vendedor no tiene que esperar a que termine un
+    lote de la outbox para abrir un chat.
+    """
+    capacity = settings.database_pool_size + settings.database_max_overflow
+    reserved = RESERVED_CONNECTIONS + (settings.database_pool_size if api else 0)
+    return max(1, capacity - reserved)
 
 
 def start_background(*, api: bool, workers: bool) -> list[asyncio.Task]:
@@ -452,11 +500,13 @@ def start_background(*, api: bool, workers: bool) -> list[asyncio.Task]:
     # no hay conexión de LISTEN ni un pg_notify por cada aviso.
     bus = settings.signal_bus_enabled if settings.signal_bus_enabled is not None else not (api and workers)
     tasks = [asyncio.create_task(run_bus(), name="signal-bus")] if bus else []
-    tasks += [asyncio.create_task(run_tenant_loop(loop, tenants), name=loop.name) for loop in loops]
+    slots = TickSlots(tick_slots_for_pool(api=api))
+    tasks += [asyncio.create_task(run_tenant_loop(loop, tenants, slots), name=loop.name) for loop in loops]
     if workers:
         # El inbox de Meta vive en el plano de control: un solo ciclo para
         # toda la plataforma, que abre el contexto de cada negocio por evento.
         tasks.append(asyncio.create_task(watch_meta_webhook_inbox(), name="meta-webhook-inbox"))
+        tasks.append(asyncio.create_task(watch_meta_calls_inbox(), name="meta-calls-inbox"))
     return tasks
 
 
@@ -469,4 +519,5 @@ async def stop_background(tasks: list[asyncio.Task]) -> None:
     await close_meta_client()
     await close_n8n_client()
     await close_tts_client()
+    await close_google_client()
     await close_engine()

@@ -1,8 +1,10 @@
 import type { DashboardHours } from '../types'
+import { compactNumber, intensityOf } from './heat'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
-/** Qué se lee sobre la cuadrícula. Los conteos van como promedio por día de
- *  la semana; `engaged` es un porcentaje. */
-export type HoursReading = 'conversations' | 'engaged' | 'flows_manual' | 'flows_automatic' | 'messages' | 'phone_messages'
+/** Qué se lee sobre la cuadrícula. Los conteos son el total del período en esa
+ *  franja; `engaged` es un porcentaje. */
+export type HoursReading = 'conversations' | 'engaged' | 'flows_manual' | 'flows_automatic' | 'messages' | 'phone_messages' | 'separations'
 
 export const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const
 
@@ -14,42 +16,14 @@ export const MIN_DAYS_FOR_PATTERN = 28
  *  la celda no muestra porcentaje. */
 export const MIN_CASES_FOR_RATE = 5
 
-export const LEVELS = 5
-
-// Un solo tono en degradado: la intensidad se lee sola y no compite con los
-// colores de estado del resto del panel. El nivel 0 es el neutro del fondo.
-// Vive acá y no en un componente porque lo comparten el mapa del equipo y el
-// de cada persona: dos degradados distintos no se podrían comparar.
-//
-// En oscuro el vacío es casi el fondo del panel y el primer nivel sube a /30:
-// con el gris de los campos de vacío y /15 de primer nivel, una franja con
-// poco movimiento quedaba más oscura que una sin nada y se leía como un hueco.
-export const LEVEL_CLASS = [
-  'bg-wa-field dark:bg-white/5',
-  'bg-wa-primary/15 dark:bg-wa-primary/30',
-  'bg-wa-primary/35 dark:bg-wa-primary/45',
-  'bg-wa-primary/55 dark:bg-wa-primary/60',
-  'bg-wa-primary/80',
-  'bg-wa-primary-strong dark:bg-wa-primary',
-]
-
-// Lo que sale por WhatsApp fuera del CRM va en el naranja que ya tiene ese
-// origen en "Mensajes enviados por día": no es de una persona y se pinta con
-// escala propia, así que no puede parecerse al degradado de las personas.
-export const WHATSAPP_LEVEL_CLASS = [
-  'bg-wa-field dark:bg-white/5',
-  'bg-(--viz-cat-2)/20 dark:bg-(--viz-cat-2)/30',
-  'bg-(--viz-cat-2)/40 dark:bg-(--viz-cat-2)/45',
-  'bg-(--viz-cat-2)/60',
-  'bg-(--viz-cat-2)/80',
-  'bg-(--viz-cat-2)',
-]
-
 export interface HoursCell {
   /** null = muy pocos casos para un porcentaje. */
   value: number | null
-  /** 0 = sin movimiento; 1…LEVELS = intensidad relativa al máximo. */
-  level: number
+  /** 0 = sin movimiento; hasta 1 = proporción exacta del máximo. Es continua:
+   *  con tramos, dos franjas distintas caían en el mismo tono. */
+  intensity: number
+  /** El número corto que va dentro de la celda; vacío si no hay nada que decir. */
+  text: string
   /** Frase completa para el lector de pantalla, el tooltip y la lectura al tocar. */
   description: string
 }
@@ -64,14 +38,15 @@ export interface HoursGrid {
 
 const UNITS: Record<Exclude<HoursReading, 'engaged'>, [string, string]> = {
   conversations: ['conversación nueva', 'conversaciones nuevas'],
-  flows_manual: ['flujo a mano', 'flujos a mano'],
-  flows_automatic: ['flujo automático', 'flujos automáticos'],
+  flows_manual: ['automatización a mano', 'automatizaciones a mano'],
+  flows_automatic: ['automatización que empezó sola', 'automatizaciones que empezaron solas'],
   messages: ['mensaje escrito en el CRM', 'mensajes escritos en el CRM'],
   phone_messages: ['mensaje desde WhatsApp', 'mensajes desde WhatsApp'],
+  separations: ['separación registrada', 'separaciones registradas'],
 }
 
 export function formatAverage(value: number): string {
-  return value.toLocaleString('es-PE', { maximumFractionDigits: 1 })
+  return value.toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 })
 }
 
 /** "4 mensajes escritos en el CRM", "1 flujo a mano". */
@@ -80,11 +55,27 @@ export function countPhrase(reading: Exclude<HoursReading, 'engaged'>, amount: n
   return `${formatAverage(amount)} ${formatAverage(amount) === '1' ? one : many}`
 }
 
-function describe(reading: HoursReading, value: number | null): string {
+const WEEKDAYS_PLURAL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'] as const
+
+/**
+ * "en 5 lunes": cuántos días de ese nombre juntó la celda.
+ *
+ * Las celdas llevan el total y no el promedio por día: "0.8 separaciones" se
+ * leía como un porcentaje y nadie sabía de dónde salía. El costo es que en 30
+ * días hay nombres de día que caen cinco veces y otros cuatro; se dice acá, en
+ * la frase de la celda, para que quien compare dos días lo tenga a la vista.
+ */
+export function acrossDays(hours: DashboardHours, weekday: number): string {
+  const occurrences = hours.weekday_occurrences[weekday] ?? 0
+  if (occurrences <= 0) return ''
+  return ` en ${occurrences} ${occurrences === 1 ? WEEKDAYS_PLURAL[weekday].replace(/os$/, 'o') : WEEKDAYS_PLURAL[weekday]}`
+}
+
+function describe(hours: DashboardHours, weekday: number, reading: HoursReading, value: number | null): string {
   if (reading === 'engaged') {
     return value === null ? 'muy pocos casos para un porcentaje' : `${Math.round(value)} % siguió conversando`
   }
-  return `${countPhrase(reading, value ?? 0)} en promedio`
+  return `${countPhrase(reading, value ?? 0)}${acrossDays(hours, weekday)}`
 }
 
 /** Tope común del equipo para una lectura, si la lectura lo tiene. */
@@ -109,10 +100,7 @@ export function buildHoursGrid(hours: DashboardHours, reading: HoursReading, sca
     if (isRate) {
       values[cell.weekday][cell.slot] = cell.settled >= MIN_CASES_FOR_RATE ? (cell.engaged / cell.settled) * 100 : null
     } else {
-      // Promedio y no suma: un período con cinco lunes y cuatro martes haría
-      // ver al lunes más cargado de lo que es.
-      const occurrences = hours.weekday_occurrences[cell.weekday] ?? 0
-      values[cell.weekday][cell.slot] = occurrences > 0 ? cell[reading] / occurrences : 0
+      values[cell.weekday][cell.slot] = cell[reading]
     }
   }
 
@@ -132,8 +120,10 @@ export function buildHoursGrid(hours: DashboardHours, reading: HoursReading, sca
         const from = slot * hours.slot_hours
         return {
           value,
-          level: value === null || value <= 0 || max <= 0 ? 0 : Math.max(1, Math.ceil((value / max) * LEVELS)),
-          description: `${weekday} ${from}–${from + hours.slot_hours} h: ${describe(reading, value)}`,
+          intensity: intensityOf(value, max),
+          // Un 0 % con casos suficientes es un dato y se escribe; un conteo en cero, no.
+          text: value === null ? '' : isRate ? String(Math.round(value)) : compactNumber(value),
+          description: `${weekday} ${from}–${from + hours.slot_hours} h: ${describe(hours, day, reading, value)}`,
         }
       }),
     })),

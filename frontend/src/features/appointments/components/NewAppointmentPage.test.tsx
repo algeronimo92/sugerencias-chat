@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -57,6 +57,7 @@ function setMediaDevices(value: unknown) {
 
 describe('NewAppointmentPage: comprobante por cámara', () => {
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
     vi.restoreAllMocks()
@@ -113,6 +114,7 @@ describe('NewAppointmentPage: comprobante por cámara', () => {
 
 describe('NewAppointmentPage: validación por campo', () => {
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
   })
@@ -151,15 +153,61 @@ describe('NewAppointmentPage: validación por campo', () => {
   })
 })
 
+describe('NewAppointmentPage: reintentar no duplica la cita', () => {
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+    mocks.mutate.mockReset()
+  })
+
+  async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
+    fireEvent.change(screen.getByLabelText('Nombre completo *'), { target: { value: 'Edwin' } })
+    fireEvent.change(screen.getByLabelText('Teléfono *'), { target: { value: '963331169' } })
+    await user.type(screen.getByRole('combobox', { name: 'Tratamiento *' }), 'consul')
+    await user.click(screen.getByRole('option', { name: 'Consulta' }))
+    await user.click(screen.getByLabelText('Responsable *'))
+    await user.click(screen.getByRole('option', { name: 'Asesor' }))
+    fireEvent.change(screen.getByLabelText('Fecha de la cita *'), { target: { value: '2026-11-27' } })
+    await user.click(screen.getByLabelText('Hora *'))
+    await user.click(screen.getByRole('option', { name: '09:00' }))
+    await user.click(screen.getByRole('button', { name: 'Separar cita' }))
+  }
+
+  type Call = [{ clientRequestId: string }, { onSuccess: (value: unknown) => void; onError: (error: unknown) => void }]
+  const call = (index: number) => mocks.mutate.mock.calls[index] as Call
+
+  // Citas 425 y 426: la respuesta se perdió en un corte, se vio un error y
+  // el segundo "Separar cita" creó otra con sus avisos.
+  it('manda el mismo intento al volver a guardar tras un error, y uno nuevo para la cita siguiente', async () => {
+    const user = userEvent.setup()
+    render(<NewAppointmentPage />)
+
+    await fillAndSubmit(user)
+    const first = call(0)[0].clientRequestId
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+
+    act(() => call(0)[1].onError(new Error('Network Error')))
+    await user.click(screen.getByRole('button', { name: 'Separar cita' }))
+    expect(call(1)[0].clientRequestId).toBe(first)
+
+    act(() => call(1)[1].onSuccess({
+      success: true, alreadyRegistered: true, message: null, integrationErrors: [], calendarSyncStatus: 'synced',
+      appointment: { id: 425 },
+    }))
+    await fillAndSubmit(user)
+    expect(call(2)[0].clientRequestId).not.toBe(first)
+  })
+})
+
 describe('NewAppointmentPage: citas que van al ERP', () => {
   beforeEach(() => { mocks.erpActive = true })
   afterEach(() => {
     // Desmontar primero: al cerrarse, el formulario guarda lo pendiente como
     // borrador, y si eso pasa después de limpiar se cuela al test siguiente.
     cleanup()
-    mocks.erpActive = false
     localStorage.clear()
     mocks.mutate.mockReset()
+    mocks.erpActive = false
   })
 
   async function fillBasics(user: ReturnType<typeof userEvent.setup>, service = 'Consulta') {

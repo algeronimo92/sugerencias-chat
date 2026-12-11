@@ -42,7 +42,7 @@ export function UserPhoneField({ user }: { user: AppUser }) {
 
   if (!editing) {
     return (
-      <p className="flex items-center gap-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <p className="flex items-center gap-1 text-xs text-fg-muted ">
         <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span className="truncate">{user.phone ? `+${user.phone}` : 'Sin WhatsApp para avisos'}</span>
         <button
@@ -54,7 +54,7 @@ export function UserPhoneField({ user }: { user: AppUser }) {
           }}
           aria-label={`Cambiar el WhatsApp de ${user.name}`}
           title="Cambiar WhatsApp"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-wa-hover hover:text-wa-primary-strong focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:hover:bg-wa-hover-dark dark:hover:text-wa-primary"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-subtle hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent/60 dark:hover:text-accent"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -90,9 +90,9 @@ export function UserPhoneField({ user }: { user: AppUser }) {
         <Button variant="ghost" size="sm" onClick={close} disabled={isPending} className="h-8">Cancelar</Button>
       </div>
       {error ? (
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>
+        <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>
       ) : (
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Le llega el aviso de venta de sus citas (y de todas, si es admin). Déjalo vacío para que no le llegue.</p>
+        <p className="text-xs text-fg-muted ">Le llega el aviso de venta de sus citas (y de todas, si es admin). Déjalo vacío para que no le llegue.</p>
       )}
     </form>
   )

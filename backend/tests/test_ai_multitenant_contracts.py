@@ -1,11 +1,10 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import UUID
 
 import pytest
 from fastapi import HTTPException
-from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.errors import Unauthorized
@@ -13,7 +12,6 @@ from app.modules.ai.schemas import SuggestionRequest, SuggestionResponse
 from app.integrations.n8n.webhook_schemas import (
     LeadAnalysisPatch,
     LeadAnalysisResultWebhookBody,
-    LeadAnalysisWebhookBody,
 )
 from app.modules.ai import suggestions_api as suggestions
 from app.modules.ai.application import ports as ai_ports
@@ -28,6 +26,9 @@ from app.integrations.n8n import client as n8n_service
 from app.modules.ai.ai_job_tokens import AIJobClaims, decode_ai_job_token, issue_ai_job_token
 from app.modules.ai.ai_jobs import AIContextStale, AIJobConflict
 from tests.conftest import patch_webhooks
+
+# La visibilidad por vendedor no aplica a un admin y no consulta el ajuste.
+ADMIN = SimpleNamespace(id=1, role="admin")
 
 
 JOB_ID = "5e0dd73e-80c7-4a9d-82a9-b4a670c8b90d"
@@ -51,37 +52,6 @@ def test_analysis_patch_distinguishes_absent_from_explicit_null():
         "proxima_cita": None,
         "con_especialista": True,
     }
-
-
-def test_legacy_analysis_rejects_protected_database_fields():
-    with pytest.raises(ValidationError):
-        LeadAnalysisWebhookBody(
-            chat_id="lead-1",
-            nombre="Ana",
-            conversacion_version=0,
-            automatizacion_pausada=False,
-        )
-
-
-async def test_legacy_analysis_forwards_null_and_appointment_fields(monkeypatch):
-    update = AsyncMock(return_value={"id": "lead-1"})
-    patch_webhooks(monkeypatch, "update_lead", update)
-    patch_webhooks(monkeypatch, "_broadcast_lead_updated", AsyncMock())
-
-    await webhooks.lead_analysis_webhook(
-        LeadAnalysisWebhookBody(
-            chat_id="lead-1",
-            nombre=None,
-            fecha_recontacto=date(2026, 10, 2),
-            proxima_cita=datetime(2026, 10, 3, 15, 0, tzinfo=timezone.utc),
-            con_especialista=True,
-        )
-    )
-
-    values = update.await_args.args[1]
-    assert values["nombre"] is None
-    assert values["proxima_cita"].tzinfo is not None
-    assert values["con_especialista"] is True
 
 
 async def test_analysis_job_applies_one_atomic_patch(monkeypatch):
@@ -190,9 +160,7 @@ async def test_rag_response_never_changes_stage(monkeypatch):
     cache = AsyncMock(return_value="cached")
     monkeypatch.setattr(suggestions_service, "cache_suggestion_if_current", cache)
 
-    result = await suggestions.get_suggestions(
-        SuggestionRequest(chat_id="lead-1", force=True)
-    )
+    result = await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert result.estado == "calificado"
     cache.assert_awaited_once()
@@ -208,7 +176,7 @@ async def test_suggestions_without_tenant_never_reach_the_workflow(monkeypatch):
     _provide(monkeypatch, suggest=call)
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == 503
     call.assert_not_awaited()
@@ -236,12 +204,12 @@ async def test_platform_entitlement_blocks_generation_before_creating_a_job(
     monkeypatch.setattr(ai_jobs_module, "create_ai_job", create)
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == status
     assert exc.value.detail["code"] == code
     # El mensaje es para el vendedor: explica el motivo, no un código técnico.
-    assert "plan" in exc.value.detail["message"] or "este mes" in exc.value.detail["message"]
+    assert "paquete" in exc.value.detail["message"] or "este mes" in exc.value.detail["message"]
     create.assert_not_awaited()
 
 
@@ -266,7 +234,7 @@ async def test_unconfigured_platform_explains_instead_of_crashing(monkeypatch):
     monkeypatch.setattr(ai_jobs_module, "create_ai_job", create)
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == 503
     assert exc.value.detail["code"] == "ai_not_configured"
@@ -308,7 +276,7 @@ async def test_signing_failure_closes_the_job_instead_of_leaving_it_pending(monk
     _provide(monkeypatch, suggest=call)
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == 503
     assert exc.value.detail["code"] == "ai_not_configured"
@@ -322,7 +290,7 @@ async def test_workflow_failure_is_reported_as_retryable(monkeypatch):
     _provide(monkeypatch, suggest=AsyncMock(side_effect=RuntimeError("n8n caido")))
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == 502
     assert exc.value.detail["code"] == "ai_workflow_failed"
@@ -335,7 +303,7 @@ async def test_workflow_rejecting_the_backend_is_a_configuration_problem(monkeyp
     _provide(monkeypatch, suggest=AsyncMock(side_effect=AiWorkflowRejected("rechazado")))
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1", force=True), ADMIN)
 
     assert exc.value.status_code == 503
     assert exc.value.detail["code"] == "ai_workflow_rejected"
@@ -380,36 +348,14 @@ async def test_quota_counts_only_up_to_the_limit(monkeypatch):
     await ai_access.ensure_ai_available()
     summary = await ai_access.usage_summary()
 
-    assert summary == {"enabled": True, "monthly_quota": 10, "used_this_month": 9, "remaining": 1}
+    assert summary == {
+        "enabled": True, "monthly_quota": 10, "used_this_month": 9, "remaining": 1, "unavailable_reason": None,
+    }
 
 
 def test_quota_month_starts_at_utc_midnight_of_day_one():
     now = datetime(2026, 9, 23, 22, 5, tzinfo=timezone.utc)
     assert ai_access.month_start(now) == datetime(2026, 9, 1, tzinfo=timezone.utc)
-
-
-async def test_catalog_tool_returns_prices_with_the_business_currency(monkeypatch):
-    patch_webhooks(monkeypatch, "start_ai_job", AsyncMock(return_value=SimpleNamespace()))
-    patch_webhooks(monkeypatch, "fetch_tenant_config", AsyncMock(return_value={"moneda": "PEN"}))
-    patch_webhooks(monkeypatch, "list_ai_catalog", AsyncMock(return_value=[
-        {"id": 1, "name": "Limpieza facial", "price": "150.00"}
-    ]))
-
-    result = await webhooks.ai_catalog_webhook(JOB_ID, _claims("analyst"))
-
-    assert result == {
-        "currency": "PEN",
-        "services": [
-            {"id": 1, "name": "Limpieza facial", "price": "150.00"}
-        ],
-    }
-
-
-async def test_catalog_tool_only_serves_the_analyst():
-    # Las sugerencias ya no pasan por n8n: un job "rag" no tiene nada que pedir acá.
-    with pytest.raises(HTTPException) as exc:
-        await webhooks.ai_catalog_webhook(JOB_ID, _claims("rag"))
-    assert exc.value.status_code == 403
 
 
 async def test_analyst_dispatch_sends_operation_job_revision_and_tenant_token(monkeypatch):
@@ -471,7 +417,7 @@ async def test_saved_suggestion_is_not_served_without_a_business_key(monkeypatch
     monkeypatch.setattr(ai_access, "platform_ready", _key_missing())
 
     with pytest.raises(AssistantError) as exc:
-        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1"))
+        await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1"), ADMIN)
 
     assert exc.value.detail["code"] == "ai_key_missing"
     cached.assert_not_awaited()
@@ -482,7 +428,7 @@ async def test_saved_suggestion_still_shows_with_the_monthly_quota_used_up(monke
     _enabled_tenant(monkeypatch, quota=10, used=10)
     monkeypatch.setattr(suggestions_service, "get_cached_suggestion", AsyncMock(return_value=_SAVED))
 
-    result = await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1"))
+    result = await suggestions.get_suggestions(SuggestionRequest(chat_id="lead-1"), ADMIN)
 
     assert result.analisis == "Generada por n8n antes del corte"
 

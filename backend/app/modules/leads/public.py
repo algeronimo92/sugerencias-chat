@@ -9,9 +9,9 @@ from app.modules.leads.application.commands import (
     assign_tag,
     change_stage,
     create_lead,
+    move_next_appointment,
     open_conversation_from_inbound,
     register_appointment,
-    register_follow_up,
     remove_tag,
     update_lead,
 )
@@ -35,7 +35,8 @@ from app.modules.leads.domain.events import (
     LeadUpdated,
 )
 from app.modules.leads.domain.lead import Actor
-from app.modules.leads.queries import fetch_lead_raw, fetch_messages_raw
+from app.modules.leads.queries import fetch_lead_raw, lead_ids_for_contacts
+from app.modules.leads.attribution.commands import withdraw_appointment_conversion
 
 __all__ = [
     "Actor",
@@ -59,10 +60,11 @@ __all__ = [
     "change_stage",
     "create_lead",
     "fetch_lead_raw",
-    "fetch_messages_raw",
+    "lead_ids_for_contacts",
+    "move_next_appointment",
     "open_conversation_from_inbound",
     "register_appointment",
-    "register_follow_up",
     "remove_tag",
     "update_lead",
+    "withdraw_appointment_conversion",
 ]

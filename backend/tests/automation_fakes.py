@@ -17,6 +17,7 @@ import pytest
 from app.core.events import DomainEvent
 from app.modules.automations.application import ports as automation_ports_module
 from app.modules.automations.application.ports import AutomationPorts, ExecutionAlreadyRunning
+from app.modules.automations.domain.delivery import advance
 from app.modules.automations.ports.types import AutomationExecutionStatus
 
 
@@ -30,6 +31,10 @@ class InMemoryExecutionStore:
         self.children: list[dict] = []
         self.due: list[int] = []
         self.lead_resumes: list[str] = []
+        # lead_id -> mensajes automáticos de las últimas 24 h.
+        self.queued_for_lead: dict[str, int] = {}
+        # message_id -> (execution_id, estado de entrega).
+        self.messages: dict[int, tuple[int, str]] = {}
         self._ids = itertools.count(1000)
 
     def add(self, execution, rule=None):
@@ -51,7 +56,9 @@ class InMemoryExecutionStore:
         execution = self.executions.get(execution_id)
         if execution is None:
             return True
-        if getattr(execution, "status", None) == AutomationExecutionStatus.SKIPPED:
+        if getattr(execution, "status", None) in {
+            AutomationExecutionStatus.SKIPPED, AutomationExecutionStatus.CANCELLED,
+        }:
             return False
         for name, value in values.items():
             setattr(execution, name, value)
@@ -72,6 +79,20 @@ class InMemoryExecutionStore:
 
     async def completed_for_lead_since(self, rule_id, lead_id, since):
         return bool(self._completed(rule_id, since, lead_id))
+
+    async def started_for_lead_since(self, rule_id, lead_id, since, *, exclude_event_key):
+        recent = [
+            execution for execution in self.executions.values()
+            if execution.rule_id == rule_id and execution.lead_id == lead_id
+            and getattr(execution, "created_at", None) is not None and execution.created_at >= since
+            and getattr(execution, "event_key", None) != exclude_event_key
+            and getattr(execution, "status", None) not in {
+                AutomationExecutionStatus.FAILED, AutomationExecutionStatus.CANCELLED,
+                AutomationExecutionStatus.SKIPPED,
+            }
+        ]
+        recent.sort(key=lambda execution: execution.created_at)
+        return getattr(recent[-1], "start_source", "system") if recent else None
 
     async def flow_definition(self, rule_id, version):
         return self.flow_versions.get((rule_id, version))
@@ -146,11 +167,53 @@ class InMemoryExecutionStore:
             status=AutomationExecutionStatus.SCHEDULED, paused_at=None, pause_scope=None,
         )
 
+    async def track_messages(self, execution_id, message_ids, now):
+        for message_id in message_ids:
+            self.messages.setdefault(message_id, (execution_id, "pending"))
+
+    async def messages_queued_for_lead_since(self, lead_id, since):
+        return self.queued_for_lead.get(lead_id, 0)
+
+    async def record_message_state(self, message_id, state, now, *, resent=False):
+        if message_id not in self.messages:
+            return None
+        execution_id, current = self.messages[message_id]
+        new_state = state if resent and current == "failed" else advance(current, state)
+        self.messages[message_id] = (execution_id, new_state)
+        return execution_id
+
+    async def queued_message_ids(self, after_id, limit):
+        from app.modules.automations.domain.delivery import message_ids_in
+
+        ids = sorted(execution_id for execution_id in self.executions if execution_id > after_id)[:limit]
+        return [(execution_id, message_ids_in(self.executions[execution_id].action_results)) for execution_id in ids]
+
+    async def tracked_message_states(self, execution_ids):
+        tracked = {execution_id: {} for execution_id in execution_ids}
+        for message_id, (execution_id, state) in self.messages.items():
+            if execution_id in tracked:
+                tracked[execution_id][message_id] = state
+        return tracked
+
+    async def replace_message_states(self, execution_id, states, now):
+        for message_id, state in states.items():
+            self.messages[message_id] = (execution_id, state)
+
+    async def dismiss(self, execution_id, now):
+        execution = self.executions.get(execution_id)
+        if execution is None:
+            return False
+        dismissable = execution.status in {AutomationExecutionStatus.FAILED, AutomationExecutionStatus.PAUSED}
+        if not dismissable and getattr(execution, "delivery_state", None) != "failed":
+            return False
+        execution.attention_dismissed_at = now
+        return True
+
     async def cancel(self, execution_id, now):
         return self._transition(
             execution_id,
             {AutomationExecutionStatus.SCHEDULED, AutomationExecutionStatus.RUNNING, AutomationExecutionStatus.PAUSED},
-            status=AutomationExecutionStatus.SKIPPED, error="Cancelada manualmente", finished_at=now,
+            status=AutomationExecutionStatus.CANCELLED, error="Cancelada manualmente", finished_at=now,
         )
 
 
@@ -170,9 +233,9 @@ class InMemoryRuleStore:
         while rule_id in self.rules:
             rule_id = next(self._ids)
         self.rules[rule_id] = {
-            "id": rule_id, "builder_mode": "simple", "flow_definition": {}, "published_flow_definition": None,
-            "flow_version": 0, "max_executions_per_hour": None, "visible_to_sellers": False,
-            "conditions": {}, "actions": [], "trigger_config": {}, "delay_minutes": 0,
+            "id": rule_id, "flow_definition": {}, "published_flow_definition": None,
+            "flow_version": 0, "max_executions_per_hour": None,
+            "conditions": {}, "trigger_config": {},
             **values, "created_by_user_id": user_id, "created_at": now, "updated_at": now,
         }
         return rule_id
@@ -183,6 +246,12 @@ class InMemoryRuleStore:
             return False
         rule.update(values)
         return True
+
+    async def count_active(self, *, exclude_rule_id=None):
+        return sum(
+            1 for rule_id, rule in self.rules.items()
+            if rule.get("is_active") and not rule.get("deleted_at") and rule_id != exclude_rule_id
+        )
 
     async def lock_active_statuses(self, rule_id):
         rule = self.rules.get(rule_id)
@@ -206,7 +275,7 @@ class InMemoryRuleStore:
     async def flow_targets(self):
         return {
             rule_id: {
-                "id": rule_id, "name": rule["name"], "builder_mode": rule["builder_mode"],
+                "id": rule_id, "name": rule["name"],
                 "published_flow_definition": rule.get("published_flow_definition"),
             }
             for rule_id, rule in self.rules.items()
@@ -217,7 +286,7 @@ class InMemoryRuleStore:
         self.renames.append((old_name, new_name))
 
     async def rules_referencing_service(self, name, references):
-        fields = ("conditions", "actions", "flow_definition", "published_flow_definition")
+        fields = ("conditions", "flow_definition", "published_flow_definition")
         return [
             (rule_id, rule.get("name")) for rule_id, rule in self.rules.items()
             if not rule.get("deleted_at") and any(references(rule.get(field), name) for field in fields)
@@ -232,6 +301,10 @@ class FakeScheduling:
         self.activity_ids: dict[str, int] = {}
         self.first_message: set[str] = set()
         self.cancelled_deadlines: list[str] = []
+        self.team_replies: list[str] = []
+        self.stopped_by_team_reply = 0
+        self.unreachable: list[str] = []
+        self.stopped_unreachable = 0
         self.deadline_messages: list[tuple[dict, int | None]] = []
         self.silences: dict[int, list[dict]] = {}
 
@@ -250,6 +323,14 @@ class FakeScheduling:
 
     async def is_first_message(self, lead_id):
         return lead_id in self.first_message
+
+    async def stop_for_team_reply(self, lead_id, now):
+        self.team_replies.append(lead_id)
+        return self.stopped_by_team_reply
+
+    async def stop_for_unreachable_lead(self, lead_id, now):
+        self.unreachable.append(lead_id)
+        return self.stopped_unreachable
 
     async def cancel_customer_deadlines(self, lead_id, now):
         self.cancelled_deadlines.append(lead_id)
@@ -271,6 +352,7 @@ class FakeReferences:
     inactive_tag_ids: set[int] = field(default_factory=set)
     unusable_template_ids: set[int] = field(default_factory=set)
     missing_media_ids: set[int] = field(default_factory=set)
+    quick_replies: dict[int, list[str]] = field(default_factory=dict)
     stage_problems: dict[bool, str] = field(default_factory=dict)
     checked_stages: list[tuple[frozenset, bool]] = field(default_factory=list)
 
@@ -282,6 +364,9 @@ class FakeReferences:
 
     async def unusable_templates(self, ids):
         return set(ids) & self.unusable_template_ids
+
+    async def template_quick_replies(self, ids):
+        return {template_id: labels for template_id, labels in self.quick_replies.items() if template_id in ids}
 
     async def missing_media_assets(self, ids):
         return set(ids) & self.missing_media_ids
@@ -370,8 +455,21 @@ def execution(**overrides):
 def rule(**overrides):
     defaults = {
         "id": 1, "name": "Regla de prueba", "trigger_type": "manual", "is_active": True,
-        "builder_mode": "simple", "conditions": {}, "actions": [], "flow_version": 0,
+        "conditions": {}, "flow_version": 0,
         "published_flow_definition": None, "max_executions_per_hour": None,
         "created_by_user_id": 10, "deleted_at": None,
     }
     return SimpleNamespace(**{**defaults, **overrides})
+
+
+async def validated_actions(actions: list[dict], references=None) -> list[dict]:
+    """Acciones validadas como las valida un bloque del flujo: primero la
+    forma y después lo que mencionan (etapas, etiquetas, plantillas...)."""
+    from app.modules.automations.application.ports import automation_ports
+    from app.modules.automations.application.validation import verify_references
+    from app.modules.automations.domain.validation import ActionReferences, normalize_actions
+
+    refs = ActionReferences()
+    normalized = normalize_actions(actions, refs)
+    await verify_references(refs, references or automation_ports().references)
+    return normalized

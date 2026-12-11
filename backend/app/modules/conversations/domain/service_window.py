@@ -8,6 +8,7 @@ los mensajes programados y el envío manual del vendedor desde el chat.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 
 CUSTOMER_SERVICE_WINDOW = timedelta(hours=24)
@@ -46,6 +47,40 @@ def window_is_open(window: dict | None) -> bool:
 FREE_ENTRY_POINT_ORIGIN = "referral_conversion"
 # Plazo para responder a un cliente que llegó por anuncio y abrir la ventana.
 AD_REPLY_WINDOW = CUSTOMER_SERVICE_WINDOW
+
+
+# Proyección en ``payload`` del mensaje del cliente que abrió una conversación
+# de anuncio sin traer ``referral``. Desde el 2026-11-25 Meta manda así cerca
+# de 1 de cada 9 saludos de anuncios Click-to-WhatsApp: el mensaje llega como
+# texto suelto, pero el estado de la respuesta sí dice ``referral_conversion``.
+# Se sabe que vino de un anuncio, no de cuál.
+AD_REFERRAL_MISSING = "ad_referral_missing"
+
+
+def ad_message_without_referral(customer_messages: Sequence[tuple[int, bool]]) -> int | None:
+    """El mensaje del cliente que abrió la conversación de anuncio, si ninguno
+    trajo ``referral``.
+
+    Recibe ``(id, trae_referral)`` de los mensajes del cliente que la
+    respuesta contestó, en orden de llegada. El primero es el que mandó el
+    botón del anuncio; los demás ("Buen día", la consulta) los escribió
+    después. Si alguno trae ``referral``, el anuncio ya está identificado y
+    no hay nada que marcar."""
+    if not customer_messages or any(has_referral for _id, has_referral in customer_messages):
+        return None
+    return customer_messages[0][0]
+
+
+def opens_conversation(message_at: datetime, previous_message_at: datetime | None) -> bool:
+    """Si el mensaje abrió la conversación: el chat no tenía ningún mensaje
+    en las 24 h anteriores.
+
+    Un clic en un anuncio abre la conversación. Si el chat venía activo, el
+    ``referral_conversion`` guardado no es de la primera respuesta (en la
+    coexistencia lo contestado desde el celular no dejaba estado) y lo que
+    quedaría marcado es un "ok" a mitad de conversación: el relleno del
+    2026-11-28 iba a marcar 49 así de 182."""
+    return previous_message_at is None or message_at - previous_message_at > CUSTOMER_SERVICE_WINDOW
 
 
 def free_entry_point_expiry(status: dict) -> datetime | None:

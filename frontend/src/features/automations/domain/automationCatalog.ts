@@ -21,7 +21,7 @@ export const AUTOMATION_TRIGGERS = [
   { value: AutomationTrigger.SellerResponseOverdue, label: 'Vendedor sin responder', description: 'El último mensaje es del cliente y vence el tiempo configurado.' },
   { value: AutomationTrigger.CustomerResponseOverdue, label: 'Cliente sin responder', description: 'El último mensaje es del vendedor y vence el tiempo configurado.' },
   { value: AutomationTrigger.TaskDue, label: 'Tarea vencida', description: 'Cuando una tarea pendiente llega a su fecha límite.' },
-  { value: AutomationTrigger.Manual, label: 'Inicio manual (vendedor)', description: 'El vendedor lo inicia con el botón "Iniciar flujo" dentro del chat de un lead.' },
+  { value: AutomationTrigger.Manual, label: 'La lanza tu equipo desde el chat', description: 'Tu equipo la lanza con el botón «Iniciar automatización» dentro del chat de un lead.' },
 ] as const satisfies ReadonlyArray<{
   value: AutomationTriggerValue
   label: string
@@ -100,6 +100,17 @@ export const AUTOMATION_ACTION_GROUPS: ReadonlyArray<{ label: string; types: rea
   { label: 'Conversación', types: [AutomationActionType.SetConversationState] },
 ]
 
+/**
+ * «Enviar mensaje con botones» en el selector de acción (2026-12-09).
+ *
+ * No es una acción: es el bloque Pregunta, que vive aparte en la paleta porque
+ * tiene una salida por botón. Pero quien quiere mandar botones los busca acá,
+ * entre las formas de escribirle al cliente, no los encuentra y concluye que
+ * no se puede. Elegir esta opción convierte el paso en una Pregunta.
+ */
+export const BUTTONS_MESSAGE_OPTION = 'question_buttons'
+export const BUTTONS_MESSAGE_LABEL = 'Enviar mensaje con botones'
+
 export const AUTOMATION_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
 export const FlowNodeType = {
@@ -116,14 +127,14 @@ export const FlowNodeType = {
 export type FlowNodeTypeValue = ValueOf<typeof FlowNodeType>
 
 export const FLOW_NODE_LABELS = {
-  [FlowNodeType.Trigger]: 'Disparador',
+  [FlowNodeType.Trigger]: 'Cómo empieza',
   [FlowNodeType.Condition]: 'Condición',
   [FlowNodeType.Action]: 'Acción',
-  [FlowNodeType.InvokeFlow]: 'Iniciar otro flujo',
+  [FlowNodeType.InvokeFlow]: 'Iniciar otra automatización',
   // `wait` se conserva únicamente para leer flujos antiguos. En el editor,
-  // ambos formatos se presentan como un único bloque Pausa (`wait_any`).
-  [FlowNodeType.Wait]: 'Pausa',
-  [FlowNodeType.WaitAny]: 'Pausa',
+  // ambos formatos se presentan como un único paso Espera (`wait_any`).
+  [FlowNodeType.Wait]: 'Espera',
+  [FlowNodeType.WaitAny]: 'Espera',
   [FlowNodeType.Question]: 'Pregunta (botones)',
   [FlowNodeType.RoundRobin]: 'Reparto por turnos',
   [FlowNodeType.End]: 'Fin',
@@ -134,12 +145,12 @@ export const FLOW_NODE_LABELS = {
  *  «flow» cuando no puede atribuirlo a un bloque. */
 const STEP_ONLY_LABELS: Record<string, string> = {
   entry_conditions: 'Condiciones de entrada',
-  flow: 'Flujo',
+  flow: 'Automatización',
 }
 
-/** Etiqueta de un paso de `action_results`. Una regla simple guarda ahí el
- *  tipo de acción; un flujo visual, el tipo de nodo — el mismo campo lleva las
- *  dos cosas, así que la búsqueda va contra los dos catálogos. */
+/** Etiqueta de un paso de `action_results`. Un bloque Acción guarda ahí el
+ *  tipo de acción; los demás, el tipo de nodo — el mismo campo lleva las dos
+ *  cosas, así que la búsqueda va contra los dos catálogos. */
 export function automationStepLabel(type: string | null | undefined): string {
   if (!type) return 'Paso'
   if (Object.hasOwn(STEP_ONLY_LABELS, type)) return STEP_ONLY_LABELS[type]
@@ -176,7 +187,7 @@ export type WaitAnyConditionKindValue = ValueOf<typeof WaitAnyConditionKind>
 export const WAIT_ANY_CONDITION_LABELS = {
   [WaitAnyConditionKind.Timer]: 'Temporizador',
   [WaitAnyConditionKind.Message]: 'Respondió con un mensaje',
-  [WaitAnyConditionKind.BusinessHours]: 'Fuera del horario laboral',
+  [WaitAnyConditionKind.BusinessHours]: 'Fuera del horario de atención',
   [WaitAnyConditionKind.MediaPlayed]: 'Vio o escuchó lo enviado',
   [WaitAnyConditionKind.MediaReceived]: 'Mandó una foto o archivo',
 } satisfies Record<WaitAnyConditionKindValue, string>
@@ -226,7 +237,7 @@ export const FLOW_CONDITION_LABELS = {
   [FlowConditionType.SellerEquals]: 'Vendedor es',
   [FlowConditionType.TagPresent]: 'Tiene etiqueta',
   [FlowConditionType.WhatsAppWindowOpen]: 'Ventana de 24 h abierta',
-  [FlowConditionType.BusinessHours]: 'Está en horario laboral',
+  [FlowConditionType.BusinessHours]: 'Está en el horario de atención',
 } satisfies Record<FlowConditionTypeValue, string>
 
 export const FlowHandle = {
@@ -236,12 +247,6 @@ export const FlowHandle = {
 } as const
 export type FlowHandleValue = ValueOf<typeof FlowHandle>
 
-export const AutomationBuilderMode = {
-  Simple: 'simple',
-  Visual: 'visual',
-} as const
-export type AutomationBuilderModeValue = ValueOf<typeof AutomationBuilderMode>
-
 export const AutomationExecutionStatus = {
   Scheduled: 'scheduled',
   Running: 'running',
@@ -250,7 +255,10 @@ export const AutomationExecutionStatus = {
   Paused: 'paused',
   Completed: 'completed',
   Failed: 'failed',
+  // No aplicó: el motor decidió no correrla. Nadie la detuvo.
   Skipped: 'skipped',
+  // Alguien la detuvo: se canceló a mano, o pausaron o eliminaron la automatización.
+  Cancelled: 'cancelled',
 } as const
 export type AutomationExecutionStatusValue = ValueOf<typeof AutomationExecutionStatus>
 
@@ -266,7 +274,13 @@ export const NotificationType = {
   Automation: 'automation',
   IssueReport: 'issue_report',
   Appointment: 'appointment',
+  AppointmentChange: 'appointment_change',
+  AppointmentEventMissing: 'appointment_event_missing',
   ServiceWindowClosed: 'service_window_closed',
+  MissedCall: 'missed_call',
+  CallPermissionGranted: 'call_permission_granted',
+  CallsPaused: 'calls_paused',
+  AppointmentRemindersBlocked: 'appointment_reminders_blocked',
 } as const
 export type NotificationTypeValue = ValueOf<typeof NotificationType>
 
@@ -287,6 +301,29 @@ export function formatWaitDuration(totalSeconds: number): string {
   if (seconds || parts.length === 0) parts.push(`${seconds}s`)
   return parts.join(' ')
 }
+
+/**
+ * El nombre de la salida «Sin respuesta» con su plazo: «Sin respuesta tras 24h».
+ *
+ * El 2026-11-27 Alan, mirando el paso en el lienzo, preguntó cuánto tiempo era
+ * «sin respuesta» y si se podía cambiar: el plazo solo se veía en el panel del
+ * paso. «tras» y no «en»: «Sin respuesta en 24h» se lee también como «lleva
+ * 24 h sin responder». El Historial sigue diciendo «Sin respuesta» a secas: el
+ * plazo de hoy puede no ser el de aquella ejecución.
+ */
+export function noReplyLabel(timeoutSeconds: number | null | undefined): string {
+  const delay = noReplyDelay(timeoutSeconds)
+  return delay ? `${QUESTION_HANDLE_LABELS[QuestionHandle.Timeout]} ${delay}` : QUESTION_HANDLE_LABELS[QuestionHandle.Timeout]
+}
+
+/** Solo el plazo («tras 24h»), para dibujarlo aparte del nombre: en la fila
+ *  del lienzo el nombre se puede cortar, el plazo no. */
+export function noReplyDelay(timeoutSeconds: number | null | undefined): string {
+  return timeoutSeconds && timeoutSeconds > 0 ? `tras ${formatWaitDuration(timeoutSeconds)}` : ''
+}
+
+/** Bajo el campo del plazo, para ligarlo con la salida que dispara. */
+export const NO_REPLY_HELP = 'Si el cliente no responde en este tiempo, el paso sigue por «Sin respuesta».'
 
 export function isAutomationTrigger(value: string): value is AutomationTriggerValue {
   return Object.values(AutomationTrigger).some(item => item === value)

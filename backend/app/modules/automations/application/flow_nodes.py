@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from app.modules.automations.domain.types import AutomationActionType, AutomationExecutionStatus, FlowHandle, FlowNodeType, QuestionHandle, WaitAnyConditionKind
 
 from app.modules.automations.application.actions import (
+    SERVICE_WINDOW_ACTIONS,
     execute_action,
     require_service_window,
     send_buttons_message,
@@ -21,7 +22,8 @@ from app.modules.automations.application.conditions import matches_condition_nod
 from app.modules.automations.application.deps import AutomationDeps
 from app.modules.automations.domain.events import AutomationsChanged
 from app.modules.automations.domain.execution import child_flow_payload, require_invocable
-from app.modules.automations.domain.rules import business_timezone, is_business_hours, render_variables, wait_seconds
+from app.modules.automations.domain.rules import render_variables, wait_seconds
+from app.modules.automations.domain.templates import automatic_template_problem, is_official, quick_reply_labels, reply_buttons_now
 from app.modules.automations.domain.errors import StepFailed
 
 
@@ -44,9 +46,38 @@ async def start_invoked_flow(
         payload=payload, now=deps.now(),
     )
     if child_id is None:
-        raise StepFailed("No se pudo recuperar la ejecución del flujo hijo")
+        raise StepFailed("No se pudo recuperar la ejecución de la automatización lanzada")
     await deps.publish(AutomationsChanged(wake=True))
     return child_id, target.name
+
+
+# Cuánto tiempo atrás se mira antes de que un flujo inicie a otro. En
+# DermicaPro, «Bienvenida» espera 15 s antes de iniciar la secuencia del
+# servicio; en 16 de 4.865 envíos de noviembre de 2026 la vendedora lanzó esa
+# misma secuencia a mano dentro de esos segundos y el cliente la recibió dos
+# veces seguidas. Media hora cubre también a quien responde un chat que
+# Bienvenida todavía no atendió.
+INVOKED_FLOW_REPEAT_WINDOW = timedelta(minutes=30)
+
+
+async def already_started_for_lead(
+    parent_execution, flow_rule_id: int, node_id: str, deps: AutomationDeps,
+) -> str | None:
+    """Motivo para no iniciar el flujo hijo, si ese mismo flujo ya se le inició
+    a este lead hace poco por otro camino. Solo frena lo que inicia un flujo:
+    quien lo lanza desde el chat siempre puede repetirlo."""
+    if not parent_execution.lead_id:
+        return None
+    source = await deps.executions.started_for_lead_since(
+        flow_rule_id, parent_execution.lead_id, deps.now() - INVOKED_FLOW_REPEAT_WINDOW,
+        exclude_event_key=f"flow:{parent_execution.id}:{node_id}",
+    )
+    if source is None:
+        return None
+    target = await deps.executions.rule(flow_rule_id)
+    name = target.name if target else f"#{flow_rule_id}"
+    who = "tu equipo ya la lanzó desde el chat" if source == "manual" else "ya se le lanzó a este cliente"
+    return f"No se repitió «{name}»: {who} hace menos de 30 minutos"
 
 
 @dataclasses.dataclass
@@ -136,26 +167,86 @@ class ConditionNode(FlowNodeHandler):
         return simulation.edges[(node["id"], branch)]
 
 
+_WINDOW_CLOSED_DETAIL = "La ventana de 24 horas está cerrada"
+
+
+async def _service_window_closed(simulation: FlowSimulation) -> bool:
+    window = await simulation.deps.get_customer_service_window(simulation.chat["chat_id"])
+    return not window or not window["is_open"]
+
+
 class ActionNode(FlowNodeHandler):
     def failure_type(self, node: dict) -> str:
         return node["data"].get("action", {}).get("type", FlowNodeType.ACTION)
 
     async def execute(self, node: dict, run: FlowRun) -> NodeOutcome:
+        action = node["data"]["action"]
+        # Solo Enviar plantilla lo lleva: sigue según el botón que toque el cliente.
+        reply = node["data"].get("reply")
+        if reply and run.waiting_at(node["id"]):
+            # resume_reason es el id de un botón u "other"; si no está, venció
+            # el tiempo. Una salida sin conexión (un botón que la plantilla
+            # sumó después de publicar) sigue por «Otra respuesta».
+            branch = run.state.get("resume_reason") or QuestionHandle.TIMEOUT
+            if (node["id"], branch) not in run.edges:
+                branch = QuestionHandle.OTHER
+            # El texto del botón queda en el paso: «btn_2» no le dice nada a
+            # quien lee el historial, y sin el flujo a mano no se puede traducir.
+            label = next(
+                (button["label"] for button in run.state.get("question_buttons") or [] if button["id"] == branch), None,
+            )
+            run.record(
+                node["id"], type=action["type"], status=AutomationExecutionStatus.COMPLETED, branch=branch,
+                **({"branch_label": label} if label else {}),
+            )
+            return _advance(run.edges[(node["id"], branch)])
+        # Los botones que la plantilla tiene hoy se leen antes de enviarla: si
+        # la lectura fallara después, el reintento la mandaría dos veces.
+        buttons = (
+            reply_buttons_now(reply["buttons"], quick_reply_labels(await run.deps.load_template(action["template_id"])))
+            if reply else None
+        )
         result = await execute_action(
-            node["data"]["action"], run.chat, run.execution, run.rule, run.deps, position=len(run.results) + 1,
+            action, run.chat, run.execution, run.rule, run.deps, position=len(run.results) + 1,
         )
         run.record(node["id"], **result)
-        return _advance(run.edges[(node["id"], FlowHandle.NEXT)])
+        if not reply:
+            return _advance(run.edges[(node["id"], FlowHandle.NEXT)])
+        # La plantilla ya salió: el paso queda esperando acá mismo, con el
+        # mismo estado que deja una Pregunta, así que el barrido de respuestas
+        # del worker lo reanuda sin saber que es una plantilla. El toque de un
+        # botón de plantilla llega como texto (no trae un id nuestro), y se
+        # reconoce por ese texto.
+        return _suspend(node["id"], reply["timeout_seconds"], {
+            "waiting_at_node": node["id"],
+            "waiting_since": datetime.now(timezone.utc).isoformat(),
+            "awaiting": [WaitAnyConditionKind.MESSAGE],
+            "question_buttons": buttons,
+            "reply_by_number": False,
+        })
 
     async def simulate(self, node: dict, simulation: FlowSimulation) -> str | None:
         action = node["data"]["action"]
+        reply = node["data"].get("reply")
         result = {"type": action["type"], "status": "would_run"}
+        needs_window = action["type"] in SERVICE_WINDOW_ACTIONS
         if action["type"] == AutomationActionType.SEND_TEMPLATE:
-            window = await simulation.deps.get_customer_service_window(simulation.chat["chat_id"])
-            if not window or not window["is_open"]:
-                result.update(status="would_fail", detail="La ventana de 24 horas está cerrada")
-        simulation.record(node["id"], **result)
-        return simulation.edges[(node["id"], FlowHandle.NEXT)]
+            template = await simulation.deps.load_template(action["template_id"])
+            problem = automatic_template_problem(template)
+            if problem:
+                result.update(status="would_fail", detail=problem)
+                needs_window = False
+            elif is_official(template):
+                result.update(detail="Plantilla de Meta: se envía aunque la ventana de 24 horas esté cerrada")
+                needs_window = False
+        if needs_window and await _service_window_closed(simulation):
+            result.update(status="would_fail", detail=_WINDOW_CLOSED_DETAIL)
+        if not reply:
+            simulation.record(node["id"], **result)
+            return simulation.edges[(node["id"], FlowHandle.NEXT)]
+        # No se puede saber qué botón tocaría: sigue por «Sin respuesta», como la Pregunta.
+        simulation.record(node["id"], **result, branch=QuestionHandle.TIMEOUT)
+        return simulation.edges[(node["id"], QuestionHandle.TIMEOUT)]
 
 
 class InvokeFlowNode(FlowNodeHandler):
@@ -164,10 +255,17 @@ class InvokeFlowNode(FlowNodeHandler):
 
     async def execute(self, node: dict, run: FlowRun) -> NodeOutcome:
         flow_rule_id = int(node["data"]["flow_rule_id"])
+        repeated = await already_started_for_lead(run.execution, flow_rule_id, node["id"], run.deps)
+        if repeated:
+            run.record(
+                node["id"], type=FlowNodeType.INVOKE_FLOW, status=AutomationExecutionStatus.SKIPPED,
+                flow_rule_id=flow_rule_id, detail=repeated,
+            )
+            return _advance(run.edges[(node["id"], FlowHandle.NEXT)])
         child_id, target_name = await start_invoked_flow(run.execution, flow_rule_id, node["id"], run.deps)
         run.record(
             node["id"], type=FlowNodeType.INVOKE_FLOW, status=AutomationExecutionStatus.COMPLETED,
-            flow_rule_id=flow_rule_id, child_execution_id=child_id, detail=f"Flujo hijo iniciado: {target_name}",
+            flow_rule_id=flow_rule_id, child_execution_id=child_id, detail=f"Automatización lanzada: {target_name}",
         )
         return _advance(run.edges[(node["id"], FlowHandle.NEXT)])
 
@@ -176,7 +274,7 @@ class InvokeFlowNode(FlowNodeHandler):
         target = await simulation.deps.executions.rule(target_id)
         simulation.record(
             node["id"], type=FlowNodeType.INVOKE_FLOW, status="would_run",
-            detail=f"Iniciaría el flujo hijo: {target.name if target else f'#{target_id}'}",
+            detail=f"Lanzaría la automatización: {target.name if target else f'#{target_id}'}",
         )
         return simulation.edges[(node["id"], FlowHandle.NEXT)]
 
@@ -227,7 +325,7 @@ class WaitAnyNode(FlowNodeHandler):
         # "Excepto horas laborales" tiene prioridad sobre cualquier otra rama.
         branch = run.state.get("resume_reason") or WaitAnyConditionKind.TIMER
         has_business_hours = any(c["kind"] == WaitAnyConditionKind.BUSINESS_HOURS for c in conditions)
-        if has_business_hours and not is_business_hours(datetime.now(business_timezone())):
+        if has_business_hours and not (await run.deps.business_hours()).contains(run.deps.now()):
             branch = WaitAnyConditionKind.BUSINESS_HOURS
         run.record(node["id"], type=FlowNodeType.WAIT_ANY, status=AutomationExecutionStatus.COMPLETED, branch=branch)
         next_id = run.edges.get((node["id"], branch))
@@ -285,9 +383,13 @@ class QuestionNode(FlowNodeHandler):
         })
 
     async def simulate(self, node: dict, simulation: FlowSimulation) -> str | None:
+        # La pregunta se manda como mensaje de botones: con la ventana
+        # cerrada falla igual que cualquier envío (ver execute).
+        closed = await _service_window_closed(simulation)
         simulation.record(
-            node["id"], type=FlowNodeType.QUESTION, status="would_wait",
+            node["id"], type=FlowNodeType.QUESTION, status="would_fail" if closed else "would_wait",
             text=node["data"].get("text"), buttons=node["data"].get("buttons", []),
+            **({"detail": _WINDOW_CLOSED_DETAIL} if closed else {}),
         )
         return simulation.edges[(node["id"], QuestionHandle.TIMEOUT)]
 

@@ -7,6 +7,8 @@ from app.db.models.conversations import WspMessage
 from app.integrations.meta_webhook.projection import reply_identifier
 from app.core.time_format import iso_utc_micros as _fmt_ts
 from app.db.uow import session_scope
+from app.modules.conversations.domain.calls import PERMISSION_REQUEST_SUBTYPE
+from app.modules.conversations.domain.delivery import delivery_state_of
 
 
 async def fetch_chat_signature() -> str:
@@ -15,19 +17,6 @@ async def fetch_chat_signature() -> str:
     async with session_scope() as session:
         count, last_sent = (await session.execute(stmt)).one()
     return f"{count}:{last_sent.isoformat() if last_sent else ''}"
-
-
-async def fetch_last_wa_message_id(chat_id: str) -> str | None:
-    """wa_message_id del último mensaje de un chat (lo que leía el nodo
-    Postgres `ultimo mensaje1` de n8n)."""
-    stmt = (
-        select(WspMessage.wa_message_id)
-        .where(WspMessage.chat_id == chat_id, WspMessage.wa_message_id.isnot(None))
-        .order_by(WspMessage.id.desc())
-        .limit(1)
-    )
-    async with session_scope() as session:
-        return await session.scalar(stmt)
 
 
 async def fetch_latest_message_cursor() -> tuple[datetime, int] | None:
@@ -130,6 +119,26 @@ async def fetch_message_by_wa_id(wa_message_id: str) -> dict | None:
     return _message_notification_payload(row)
 
 
+async def last_call_permission_requester(chat_id: str) -> int | None:
+    """Quién le pidió por última vez a ese cliente permiso para llamarlo.
+
+    None si nadie del equipo lo pidió: el cliente puede dar el permiso por su
+    cuenta, o el pedido pudo salir de una automatización.
+    """
+    async with session_scope() as session:
+        return await session.scalar(
+            select(WspMessage.sent_by_user_id)
+            .where(
+                WspMessage.chat_id == chat_id,
+                WspMessage.sender == "vendedor",
+                WspMessage.message_subtype == PERMISSION_REQUEST_SUBTYPE,
+                WspMessage.sent_by_user_id.isnot(None),
+            )
+            .order_by(WspMessage.id.desc())
+            .limit(1)
+        )
+
+
 async def chat_wa_message_ids(chat_id: str, limit: int = 2000) -> list[tuple[int, str]]:
     """``(id, wa_message_id)`` de los mensajes del chat, más recientes primero.
 
@@ -178,3 +187,18 @@ async def phoneless_chats_mentioning(tail: str, *, since: datetime, limit: int =
     )
     async with session_scope() as session:
         return list((await session.execute(stmt)).scalars().all())
+
+
+async def delivery_states(message_ids: list[int]) -> dict[int, str]:
+    """En qué quedó cada mensaje saliente (ver ``delivery_state_of``). Los que
+    ya no existen o no pasaron por la cola de envío no aparecen."""
+    if not message_ids:
+        return {}
+    async with session_scope() as session:
+        rows = (await session.execute(
+            select(WspMessage.id, WspMessage.outbox_status, WspMessage.meta_status)
+            .where(WspMessage.id.in_(message_ids))
+        )).all()
+    states = {message_id: delivery_state_of(outbox_status, meta_status) for message_id, outbox_status, meta_status in rows}
+    return {message_id: state for message_id, state in states.items() if state is not None}
+

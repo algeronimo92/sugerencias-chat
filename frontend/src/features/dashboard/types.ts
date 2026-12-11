@@ -33,6 +33,8 @@ export interface DashboardFlowRow extends DashboardMetricItem {
   completed: number
   failed: number
   skipped: number
+  cancelled: number
+  undelivered: number
   active: number
   /** Las dos suman `value`. Opcionales: una respuesta guardada de la versión
    *  anterior no las trae. */
@@ -218,6 +220,8 @@ export interface DashboardMetrics {
   /** Opcional por lo mismo que las series de arriba: sin él, el mapa de
    *  horas muestra "Sin datos" en vez de romper la pestaña. */
   hours?: DashboardHours
+  /** Llamadas de WhatsApp del período. Ausente en respuestas guardadas de una versión anterior. */
+  calls?: DashboardCalls
   generated_at: string
 }
 
@@ -237,6 +241,8 @@ export interface DashboardHourCell {
   /** Salieron desde WhatsApp fuera del CRM, en todos los chats. Sin autora:
    *  no se atribuyen a nadie, y al mirar a una sola persona van en cero. */
   phone_messages: number
+  /** Citas separadas, por la hora en que se registraron (no la hora de la cita). */
+  separations: number
 }
 
 /** Lo que hizo una persona en una franja, con autor conocido: lo que
@@ -271,3 +277,6 @@ export interface DashboardHours {
   /** Solo las celdas con algún movimiento. */
   cells: DashboardHourCell[]
 }
+
+/** Perdidas (de operación) y fallidas (técnicas o de la cuenta) van separadas. */
+export type DashboardCalls = ApiSchemas['DashboardCalls']

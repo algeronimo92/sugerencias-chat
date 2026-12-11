@@ -120,15 +120,15 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
   return (
     <div className="overflow-hidden rounded-lg bg-black/5 dark:bg-white/10">
       <div className="flex items-center gap-2 px-3 py-2">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-wa-primary/20 text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/20 text-xs font-semibold text-accent-strong dark:text-accent">
           {name.slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium not-italic text-wa-text dark:text-wa-text-dark">
+          <p className="truncate text-sm font-medium not-italic text-fg ">
             {name}
           </p>
           {phones.length > 0 && (
-            <p className="truncate text-[11px] not-italic text-wa-muted dark:text-wa-text-dark/60">
+            <p className="truncate text-xs not-italic text-fg-muted dark:text-fg/60">
               {phones.map(formatPhone).join(" · ")}
             </p>
           )}
@@ -144,10 +144,10 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
             }}
             aria-label={copied ? "Número copiado" : "Copiar número"}
             title={copied ? "Copiado" : "Copiar número"}
-            className="shrink-0 rounded-md p-1.5 text-wa-muted transition-colors hover:bg-black/10 hover:text-wa-text dark:text-wa-text-dark/60 dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+            className="shrink-0 rounded-md p-1.5 text-fg-muted transition-colors hover:bg-black/10 hover:text-fg dark:text-fg/60 dark:hover:bg-white/10 "
           >
             {copied ? (
-              <Check aria-hidden="true" className="h-4 w-4 text-wa-primary" />
+              <Check aria-hidden="true" className="h-4 w-4 text-accent" />
             ) : (
               <Copy aria-hidden="true" className="h-4 w-4" />
             )}
@@ -156,7 +156,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
       </div>
 
       {phones.length === 0 ? (
-        <p className="border-t border-black/10 px-3 py-1.5 text-[11px] not-italic text-wa-muted dark:border-white/15 dark:text-wa-text-dark/60">
+        <p className="border-t border-black/10 px-3 py-1.5 text-xs not-italic text-fg-muted dark:border-white/15 dark:text-fg/60">
           No llegó el número de este contacto
         </p>
       ) : (
@@ -167,7 +167,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
             handleSendClick();
           }}
           disabled={isBusy}
-          className="flex w-full items-center justify-center gap-1.5 border-t border-black/10 py-1.5 text-xs font-semibold not-italic text-wa-primary-strong transition-colors hover:bg-black/5 disabled:opacity-60 dark:border-white/15 dark:text-wa-primary dark:hover:bg-white/10"
+          className="flex w-full items-center justify-center gap-1.5 border-t border-black/10 py-1.5 text-xs font-semibold not-italic text-accent-strong transition-colors hover:bg-black/5 disabled:opacity-60 dark:border-white/15 dark:text-accent dark:hover:bg-white/10"
         >
           {isBusy ? (
             <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
@@ -179,7 +179,7 @@ function ContactEntry({ contact }: { contact: SharedContact }) {
       )}
 
       {error && (
-        <p className="border-t border-black/10 px-3 py-1.5 text-[11px] not-italic text-red-600 dark:border-white/15 dark:text-red-400">
+        <p className="border-t border-black/10 px-3 py-1.5 text-xs not-italic text-danger-fg dark:border-white/15">
           {error}
         </p>
       )}
@@ -244,20 +244,20 @@ function PhonePickerDialog({
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
-          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl bg-surface shadow-2xl`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 ">
             <div className="min-w-0">
-              <Dialog.Title className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+              <Dialog.Title className="truncate text-sm font-semibold text-fg ">
                 Elige un número
               </Dialog.Title>
-              <p className="truncate text-xs text-wa-muted dark:text-wa-muted-dark">{name}</p>
+              <p className="truncate text-xs text-fg-muted ">{name}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="shrink-0 rounded-md p-1.5 text-wa-muted hover:bg-wa-field dark:hover:bg-wa-head-dark"
+              className="shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-subtle dark:hover:bg-surface-raised"
             >
               <X className="h-5 w-5" />
             </button>
@@ -269,10 +269,10 @@ function PhonePickerDialog({
                 <button
                   type="button"
                   onClick={() => onSelect(phone)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-wa-hover dark:hover:bg-wa-hover-dark"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-subtle "
                 >
-                  <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-wa-primary-strong dark:text-wa-primary" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-wa-text dark:text-wa-text-dark">
+                  <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-strong dark:text-accent" />
+                  <span className="min-w-0 flex-1 truncate text-sm text-fg ">
                     {formatPhone(phone)}
                   </span>
                 </button>
@@ -281,10 +281,10 @@ function PhonePickerDialog({
                   onClick={() => void handleCopy(phone)}
                   aria-label={copiedPhone === phone ? "Número copiado" : "Copiar número"}
                   title={copiedPhone === phone ? "Copiado" : "Copiar número"}
-                  className="shrink-0 rounded-md p-1.5 text-wa-muted transition-colors hover:bg-black/10 hover:text-wa-text dark:text-wa-text-dark/60 dark:hover:bg-white/10 dark:hover:text-wa-text-dark"
+                  className="shrink-0 rounded-md p-1.5 text-fg-muted transition-colors hover:bg-black/10 hover:text-fg dark:text-fg/60 dark:hover:bg-white/10 "
                 >
                   {copiedPhone === phone ? (
-                    <Check aria-hidden="true" className="h-4 w-4 text-wa-primary" />
+                    <Check aria-hidden="true" className="h-4 w-4 text-accent" />
                   ) : (
                     <Copy aria-hidden="true" className="h-4 w-4" />
                   )}

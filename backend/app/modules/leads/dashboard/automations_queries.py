@@ -25,11 +25,11 @@ ACTIVE_STATUSES = (
 )
 
 SOURCE_LABELS = {
-    "manual": "Iniciado a mano",
+    "manual": "A mano",
     # Era "Piloto automático"; "Flujos enviados" dice "automáticos" y un mismo
     # concepto con dos nombres se leía como dos cosas distintas.
-    "system": "Automático",
-    "flow": "Desde otro flujo",
+    "system": "Solas",
+    "flow": "Desde otra automatización",
 }
 
 # Un error de Postgres o de Meta trae identificadores y stack en la misma
@@ -101,6 +101,7 @@ def manual_by_starter_hour_stmt(scope: DashboardScope):
 
 async def _by_flow(scope: DashboardScope) -> list[dict]:
     status = AutomationExecution.status
+    undelivered = AutomationExecution.delivery_state == "failed"
     rows = await execute_mapping(
         _scoped(
             select(
@@ -108,15 +109,24 @@ async def _by_flow(scope: DashboardScope) -> list[dict]:
                 AutomationRule.id.label("rule_id"),
                 AutomationRule.trigger_type.label("trigger_type"),
                 func.count(AutomationExecution.id).label("value"),
+                # Completado es que además sus mensajes salieron: las que
+                # recorrieron sus pasos sin entregar van aparte, para que la
+                # barra diga lo mismo que la etiqueta de Automatizaciones.
                 func.count(AutomationExecution.id)
-                .filter(status == AutomationExecutionStatus.COMPLETED)
+                .filter(status == AutomationExecutionStatus.COMPLETED, undelivered.is_not(True))
                 .label("completed"),
+                func.count(AutomationExecution.id)
+                .filter(status == AutomationExecutionStatus.COMPLETED, undelivered)
+                .label("undelivered"),
                 func.count(AutomationExecution.id)
                 .filter(status == AutomationExecutionStatus.FAILED)
                 .label("failed"),
                 func.count(AutomationExecution.id)
                 .filter(status == AutomationExecutionStatus.SKIPPED)
                 .label("skipped"),
+                func.count(AutomationExecution.id)
+                .filter(status == AutomationExecutionStatus.CANCELLED)
+                .label("cancelled"),
                 func.count(AutomationExecution.id).filter(status.in_(ACTIVE_STATUSES)).label("active"),
                 # Mismo corte que "Flujos por día" y el mapa de horas: si cada
                 # panel partiera distinto, "a mano" daría tres cifras en la misma pestaña.
@@ -142,8 +152,10 @@ async def _by_flow(scope: DashboardScope) -> list[dict]:
             "trigger_type": str(row["trigger_type"]),
             "value": int(row["value"]),
             "completed": int(row["completed"]),
+            "undelivered": int(row["undelivered"]),
             "failed": int(row["failed"]),
             "skipped": int(row["skipped"]),
+            "cancelled": int(row["cancelled"]),
             "active": int(row["active"]),
             # "A mano" es el resto, así las dos partes suman el total del flujo.
             "manual": int(row["value"]) - int(row["automatic"]),

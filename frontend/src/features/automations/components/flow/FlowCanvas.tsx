@@ -19,6 +19,7 @@ Play,SmilePlus,Tag,Trash2,UserRound,Video,
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { resolveMediaUrl } from '../../../whatsapp/public/message'
 import type { MessageTemplate } from '../../../templates/types'
+import { automaticTemplatePreviewText } from '../../domain/automaticTemplates'
 import { useLeadStageCatalog } from '../../../leads/public/useLeadStages'
 import type { Tag as TagRecord } from '../../../catalogs/types'
 import type { MediaAsset } from '../../../media/types'
@@ -34,8 +35,9 @@ import { TASK_PRIORITY_LABELS } from '../../../tasks/public/taskCatalog'
 import { FLOW_NODE_VIEW, flowNodeSummary } from '../../domain/flowNodeView'
 import { FLOW_TONES, flowTone, isMessageAction, MESSAGE_ICON, minimapFill } from '../../domain/flowTones'
 import { ZoomScale } from './ZoomScale'
-import type { AutomationAction, AutomationFlowConditionGroup, AutomationFlowConditionType, AutomationFlowDefinition, AutomationFlowEdge, AutomationFlowNode, AutomationFlowNodeType, AutomationTrigger, QuestionButton, RoundRobinOutput, WaitAnyCondition } from '../../types'
-import { BUTTON_COLORS, CONDITION_GROUP_COLOR, fromCanvasEdge, HANDLE_COLORS, handleColor, ROUND_ROBIN_OUTPUT_COLOR, toCanvasEdges } from './flowCanvasEdges'
+import type { AutomationAction, AutomationFlowConditionGroup, AutomationFlowConditionType, AutomationFlowDefinition, AutomationFlowEdge, AutomationFlowNode, AutomationFlowNodeType, AutomationTrigger, QuestionButton, RoundRobinOutput, TemplateReply, WaitAnyCondition } from '../../types'
+import { buttonOutputRows, CONDITION_GROUP_COLOR, fromCanvasEdge, HANDLE_COLORS, HANDLE_STYLE, handleColor, ROUND_ROBIN_OUTPUT_COLOR, toCanvasEdges } from './flowCanvasEdges'
+import { OutputRows } from './OutputRows'
 import { useReconciled } from './useReconciled'
 import { NodeTypeMenu } from './NodeTypeMenu'
 import { useConnectDrop } from './useConnectDrop'
@@ -45,7 +47,7 @@ import { useFocusNodes } from './useFocusNodes'
  *  necesita para dibujarlo (borrar, resaltar el seleccionado). */
 type CanvasNodeDataValue =
   | string | number | boolean | null | undefined
-  | AutomationAction | AutomationFlowConditionGroup[] | WaitAnyCondition[] | QuestionButton[] | RoundRobinOutput[]
+  | AutomationAction | TemplateReply | AutomationFlowConditionGroup[] | WaitAnyCondition[] | QuestionButton[] | RoundRobinOutput[]
   | MessageTemplate | MediaAsset
   | ((id: string) => void)
 
@@ -56,6 +58,7 @@ interface CanvasNodeData {
   value?: string | number | boolean | null
   condition_groups?: AutomationFlowConditionGroup[]
   action?: AutomationAction
+  reply?: TemplateReply
   flow_rule_id?: number | null
   invokedFlowName?: string
   seconds?: number
@@ -81,7 +84,6 @@ interface CanvasNodeData {
 type CanvasNode = Node<CanvasNodeData>
 const MINIMAP_SIZE = { width: 160, height: 110 }
 
-const HANDLE_STYLE = { width: 10, height: 10, background: '#64748b', border: '2px solid #fff' }
 const CONNECTION_HIGHLIGHT_STORAGE_KEY = 'automation-flow:highlight-connections'
 const EMPTY_TEMPLATES: MessageTemplate[] = []
 const EMPTY_MEDIA_ASSETS: MediaAsset[] = []
@@ -122,8 +124,8 @@ function storedConnectionHighlightPreference(): boolean {
 function nodeKindLabel(type: AutomationFlowNodeType, data: CanvasNodeData): string {
   if (type === FlowNodeType.Question) return 'Pregunta (botones)'
   if (type === FlowNodeType.RoundRobin) return 'Reparto por turnos'
-  if (type === FlowNodeType.InvokeFlow) return 'Iniciar otro flujo'
-  if (type === FlowNodeType.Wait || type === FlowNodeType.WaitAny) return 'Pausa'
+  if (type === FlowNodeType.InvokeFlow) return 'Iniciar otra automatización'
+  if (type === FlowNodeType.Wait || type === FlowNodeType.WaitAny) return 'Espera'
   if (type !== FlowNodeType.Action) return FLOW_NODE_LABELS[type]
   const action = data.action
   if (action?.type === AutomationActionType.ReactToLastCustomerMessage) return 'Reacción'
@@ -163,7 +165,7 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
         : data.flagged
           ? 'ring-[3px] ring-amber-400 ring-offset-2 shadow-[0_0_24px_rgba(251,191,36,0.5)] dark:ring-offset-gray-950'
           : selected
-            ? 'ring-2 ring-wa-primary ring-offset-2 dark:ring-offset-gray-950'
+            ? 'ring-2 ring-accent ring-offset-2 dark:ring-offset-gray-950'
             : ''
   const connectionLabel = data.connectionRole === 'source'
     ? 'Origen'
@@ -177,25 +179,26 @@ function NodeShell({ id, type, data, selected, children }: ShellProps) {
       // El atenuado de los bloques no conectados va por CSS en el contenedor
       // (`.flow-spotlight`, index.css), no acá: así pasar el mouse no vuelve
       // a crear los 50 bloques, solo los 3 o 4 conectados.
-      className={`relative ${widthClass} rounded-xl border border-l-4 border-wa-border bg-white px-3 py-2.5 shadow-sm dark:border-flow-node-border-dark dark:bg-flow-panel-dark ${FLOW_TONES[tone].border} ${connectionClass}`}
+      className={`relative ${widthClass} rounded-xl border border-l-4 border-line bg-surface px-3 py-2.5 shadow-sm dark:border-flow-node-border-dark dark:bg-flow-panel-dark ${FLOW_TONES[tone].border} ${connectionClass}`}
     >
-      {connectionLabel && <span className={`absolute -top-3 left-3 z-20 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white shadow-sm ${
-        data.connectionRole === 'source' ? 'bg-cyan-600' : data.connectionRole === 'target' ? 'bg-violet-600' : 'bg-fuchsia-600'
-      }`}>{connectionLabel}</span>}
-      {data.loose && type !== FlowNodeType.Trigger && <span title="Ninguna ruta desde el inicio del flujo llega a este bloque: nunca se ejecutará y no deja publicar. Conéctalo o bórralo." className="absolute -bottom-3 left-3 z-20 rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-800 shadow-sm dark:border-red-800 dark:bg-red-950 dark:text-red-200">Desconectado</span>}
-      {data.number != null && <span aria-label={`Bloque ${data.number}`} className="flow-number absolute -top-3 right-3 z-20 rounded-full border border-wa-border bg-white px-2 py-0.5 text-[10px] font-bold tabular-nums text-gray-700 shadow-sm dark:border-flow-border-dark dark:bg-flow-panel-dark dark:text-gray-200">#{data.number}</span>}
+      {connectionLabel && <span className={`absolute -top-3 left-3 z-20 rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm ${
+ data.connectionRole === 'source' ? 'bg-cyan-600' : data.connectionRole === 'target' ? 'bg-violet-600' : 'bg-fuchsia-600'
+ }`}>{connectionLabel}</span>}
+      {data.loose && type !== FlowNodeType.Trigger && <span title="Ninguna ruta desde el inicio de la automatización llega a este paso: nunca se ejecutará y no deja publicar. Conéctalo o bórralo." className="absolute -bottom-3 left-3 z-20 rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-800 shadow-sm dark:border-red-800 dark:bg-red-950 dark:text-red-200">Desconectado</span>}
+      {data.number != null && <span aria-label={`Paso ${data.number}`} className="flow-number absolute -top-3 right-3 z-20 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-bold tabular-nums text-fg shadow-sm dark:border-flow-border-dark dark:bg-flow-panel-dark">#{data.number}</span>}
       <div className="flex items-start gap-2">
         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${FLOW_TONES[tone].icon}`} />
         <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-bold uppercase tracking-wide text-wa-muted dark:text-slate-400">{nodeKindLabel(type, data)}</p>
-          <p className="truncate text-xs font-semibold text-gray-800 dark:text-wa-text-dark">{flowNodeSummary(type, data)}</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-muted">{nodeKindLabel(type, data)}</p>
+          <p className="truncate text-xs font-semibold text-fg">{flowNodeSummary(type, data)}</p>
         </div>
         {type !== FlowNodeType.Trigger && data.onDelete && (
           <button
             type="button"
-            title="Eliminar bloque"
+            title="Eliminar paso"
+            aria-label="Eliminar paso"
             onClick={event => { event.stopPropagation(); data.onDelete?.(id) }}
-            className="nodrag text-wa-muted hover:text-red-500 dark:text-wa-muted-dark"
+            className="nodrag text-fg-muted hover:text-red-500 "
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -220,11 +223,11 @@ function ActionPreview({ data }: { data: CanvasNodeData }) {
     return <div className="mt-2 overflow-hidden rounded-lg border border-violet-200 bg-white/80 dark:border-blue-900 dark:bg-flow-row-dark">
       {template?.attachments[0] && <AttachmentMedia attachment={template.attachments[0]} />}
       <div className="p-2">
-        <div className="mb-1 flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-violet-600 dark:text-blue-300">
+        <div className="mb-1 flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-violet-600 dark:text-blue-300">
           <MessageSquareText className="h-3 w-3" />{template?.name ?? 'Plantilla sin seleccionar'}
         </div>
-        <p className="line-clamp-4 whitespace-pre-wrap text-[10px] leading-relaxed text-gray-700 dark:text-gray-200">
-          {template?.content || 'Selecciona una plantilla para ver su contenido.'}
+        <p className="line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-fg">
+          {(template && automaticTemplatePreviewText(template)) || 'Selecciona una plantilla para ver su contenido.'}
         </p>
       </div>
     </div>
@@ -234,7 +237,7 @@ function ActionPreview({ data }: { data: CanvasNodeData }) {
     const asset = data.previewAsset
     const url = asset ? resolveMediaUrl(asset.media_url) : null
     return <div className="nodrag nowheel mt-2 rounded-lg border border-violet-200 bg-white/80 p-2 dark:border-blue-900 dark:bg-flow-row-dark" onClick={event => event.stopPropagation()}>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-gray-600 dark:text-gray-300">
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs text-fg-muted dark:text-fg">
         <CirclePlay className="h-3.5 w-3.5 text-violet-600 dark:text-blue-400" /><span className="truncate">{asset?.filename ?? 'Audio sin seleccionar'}</span>
       </div>
       {url ? <audio src={url} controls preload="none" className="h-8 w-full" /> : <EmptyPreview label="Elige un audio en las propiedades" />}
@@ -250,14 +253,14 @@ function ActionPreview({ data }: { data: CanvasNodeData }) {
   if (action.type === AutomationActionType.SendMedia) {
     return <div className="nodrag nowheel mt-2 overflow-hidden rounded-lg border border-violet-200 bg-white/80 dark:border-blue-900 dark:bg-flow-row-dark" onClick={event => event.stopPropagation()}>
       {data.previewAsset ? <AttachmentMedia attachment={data.previewAsset} interactive /> : <EmptyPreview label="Elige un archivo para previsualizarlo" />}
-      <p className={`whitespace-pre-wrap px-2 py-1.5 text-[10px] leading-relaxed ${action.caption ? 'text-gray-700 dark:text-gray-200' : 'italic text-gray-400'}`}>{action.caption || 'Sin texto'}</p>
+      <p className={`whitespace-pre-wrap px-2 py-1.5 text-xs leading-relaxed ${action.caption ? 'text-fg' : 'italic text-fg-muted'}`}>{action.caption || 'Sin texto'}</p>
     </div>
   }
 
   if (action.type === AutomationActionType.Notify) {
     return <div className="mt-2 rounded-lg border border-violet-200 bg-white/80 p-2 dark:border-blue-900 dark:bg-flow-row-dark">
-      <p className="flex items-center gap-1 text-[10px] font-semibold text-gray-800 dark:text-white"><Bell className="h-3 w-3 text-violet-600 dark:text-blue-400" />{action.title || 'Notificación'}</p>
-      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[9px] leading-relaxed text-gray-600 dark:text-gray-300">{action.body || 'Sin contenido'}</p>
+      <p className="flex items-center gap-1 text-xs font-semibold text-fg dark:text-white"><Bell className="h-3 w-3 text-violet-600 dark:text-blue-400" />{action.title || 'Notificación'}</p>
+      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-fg-muted dark:text-fg">{action.body || 'Sin contenido'}</p>
     </div>
   }
 
@@ -265,17 +268,17 @@ function ActionPreview({ data }: { data: CanvasNodeData }) {
     return <div className="mt-2 flex items-center gap-2 rounded-lg border border-violet-200 bg-white/80 p-2 dark:border-blue-900 dark:bg-flow-row-dark">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-lg dark:bg-blue-950">{action.emoji || '🙂'}</span>
       <div className="min-w-0">
-        <p className="flex items-center gap-1 text-[10px] font-semibold text-gray-800 dark:text-white"><SmilePlus className="h-3 w-3 text-violet-600 dark:text-blue-400" />Último mensaje del cliente</p>
-        <p className="truncate text-[9px] text-gray-500 dark:text-gray-400">Enviar reacción {action.emoji || 'sin seleccionar'}</p>
+        <p className="flex items-center gap-1 text-xs font-semibold text-fg dark:text-white"><SmilePlus className="h-3 w-3 text-violet-600 dark:text-blue-400" />Último mensaje del cliente</p>
+        <p className="truncate text-xs text-fg-muted">Enviar reacción {action.emoji || 'sin seleccionar'}</p>
       </div>
     </div>
   }
 
   if (action.type === AutomationActionType.CreateTask) {
-    return <div className="mt-2 rounded-lg border border-violet-200 bg-white/80 p-2 text-[9px] dark:border-blue-900 dark:bg-flow-row-dark">
-      <p className="font-semibold text-gray-800 dark:text-white">{action.title || 'Nueva tarea'}</p>
-      {action.description && <p className="mt-0.5 line-clamp-2 text-gray-500 dark:text-gray-400">{action.description}</p>}
-      <div className="mt-1.5 flex items-center justify-between text-gray-500 dark:text-gray-400"><span>Vence en {formatWaitDuration(action.due_minutes * 60)}</span><span>{TASK_PRIORITY_LABELS[action.priority]}</span></div>
+    return <div className="mt-2 rounded-lg border border-violet-200 bg-white/80 p-2 text-xs dark:border-blue-900 dark:bg-flow-row-dark">
+      <p className="font-semibold text-fg dark:text-white">{action.title || 'Nueva tarea'}</p>
+      {action.description && <p className="mt-0.5 line-clamp-2 text-fg-muted">{action.description}</p>}
+      <div className="mt-1.5 flex items-center justify-between text-fg-muted"><span>Vence en {formatWaitDuration(action.due_minutes * 60)}</span><span>{TASK_PRIORITY_LABELS[action.priority]}</span></div>
     </div>
   }
 
@@ -287,19 +290,19 @@ function ActionPreview({ data }: { data: CanvasNodeData }) {
   const DetailIcon = action.type === AutomationActionType.AssignSeller ? UserRound
     : action.type === AutomationActionType.AddTag || action.type === AutomationActionType.RemoveTag ? Tag
     : ChevronRight
-  return detail ? <div className="mt-2 flex items-center gap-2 rounded-lg border border-violet-200 bg-white/80 px-2 py-2 text-[10px] font-semibold text-gray-700 dark:border-blue-900 dark:bg-flow-row-dark dark:text-gray-200">
+  return detail ? <div className="mt-2 flex items-center gap-2 rounded-lg border border-violet-200 bg-white/80 px-2 py-2 text-xs font-semibold text-fg dark:border-blue-900 dark:bg-flow-row-dark">
     <DetailIcon className="h-3.5 w-3.5 text-violet-600 dark:text-blue-400" /><span className="truncate">{detail}</span>
   </div> : null
 }
 
 function MessageCard({ text, empty }: { text: string; empty: string }) {
   return <div className="mt-2 rounded-lg border border-violet-200 bg-white/80 p-2 dark:border-flow-border-dark dark:bg-flow-row-dark">
-    <p className={`line-clamp-5 whitespace-pre-wrap text-[10px] leading-relaxed ${text ? 'text-gray-700 dark:text-gray-200' : 'italic text-gray-400'}`}>{text || empty}</p>
+    <p className={`line-clamp-5 whitespace-pre-wrap text-xs leading-relaxed ${text ? 'text-fg' : 'italic text-fg-muted'}`}>{text || empty}</p>
   </div>
 }
 
 function EmptyPreview({ label }: { label: string }) {
-  return <div className="rounded-lg border border-dashed border-gray-300 px-2 py-3 text-center text-[9px] text-gray-400 dark:border-gray-700">{label}</div>
+  return <div className="rounded-lg border border-dashed border-line-control px-2 py-3 text-center text-xs text-fg-muted dark:border-line">{label}</div>
 }
 
 type PreviewAttachment = Pick<MediaAsset, 'media_url' | 'content_type' | 'filename'>
@@ -316,7 +319,7 @@ function AttachmentMedia({ attachment, interactive = false }: { attachment: Prev
   if (attachment.content_type.startsWith('audio/')) {
     return <div className="rounded-lg border border-violet-200 bg-white/80 p-2 dark:border-blue-900 dark:bg-flow-row-dark"><AttachmentCaption icon={CirclePlay} filename={attachment.filename} />{interactive && <audio src={url} controls preload="none" className="mt-1 h-8 w-full" />}</div>
   }
-  return <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border border-violet-200 bg-white/80 p-2 text-[10px] text-gray-700 dark:border-blue-900 dark:bg-flow-row-dark dark:text-gray-200">
+  return <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border border-violet-200 bg-white/80 p-2 text-xs text-fg dark:border-blue-900 dark:bg-flow-row-dark">
     <FileText className="h-5 w-5 shrink-0 text-violet-600 dark:text-blue-400" /><span className="min-w-0 flex-1 truncate">{attachment.filename || 'Documento'}</span><Paperclip className="h-3 w-3" />
   </a>
 }
@@ -336,13 +339,13 @@ function LazyVideo({ url, filename }: { url: string; filename: string }) {
   return (
     <button type="button" onClick={() => setPlaying(true)} aria-label={`Reproducir ${filename || 'video'}`} className="flex h-32 w-full flex-col items-center justify-center gap-1 bg-black/90 text-white hover:bg-black">
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><Play className="ml-0.5 h-5 w-5" aria-hidden="true" /></span>
-      <span className="text-[9px] text-white/70">Video · toca para reproducir</span>
+      <span className="text-xs text-white/70">Video · toca para reproducir</span>
     </button>
   )
 }
 
 function AttachmentCaption({ icon: Icon, filename }: { icon: typeof ImageIcon; filename: string }) {
-  return <span className="flex items-center gap-1 bg-white/90 px-2 py-1 text-[9px] text-gray-600 dark:bg-gray-950/90 dark:text-gray-300"><Icon className="h-3 w-3" /><span className="truncate">{filename}</span></span>
+  return <span className="flex items-center gap-1 bg-white/90 px-2 py-1 text-xs text-fg-muted dark:bg-canvas/90 dark:text-fg"><Icon className="h-3 w-3" /><span className="truncate">{filename}</span></span>
 }
 
 const TriggerNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
@@ -351,18 +354,22 @@ const TriggerNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
   </NodeShell>
 ))
 
+/** Con «Seguir según el botón que toque», la plantilla deja de tener
+ *  «Siguiente» y muestra las mismas salidas que una Pregunta. */
 const ActionNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
   <NodeShell id={id} type={FlowNodeType.Action} data={data} selected={selected}>
     <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
     <ActionPreview data={data} />
-    <Handle type="source" position={Position.Right} id={FlowHandle.Next} style={HANDLE_STYLE} />
+    {data.reply
+      ? <OutputRows rows={buttonOutputRows(data.reply.buttons, data.reply.timeout_seconds)} borderClass="border-violet-200" />
+      : <Handle type="source" position={Position.Right} id={FlowHandle.Next} style={HANDLE_STYLE} />}
   </NodeShell>
 ))
 
 const InvokeFlowNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
   <NodeShell id={id} type={FlowNodeType.InvokeFlow} data={data} selected={selected}>
     <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
-    <div className="mt-2 rounded-lg border border-indigo-200 bg-white/80 p-2 text-[10px] text-indigo-700 dark:border-violet-800 dark:bg-flow-row-dark dark:text-violet-300">
+    <div className="mt-2 rounded-lg border border-indigo-200 bg-white/80 p-2 text-xs text-indigo-700 dark:border-violet-800 dark:bg-flow-row-dark dark:text-violet-300">
       Inicia una ejecución independiente para el mismo lead
     </div>
     <Handle type="source" position={Position.Right} id={FlowHandle.Next} style={HANDLE_STYLE} />
@@ -372,7 +379,7 @@ const InvokeFlowNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
 const EndNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => (
   <NodeShell id={id} type={FlowNodeType.End} data={data} selected={selected}>
     <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
-    {data.close_conversation && <div className="mt-2 rounded-md border border-gray-200 bg-white/70 px-2 py-1.5 text-[9px] font-semibold text-gray-600 dark:border-slate-700 dark:bg-flow-row-dark dark:text-gray-300">Cierra la conversación</div>}
+    {data.close_conversation && <div className="mt-2 rounded-md border border-line bg-white/70 px-2 py-1.5 text-xs font-semibold text-fg-muted dark:bg-flow-row-dark dark:text-fg">Cierra la conversación</div>}
   </NodeShell>
 ))
 
@@ -390,17 +397,17 @@ const ConditionNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => {
     <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
     <div className="mt-2 space-y-1">
       {groups.map((group, groupIndex) => <div key={group.id}>
-        {groupIndex > 0 && <div className="py-0.5 text-center text-[8px] font-bold uppercase text-amber-600">O</div>}
-        <div className="relative rounded-md border border-green-200 bg-white/70 px-2 py-1.5 text-[9px] text-gray-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
+        {groupIndex > 0 && <div className="py-0.5 text-center text-xs font-bold uppercase text-amber-600">O</div>}
+        <div className="relative rounded-md border border-green-200 bg-white/70 px-2 py-1.5 text-xs text-fg dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
           {group.conditions.map((condition, conditionIndex) => <div key={condition.id} className="leading-snug">
-            {conditionIndex > 0 && <span className="mr-1 font-bold text-wa-primary-strong">Y</span>}
+            {conditionIndex > 0 && <span className="mr-1 font-bold text-accent-strong">Y</span>}
             <span className="font-semibold">{FLOW_CONDITION_LABELS[condition.condition_type]}</span>
             {typeof condition.value === 'string' || typeof condition.value === 'number' ? <span>: {String(condition.value)}</span> : null}
           </div>)}
           <Handle type="source" position={Position.Right} id={group.id} style={{ ...HANDLE_STYLE, background: CONDITION_GROUP_COLOR, right: -18, top: '50%' }} />
         </div>
       </div>)}
-      <div className="relative rounded-md border border-red-200 bg-white/70 px-2 py-1.5 text-[9px] font-bold text-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+      <div className="relative rounded-md border border-red-200 bg-white/70 px-2 py-1.5 text-xs font-bold text-red-500 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
         Ninguna de las condiciones
         <Handle type="source" position={Position.Right} id={FlowHandle.No} style={{ ...HANDLE_STYLE, background: HANDLE_COLORS[FlowHandle.No], right: -18, top: '50%' }} />
       </div>
@@ -422,7 +429,7 @@ function PauseNodeView({ id, data, selected, legacy = false }: NodeProps<CanvasN
       <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
       <div className="mt-2 space-y-1.5">
         {conditions.map(condition => (
-          <div key={condition.id} className="relative flex items-center rounded-md border border-cyan-200 bg-white/70 px-2 py-1.5 text-[9px] font-semibold text-gray-600 dark:border-flow-border-dark dark:bg-flow-row-dark dark:text-gray-200">
+          <div key={condition.id} className="relative flex items-center rounded-md border border-cyan-200 bg-white/70 px-2 py-1.5 text-xs font-semibold text-fg-muted dark:border-flow-border-dark dark:bg-flow-row-dark dark:text-fg">
             <span>{condition.kind === WaitAnyConditionKind.Timer ? `Temporizador: ${formatWaitDuration(condition.seconds)}` : WAIT_ANY_CONDITION_LABELS[condition.kind]}</span>
             <Handle
               type="source" position={Position.Right} id={condition.id}
@@ -443,28 +450,17 @@ const LegacyPauseNode = memo((props: NodeProps<CanvasNode>) => <PauseNodeView {.
 /** Una fila por botón + "Otra respuesta" + "Sin respuesta" (timeout), cada
  *  una con su propia salida — mismo patrón visual que WaitAnyNode. */
 const QuestionNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => {
-  const buttons = data.buttons ?? []
-  const rows: Array<{ handle: string; label: string; color: string }> = [
-    ...buttons.map((button, index) => ({ handle: button.id, label: button.label, color: BUTTON_COLORS[index % BUTTON_COLORS.length] })),
-    // "Mandó una foto" va antes que "Otra respuesta" porque es justamente lo
-    // que le ganaba: sin esta salida, una foto sin caption no matchea ningún
-    // botón y termina en la rama del que no mandó nada.
+  // "Mandó una foto" va antes que "Otra respuesta" porque es justamente lo
+  // que le ganaba: sin esta salida, una foto sin caption no matchea ningún
+  // botón y termina en la rama del que no mandó nada.
+  const rows = buttonOutputRows(data.buttons ?? [], data.timeout_seconds, [
     { handle: QuestionHandle.Media, label: QUESTION_HANDLE_LABELS[QuestionHandle.Media], color: HANDLE_COLORS[QuestionHandle.Media] },
-    { handle: QuestionHandle.Other, label: 'Otra respuesta', color: HANDLE_COLORS[QuestionHandle.Other] },
-    { handle: QuestionHandle.Timeout, label: 'Sin respuesta', color: HANDLE_COLORS[QuestionHandle.Timeout] },
-  ]
+  ])
   return (
     <NodeShell id={id} type={FlowNodeType.Question} data={data} selected={selected}>
       <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
       <MessageCard text={String(data.text ?? '')} empty="Escribe la pregunta en las propiedades" />
-      <div className="mt-2 space-y-1">
-        {rows.map(row => (
-          <div key={row.handle} className="relative flex items-center gap-1.5 rounded-md border border-pink-200 bg-white/70 px-2 py-1.5 text-[9px] font-semibold text-gray-600 dark:border-flow-border-dark dark:bg-flow-row-dark dark:text-gray-200">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: row.color }} /><span className="truncate">{row.label || 'Botón sin texto'}</span>
-            <Handle type="source" position={Position.Right} id={row.handle} style={{ ...HANDLE_STYLE, background: row.color, right: -18, top: '50%' }} />
-          </div>
-        ))}
-      </div>
+      <OutputRows rows={rows} borderClass="border-pink-200" />
     </NodeShell>
   )
 })
@@ -479,8 +475,8 @@ const RoundRobinNode = memo(({ id, data, selected }: NodeProps<CanvasNode>) => {
       <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
       <div className="mt-2 space-y-1">
         {outputs.map((output, index) => (
-          <div key={output.id} className="relative flex items-center gap-1.5 rounded-md border border-teal-200 bg-white/70 px-2 py-1.5 text-[9px] font-semibold text-gray-600 dark:border-flow-border-dark dark:bg-flow-row-dark dark:text-gray-200">
-            <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[8px] font-bold text-teal-700 dark:bg-white/10 dark:text-gray-200">{index + 1}</span>
+          <div key={output.id} className="relative flex items-center gap-1.5 rounded-md border border-teal-200 bg-white/70 px-2 py-1.5 text-xs font-semibold text-fg-muted dark:border-flow-border-dark dark:bg-flow-row-dark dark:text-fg">
+            <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-700 dark:bg-white/10 dark:text-fg">{index + 1}</span>
             <span className="truncate">{output.label || `Salida ${index + 1}`}</span>
             <Handle
               type="source" position={Position.Right} id={output.id}
@@ -548,7 +544,7 @@ function DeletableConnection({
         onMouseEnter={() => data?.onToolbarEnter(id)}
         onMouseLeave={() => data?.onToolbarLeave(id)}
         onClick={event => { event.stopPropagation(); data?.onDelete(id) }}
-        className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 shadow-md transition hover:bg-red-50 hover:text-red-600 dark:border-red-900 dark:bg-wa-panel-dark dark:hover:bg-red-950"
+        className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-surface text-red-500 shadow-md transition hover:bg-red-50 hover:text-red-600 dark:border-red-900 dark:hover:bg-red-950"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -869,7 +865,7 @@ function Canvas({
   return (
     <div ref={wrapper} className="h-full w-full">
       <ReactFlow
-        className={`bg-wa-field dark:bg-flow-canvas-dark ${highlightedEdgeIds.size > 0 ? 'flow-spotlight' : ''}`}
+        className={`bg-subtle dark:bg-flow-canvas-dark ${highlightedEdgeIds.size > 0 ? 'flow-spotlight' : ''}`}
         nodes={displayNodes}
         edges={edges}
         nodeTypes={NODE_TYPES}

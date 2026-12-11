@@ -9,11 +9,12 @@ import {
   registerPwaUpdater,
   setPwaUpdatePending,
   usePwaCurrentChatId,
+  usePwaCurrentSection,
 } from '../shared/pwaUpdate'
 import { useChatSocketConnected } from '../realtime/useRealtime'
 import { usePendingSends } from '../features/chats/public/usePendingSends'
 import { describeUpdateBlocker, updateBlocker } from './pwaUpdateGuard'
-import { reloadPageOnce, reloadWhenActivated } from './pwaReload'
+import { LATEST_CHECK_TIMEOUT_MS, reloadPageOnce, reloadWhenActivated, settleLatestWorker } from './pwaReload'
 
 // Id fijo para que el aviso no se apile si el efecto vuelve a correr.
 const UPDATE_TOAST_ID = 'pwa-update'
@@ -38,7 +39,8 @@ export const UPDATE_TOAST_MS = 20_000
 
 // Si el worker nuevo no toma el control en este tiempo, algo falló: se quita
 // el velo de "Actualizando…" y se le pide a la persona que recargue a mano.
-export const APPLY_TIMEOUT_MS = 15_000
+// Incluye la espera a que baje una versión más nueva (ver settleLatestWorker).
+export const APPLY_TIMEOUT_MS = 15_000 + LATEST_CHECK_TIMEOUT_MS
 
 // Marca que sobrevive a la recarga para poder decir en consola que el build
 // que acaba de cargar es el resultado de aplicar una actualización.
@@ -62,6 +64,39 @@ function consumeUpdateApplied() {
   }
 }
 
+// Build en el que falló un intento de aplicar la versión nueva. Mientras la
+// pestaña siga en ese build, la app no vuelve a intentarlo sola.
+//
+// El 2026-12-10, en Safari, el worker nuevo no llegó a activarse y cada
+// cambio de chat volvía a intentarlo: 25 s de velo a pantalla completa por
+// chat, con la app inutilizable. Va en sessionStorage y no en memoria porque
+// el propio aviso pedía recargar, y tras recargar la pestaña sigue en el
+// build viejo con la versión todavía pendiente. Guardar el build hace que la
+// marca caduque sola cuando por fin carga la versión nueva.
+const UPDATE_FAILED_KEY = 'pwa-update-failed'
+
+function rememberUpdateFailed() {
+  try {
+    sessionStorage.setItem(UPDATE_FAILED_KEY, __APP_BUILD__)
+    // La recarga que venga no será el resultado de aplicar nada.
+    sessionStorage.removeItem(UPDATE_APPLIED_KEY)
+  } catch {
+    // Sin sessionStorage la marca vive solo en memoria, hasta recargar.
+  }
+}
+
+function updateFailedOnThisBuild() {
+  try {
+    return sessionStorage.getItem(UPDATE_FAILED_KEY) === __APP_BUILD__
+  } catch {
+    return false
+  }
+}
+
+function describeWorker(worker: ServiceWorker | null | undefined) {
+  return worker ? worker.state : 'ninguno'
+}
+
 /**
  * Registra el service worker, busca versiones nuevas, avisa cuando hay una y
  * la aplica sola en el primer momento seguro.
@@ -74,7 +109,8 @@ function consumeUpdateApplied() {
  * diálogo abierto y sin otra pestaña del CRM ocupada (aplicar el worker
  * recarga todas). El botón manual pasa por el mismo filtro y, si algo lo
  * frena, lo dice. Mientras se aplica hay un velo con texto visible; sin
- * cuenta atrás (WCAG 2.2.1).
+ * cuenta atrás (WCAG 2.2.1). Si un intento falla, la app no vuelve a
+ * intentarlo sola en ese build: queda el botón manual.
  *
  * Si no se puede aplicar, el aviso no se pierde: descartarlo lo esconde hasta
  * que la persona vuelve a la pestaña o cambia de chat, y la cabecera lo
@@ -85,6 +121,8 @@ function consumeUpdateApplied() {
 export function PwaUpdatePrompt() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [applying, setApplying] = useState(false)
+  // Ver UPDATE_FAILED_KEY. El botón manual sigue disponible.
+  const [applyFailed, setApplyFailed] = useState(updateFailedOnThisBuild)
   const lastCheckAtRef = useRef(0)
   const pendingSends = usePendingSends()
 
@@ -125,19 +163,27 @@ export function PwaUpdatePrompt() {
       if (trigger === 'manual') {
         toast.info('Todavía no se puede actualizar', { description: `Ahora mismo ${reason}. Termina eso y vuelve a intentarlo.` })
       } else {
-        console.info(`${currentBrandName()}: versión nueva pendiente, no se aplica al cambiar de chat porque ${reason}`)
+        console.info(`${currentBrandName()}: versión nueva pendiente, no se aplica al navegar porque ${reason}`)
       }
       return false
     }
     toast.dismiss(UPDATE_TOAST_ID)
     setApplying(true)
     rememberUpdateApplied()
-    // El plugin recarga (vía `onNeedReload`) cuando el worker nuevo toma el
-    // control, pero solo si la página ya estaba controlada al cargar; el
-    // respaldo recarga cuando el worker queda activo. Entre los dos hay una
-    // sola recarga. En la 1.3.0 del plugin el argumento ya no cambia nada.
-    reloadWhenActivated(registration)
-    void updateServiceWorker(true)
+    // Antes de aplicar se busca la última versión, sin el tope de 5 minutos:
+    // si hubo otro deploy desde la última búsqueda, se salta directo a ese y
+    // no hace falta una segunda recarga.
+    lastCheckAtRef.current = Date.now()
+    void settleLatestWorker(registration).then(() => {
+      // El plugin recarga (vía `onNeedReload`) cuando el worker nuevo toma el
+      // control, pero solo si la página ya estaba controlada al cargar; el
+      // respaldo recarga cuando el worker queda activo. Entre los dos hay una
+      // sola recarga. Va después de buscar: `reloadWhenActivated` se engancha
+      // al worker que espera en ese momento. En la 1.3.0 del plugin el
+      // argumento de `updateServiceWorker` ya no cambia nada.
+      reloadWhenActivated(registration)
+      void updateServiceWorker(true)
+    })
     return true
   }, [pendingSends, registration, updateServiceWorker])
 
@@ -202,7 +248,9 @@ export function PwaUpdatePrompt() {
   // Cambio de chat con una versión ya pendiente: se aplica si es seguro; si
   // no, se vuelve a ofrecer. `armed` evita aplicar en el mismo render en que
   // aparece el build nuevo o justo al cargar la página en un chat.
-  const chatId = usePwaCurrentChatId()
+  // El lugar es el chat abierto o, fuera de los chats, la sección: quien
+  // trabaja en Automatizaciones o en el tablero no cambia de chat nunca.
+  const chatId = `${usePwaCurrentSection()}:${usePwaCurrentChatId() ?? ''}`
   const previousChatIdRef = useRef(chatId)
   const armedRef = useRef(false)
   // Effect Event: el efecto corre al aparecer la versión, al cambiar de chat
@@ -214,12 +262,12 @@ export function PwaUpdatePrompt() {
     const changed = previousChatIdRef.current !== chatId
     previousChatIdRef.current = chatId
     if (!needRefresh || applying) return
-    if (changed && armedRef.current && applyOnNavigation()) return
+    if (changed && armedRef.current && !applyFailed && applyOnNavigation()) return
     // Primera oferta, o re-oferta al cambiar de chat. `toast` con el mismo
     // id actualiza el aviso si está en pantalla y lo vuelve a mostrar si se
     // había descartado o retirado.
     offerUpdate()
-  }, [needRefresh, chatId, applying, offerUpdate])
+  }, [needRefresh, chatId, applying, applyFailed, offerUpdate])
   useEffect(() => {
     armedRef.current = needRefresh
   }, [needRefresh])
@@ -228,13 +276,32 @@ export function PwaUpdatePrompt() {
     if (!needRefresh) toast.dismiss(UPDATE_TOAST_ID)
   }, [needRefresh])
 
-  // Si la recarga no llega, se suelta el velo y se avisa.
+  // Si la recarga no llega, se suelta el velo, se avisa y la app deja de
+  // intentarlo sola. Effect Event para leer el registro vigente sin que un
+  // cambio de registro reinicie la cuenta.
+  const onApplyTimeout = useEffectEvent(() => {
+    setApplying(false)
+    setApplyFailed(true)
+    rememberUpdateFailed()
+    // Qué quedó a medias, para diagnosticar sin pedirle nada a la persona.
+    console.warn(
+      `${currentBrandName()}: no se pudo aplicar la versión nueva desde el build ${__APP_BUILD__}. ` +
+        `Worker en espera: ${describeWorker(registration?.waiting)}; activo: ${describeWorker(registration?.active)}; ` +
+        `instalando: ${describeWorker(registration?.installing)}; página controlada: ${navigator.serviceWorker?.controller ? 'sí' : 'no'}`,
+    )
+    // Con el worker nuevo todavía en espera, recargar devuelve el build
+    // viejo: el navegador solo lo activa solo cuando no queda ninguna
+    // pestaña de la app abierta.
+    const stillWaiting = Boolean(registration?.waiting)
+    toast.error('No se pudo aplicar la versión nueva', {
+      description: stillWaiting
+        ? `Cierra todas las pestañas y ventanas de ${currentBrandName()} y vuelve a abrirla. Recargar no alcanza.`
+        : 'Recarga la página para intentarlo de nuevo.',
+    })
+  })
   useEffect(() => {
     if (!applying) return
-    const timeoutId = window.setTimeout(() => {
-      setApplying(false)
-      toast.error('No se pudo aplicar la versión nueva', { description: 'Recarga la página para intentarlo de nuevo.' })
-    }, APPLY_TIMEOUT_MS)
+    const timeoutId = window.setTimeout(() => onApplyTimeout(), APPLY_TIMEOUT_MS)
     return () => window.clearTimeout(timeoutId)
   }, [applying])
 
@@ -244,10 +311,10 @@ export function PwaUpdatePrompt() {
       // role="status" ya es una región viva cortés: un aria-live asertivo
       // pisaría lo que el lector de pantalla estuviera anunciando.
       role="status"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-wa-app/80 backdrop-blur-sm dark:bg-wa-app-dark/80"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-canvas/80 backdrop-blur-sm "
     >
-      <div className="flex items-center gap-3 rounded-2xl border border-wa-border bg-white px-5 py-4 text-sm font-medium text-wa-text shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark dark:text-wa-text-dark">
-        <Loader2 className="h-5 w-5 animate-spin text-wa-primary" aria-hidden="true" />
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 text-sm font-medium text-fg shadow-xl ">
+        <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
         <span>Actualizando {currentBrandName()}…</span>
       </div>
     </div>

@@ -10,6 +10,7 @@ import type { LeadService } from '../types'
 import { DeleteServiceButton } from './DeleteServiceButton'
 import { ErpSyncCard } from './ErpSyncCard'
 import { ServicePackagesEditor } from './ServicePackagesEditor'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 /** Lo editable de una fila es el nombre (y solo en los manuales). El precio
  *  vive en los paquetes, y qué resuelve el servicio y sus condiciones, en sus
@@ -37,12 +38,12 @@ const isFromErp = (service: LeadService) => Boolean(service.external_id)
  *  el nombre de algunos no se podía cambiar. */
 function OriginBadge({ service }: { service: LeadService }) {
   return isFromErp(service) ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+    <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-fg">
       <Database className="h-3 w-3" aria-hidden="true" />
       ERP · solo lectura
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-wa-field px-2 py-0.5 text-[11px] font-semibold text-wa-muted dark:bg-wa-head-dark dark:text-wa-muted-dark">
+    <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold text-fg-muted dark:bg-surface-raised ">
       <PencilLine className="h-3 w-3" aria-hidden="true" />
       Manual · editable
     </span>
@@ -56,14 +57,14 @@ function OriginFilter({ value, counts, onChange }: { value: Origin; counts: Reco
     { key: 'manual', label: 'Manuales' },
   ]
   return (
-    <div role="group" aria-label="Filtrar por origen" className="inline-flex rounded-lg border border-wa-border bg-white p-0.5 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+    <div role="group" aria-label="Filtrar por origen" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
       {options.map(option => (
         <button
           key={option.key}
           type="button"
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
-          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${value === option.key ? 'bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary' : 'text-wa-muted hover:text-wa-text dark:text-wa-muted-dark dark:hover:text-wa-text-dark'}`}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${value === option.key ? 'bg-accent/10 text-accent-strong dark:text-accent' : 'text-fg-muted hover:text-fg'}`}
         >
           {option.label} <span className="tabular-nums opacity-70">{counts[option.key]}</span>
         </button>
@@ -181,7 +182,7 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
       formError={error}
       createForm={
         <form onSubmit={handleCreate} className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
-          <label htmlFor="new-service-name" className="block min-w-0 flex-1 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+          <label htmlFor="new-service-name" className="block min-w-0 flex-1 text-sm font-medium text-fg ">
             Nombre del nuevo servicio
             <Input
               id="new-service-name"
@@ -189,10 +190,10 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
               onChange={event => setNewName(event.target.value)}
               maxLength={120}
               placeholder="Ej. Limpieza facial"
-              className="mt-2 h-10 border-wa-border bg-white dark:border-wa-border-dark dark:bg-wa-head-dark"
+              className="mt-2 h-10 border-line bg-surface dark:bg-surface-raised"
             />
           </label>
-          <Button type="submit" disabled={!newName.trim() || createService.isPending} className="h-10 shrink-0 bg-wa-primary-strong hover:bg-wa-primary-deep">
+          <Button type="submit" disabled={!newName.trim() || createService.isPending} className="h-10 shrink-0 bg-accent-strong hover:bg-accent-deep">
             {createService.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Crear servicio
           </Button>
@@ -202,8 +203,8 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
         <div className="min-w-0 flex-1">
           <div className="mb-1.5"><OriginBadge service={service} /></div>
           {isFromErp(service) ? (
-            <p className="flex items-center gap-1.5 py-1.5 text-sm font-medium text-wa-text dark:text-wa-text-dark" title="El nombre lo administra el ERP">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 py-1.5 text-sm font-medium text-fg " title="El nombre lo administra el ERP">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-fg-muted " aria-hidden="true" />
               <span className="min-w-0 truncate">{service.name}</span>
               <span className="sr-only">(nombre administrado por el ERP)</span>
             </p>
@@ -213,14 +214,14 @@ export function ServicesManagementPanel({ renderServiceExtras }: Props = {}) {
               onChange={event => setDraftField(service, 'name', event.target.value)}
               maxLength={120}
               aria-label={`Nombre de ${service.name}`}
-              className="w-full bg-white py-1.5 dark:bg-wa-panel-dark"
+              className="w-full bg-surface py-1.5"
             />
           )}
           <ServicePackagesEditor service={service} onError={setError} />
           {renderServiceExtras?.(service)}
-          <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+          <p className="mt-1 text-xs text-fg-muted ">
             {service.external_id ? 'Sincronizado desde el ERP' : `Creado por ${service.created_by_name ?? 'Sistema'}`}
-            {service.created_at ? ` · ${new Date(service.created_at).toLocaleDateString('es-PE')}` : ''}
+            {service.created_at ? ` · ${new Date(service.created_at).toLocaleDateString(APP_LOCALE)}` : ''}
           </p>
         </div>
       )}

@@ -56,3 +56,44 @@ def strongest_meta_status(statuses: list[tuple[str, dict]]) -> tuple[str, dict] 
         return None
     _rank, value, payload = max(ranked, key=lambda item: item[0])
     return value, payload
+
+
+# Meta rechaza con 130497 todo mensaje a un usuario de un país que la cuenta
+# no puede alcanzar: a Brasil e Indonesia solo les escribe una empresa
+# registrada allá. Lo que el cliente manda sí entra, así que el chat parece
+# vivo. En noviembre de 2026 una vendedora y tres seguimientos automáticos le
+# escribieron nueve veces en vano a un lead de São Paulo.
+COUNTRY_RESTRICTED_ERROR_CODE = "130497"
+
+
+def blocks_recipient_country(status: dict) -> bool:
+    """Si un ``statuses[]`` de Meta dice que el país del cliente no se puede
+    alcanzar: ningún mensaje posterior le va a llegar."""
+    errors = status.get("errors")
+    return isinstance(errors, list) and any(
+        isinstance(error, dict) and str(error.get("code")) == COUNTRY_RESTRICTED_ERROR_CODE
+        for error in errors
+    )
+
+
+_UNSENT_OUTBOX = frozenset({"queued", "sending", "retryable_failed"})
+_LOST_OUTBOX = frozenset({"failed", "discarded"})
+
+
+def delivery_state_of(outbox_status: str | None, meta_status: str | None) -> str | None:
+    """En qué quedó un mensaje saliente, en una sola palabra: ``pending``,
+    ``sent``, ``delivered``, ``read`` o ``failed``.
+
+    Manda lo que informó Meta; si todavía no informó nada, lo que sabe la cola
+    de envío. ``None`` si el mensaje no pasó por la cola (uno entrante, o uno
+    escrito desde el teléfono del negocio)."""
+    if meta_status in META_STATUS_RANK:
+        return meta_status
+    if outbox_status == "sent":
+        return "sent"
+    if outbox_status in _LOST_OUTBOX:
+        return "failed"
+    if outbox_status in _UNSENT_OUTBOX:
+        return "pending"
+    return None
+

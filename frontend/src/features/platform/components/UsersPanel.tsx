@@ -1,8 +1,6 @@
 import {
   BarChart3,
   CheckCircle2,
-  KeyRound,
-  Link2,
   Loader2,
   Mail,
   MailWarning,
@@ -17,28 +15,20 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { UserRole } from '../../../shared/types'
 import { Badge, Button, ConfirmDialog, EmptyState, Select, Skeleton, labelClass } from '../../../shared/ui'
-import { copyText } from '../../../shared/utils/clipboard'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useMe } from '../../auth/public/queries'
-import {
-  useCreateInvitationLink,
-  useCreateUser,
-  useResendInvitation,
-  useSendPasswordReset,
-  useUpdateUser,
-  useUsers,
-} from '../hooks/useUsers'
+import { useCreateUser, useUpdateUser, useUsers } from '../hooks/useUsers'
 import type { AppUser } from '../types'
 import { settingInputClass } from './SettingField'
+import { UserCallsSwitch } from './UserCallsSwitch'
+import { UserEmailActions } from './UserEmailActions'
+import { UserMfaReset } from './UserMfaReset'
 import { UserPhoneField } from './UserPhoneField'
+import { statusOf, type UserStatus } from './userStatus'
 
 const ROLE_LABEL: Record<UserRole, string> = { admin: 'Admin', vendedor: 'Vendedor', analista: 'Analista' }
 const ANALYST_HELP = 'Solo verá el dashboard: sin chats, leads ni tareas.'
 
-/** Los tres estados reales de una cuenta. `is_active` solo no alcanza: una
- *  invitación que nadie aceptó y una persona desactivada comparten `false`. */
-type UserStatus = 'pending' | 'active' | 'inactive'
-const statusOf = (u: AppUser): UserStatus => (u.invitation_pending ? 'pending' : u.is_active ? 'active' : 'inactive')
 const STATUS_RANK: Record<UserStatus, number> = { pending: 0, active: 1, inactive: 2 }
 
 function StatusBadge({ status }: { status: UserStatus }) {
@@ -52,7 +42,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
   }
   if (status === 'inactive') {
     return (
-      <Badge variant="neutral" size="md" className="text-wa-faint-strong dark:text-wa-text-dark">
+      <Badge variant="neutral" size="md" className="text-fg-muted dark:text-fg">
         <UserX className="h-3 w-3" aria-hidden="true" />
         Desactivado
       </Badge>
@@ -60,7 +50,7 @@ function StatusBadge({ status }: { status: UserStatus }) {
   }
   // Verde propio en vez de `success`: la variante compartida queda bajo AA en claro.
   return (
-    <Badge size="md" className="bg-green-50 font-semibold text-green-800 dark:bg-green-950/60 dark:text-green-200">
+    <Badge size="md" className="bg-success-soft font-semibold text-success-fg">
       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
       Activo
     </Badge>
@@ -69,9 +59,9 @@ function StatusBadge({ status }: { status: UserStatus }) {
 
 function RoleIcon({ role }: { role: UserRole }) {
   const base = 'h-3.5 w-3.5 shrink-0'
-  if (role === 'admin') return <ShieldCheck className={`${base} text-wa-primary-strong dark:text-wa-primary`} aria-hidden="true" />
-  if (role === 'analista') return <BarChart3 className={`${base} text-wa-muted dark:text-wa-muted-dark`} aria-label="Solo dashboard" />
-  return <UserIcon className={`${base} text-wa-muted dark:text-wa-muted-dark`} aria-hidden="true" />
+  if (role === 'admin') return <ShieldCheck className={`${base} text-accent-strong dark:text-accent`} aria-hidden="true" />
+  if (role === 'analista') return <BarChart3 className={`${base} text-fg-muted `} aria-label="Solo dashboard" />
+  return <UserIcon className={`${base} text-fg-muted `} aria-hidden="true" />
 }
 
 function NewUserForm({ onSent }: { onSent: () => void }) {
@@ -98,8 +88,8 @@ function NewUserForm({ onSent }: { onSent: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-wa-hover p-3 dark:bg-wa-head-dark/60">
-      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>}
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg bg-subtle p-3 dark:bg-surface-raised/60">
+      {error && <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="block">
           <span className={labelClass}>Correo</span>
@@ -119,7 +109,7 @@ function NewUserForm({ onSent }: { onSent: () => void }) {
             <option value="analista">Analista</option>
           </Select>
         </label>
-        <p className="pb-2 text-xs leading-relaxed text-wa-muted dark:text-wa-muted-dark">
+        <p className="pb-2 text-xs leading-relaxed text-fg-muted ">
           {role === 'analista' ? `${ANALYST_HELP} ` : ''}Le enviaremos un enlace seguro para crear su contraseña.
         </p>
       </div>
@@ -157,76 +147,8 @@ function EmailEditor({ user, onSave, onCancel, isPending }: { user: AppUser; onS
         </Button>
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={isPending} className="h-8">Cancelar</Button>
       </div>
-      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Al guardar, la invitación enviada al correo anterior deja de valer.</p>
+      <p className="text-xs text-fg-muted ">Al guardar, la invitación enviada al correo anterior deja de valer.</p>
     </form>
-  )
-}
-
-/** Acciones de correo por estado: reenviar o copiar enlace mientras la
- *  invitación está pendiente; enlace para nueva contraseña cuando ya entró. */
-function EmailActions({ user, status }: { user: AppUser; status: UserStatus }) {
-  const resend = useResendInvitation()
-  const reset = useSendPasswordReset()
-  const link = useCreateInvitationLink()
-  const fail = (err: unknown) => toast.error(extractErrorMessage(err))
-
-  async function copyLink() {
-    let issued: { url: string; expires_at: string }
-    try {
-      issued = await link.mutateAsync(user.id)
-    } catch (err) {
-      fail(err)
-      return
-    }
-    const expiry = new Date(issued.expires_at).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })
-    const description = `Vence el ${expiry}. El enlace que se mandó antes por correo dejó de valer.`
-    if (await copyText(issued.url)) {
-      toast.success('Enlace de invitación copiado', { description })
-      return
-    }
-    // Sin portapapeles, el enlace se muestra entero para seleccionarlo a mano.
-    toast.error('No se pudo copiar el enlace', { description: issued.url, duration: 15000 })
-  }
-
-  if (status === 'inactive') return null
-  if (status === 'active') {
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-9 px-3"
-        disabled={reset.isPending}
-        onClick={() => reset.mutate(user.id, { onSuccess: () => toast.success(`Enlace para nueva contraseña enviado a ${user.email}`), onError: fail })}
-      >
-        {reset.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
-        Enviar enlace para nueva contraseña
-      </Button>
-    )
-  }
-  return (
-    <>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="h-9 px-3"
-        disabled={resend.isPending}
-        onClick={() => resend.mutate(user.id, { onSuccess: () => toast.success(`Invitación reenviada a ${user.email}`), onError: fail })}
-      >
-        {resend.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Mail className="h-3.5 w-3.5" aria-hidden="true" />}
-        Reenviar invitación
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-9 px-3"
-        disabled={link.isPending}
-        onClick={copyLink}
-        title="Crea un enlace nuevo y lo copia. El que se mandó antes deja de valer."
-      >
-        {link.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
-        Copiar enlace nuevo
-      </Button>
-    </>
   )
 }
 
@@ -266,18 +188,18 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
 
   const inactive = status === 'inactive'
   return (
-    <div className={`space-y-2 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark ${inactive ? 'bg-wa-hover dark:bg-wa-head-dark/40' : ''}`}>
+    <div className={`space-y-2 rounded-lg border border-line p-3 ${inactive ? 'bg-subtle dark:bg-surface-raised/40' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold break-words ${inactive ? 'text-wa-muted dark:text-wa-muted-dark' : 'text-wa-text dark:text-wa-text-dark'}`}>
+          <p className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold break-words ${inactive ? 'text-fg-muted' : 'text-fg'}`}>
             <RoleIcon role={user.role} />
             {user.name}
-            {isSelf && <span className="text-xs font-normal text-wa-muted dark:text-wa-muted-dark">(tú)</span>}
+            {isSelf && <span className="text-xs font-normal text-fg-muted ">(tú)</span>}
           </p>
           {editingEmail ? (
             <EmailEditor user={user} onSave={saveEmail} onCancel={closeEmail} isPending={isPending} />
           ) : (
-            <p className="flex items-center gap-0.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+            <p className="flex items-center gap-0.5 text-xs text-fg-muted ">
               <span className="truncate">{user.email}</span>
               {status === 'pending' && (
                 <button
@@ -286,7 +208,7 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
                   onClick={() => setEditingEmail(true)}
                   aria-label={`Cambiar el correo de ${user.name}`}
                   title="Cambiar correo"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-wa-hover hover:text-wa-primary-strong focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:hover:bg-wa-hover-dark dark:hover:text-wa-primary"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-subtle hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent/60 dark:hover:text-accent"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -294,19 +216,26 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
             </p>
           )}
           {!inactive && user.role !== 'analista' && <UserPhoneField user={user} />}
+          {!inactive && user.role !== 'analista' && <UserCallsSwitch user={user} />}
           {status === 'pending' && !editingEmail && (
-            <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">Todavía no creó su contraseña. Si no le llegó el correo, reenvíale la invitación o pásale el enlace por WhatsApp.</p>
+            <p className="mt-1 text-xs text-fg-muted ">Todavía no creó su contraseña. Si no le llegó el correo, reenvíale la invitación o pásale el enlace por WhatsApp.</p>
           )}
-          {inactive && <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">Sin acceso al CRM. Puedes reactivarlo cuando quieras.</p>}
+          {inactive && <p className="mt-1 text-xs text-fg-muted ">Sin acceso al CRM. Puedes reactivarlo cuando quieras.</p>}
+          {user.mfa_enabled && (
+            <p className="mt-1 flex items-center gap-1 text-xs text-fg-muted">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Verificación en dos pasos activa
+            </p>
+          )}
         </div>
         <div className="shrink-0"><StatusBadge status={status} /></div>
       </div>
 
-      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{extractErrorMessage(error)}</p>}
+      {error && <p role="alert" className="text-xs text-danger-fg">{extractErrorMessage(error)}</p>}
 
       {isSelf ? (
-        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
-          <span className="font-medium text-wa-text dark:text-wa-text-dark">{ROLE_LABEL[user.role]}</span> · Tu propio rol y acceso los cambia otro admin.
+        <p className="text-xs text-fg-muted ">
+          <span className="font-medium text-fg ">{ROLE_LABEL[user.role]}</span> · Tu propio rol y acceso los cambia otro admin.
         </p>
       ) : (
         <div className="flex items-center gap-2">
@@ -331,7 +260,11 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
         </div>
       )}
       {status !== 'inactive' && (
-        <div className="flex flex-wrap gap-2"><EmailActions user={user} status={status} /></div>
+        <div className="flex flex-wrap gap-2">
+          <UserEmailActions user={user} status={status} />
+          {/* La propia se desactiva en Acceso y seguridad, con un código. */}
+          {!isSelf && user.mfa_enabled && <UserMfaReset user={user} />}
+        </div>
       )}
     </div>
   )
@@ -339,7 +272,7 @@ function UserRow({ user, isSelf }: { user: AppUser; isSelf: boolean }) {
 
 function UserSkeleton() {
   return (
-    <div className="space-y-2 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
+    <div className="space-y-2 rounded-lg border border-line p-3 ">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-3 w-56" />
       <Skeleton className="h-9 w-full" />
@@ -355,12 +288,14 @@ export function UsersPanel() {
   const [formOpen, setFormOpen] = useState<boolean | null>(null)
   const showForm = formOpen ?? (users !== undefined && users.length <= 1)
   // Lo que pide acción (invitaciones pendientes) arriba; lo apagado, al final.
+  // Lugares del paquete: quienes atienden, activos o invitados (solo lectura no cuenta).
+  const seats = users?.filter((u) => u.role !== 'analista' && (u.is_active || u.invitation_pending)).length
   const sorted = users ? [...users].sort((a, b) => STATUS_RANK[statusOf(a)] - STATUS_RANK[statusOf(b)] || a.name.localeCompare(b.name)) : []
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-muted ">
           Usuarios{users ? ` · ${users.length}` : ''}
         </h3>
         <Button variant={showForm ? 'ghost' : 'secondary'} size="sm" aria-expanded={showForm} onClick={() => setFormOpen(!showForm)}>
@@ -368,6 +303,9 @@ export function UsersPanel() {
           Nuevo usuario
         </Button>
       </div>
+      {me?.max_seats != null && seats !== undefined && (
+        <p className="text-xs text-fg-muted ">{seats} de {me.max_seats} personas atendiendo en tu paquete. Las cuentas de solo lectura no cuentan.</p>
+      )}
       {showForm && <NewUserForm onSent={() => setFormOpen(false)} />}
 
       {isLoading && (
@@ -376,7 +314,7 @@ export function UsersPanel() {
         </div>
       )}
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-fg">
           No se pudieron cargar los usuarios.
           <Button variant="secondary" size="sm" onClick={() => refetch()}>Reintentar</Button>
         </div>

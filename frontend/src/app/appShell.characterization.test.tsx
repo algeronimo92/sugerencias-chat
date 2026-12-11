@@ -31,6 +31,13 @@ installFakeSocket()
 // defecto se queda corto sin que haya nada roto.
 configure({ asyncUtilTimeout: 5_000 })
 
+// Cerrar sesión vive en el menú de la cuenta del riel: hay que abrirlo antes.
+// "Menú de la cuenta" es también la señal de que el shell ya cargó.
+async function signOutFromAccountMenu() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Menú de la cuenta' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+}
+
 const ADMIN = { id: 1, email: 'admin@clinica.test', name: 'Admin', role: 'admin' }
 const SELLER = { id: 2, email: 'vendedor@clinica.test', name: 'Vendedor', role: 'vendedor' }
 const ANALYST = { id: 3, email: 'analista@clinica.test', name: 'Ana', role: 'analista' }
@@ -65,7 +72,7 @@ describe('sesión', () => {
 
     expect(await screen.findByText('No se pudo establecer conexión con el servidor.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Menú de la cuenta' })).toBeInTheDocument()
   })
 
   it('si el servidor no contesta, el spinner de arranque da paso al aviso de conexión', async () => {
@@ -74,10 +81,13 @@ describe('sesión', () => {
     at('/')
     render(<App />)
 
-    await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS - 1)
+    // A mitad del plazo y no a 1 ms del vencimiento: con shouldAdvanceTime el
+    // tiempo real que tarda el render se suma al simulado, y en CI cargado ese
+    // milímetro se pasaba y el aviso ya estaba (falló así en el PR #238).
+    await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS / 2)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    await vi.advanceTimersByTimeAsync(1)
+    await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS / 2)
     expect(await screen.findByText('No se pudo establecer conexión con el servidor.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reintentar conexión' })).toBeInTheDocument()
   })
@@ -90,14 +100,14 @@ describe('sesión', () => {
     })
     at('/')
     render(<App />)
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Menú de la cuenta' })).toBeInTheDocument()
 
     vi.useFakeTimers({ shouldAdvanceTime: true })
     void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY })
     await waitFor(() => expect(attempts).toBe(2))
     await vi.advanceTimersByTimeAsync(SESSION_CHECK_TIMEOUT_MS * 4)
 
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Menú de la cuenta' })).toBeInTheDocument()
     expect(screen.queryByText('Backend no disponible')).not.toBeInTheDocument()
   })
 
@@ -111,10 +121,38 @@ describe('sesión', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'secreta-123')
     await userEvent.click(screen.getByRole('button', { name: /Ingresar a/ }))
 
-    expect(await screen.findByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Menú de la cuenta' })).toBeInTheDocument()
     expect(api.current.calls('post', '/api/auth/login').map(request => request.body)).toEqual([{
       email: 'vendedor@clinica.test', password: 'secreta-123', remember_device: true, mfa_code: null,
     }])
+  })
+
+  it('el código de 2FA se pide en un segundo paso, solo si la cuenta lo tiene', async () => {
+    api.current.on('get', '/api/auth/me', { status: 401 })
+    api.current.on('post', '/api/auth/login', request => {
+      const body = request.body as { mfa_code: string | null }
+      if (!body.mfa_code) {
+        return { status: 403, data: { detail: { code: 'mfa_required', message: 'Ingresa el código' } } }
+      }
+      return { data: ADMIN }
+    })
+    at('/')
+    render(<App />)
+
+    // El primer paso ya no tiene campo de código: confundía a quien no tenía 2FA.
+    await userEvent.type(await screen.findByLabelText('Correo electrónico'), 'admin@clinica.test')
+    expect(screen.queryByLabelText(/Código de verificación/)).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'secreta-123')
+    await userEvent.click(screen.getByRole('button', { name: /Ingresar a/ }))
+
+    // La señal del backend abre el paso del código, sin mostrarse como error.
+    await userEvent.type(await screen.findByLabelText('Código de verificación'), '123456')
+    expect(screen.queryByText('Ingresa el código')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Verificar e ingresar' }))
+
+    expect(await screen.findByRole('button', { name: 'Menú de la cuenta' })).toBeInTheDocument()
+    expect(api.current.calls('post', '/api/auth/login').map(request => (request.body as { mfa_code: string | null }).mfa_code))
+      .toEqual([null, '123456'])
   })
 
   it('un login rechazado muestra el motivo del servidor', async () => {
@@ -134,7 +172,7 @@ describe('sesión', () => {
     api.current.on('get', '/api/auth/me', { data: SELLER })
     at('/')
     render(<App />)
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
 
     api.current.on('get', '/api/auth/me', { status: 401 })
     api.current.on('get', '/api/cualquier-cosa', { status: 401 })
@@ -150,9 +188,10 @@ describe('sesión', () => {
     at('/dashboard')
     render(<App />)
 
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
     await waitFor(() => expect(window.location.pathname).toBe('/'))
-    expect(screen.queryByRole('button', { name: 'Dashboard' })).not.toBeInTheDocument()
+    // El riel usa enlaces: buscar un botón haría pasar la aserción siempre.
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument()
     expect(api.current.calls('get', '/api/dashboard')).toEqual([])
   })
 
@@ -166,7 +205,7 @@ describe('sesión', () => {
     at('/')
     render(<App />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await signOutFromAccountMenu()
 
     expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
     expect(api.current.calls('post', '/api/auth/logout')).toHaveLength(1)
@@ -180,21 +219,21 @@ describe('sesión', () => {
     at('/')
     render(<App />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await signOutFromAccountMenu()
 
     expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
   })
 })
 
 describe('autorización de rutas', () => {
-  it.each(['/templates', '/media-library', '/automations', '/catalogs', '/integraciones', '/ai-assistant'])(
+  it.each(['/templates', '/media-library', '/automations', '/catalogs', '/integraciones', '/configuracion/avisos', '/ai-assistant'])(
     'un vendedor que entra a %s vuelve a la bandeja',
     async path => {
       api.current.on('get', '/api/auth/me', { data: SELLER })
       at(path)
       render(<App />)
 
-      await screen.findByRole('button', { name: 'Cerrar sesión' })
+      await screen.findByRole('button', { name: 'Menú de la cuenta' })
       await waitFor(() => expect(window.location.pathname).toBe('/'))
     },
   )
@@ -204,7 +243,7 @@ describe('autorización de rutas', () => {
     at('/templates')
     render(<App />)
 
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
     await waitFor(() => expect(api.current.calls('get', '/api/templates').length).toBeGreaterThan(0))
     expect(window.location.pathname).toBe('/templates')
   })
@@ -214,7 +253,7 @@ describe('autorización de rutas', () => {
     at('/')
     render(<App />)
 
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
     expect(screen.queryByRole('button', { name: 'Configuración' })).not.toBeInTheDocument()
   })
 
@@ -223,7 +262,7 @@ describe('autorización de rutas', () => {
     at('/no-existe')
     render(<App />)
 
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
     await waitFor(() => expect(window.location.pathname).toBe('/'))
   })
 })
@@ -236,10 +275,10 @@ describe('analista', () => {
       at(path)
       render(<App />)
 
-      await screen.findByRole('button', { name: 'Cerrar sesión' })
+      await screen.findByRole('button', { name: 'Menú de la cuenta' })
       await waitFor(() => expect(window.location.pathname).toBe('/dashboard'))
       const nav = screen.getByRole('navigation', { name: 'Vista principal' })
-      expect(within(nav).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Dashboard'])
+      expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Dashboard'])
     },
   )
 
@@ -248,7 +287,7 @@ describe('analista', () => {
     at('/dashboard')
     render(<App />)
 
-    await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await screen.findByRole('button', { name: 'Menú de la cuenta' })
     // El dashboard se carga de forma diferida y trae la librería de gráficos:
     // con la suite en paralelo tarda más que el resto de las pantallas.
     await waitFor(() => expect(api.current.calls('get', '/api/dashboard').length).toBeGreaterThan(0), { timeout: 15_000 })
@@ -291,4 +330,14 @@ describe('rutas fuera del CRM', () => {
 
     expect(await screen.findByText('Hola, Luis')).toBeInTheDocument()
   })
+})
+
+
+it('al entrar como vendedor pide todas las conversaciones permitidas sin imponer su id', async () => {
+  api.current.on('get', '/api/auth/me', { data: SELLER })
+  at('/')
+  render(<App />)
+  await screen.findByRole('button', { name: 'Menú de la cuenta' })
+  await waitFor(() => expect(api.current.calls('get', '/api/chats').length).toBeGreaterThan(0))
+  expect(api.current.calls('get', '/api/chats').every(request => request.params.seller_id == null)).toBe(true)
 })

@@ -614,7 +614,7 @@ def test_only_adapters_publish_events_outside_a_unit_of_work():
 # La traducción a HTTP tiene un solo lugar: el handler de DomainError en
 # bootstrap. Fuera de las rutas, los casos de uso, servicios y dependencias de
 # autenticación levantan errores de dominio.
-HTTP_EXCEPTION_OUTSIDE_ROUTES = {"app/bootstrap.py", "app/tenancy/dependencies.py"}
+HTTP_EXCEPTION_OUTSIDE_ROUTES = {"app/bootstrap.py"}
 
 
 def test_only_routes_raise_http_exceptions():
@@ -719,7 +719,7 @@ FOREIGN_TABLES = {
     "app/modules/leads/assignment.py": {"auth"},
     "app/modules/leads/infrastructure/repository.py": {"auth", "catalogs"},
     "app/modules/media/media_library_queries.py": {"auth", "catalogs"},
-    "app/modules/tasks/repository.py": {"auth", "leads"},
+    "app/modules/tasks/repository.py": {"leads"},
     # Integridad entre módulos que la base no puede expresar sola: si lo que
     # se guarda o se borra está referenciado del otro lado.
     "app/modules/automations/infrastructure/sql_references.py": {"auth", "catalogs", "media"},

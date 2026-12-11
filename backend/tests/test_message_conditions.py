@@ -14,11 +14,11 @@ NOW = datetime(2026, 7, 20, 15, 0, tzinfo=timezone.utc)
 
 
 def evaluate(data, chat, context):
-    return match_flow_condition(data, chat, context, now=NOW)
+    return match_flow_condition(data, chat, context)
 
 
 def evaluate_node(data, chat, context):
-    return match_condition_node(data, chat, context, now=NOW)
+    return match_condition_node(data, chat, context)
 
 
 class TestNormalizeMessageCondition:
@@ -262,7 +262,7 @@ class TestMessageContext:
             event_payload={"message_id": "WA-1", "content": "Quiero HOLLYWOOD PEEL"},
             flow_state={"definition": definition, "flow_version": 0, "current_node_id": None, "path": []},
         )
-        rule = make_rule(builder_mode="visual", flow_version=0)
+        rule = make_rule(flow_version=0)
 
         await run_visual_execution(execution, rule, make_chat(), deps)
 

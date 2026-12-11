@@ -233,6 +233,21 @@ class UnreadCount(BaseModel):
     count: int
 
 
+class InboxCounts(BaseModel):
+    """Chats en cada bandeja del panel lateral, con los filtros de la lista."""
+
+    all: int
+    unread: int
+    mine: int
+    unassigned: int
+    open: int
+    closed: int
+    # Último mensaje del cliente: esperan respuesta.
+    waiting: int
+    # Por clave de etapa; una etapa sin chats no aparece.
+    stages: dict[str, int]
+
+
 class PhoneConfig(BaseModel):
     default_country_code: str
 
@@ -258,9 +273,13 @@ class DashboardFunnelStep(DashboardMetricItem):
 class DashboardFlowRow(DashboardMetricItem):
     rule_id: int
     trigger_type: str
+    # Recorrió sus pasos y sus mensajes salieron (o no mandó ninguno).
     completed: int
+    # Recorrió sus pasos pero algún mensaje no se entregó. Aparte de `completed`.
+    undelivered: int
     failed: int
     skipped: int
+    cancelled: int
     active: int
     # Las dos suman `value`.
     manual: int
@@ -485,11 +504,13 @@ class DashboardHourCell(BaseModel):
     # Salieron desde WhatsApp fuera del CRM, en todos los chats. Sin autora:
     # no se atribuyen a nadie, y al mirar a una sola persona van en cero.
     phone_messages: int
+    # Citas separadas, por la hora en que se registraron (no la hora de la cita).
+    separations: int
 
 
 class DashboardHourPeaks(BaseModel):
-    # La franja más cargada de la persona más activa del equipo, en promedio
-    # por día de la semana. Es el tope de color de los mapas por persona.
+    # La franja más cargada de la persona más activa del equipo, en el total
+    # del período. Es el tope de color de los mapas por persona.
     messages: float
     flows_manual: float
 
@@ -551,6 +572,56 @@ class DashboardLegacySales(BaseModel):
     recent: list[dict] = Field(default_factory=list)
 
 
+class DashboardCallCause(BaseModel):
+    cause: str
+    label: str
+    # Quién puede resolverlo: team, device, customer, account o system.
+    group: str
+    action: str
+    count: int
+
+
+class DashboardCallAgent(BaseModel):
+    user_id: int
+    name: str
+    count: int
+
+
+class DashboardCallHour(BaseModel):
+    hour: int
+    answered: int
+    missed: int
+
+
+class DashboardPendingCallback(BaseModel):
+    chat_id: str
+    ringing_at: datetime
+
+
+class DashboardCalls(BaseModel):
+    """Llamadas de WhatsApp del período. Perdidas (de operación) y fallidas
+    (técnicas o de la cuenta) van separadas y nunca se suman."""
+
+    total: int = 0
+    inbound_answered: int = 0
+    inbound_missed: int = 0
+    # Colgaron en segundos: no cuentan contra la tasa de atención.
+    quick_hangups: int = 0
+    # None sin llamadas que atender en el período.
+    answer_rate: float | None = None
+    # La del período anterior de la misma duración; None si no hubo llamadas.
+    previous_answer_rate: float | None = None
+    outbound_total: int = 0
+    outbound_answered: int = 0
+    avg_duration_seconds: int | None = None
+    missed_by_cause: list[DashboardCallCause] = []
+    failed_total: int = 0
+    failed_by_cause: list[DashboardCallCause] = []
+    failed_by_agent: list[DashboardCallAgent] = []
+    by_hour: list[DashboardCallHour] = []
+    pending_callbacks: list[DashboardPendingCallback] = []
+
+
 class DashboardMetrics(BaseModel):
     period_days: int
     scope: Literal["mine", "team"]
@@ -575,6 +646,7 @@ class DashboardMetrics(BaseModel):
     appointments: DashboardAppointments
     activity: DashboardActivity
     hours: DashboardHours
+    calls: DashboardCalls = DashboardCalls()
     generated_at: str
 
 

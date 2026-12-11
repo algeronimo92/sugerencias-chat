@@ -1,8 +1,10 @@
 import { useId, useState } from 'react'
+import { useHeatNumbers } from '../hooks/useHeatNumbers'
 import type { DashboardHours } from '../types'
 import { NoData } from './primitives'
 import { ReadingToggle } from './ReadingToggle'
-import { LEVEL_CLASS, MIN_DAYS_FOR_PATTERN, buildHoursGrid, formatAverage, personPeak, type HoursReading } from './hoursGrid'
+import { heatCell } from './heat'
+import { MIN_DAYS_FOR_PATTERN, buildHoursGrid, formatAverage, personPeak, type HoursReading } from './hoursGrid'
 
 export interface HoursReadingOption {
   key: HoursReading
@@ -11,7 +13,7 @@ export interface HoursReadingOption {
 }
 
 // Muy pocos casos: borde punteado y sin relleno, para que no se lea como "0 %".
-const FEW_CASES_CLASS = 'border border-dashed border-wa-muted/60 dark:border-wa-muted-dark/60'
+const FEW_CASES_CLASS = 'border border-dashed border-fg-muted/60 '
 
 interface Props {
   hours: DashboardHours | undefined
@@ -37,12 +39,13 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
   const [readingKey, setReadingKey] = useState<HoursReading | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const readoutId = useId()
+  const [showNumbers, setShowNumbers] = useHeatNumbers()
   const reading = readings.find(item => item.key === readingKey) ?? readings[0]
 
   if (!hours) return <NoData />
   if (days < MIN_DAYS_FOR_PATTERN) {
     return (
-      <p className="text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+      <p className="text-sm leading-6 text-fg-muted ">
         Con {days} días cada celda tendría una sola muestra y se vería como patrón lo que es casualidad.
         Elige «Últimos 30 días» o más para ver las horas de la semana.
       </p>
@@ -54,15 +57,34 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
 
   return (
     <div>
-      {readings.length > 1 && (
-        <ReadingToggle
-          label="Qué mostrar en el mapa"
-          options={readings}
-          value={reading.key}
-          onChange={key => { setReadingKey(key); setPicked(null) }}
-        />
-      )}
-      {reading.hint && <p className="mb-3 text-[11px] text-wa-muted dark:text-wa-muted-dark">{reading.hint}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        {readings.length > 1 ? (
+          <ReadingToggle
+            label="Qué mostrar en el mapa"
+            options={readings}
+            value={reading.key}
+            onChange={key => { setReadingKey(key); setPicked(null) }}
+          />
+        ) : <span />}
+        {/* Con números se comparan franjas parecidas y sirve para una captura;
+            sin ellos se ve mejor el patrón. La elección vale para todos los mapas. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showNumbers}
+          onClick={() => setShowNumbers(!showNumbers)}
+          className="mb-3 flex min-h-9 items-center gap-2 rounded-md text-xs font-medium text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 "
+        >
+          <span
+            aria-hidden="true"
+            className={`flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors ${showNumbers ? 'bg-accent-strong dark:bg-accent' : 'bg-line dark:bg-white/20'}`}
+          >
+            <span className={`h-3 w-3 rounded-full bg-white transition-transform ${showNumbers ? 'translate-x-3' : ''}`} />
+          </span>
+          Mostrar números
+        </button>
+      </div>
+      {reading.hint && <p className="mb-3 text-xs text-fg-muted ">{reading.hint}</p>}
 
       {!grid.hasData ? <NoData label="Sin movimiento en el período" /> : (
         <>
@@ -71,7 +93,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
               <tr>
                 <th scope="col" className="w-9"><span className="sr-only">Día</span></th>
                 {grid.slots.map(slot => (
-                  <th key={slot} scope="col" className="text-center text-[10px] font-normal tabular-nums text-wa-muted dark:text-wa-muted-dark">
+                  <th key={slot} scope="col" className="text-center text-xs font-normal tabular-nums text-fg-muted ">
                     {slot}<span className="sr-only"> horas</span>
                   </th>
                 ))}
@@ -80,35 +102,40 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
             <tbody>
               {grid.rows.map(row => (
                 <tr key={row.weekday}>
-                  <th scope="row" className="pr-1 text-left text-[11px] font-normal text-wa-muted dark:text-wa-muted-dark">{row.weekday}</th>
-                  {row.cells.map((cell, slot) => (
-                    <td key={slot} className="p-0">
-                      <button
-                        type="button"
-                        title={cell.description}
-                        aria-label={cell.description}
-                        onClick={() => setPicked(cell.description)}
-                        onMouseEnter={() => setPicked(cell.description)}
-                        onFocus={() => setPicked(cell.description)}
-                        className={`block h-7 w-full rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-wa-primary-strong ${
-                          cell.value === null ? FEW_CASES_CLASS : LEVEL_CLASS[cell.level]
-                        }`}
-                      />
-                    </td>
-                  ))}
+                  <th scope="row" className="pr-1 text-left text-xs font-normal text-fg-muted ">{row.weekday}</th>
+                  {row.cells.map((cell, slot) => {
+                    const heat = cell.value === null ? { className: FEW_CASES_CLASS } : heatCell(cell.intensity)
+                    return (
+                      <td key={slot} className="p-0">
+                        <button
+                          type="button"
+                          title={cell.description}
+                          aria-label={cell.description}
+                          onClick={() => setPicked(cell.description)}
+                          onMouseEnter={() => setPicked(cell.description)}
+                          onFocus={() => setPicked(cell.description)}
+                          style={heat.style}
+                          // El número va dentro (si se pidió) porque el color solo no
+                          // alcanza para comparar dos franjas parecidas; la frase
+                          // completa sigue en la lectura de abajo.
+                          className={`block h-7 w-full overflow-hidden rounded-[3px] text-xs font-semibold leading-7 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent-strong sm:text-xs ${heat.className}`}
+                        >
+                          {showNumbers ? cell.text : null}
+                        </button>
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-muted ">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="flex items-center gap-1.5">
                 {grid.isRate ? '0 %' : 'Menos'}
-                <span className="flex gap-0.5" aria-hidden="true">
-                  {LEVEL_CLASS.slice(1).map(levelClass => <span key={levelClass} className={`h-3 w-3 rounded-[2px] ${levelClass}`} />)}
-                </span>
-                {grid.isRate ? `${Math.round(grid.max)} %` : `${formatAverage(grid.max)} por franja`}
+                <span className="heat-ramp h-3 w-16 rounded-[2px]" aria-hidden="true" />
+                {grid.isRate ? `${Math.round(grid.max)} %` : `Hasta ${formatAverage(grid.max)} en una franja`}
               </span>
               {sharedMax !== undefined && <span>Misma escala para todas las personas</span>}
               {grid.isRate && (
@@ -118,7 +145,7 @@ export function HoursHeatmap({ hours, days, readings, label, teamScale = false }
                 </span>
               )}
             </div>
-            <p id={readoutId} aria-live="polite" className="font-medium text-wa-text dark:text-wa-text-dark">
+            <p id={readoutId} aria-live="polite" className="font-medium text-fg ">
               {picked ?? 'Toca o pasa el cursor por una celda'}
             </p>
           </div>

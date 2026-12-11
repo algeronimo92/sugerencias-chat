@@ -14,6 +14,7 @@ notificaciones, despertar al worker) salen de acá, después del commit.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -41,11 +42,14 @@ from app.modules.catalogs.public import (
 )
 from app.modules.conversations.ports.message_queries import fetch_message_by_wa_id
 from app.modules.conversations.ports.service_window import SERVICE_WINDOW_ERROR_CODE
-from app.modules.conversations.public import ExternalMessageDetected, ProviderMessageStored
-from app.modules.leads.public import LeadCreated, LeadStageChanged, LeadUpdated
+from app.modules.conversations.public import (
+    ExternalMessageDetected, MessageDiscarded, MessageFailed, MessageSent, MessageStatusChanged, ProviderMessageStored,
+)
+from app.modules.leads.public import Actor, LeadCreated, LeadStageChanged, LeadUpdated, update_lead
 from app.modules.notifications.ports.push_service import send_push_to_user
 from app.modules.notifications.ports.service import create_system_notification
 from app.realtime.ws_manager import manager
+from app.modules.automations.domain.delivery import MessageDeliveryState, is_delivery_state
 from app.modules.automations.domain.types import AutomationTrigger, ExecutionErrorCode
 from app.modules.notifications.ports.types import NotificationType
 
@@ -200,3 +204,85 @@ async def notify_execution_failure(event: ExecutionFailed) -> None:
         )
     except Exception:
         logger.exception("No se pudo notificar el fallo de la ejecución %s", event.execution_id)
+
+
+# --- Entrega de los mensajes de una ejecución -------------------------------
+#
+# Después del commit y nunca dentro de la transacción del envío: si anotar la
+# entrega fallara ahí, revertiría un mensaje que WhatsApp ya aceptó y la cola
+# lo mandaría otra vez. Un aviso perdido deja la proyección atrasada, que es
+# lo que repara ``scripts.reconcile_delivery``.
+
+async def _note_delivery(message_id: int, state: str, *, resent: bool = False) -> None:
+    try:
+        await automation_ports().executions.record_message_state(
+            message_id, state, datetime.now(timezone.utc), resent=resent,
+        )
+    except SQLAlchemyError:
+        logger.exception("No se pudo anotar la entrega del mensaje %s (%s)", message_id, state)
+
+
+@subscribe(MessageSent, phase=Phase.AFTER_COMMIT)
+async def note_message_sent(event: MessageSent) -> None:
+    # Este aviso lo emite nuestra cola cuando WhatsApp acepta el mensaje. Si
+    # ese mensaje figuraba como fallido es que alguien lo reenvió: deja de
+    # estarlo. Un «enviado» de Meta que llega tarde va por otro aviso y no
+    # tiene este permiso.
+    await _note_delivery(event.message_id, MessageDeliveryState.SENT, resent=True)
+
+
+@subscribe(MessageFailed, phase=Phase.AFTER_COMMIT)
+async def note_message_failed(event: MessageFailed) -> None:
+    await _note_delivery(event.message_id, MessageDeliveryState.FAILED)
+
+
+@subscribe(MessageDiscarded, phase=Phase.AFTER_COMMIT)
+async def note_message_discarded(event: MessageDiscarded) -> None:
+    # Alguien descartó un mensaje que no había salido: tampoco se entregó.
+    await _note_delivery(event.message_id, MessageDeliveryState.FAILED)
+
+
+@subscribe(MessageStatusChanged, phase=Phase.AFTER_COMMIT)
+async def note_message_status(event: MessageStatusChanged) -> None:
+    # Los acuses de Meta: entregado, leído, o un rechazo tardío de un mensaje
+    # que ya figuraba como enviado.
+    if is_delivery_state(event.meta_status):
+        await _note_delivery(event.message_id, event.meta_status)
+
+
+@subscribe(MessageStatusChanged, phase=Phase.AFTER_COMMIT)
+async def stop_writing_to_an_unreachable_country(event: MessageStatusChanged) -> None:
+    """Meta no deja escribirle al país del cliente (Brasil, por ejemplo): se
+    pausa el bot del chat para que no lance nada nuevo y se corta lo que
+    estaba pendiente. Cada rechazo vuelve a pasar por acá y no cambia nada:
+    la pausa solo se audita si cambia. Reactivar el bot queda en manos del
+    equipo, por si Meta levanta la restricción."""
+    if not event.country_restricted:
+        return
+    try:
+        stopped = await automation_ports().scheduling.stop_for_unreachable_lead(
+            event.chat_id, datetime.now(timezone.utc),
+        )
+        await update_lead(event.chat_id, {"automatizacion_pausada": True}, actor=Actor.system())
+    except Exception:
+        logger.exception("No se pudieron frenar las automatizaciones del chat %s", event.chat_id)
+        return
+    if stopped:
+        await announce_automations_changed(AutomationsChanged())
+
+
+@subscribe(MessageSent, phase=Phase.AFTER_COMMIT)
+async def stop_follow_ups_when_the_team_replies(event: MessageSent) -> None:
+    """Sin autor es un mensaje de una automatización o uno programado: solo
+    cuenta el que alguien escribió y mandó ahora."""
+    if event.actor_user_id is None or event.scheduled:
+        return
+    try:
+        stopped = await automation_ports().scheduling.stop_for_team_reply(event.chat_id, datetime.now(timezone.utc))
+    except SQLAlchemyError:
+        logger.exception("No se pudo cortar el seguimiento del chat %s", event.chat_id)
+        return
+    if stopped:
+        # Ya después del commit: se avisa directo, sin pasar otra vez por el bus.
+        await announce_automations_changed(AutomationsChanged())
+

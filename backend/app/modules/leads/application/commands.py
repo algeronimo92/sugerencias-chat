@@ -235,6 +235,37 @@ async def register_appointment(
                 await change_stage(lead_id, target, actor=actor, metadata=metadata)
 
 
+async def move_next_appointment(
+    lead_id: str,
+    *,
+    appointment_id: int,
+    previous: datetime | None,
+    starts_at: datetime | None,
+    actor: Actor,
+) -> bool:
+    """La cita ``appointment_id`` cambió de hora (``starts_at``) o dejó de
+    contar (``None``). La próxima cita del lead la sigue solo si todavía es la
+    de esa cita (``previous``): si el lead ya tiene otra agendada, esa manda.
+    Devuelve si cambió. Antes la próxima cita quedaba con la fecha vieja y el
+    lead seguía mostrando una cita que ya no existía (auditoría 19, M2 y M5)."""
+    repository = lead_repository()
+    async with unit_of_work():
+        lead = await _locked(lead_id, ("proxima_cita",))
+        current = lead.values.get("proxima_cita")
+        if previous is None or current is None or current != previous:
+            return False
+        metadata = {"source": "appointment", "appointment_id": appointment_id}
+        changes = lead.update({"proxima_cita": starts_at}, actor=actor, now=_now(), metadata=metadata)
+        if changes is None:
+            return False
+        await repository.save(lead)
+        collect(LeadUpdated(
+            lead_id=lead_id, actor=actor, fields=changes.fields, event_type=changes.event_type,
+            values=audit_safe(changes.new),
+        ))
+    return True
+
+
 async def register_no_show(lead_id: str, *, actor: Actor) -> int:
     repository = lead_repository()
     async with unit_of_work():
@@ -243,20 +274,6 @@ async def register_no_show(lead_id: str, *, actor: Actor) -> int:
         await repository.save(lead)
         collect(LeadNoShowRegistered(lead_id=lead_id, actor=actor, count=count))
     return count
-
-
-async def register_follow_up(lead_id: str, *, actor: Actor) -> int:
-    """n8n avisa que mandó un seguimiento: suma un toque al lead."""
-    repository = lead_repository()
-    async with unit_of_work():
-        lead = await _locked(lead_id, ("toques_seguimiento",))
-        touches = lead.register_follow_up(now=_now())
-        await repository.save(lead)
-        collect(LeadUpdated(
-            lead_id=lead_id, actor=actor, fields=("toques_seguimiento", "fecha_ultimo_toque"),
-            event_type="lead_updated", values={"toques_seguimiento": touches},
-        ))
-    return touches
 
 
 async def delete_lead(lead_id: str, *, actor: Actor) -> None:

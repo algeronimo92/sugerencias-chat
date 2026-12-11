@@ -1,64 +1,84 @@
-import { BarChart3, BookOpen, Bug, CalendarClock, CalendarPlus, Columns3, FileText, FolderOpen, MessagesSquare, Plug, Send, Sparkles, Workflow } from 'lucide-react'
+import { BarChart3, BookOpen, Bug, CalendarClock, CalendarDays, Columns3, FileText, FolderOpen, MessagesSquare, Plug, Send, Sparkles, Users, Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { can, type Permission, type Viewer } from '../shared/permissions'
 
 export type NavItem = {
   path: string
   label: string
   icon: LucideIcon
-  adminOnly: boolean
+  /** Se muestra a quien tenga alguno; vacío, a cualquiera con sesión. */
+  permissions: readonly Permission[]
   /**
-   * En móvil solo las principales entran en la barra inferior; el resto vive
-   * detrás del botón "Más". Con cinco pestañas o más los objetivos táctiles
-   * quedan por debajo del mínimo cómodo para el pulgar.
+   * Dónde va en el riel de escritorio (doc 18 §7.1): de 14 entradas planas a
+   * grupos. `footer` queda fijo abajo con la cuenta. Las rutas no cambian;
+   * solo dónde se muestran.
    */
-  primary: boolean
+  group: NavGroup
+}
+
+export type NavGroup = 'main' | 'tools' | 'settings' | 'footer'
+
+export const NAV_GROUP_LABELS: Record<Exclude<NavGroup, 'main' | 'footer'>, string> = {
+  tools: 'Herramientas',
+  settings: 'Configuración',
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/', label: 'Chats', icon: MessagesSquare, adminOnly: false, primary: true },
-  { path: '/kanban', label: 'Kanban', icon: Columns3, adminOnly: false, primary: false },
-  { path: '/tasks', label: 'Tareas', icon: CalendarClock, adminOnly: false, primary: true },
-  { path: '/citas/nueva', label: 'Nueva Cita', icon: CalendarPlus, adminOnly: false, primary: false },
-  { path: '/reports', label: 'Reportes', icon: Bug, adminOnly: false, primary: true },
-  { path: '/mis-flujos', label: 'Flujos enviados', icon: Send, adminOnly: false, primary: false },
-  { path: '/dashboard', label: 'Dashboard', icon: BarChart3, adminOnly: false, primary: false },
-  { path: '/automations', label: 'Automatizaciones', icon: Workflow, adminOnly: true, primary: false },
-  { path: '/templates', label: 'Plantillas', icon: FileText, adminOnly: true, primary: false },
-  { path: '/media-library', label: 'Archivos', icon: FolderOpen, adminOnly: true, primary: false },
-  { path: '/catalogs', label: 'Catálogos', icon: BookOpen, adminOnly: true, primary: false },
-  { path: '/integraciones', label: 'Integraciones', icon: Plug, adminOnly: true, primary: false },
-  { path: '/ai-assistant', label: 'Asistente IA', icon: Sparkles, adminOnly: true, primary: false },
+  { path: '/', label: 'Chats', icon: MessagesSquare, permissions: ['conversations.view'], group: 'main' },
+  { path: '/kanban', label: 'Embudo', icon: Columns3, permissions: ['leads.view'], group: 'main' },
+  { path: '/contacts', label: 'Contactos', icon: Users, permissions: ['contacts.view'], group: 'main' },
+  { path: '/tasks', label: 'Tareas', icon: CalendarClock, permissions: ['tasks.use'], group: 'main' },
+  { path: '/dashboard', label: 'Dashboard', icon: BarChart3, permissions: ['dashboard.view'], group: 'main' },
+  { path: '/citas/nueva', label: 'Citas', icon: CalendarDays, permissions: ['appointments.edit'], group: 'main' },
+  { path: '/mis-flujos', label: 'Historial de envíos', icon: Send, permissions: ['automations.run'], group: 'tools' },
+  { path: '/automations', label: 'Automatizaciones', icon: Workflow, permissions: ['automations.manage'], group: 'tools' },
+  { path: '/templates', label: 'Plantillas', icon: FileText, permissions: ['templates.manage'], group: 'tools' },
+  { path: '/media-library', label: 'Archivos', icon: FolderOpen, permissions: ['media_library.manage'], group: 'settings' },
+  { path: '/catalogs', label: 'Catálogos', icon: BookOpen, permissions: ['catalogs.manage'], group: 'settings' },
+  { path: '/integraciones', label: 'Integraciones', icon: Plug, permissions: ['settings.manage'], group: 'settings' },
+  { path: '/ai-assistant', label: 'Asistente IA', icon: Sparkles, permissions: ['ai.configure'], group: 'settings' },
+  { path: '/reports', label: 'Reportes', icon: Bug, permissions: [], group: 'footer' },
 ]
+
+/**
+ * Pestañas de la barra inferior del celular, en este orden; el resto vive
+ * detrás de "Más". Con cinco pestañas o más los objetivos táctiles quedan por
+ * debajo del mínimo cómodo para el pulgar. Son las vistas de trabajo diario:
+ * Reportes y Embudo pasan a "Más" (decisión 7 del doc 18).
+ */
+export const MOBILE_TAB_PATHS: readonly string[] = ['/', '/tasks', '/contacts']
 
 /** Los chats tienen su propia ruta de detalle, así que no basta con comparar. */
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (item.path === '/') return pathname === '/' || pathname.startsWith('/chat/')
-  return pathname === item.path
+  // Una sección sigue activa en sus pantallas hijas: el editor de plantillas
+  // vive en /templates/nueva y /templates/:id.
+  return pathname === item.path || pathname.startsWith(`${item.path}/`)
 }
+
+export type { Viewer }
 
 /**
- * El dashboard compara al equipo por nombre, así que por ahora lo leen solo
- * quienes dirigen: admin y analista. El backend le niega la ruta al vendedor
- * (app/modules/leads/dashboard/api.py); esto solo evita mostrarle una entrada
- * que termina en error.
+ * Por defecto el dashboard lo leen quienes dirigen (admin y analista): compara
+ * al equipo por nombre. Lo decide el permiso `dashboard.view`, que el negocio
+ * puede darle también al vendedor.
  */
-export function canSeeDashboard(role: string | undefined): boolean {
-  return role === 'admin' || role === 'analista'
+export function canSeeDashboard(viewer: Viewer): boolean {
+  return can(viewer, 'dashboard.view')
 }
 
-/** `role` es el de la sesión tal como llega del backend (texto). */
-export function visibleNavItems(role: string | undefined): NavItem[] {
-  // El analista existe para mirar el dashboard: ninguna otra vista le sirve y
-  // el backend se las niega (app/modules/auth/role_policy.py).
-  if (role === 'analista') return NAV_ITEMS.filter((item) => item.path === '/dashboard')
-  return NAV_ITEMS.filter((item) => (
-    (!item.adminOnly || role === 'admin') && (item.path !== '/dashboard' || canSeeDashboard(role))
-  ))
+/** Cada entrada se muestra según los permisos del rol, no por el nombre del
+ * rol: si el negocio le da `catalogs.manage` al vendedor, le aparece Catálogos. */
+export function visibleNavItems(viewer: Viewer): NavItem[] {
+  if (!viewer) return []
+  return NAV_ITEMS.filter((item) => item.permissions.length === 0 || can(viewer, ...item.permissions))
 }
 
-/** A dónde va "/" y cualquier ruta que el rol no puede ver. */
-export function homePathFor(role: string | undefined): string {
-  return role === 'analista' ? '/dashboard' : '/'
+/** A dónde va "/" y cualquier ruta que el rol no puede ver: los chats, o el
+ * dashboard para quien no los ve (por defecto, el analista). */
+export function homePathFor(viewer: Viewer): string {
+  if (!viewer || can(viewer, 'conversations.view')) return '/'
+  return can(viewer, 'dashboard.view') ? '/dashboard' : '/reports'
 }
 
 export function roleLabel(role: string | undefined): string {

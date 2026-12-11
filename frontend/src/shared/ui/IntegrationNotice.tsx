@@ -19,8 +19,8 @@ interface Props {
  */
 export function IntegrationNotice({ message, anchor, canConnect, tone = 'info', className = '' }: Props) {
   const palette = tone === 'warning'
-    ? 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200'
-    : 'border-wa-border bg-wa-field/60 text-wa-text dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-text-dark'
+    ? 'border-warning/30 bg-warning-soft text-warning-fg dark:border-warning/60'
+    : 'border-line bg-subtle/60 text-fg dark:bg-surface-raised '
   return (
     <div role="status" className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-5 ${palette} ${className}`}>
       <Plug className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -28,7 +28,7 @@ export function IntegrationNotice({ message, anchor, canConnect, tone = 'info', 
         {message}{' '}
         {canConnect
           ? <Link to={`/integraciones#${anchor}`} className="font-semibold underline">Conectar en Integraciones</Link>
-          : <span className="text-wa-muted dark:text-wa-muted-dark">Pídele a un administrador que lo conecte en Integraciones.</span>}
+          : <span className="text-fg-muted ">Pídele a un administrador que lo conecte en Integraciones.</span>}
       </span>
     </div>
   )

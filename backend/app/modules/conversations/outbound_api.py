@@ -6,18 +6,20 @@ encola con ``queue_messages``. Los avisos por WebSocket salen del suscriptor de
 ``OutboundQueued`` y los rechazos del proveedor los traduce el handler de
 ``DomainError`` (``OutboundRejected`` es 422)."""
 
-from fastapi import Depends, HTTPException
+from collections.abc import Awaitable, Callable
+
+from fastapi import Depends, File, Form, HTTPException, UploadFile
 from app.modules.auth.public import User
 from app.modules.catalogs.schemas import SendTemplateRequest
 from app.modules.conversations.schemas import ForwardMessagesRequest, ForwardMessagesResponse, Message, SendInteractiveRequest, StickerRequest, SendLocationRequest, SendContactsRequest, SendMediaRequest, SendMessageRequest
-from app.modules.media.ports.media_upload import (save_decoded_media, save_media_file)
+from app.modules.media.ports.media_upload import (max_upload_bytes, save_decoded_media)
 from app.integrations.storage.media_storage import (AudioTranscodeError, MediaStorageError, transcode_audio_to_ogg_opus)
 from app.modules.media.ports.media_library_service import (get_media_asset)
 from app.core.phone_utils import PhoneValidationError, normalize_phone
 from app.modules.platform.public import effective_country_code
 from app.modules.conversations.message_history import fetch_messages_to_forward, filter_existing_leads, fetch_reply_target
 from app.modules.conversations.message_origin import attach_origin, with_user_origin
-from app.modules.auth.public import get_current_user
+from app.modules.auth.public import Permission, get_current_user, require_permission
 from app.modules.conversations.message_media import mediatype_from_content_type as _mediatype_from_content_type
 from app.modules.conversations.application.outbound import (
     discard_failed_message,
@@ -43,9 +45,11 @@ from app.modules.conversations.chat_messaging import (
     forward_item,
 )
 from app.modules.conversations.common import _require_existing_lead, _require_open_service_window, chats_router
+from app.modules.leads.ports.visibility import visible_lead_ids
 
 
-router = chats_router()
+# Leer el chat lo exige bootstrap; escribir en él es otro permiso.
+router = chats_router(Depends(require_permission(Permission.CONVERSATIONS_SEND)))
 
 
 async def _resolve_reply_to(chat_id: str, message_id: int | None) -> dict | None:
@@ -131,24 +135,30 @@ async def send_audio(
     )
 
 
-@router.post("/{chat_id}/media", response_model=Message)
-async def send_media(
+async def _enqueue_media(
     chat_id: str,
-    body: SendMediaRequest,
-    user: User = Depends(get_current_user),
-):
-    """Guarda y encola un adjunto sin esperar a Meta."""
+    user: User,
+    *,
+    content_type: str,
+    read: Callable[[], Awaitable[bytes]],
+    filename: str | None,
+    caption: str | None,
+    reply_to_message_id: int | None,
+    album_id: str | None,
+) -> dict:
+    """Guarda y encola un adjunto sin esperar a Meta. ``read`` trae los bytes
+    recién después de validar el chat: no se lee un video de 100 MB para un
+    lead que no existe."""
     await _require_existing_lead(chat_id)
     await _require_open_service_window(chat_id)
-    mediatype = _mediatype_from_content_type(body.content_type)
+    mediatype = _mediatype_from_content_type(content_type)
     if mediatype not in ("image", "video", "audio", "document"):
         raise HTTPException(status_code=400, detail="Tipo de archivo no soportado")
-    reply_to = await _resolve_reply_to(chat_id, body.reply_to_message_id)
+    reply_to = await _resolve_reply_to(chat_id, reply_to_message_id)
 
     try:
-        media_url = await asyncio.to_thread(
-            save_media_file, body.content_type, body.data_base64, body.filename
-        )
+        raw = await read()
+        media_url = await asyncio.to_thread(save_decoded_media, content_type, raw, filename)
     except ValueError as e:
         status = 413 if "grande" in str(e) else 400
         raise HTTPException(status_code=status, detail=str(e))
@@ -157,19 +167,68 @@ async def send_media(
 
     # El caption (epígrafe) va dentro del objeto de Meta y como content del
     # mensaje, para la lista de chats y la búsqueda.
-    caption = (body.caption or "").strip() or None
     return await _enqueue_one(
         chat_id,
         media_item(
             media_url,
             mediatype,
-            filename=body.filename,
-            caption=caption,
-            content_type=body.content_type,
-            album_id=body.album_id,
+            filename=filename,
+            caption=(caption or "").strip() or None,
+            content_type=content_type,
+            album_id=album_id,
         ),
         user,
         reply_to,
+    )
+
+
+@router.post("/{chat_id}/media", response_model=Message)
+async def send_media(
+    chat_id: str,
+    body: SendMediaRequest,
+    user: User = Depends(get_current_user),
+):
+    """Adjunto en base64 dentro del JSON. Lo siguen usando las versiones de la
+    app anteriores a ``/media/upload`` (PWA sin actualizar, el color viejo
+    durante un deploy)."""
+    async def read() -> bytes:
+        try:
+            return base64.b64decode(body.data_base64, validate=True)
+        except Exception:
+            raise ValueError("base64 inválido")
+
+    return await _enqueue_media(
+        chat_id, user, content_type=body.content_type, read=read, filename=body.filename,
+        caption=body.caption, reply_to_message_id=body.reply_to_message_id, album_id=body.album_id,
+    )
+
+
+@router.post("/{chat_id}/media/upload", response_model=Message)
+async def upload_media(
+    chat_id: str,
+    file: UploadFile = File(...),
+    caption: str | None = Form(None),
+    reply_to_message_id: int | None = Form(None, ge=1),
+    album_id: str | None = Form(None, max_length=64),
+    user: User = Depends(get_current_user),
+):
+    """El mismo adjunto como multipart. En base64 dentro del JSON un video de
+    25 MB eran ~33 MB de texto en memoria en el navegador y en el servidor,
+    sin forma de mostrar el avance (auditoría 11, P4); así viaja en binario,
+    Starlette lo vuelca a disco y la app puede mostrar el porcentaje."""
+    content_type = file.content_type or "application/octet-stream"
+    limit = max_upload_bytes(content_type)
+
+    async def read() -> bytes:
+        # Se lee un byte de más para saber si se pasó sin cargar el resto.
+        raw = await file.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError(f"Archivo demasiado grande: máximo {limit // (1024 * 1024)} MB")
+        return raw
+
+    return await _enqueue_media(
+        chat_id, user, content_type=content_type, read=read, filename=file.filename,
+        caption=caption, reply_to_message_id=reply_to_message_id, album_id=album_id,
     )
 
 
@@ -295,7 +354,8 @@ async def forward_messages(
     # Se validan todos los destinos de una vez: reenviar a un lead borrado no
     # debería tumbar el reenvío a los demás.
     targets = list(dict.fromkeys(body.target_chat_ids))
-    existing = await filter_existing_leads(targets)
+    # Un destino que el vendedor no puede ver cuenta como inexistente.
+    existing = await filter_existing_leads(targets) & await visible_lead_ids(user, targets)
     targets = [target for target in targets if target in existing]
     if not targets:
         raise HTTPException(404, "Ninguno de los chats destino existe")

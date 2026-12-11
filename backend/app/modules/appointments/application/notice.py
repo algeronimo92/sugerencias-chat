@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from uuid import uuid4
 
 from app.db.uow import collect, unit_of_work
 from app.modules.appointments.application.ports import appointment_ports
 from app.modules.appointments.domain.events import NoticeTemplatesChanged
 from app.modules.appointments.domain.calendar_event import BUILTIN_FIELDS, CUSTOM_PREFIX
-from app.modules.appointments.domain.errors import NoticeAccountUnavailable
+from app.modules.appointments.domain.reminders import parse_reminders
+from app.modules.appointments.domain.errors import AppointmentNotFound, NoticeAccountUnavailable
 from app.modules.appointments.domain.notice import (
     FORMATTED_FIELDS,
     LEAD_CUSTOM_PREFIX,
@@ -32,10 +34,12 @@ from app.modules.appointments.domain.notice import (
     field_values,
     from_template_parameter,
     parameter_values,
+    readable_name,
     validate_parameters,
 )
 from app.modules.catalogs.ports.custom_fields import list_definitions
 from app.modules.catalogs.ports.template_service import list_templates
+from app.modules.platform.ports.plan import Feature, has_feature
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
 
 logger = logging.getLogger(__name__)
@@ -47,10 +51,21 @@ SENDER_KEY = "appointment_notice_phone_number_id"
 # existente y crea otra en el portfolio del negocio. Ahí los avisos usan
 # copias de las plantillas, con el mismo nombre e idioma.
 SENDER_ACCOUNT_KEY = "appointment_notice_waba_id"
+# Los recordatorios de cita (application/reminders.py): la lista en JSON y si
+# también cuentan los eventos cargados a mano en el calendario.
+REMINDERS_KEY = "appointment_reminders"
+REMINDERS_MANUAL_KEY = "appointment_reminders_manual_events"
+# Solo las citas que empiezan en ese horario (``09:00-19:00``); vacío: todas.
+REMINDERS_HOURS_KEY = "appointment_reminders_hours"
 
 
 async def _sender() -> str | None:
-    return ((await get_effective_many((SENDER_KEY,)))[SENDER_KEY] or "").strip() or None
+    sender = ((await get_effective_many((SENDER_KEY,)))[SENDER_KEY] or "").strip() or None
+    # Un negocio que bajó a un paquete sin número aparte conserva el ajuste,
+    # pero los avisos vuelven a salir del número del CRM.
+    if sender is not None and not await has_feature(Feature.NOTICE_SENDER):
+        return None
+    return sender
 
 
 def setting_keys(audience: Audience) -> tuple[str, str, str]:
@@ -130,10 +145,10 @@ async def _preview() -> dict | None:
     }
 
 
-async def get_settings(audience: Audience, user_id: int) -> dict:
-    config = await _config(audience)
+async def template_choices(audience: Audience, user_id: int) -> list[dict]:
+    """Las plantillas que el armador ofrece para un aviso o recordatorio."""
     sender = await _sender()
-    templates = [
+    return [
         {
             "id": item["id"], "name": item["name"], "content": item["content"],
             "variable_count": _variable_count(item),
@@ -144,12 +159,16 @@ async def get_settings(audience: Audience, user_id: int) -> dict:
         for item in await list_templates(user_id)
         if _sendable(item, audience, sender)
     ]
+
+
+async def get_settings(audience: Audience, user_id: int) -> dict:
+    config = await _config(audience)
     return {
         "enabled": config.enabled,
         "template_id": config.template_id,
         "parameters": [as_template(value) for value in config.parameters],
         "fields": await _fields(),
-        "templates": templates,
+        "templates": await template_choices(audience, user_id),
         "preview": await _preview(),
     }
 
@@ -203,60 +222,79 @@ async def send_client_notice(appointment_id: int) -> str:
     appointment = await _appointment(appointment_id)
     if appointment is None:
         return "skipped"
+    result = await _client_attempt(appointment, config, dedupe_key=f"appointment-client-notice:{appointment_id}")
+    await appointment_ports().notices.record(appointment_id, [result])
+    return "no_lead" if result["status"] == "skipped" else result["status"]
+
+
+_STALE_TEMPLATE = "La plantilla ya no es una plantilla oficial aprobada y global"
+
+
+async def _client_attempt(appointment: dict, config: NoticeConfig, *, dedupe_key: str) -> dict:
+    """Manda el aviso al cliente y devuelve el registro de cómo salió, sin
+    guardarlo. Nunca levanta: un fallo queda como ``failed`` con su motivo."""
     ports = appointment_ports()
+    appointment_id = appointment["id"]
     notice = {
-        "audience": Audience.CLIENT.value, "recipient_name": appointment.get("nombre_completo") or "Cliente",
+        "audience": Audience.CLIENT.value, "recipient_name": readable_name(appointment.get("nombre_completo")) or "Cliente",
         "phone": appointment.get("telefono") or None, "template_id": config.template_id,
     }
     if not appointment.get("lead_id"):
-        await ports.notices.record(appointment_id, [{
-            **notice, "status": "skipped", "reason": "La cita no está vinculada a un lead",
-        }])
-        return "no_lead"
+        return {**notice, "status": "skipped", "reason": "La cita no está vinculada a un lead"}
     lead = await ports.leads.snapshot(appointment["lead_id"])
     parameters = parameter_values(appointment, config.parameters, lead)
     sender = await _sender()
     if sender is not None:
-        return await _send_client_from(appointment, config.template_id, parameters, sender, notice)
+        # Desde el número de avisos: directo a su WhatsApp, fuera de su chat.
+        # Su estado de entrega se reconoce por el id de Meta.
+        template = await _template(config.template_id, appointment["created_by_user_id"], Audience.CLIENT)
+        if template is None:
+            return {**notice, "status": "failed", "reason": _STALE_TEMPLATE}
+        try:
+            provider_id = await ports.messenger.send_to_lead_from(
+                chat_id=appointment["lead_id"], template=template, parameters=parameters, sender=sender,
+            )
+        except Exception as exc:
+            # Cualquier error, también al leer la imagen del encabezado: el aviso
+            # queda registrado como fallido en vez de perderse en el log.
+            logger.warning("No se pudo avisar al cliente de la cita %s", appointment_id, exc_info=True)
+            return {**notice, "status": "failed", "reason": _short(exc)}
+        return {**notice, "status": "sent", "provider_message_id": provider_id}
     try:
         message_id = await ports.messenger.send_to_lead(
             chat_id=appointment["lead_id"], template_id=config.template_id,
-            parameters=parameters,
-            user_id=appointment["created_by_user_id"], dedupe_key=f"appointment-client-notice:{appointment_id}",
+            parameters=parameters, user_id=appointment["created_by_user_id"], dedupe_key=dedupe_key,
         )
     except Exception as exc:
         logger.warning("No se pudo encolar el aviso al cliente de la cita %s", appointment_id, exc_info=True)
-        await ports.notices.record(appointment_id, [{**notice, "status": "failed", "reason": _short(exc)}])
-        return "failed"
-    await ports.notices.record(appointment_id, [{**notice, "status": "sent", "wsp_message_id": message_id}])
-    return "sent"
+        return {**notice, "status": "failed", "reason": _short(exc)}
+    return {**notice, "status": "sent", "wsp_message_id": message_id}
 
 
-async def _send_client_from(
-    appointment: dict, template_id: int, parameters: list[str], sender: str, notice: dict,
-) -> str:
-    """El aviso al cliente desde el número de avisos: directo a su WhatsApp,
-    fuera de su chat. Su estado de entrega se reconoce por el id de Meta."""
-    ports = appointment_ports()
-    appointment_id = appointment["id"]
-    template = await _template(template_id, appointment["created_by_user_id"], Audience.CLIENT)
-    if template is None:
-        await ports.notices.record(appointment_id, [{
-            **notice, "status": "failed", "reason": "La plantilla ya no es una plantilla oficial aprobada y global",
-        }])
-        return "failed"
+async def _staff_attempt(
+    appointment_id: int, recipient: dict, template: dict, parameters: list[str], sender: str | None,
+) -> dict:
+    """Manda el aviso a alguien del equipo y devuelve el registro de cómo
+    salió, sin guardarlo. Nunca levanta."""
+    notice = {
+        "audience": Audience.STAFF.value, "recipient_name": recipient["name"], "user_id": recipient["id"],
+        "phone": recipient["phone"], "template_id": template["id"],
+    }
+    if not recipient["phone"]:
+        return {**notice, "status": "skipped", "reason": "Sin WhatsApp cargado en Usuarios"}
     try:
-        provider_id = await ports.messenger.send_to_lead_from(
-            chat_id=appointment["lead_id"], template=template, parameters=parameters, sender=sender,
+        provider_id = await appointment_ports().messenger.send_to_phone(
+            phone=recipient["phone"], template=template, parameters=parameters, sender=sender,
         )
     except Exception as exc:
-        # Cualquier error, también al leer la imagen del encabezado: el aviso
-        # queda registrado como fallido en vez de perderse en el log.
-        logger.warning("No se pudo avisar al cliente de la cita %s", appointment_id, exc_info=True)
-        await ports.notices.record(appointment_id, [{**notice, "status": "failed", "reason": _short(exc)}])
-        return "failed"
-    await ports.notices.record(appointment_id, [{**notice, "status": "sent", "provider_message_id": provider_id}])
-    return "sent"
+        # Cualquier error, no solo los esperados: en la cita 359 uno
+        # inesperado con el primer destinatario cortó el envío y el resto
+        # del equipo se quedó sin aviso.
+        logger.warning(
+            "No se pudo avisar al usuario %s de la cita %s", recipient["id"], appointment_id, exc_info=True,
+        )
+        return {**notice, "status": "failed", "reason": _short(exc)}
+    return {**notice, "status": "sent", "provider_message_id": provider_id}
 
 
 async def send_staff_notice(appointment_id: int) -> dict[int, str]:
@@ -279,33 +317,90 @@ async def send_staff_notice(appointment_id: int) -> dict[int, str]:
     sender = await _sender()
     results: dict[int, str] = {}
     notices: list[dict] = []
-    for recipient in await ports.staff.recipients(appointment.get("vendedor") or ""):
-        notice = {
-            "audience": Audience.STAFF.value, "recipient_name": recipient["name"], "user_id": recipient["id"],
-            "phone": recipient["phone"], "template_id": config.template_id,
-        }
-        if not recipient["phone"]:
-            notices.append({**notice, "status": "skipped", "reason": "Sin WhatsApp cargado en Usuarios"})
-            results[recipient["id"]] = "skipped"
-            continue
-        try:
-            provider_id = await ports.messenger.send_to_phone(
-                phone=recipient["phone"], template=template, parameters=parameters, sender=sender,
-            )
-            notices.append({**notice, "status": "sent", "provider_message_id": provider_id})
-            results[recipient["id"]] = "sent"
-        except Exception as exc:
-            # Cualquier error, no solo los esperados: en la cita 359 uno
-            # inesperado con el primer destinatario cortó el envío y el resto
-            # del equipo se quedó sin aviso.
-            logger.warning(
-                "No se pudo avisar al usuario %s de la cita %s", recipient["id"], appointment_id, exc_info=True,
-            )
-            notices.append({**notice, "status": "failed", "reason": _short(exc)})
-            results[recipient["id"]] = "failed"
+    for recipient in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id")):
+        result = await _staff_attempt(appointment_id, recipient, template, parameters, sender)
+        notices.append(result)
+        results[recipient["id"]] = result["status"]
     if notices:
         await ports.notices.record(appointment_id, notices)
     return results
+
+
+async def retry_failed_notices(appointment_id: int) -> dict[str, int]:
+    """Vuelve a mandar los avisos de la cita que fallaron (Meta no los aceptó
+    o después informó que no llegaron), con la plantilla y las variables que
+    están configuradas hoy. Cada intento reemplaza al fallido en la cita: el
+    historial muestra cómo quedó cada destinatario, no cada intento.
+
+    Pasó con el número de avisos desconectado: todos los avisos del día
+    fallaron y no había forma de mandarlos sin volver a cargar las citas.
+    Se reintenta aunque el aviso esté apagado: es un pedido explícito sobre
+    avisos que ya se habían decidido mandar."""
+    appointment = await _appointment(appointment_id)
+    if appointment is None:
+        raise AppointmentNotFound()
+    ports = appointment_ports()
+    failed = await ports.notices.failed(appointment_id)
+    if not failed:
+        return {"retried": 0, "sent": 0}
+    attempts: list[tuple[int, dict]] = []
+    staff = await _staff_retry_context(appointment, [old for old in failed if old["audience"] == Audience.STAFF.value])
+    client_config = await _config(Audience.CLIENT)
+    # Cada reintento es un envío nuevo para el outbox del chat: con la clave
+    # del primer envío lo daría por ya encolado y no mandaría nada.
+    attempt_key = uuid4().hex
+    for old in failed:
+        if old["audience"] == Audience.CLIENT.value:
+            if client_config.template_id is None:
+                attempts.append((old["id"], _still_failed(old, "El aviso al cliente no tiene plantilla elegida")))
+                continue
+            attempts.append((old["id"], await _client_attempt(
+                appointment, client_config,
+                dedupe_key=f"appointment-client-notice:{appointment_id}:retry:{old['id']}:{attempt_key}",
+            )))
+            continue
+        if staff is None:
+            attempts.append((old["id"], _still_failed(old, _STALE_TEMPLATE)))
+            continue
+        template, parameters, sender, phones = staff
+        recipient = {
+            "id": old.get("user_id"), "name": old["recipient_name"],
+            # El número de hoy en Usuarios, por si lo corrigieron después del fallo.
+            "phone": phones.get(old.get("user_id"), old.get("phone")),
+        }
+        attempts.append((old["id"], await _staff_attempt(appointment_id, recipient, template, parameters, sender)))
+    await ports.notices.record_retries(appointment_id, attempts)
+    return {"retried": len(attempts), "sent": sum(1 for _id, item in attempts if item["status"] == "sent")}
+
+
+def _still_failed(old: dict, reason: str) -> dict:
+    keys = ("audience", "recipient_name", "user_id", "phone", "template_id")
+    return {**{key: old.get(key) for key in keys}, "status": "failed", "reason": reason}
+
+
+async def _staff_retry_context(
+    appointment: dict, failed: list[dict],
+) -> tuple[dict, list[str], str | None, dict[int, str | None]] | None:
+    """Lo que comparte el reintento a cada persona del equipo: la plantilla,
+    las variables, el número de avisos y los teléfonos actuales del equipo
+    por id de usuario. ``None`` si no hay a quién reintentar o la plantilla
+    ya no es enviable."""
+    if not failed:
+        return None
+    config = await _config(Audience.STAFF)
+    template = (
+        await _template(config.template_id, appointment["created_by_user_id"], Audience.STAFF)
+        if config.template_id is not None else None
+    )
+    if template is None:
+        return None
+    ports = appointment_ports()
+    lead = await ports.leads.snapshot(appointment["lead_id"]) if appointment.get("lead_id") else None
+    phones = {
+        member["id"]: member["phone"]
+        for member in await ports.staff.recipients(appointment.get("vendedor") or "", appointment.get("vendedor_user_id"))
+    }
+    return template, parameter_values(appointment, config.parameters, lead), await _sender(), phones
 
 
 async def _sender_account() -> str | None:
@@ -313,16 +408,28 @@ async def _sender_account() -> str | None:
     return ((await get_effective_many((SENDER_ACCOUNT_KEY,)))[SENDER_ACCOUNT_KEY] or "").strip() or None
 
 
-async def _notice_templates(user_id: int) -> list[tuple[Audience, dict]]:
-    """Las plantillas que usan hoy los avisos, para copiarlas a la WABA del
-    número de avisos."""
+# Los recordatorios no son un destinatario sino un uso más de las plantillas
+# del cliente: en la tarjeta del número de avisos su copia se rotula aparte.
+REMINDER_USE = "reminder"
+
+
+async def _notice_templates(user_id: int) -> list[tuple[str, dict]]:
+    """Las plantillas que usan hoy los avisos y los recordatorios, para
+    copiarlas a la WABA del número de avisos. Sin repetir: una plantilla que
+    sirve para el aviso y para un recordatorio se copia una vez."""
     templates = {item["id"]: item for item in await list_templates(user_id)}
-    chosen: list[tuple[Audience, dict]] = []
-    for audience in Audience:
-        config = await _config(audience)
-        template = templates.get(config.template_id) if config.template_id is not None else None
-        if template is not None and template.get("meta_template_id"):
-            chosen.append((audience, template))
+    wanted: list[tuple[str, int | None]] = [
+        (audience.value, (await _config(audience)).template_id) for audience in Audience
+    ]
+    stored = (await get_effective_many((REMINDERS_KEY,)))[REMINDERS_KEY] or ""
+    wanted += [(REMINDER_USE, item.template_id) for item in parse_reminders(stored) if item.enabled]
+    chosen: list[tuple[str, dict]] = []
+    seen: set[int] = set()
+    for use, template_id in wanted:
+        template = templates.get(template_id) if template_id is not None else None
+        if template is not None and template.get("meta_template_id") and template["id"] not in seen:
+            seen.add(template["id"])
+            chosen.append((use, template))
     return chosen
 
 
@@ -340,12 +447,12 @@ async def _account_templates(account: str, user_id: int) -> list[dict]:
     }
     return [
         {
-            "audience": audience.value,
+            "audience": use,
             "template_id": template["id"],
             "name": template["name"],
             "status": remote.get(_copy_key(template["official_name"], template["official_language"]), "MISSING"),
         }
-        for audience, template in await _notice_templates(user_id)
+        for use, template in await _notice_templates(user_id)
     ]
 
 
@@ -403,7 +510,7 @@ async def copy_templates(user_id: int) -> dict:
     ports = appointment_ports()
     status = {item["template_id"]: item["status"] for item in await _account_templates(account, user_id)}
     copied: set[int] = set()
-    for _audience, template in await _notice_templates(user_id):
+    for _use, template in await _notice_templates(user_id):
         if template["id"] in copied or status.get(template["id"]) != "MISSING":
             continue
         await ports.senders.copy_template(template["meta_template_id"], account)
@@ -411,13 +518,16 @@ async def copy_templates(user_id: int) -> dict:
     return await get_sender(user_id)
 
 
-async def link_sender(code: str, waba_id: str, phone_number_id: str | None, user_id: int) -> dict:
+async def link_sender(
+    code: str, waba_id: str, phone_number_id: str | None, user_id: int, *, mode: str = "business_app",
+) -> dict:
     """Vincula un número nuevo con el Embedded Signup de Meta (también con
     coexistencia: el número sigue en la app de WhatsApp Business del
     celular, donde se ven las respuestas a los avisos) y lo deja como número
     de avisos. Las credenciales del CRM no cambian. Si quedó en su propia
-    WABA (en coexistencia siempre), copia ahí las plantillas de los avisos."""
-    linked = await appointment_ports().senders.complete_signup(code, waba_id, phone_number_id)
+    WABA (en coexistencia siempre), copia ahí las plantillas de los avisos.
+    ``mode`` es ``cloud_api`` si el número quedó solo en la API."""
+    linked = await appointment_ports().senders.complete_signup(code, waba_id, phone_number_id, mode=mode)
     result = await save_sender(linked["phone_number_id"], user_id, account=linked["waba_id"])
     if result["account"] is None:
         return result
@@ -441,9 +551,17 @@ async def record_notice_delivery(
     el CRM. Lo que no es un aviso de cita se ignora."""
     if status not in _DELIVERY_STATUSES or (not provider_message_id and wsp_message_id is None):
         return 0
-    return await appointment_ports().notices.record_delivery(
+    ports = appointment_ports()
+    changed = await ports.notices.record_delivery(
         provider_message_id=provider_message_id, wsp_message_id=wsp_message_id, status=status, at=at,
     )
+    if provider_message_id:
+        # Un recordatorio siempre sale del número de avisos: se reconoce
+        # solo por el id de Meta.
+        changed += await ports.reminders.record_delivery(
+            provider_message_id=provider_message_id, status=status, at=at,
+        )
+    return changed
 
 
 async def notice_account_template_changed(waba_id: str) -> bool:

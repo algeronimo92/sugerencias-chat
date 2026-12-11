@@ -55,11 +55,11 @@ async def test_a_seller_exports_nothing_and_an_analyst_only_numbers_without_pers
 
     monkeypatch.setattr(dashboard_router, "build_export", fake_build)
 
-    seller = SimpleNamespace(id=3, role="vendedor")
-    for report in ExportReport:
-        with pytest.raises(HTTPException) as exc:
-            await dashboard_router.export_report(report=report, days=30, user=seller)
-        assert exc.value.status_code == 403
+    import inspect
+    from app.core.errors import Forbidden
+    guard = inspect.signature(dashboard_router.export_report).parameters["user"].default.dependency
+    with pytest.raises(Forbidden):
+        await guard(user=SimpleNamespace(id=3, role="vendedor"))
 
     analyst = SimpleNamespace(id=2, role="analista")
     for report in (ExportReport.LEADS, ExportReport.BACKUP):
@@ -110,7 +110,7 @@ def _separation(**overrides):
 @pytest.mark.asyncio
 async def test_an_analyst_gets_the_separations_without_phone_or_dni(monkeypatch, recorded):
     async def rows(scope):
-        return [_separation(), _separation(receipt=None, amount=0.0)]
+        return [_separation(), _separation(receipt=None, amount=0.0), _separation(receipt_url="/media/v.jpg")]
 
     monkeypatch.setattr(export.appointments_queries, "separation_export_rows", rows)
 
@@ -124,10 +124,13 @@ async def test_an_analyst_gets_the_separations_without_phone_or_dni(monkeypatch,
         rows_read = read_sheet(exported.content)
         assert rows_read[0] == expected_headers
         assert "12345678" not in str(rows_read) or personal_data
+        assert rows_read[1][expected_headers.index("Comprobante")] == export.RECEIPT_ATTACHED
         assert rows_read[2][expected_headers.index("Comprobante")] == "No"
+        # Desde el 2026-12-03 el archivo se guarda: esas sí se pueden abrir.
+        assert rows_read[3][expected_headers.index("Comprobante")] == "Sí"
         assert exported.filename.startswith("separaciones-30-dias-") and exported.filename.endswith(".xlsx")
 
-    assert recorded == [(7, ExportReport.SEPARATIONS, 30, 2), (7, ExportReport.SEPARATIONS, 30, 2)]
+    assert recorded == [(7, ExportReport.SEPARATIONS, 30, 3), (7, ExportReport.SEPARATIONS, 30, 3)]
 
 
 @pytest.mark.asyncio
@@ -208,11 +211,16 @@ async def test_the_backup_has_every_sheet_and_custom_fields_that_hold_data(monke
     monkeypatch.setattr(export, "list_definitions", definitions)
     monkeypatch.setattr(export.appointments_queries, "appointment_export_rows", appointments)
     monkeypatch.setattr(export, "export_tasks", tasks)
+
+    async def no_calls():
+        return []
+
+    monkeypatch.setattr(export, "export_calls", no_calls)
     monkeypatch.setattr(export, "list_lead_services", services)
 
     exported = await export.build_export(ExportReport.BACKUP, 30, 1, personal_data=True)
 
-    assert sheet_names(exported.content) == ["Leads", "Citas", "Tareas", "Servicios y paquetes"]
+    assert sheet_names(exported.content) == ["Leads", "Citas", "Tareas", "Servicios y paquetes", "Llamadas"]
     leads_sheet = read_sheet(exported.content, 1)
     assert leads_sheet[0][-3:] == ["Distrito", "Intereses", "Campo retirado"]
     assert leads_sheet[1][-3:] == ["Surco", "Botox, Hifu", "dato"]

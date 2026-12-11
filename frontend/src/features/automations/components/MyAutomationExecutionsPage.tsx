@@ -3,7 +3,8 @@ import {
 AlertTriangle,Ban,CheckCircle2,ChevronDown,Clock3,Layers,Loader2,MessageSquare,
 PauseCircle,PlayCircle,RefreshCw,RotateCcw,Send,SkipForward,Workflow,XCircle,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { can } from '../../../shared/permissions'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge } from '../../../shared/ui/Badge'
@@ -20,12 +21,14 @@ isServiceWindowFailure,type AutomationExecutionStatusValue,
 import { useAutomationExecutions, useCancelExecution, useManualFlows } from '../queries'
 import type { AutomationActionResult, AutomationExecution } from '../types'
 import { followedBranchText } from '../domain/flowBranches'
-import { executionStatusLabel, executionTriggerLabel, formatExecutionDate, isManuallyCancelled } from '../utils/automationExecutions'
-import { isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
+import { executionLeadLabel, executionOutcome, executionStatusLabel, executionTriggerLabel, formatExecutionDate } from '../utils/automationExecutions'
+import { APP_LOCALE, formatClockTime, isoDateOffset, todayISODate } from '../../../shared/utils/datetime'
 import { useMe } from '../../auth/public/queries'
 import { useUsers } from '../../platform/public/useUsers'
 import { PERIODS, type PeriodKey, type SenderKey } from '../domain/executionHistoryFilters'
 import { ExecutionHistoryFilters } from './ExecutionHistoryFilters'
+import { useListPagination } from '../../../shared/hooks/useListPagination'
+import { Pagination } from '../../../shared/ui/Pagination'
 
 /* ---------------------------------------------------------------------------
  * Vocabulario de la pantalla
@@ -38,7 +41,7 @@ import { ExecutionHistoryFilters } from './ExecutionHistoryFilters'
  * ------------------------------------------------------------------------- */
 
 type Tone = StatTone
-type GroupKey = 'all' | 'active' | 'completed' | 'failed' | 'skipped'
+type GroupKey = 'all' | 'active' | 'completed' | 'failed' | 'cancelled' | 'skipped'
 
 interface StatusGroup {
   key: GroupKey
@@ -77,8 +80,14 @@ const STATUS_GROUPS: readonly StatusGroup[] = [
     matches: status => status === AutomationExecutionStatus.Failed,
   },
   {
-    key: 'skipped', label: 'Omitidos', hint: 'El flujo no aplicaba a ese lead.',
-    emptyTitle: 'Ningún envío omitido en este período',
+    key: 'cancelled', label: 'Cancelados', hint: 'Alguien los detuvo antes de terminar.',
+    emptyTitle: 'Ningún envío cancelado en este período',
+    icon: Ban, tone: 'neutral',
+    matches: status => status === AutomationExecutionStatus.Cancelled,
+  },
+  {
+    key: 'skipped', label: 'No aplicaron', hint: 'La automatización no aplicaba a ese lead.',
+    emptyTitle: 'Ningún envío sin aplicar en este período',
     icon: SkipForward, tone: 'warning',
     matches: status => status === AutomationExecutionStatus.Skipped,
   },
@@ -92,6 +101,7 @@ function statusTone(status: AutomationExecutionStatusValue): Tone {
   if (status === AutomationExecutionStatus.Completed) return 'success'
   if (status === AutomationExecutionStatus.Failed) return 'danger'
   if (status === AutomationExecutionStatus.Skipped) return 'warning'
+  if (status === AutomationExecutionStatus.Cancelled) return 'neutral'
   if (status === AutomationExecutionStatus.Paused) return 'warning'
   return 'info'
 }
@@ -100,13 +110,14 @@ function statusIcon(status: AutomationExecutionStatusValue): LucideIcon {
   if (status === AutomationExecutionStatus.Completed) return CheckCircle2
   if (status === AutomationExecutionStatus.Failed) return XCircle
   if (status === AutomationExecutionStatus.Skipped) return SkipForward
+  if (status === AutomationExecutionStatus.Cancelled) return Ban
   if (status === AutomationExecutionStatus.Paused) return PauseCircle
   if (status === AutomationExecutionStatus.Running) return Loader2
   return Clock3
 }
 
 function timeLabel(value: string) {
-  return new Date(value).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  return formatClockTime(value)
 }
 
 /** Clave local 'YYYY-MM-DD' de un instante ISO, para agrupar por día. */
@@ -119,7 +130,7 @@ function dayLabel(key: string) {
   if (key === todayISODate()) return 'Hoy'
   if (key === isoDateOffset(-1)) return 'Ayer'
   const [year, month, day] = key.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-PE', {
+  return new Date(year, month - 1, day).toLocaleDateString(APP_LOCALE, {
     weekday: 'long', day: 'numeric', month: 'long',
   })
 }
@@ -142,17 +153,17 @@ function rowSummary(execution: AutomationExecution) {
   if (ACTIVE_EXECUTION_STATUSES.includes(execution.status)) return pendingLabel(execution)
   if (execution.status === AutomationExecutionStatus.Failed) {
     if (isServiceWindowFailure(execution)) return 'No salió: la ventana de 24 h estaba cerrada'
-    return execution.error ?? 'El flujo se cortó antes de terminar'
+    return execution.error ?? 'La automatización se cortó antes de terminar'
   }
-  if (isManuallyCancelled(execution)) return 'Se canceló antes de terminar'
-  if (execution.status === AutomationExecutionStatus.Skipped) return 'El flujo no aplicaba a este lead'
+  if (execution.status === AutomationExecutionStatus.Cancelled) return 'Se canceló antes de terminar'
+  if (execution.status === AutomationExecutionStatus.Skipped) return 'La automatización no aplicaba a este lead'
   const steps = execution.action_results?.length ?? 0
   const finished = execution.finished_at ? ` · terminó ${timeLabel(execution.finished_at)}` : ''
   return `${steps} ${steps === 1 ? 'paso' : 'pasos'}${finished}`
 }
 
 function stepDetail(step: AutomationActionResult) {
-  if (step.branch) return followedBranchText(step.branch)
+  if (step.branch) return followedBranchText(step.branch, step.branch_label)
   if (step.error) return step.error
   if (step.seconds) return 'espera programada'
   if (step.conditions?.length) return 'espera un mensaje o el temporizador'
@@ -181,11 +192,12 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
   showSender: boolean
 }) {
   const navigate = useNavigate()
-  const tone = statusTone(execution.status)
+  // Una completada cuyo mensaje no salió no es un éxito: va en rojo.
+  const tone = executionOutcome(execution) === 'undelivered' ? 'danger' : statusTone(execution.status)
   const Icon = statusIcon(execution.status)
   const isActive = ACTIVE_EXECUTION_STATUSES.includes(execution.status)
   const failed = execution.status === AutomationExecutionStatus.Failed
-  const leadLabel = execution.lead_name || execution.lead_id || 'Lead eliminado'
+  const leadLabel = executionLeadLabel(execution)
   const steps = execution.action_results ?? []
   const serviceWindow = isServiceWindowFailure(execution)
   const summary = rowSummary(execution)
@@ -193,97 +205,97 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
   const senderName = execution.started_by_name || 'Usuario eliminado'
 
   return (
-    <details className="group border-b border-wa-border last:border-b-0 dark:border-wa-border-dark">
-      <summary className="flex scroll-mt-4 cursor-pointer list-none items-center gap-3 px-3 py-3 outline-none transition-colors duration-150 hover:bg-wa-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wa-primary/70 dark:hover:bg-wa-head-dark sm:px-4 [&::-webkit-details-marker]:hidden">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-wa-field dark:bg-wa-field-dark ${TONE_ICON[tone]}`}>
+    <details className="group border-b border-line last:border-b-0 ">
+      <summary className="flex scroll-mt-4 cursor-pointer list-none items-center gap-3 px-3 py-3 outline-none transition-colors duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 dark:hover:bg-surface-raised sm:px-4 [&::-webkit-details-marker]:hidden">
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-subtle ${TONE_ICON[tone]}`}>
           <Icon className={`h-4.5 w-4.5 ${execution.status === AutomationExecutionStatus.Running ? 'animate-spin' : ''}`} aria-hidden="true" />
         </span>
 
         <span className="min-w-0 flex-1 lg:flex-2">
           <span className="flex items-center gap-2">
-            <span className="truncate text-sm font-semibold text-wa-text dark:text-white">{execution.rule_name}</span>
+            <span className="truncate text-sm font-semibold text-fg dark:text-white">{execution.rule_name}</span>
             {/* En móvil el ancho es para el nombre: la advertencia se explica
                 mejor dentro del detalle que como pastilla que lo trunca. */}
             {execution.rule_deleted && (
-              <Badge variant="warning" size="md" className="hidden shrink-0 text-xs sm:inline-flex">Flujo eliminado</Badge>
+              <Badge variant="warning" size="md" className="hidden shrink-0 text-xs sm:inline-flex">Automatización eliminada</Badge>
             )}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-wa-muted dark:text-wa-muted-dark lg:hidden">
+          <span className="mt-0.5 block truncate text-xs text-fg-muted lg:hidden">
             {leadLabel}{showSender ? ` · ${senderName}` : ''} · {timeLabel(execution.created_at)}
           </span>
           <span className={`mt-0.5 hidden truncate text-xs lg:block ${
-            failed ? 'text-red-700 dark:text-red-300' : 'text-wa-muted dark:text-wa-muted-dark'
-          }`}>
+ failed ? 'text-danger-fg' : 'text-fg-muted'
+ }`}>
             {summary}
           </span>
           {failed && (
-            <span className="mt-0.5 block truncate text-xs text-red-700 dark:text-red-300 lg:hidden">{summary}</span>
+            <span className="mt-0.5 block truncate text-xs text-danger-fg lg:hidden">{summary}</span>
           )}
         </span>
 
-        <span className="hidden min-w-0 flex-1 truncate text-sm text-wa-text dark:text-wa-text-dark lg:block">{leadLabel}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-sm text-fg lg:block">{leadLabel}</span>
         {showSender && (
-          <span className="hidden w-36 shrink-0 truncate text-sm text-wa-muted dark:text-wa-muted-dark lg:block">{senderName}</span>
+          <span className="hidden w-36 shrink-0 truncate text-sm text-fg-muted lg:block">{senderName}</span>
         )}
 
         <span className="shrink-0 lg:w-28">
-          <Badge variant={BADGE_VARIANT[tone]} size="md" className="text-xs">{executionStatusLabel(execution.status, execution.error)}</Badge>
+          <Badge variant={BADGE_VARIANT[tone]} size="md" className="text-xs">{executionStatusLabel(executionOutcome(execution))}</Badge>
         </span>
 
         <span
-          className="hidden w-16 shrink-0 text-right text-xs tabular-nums text-wa-muted dark:text-wa-muted-dark lg:block"
+          className="hidden w-16 shrink-0 text-right text-xs tabular-nums text-fg-muted lg:block"
           title={formatExecutionDate(execution.created_at)}
         >
           {timeLabel(execution.created_at)}
         </span>
 
-        <ChevronDown className="h-4 w-4 shrink-0 text-wa-muted transition-transform duration-200 group-open:rotate-180 dark:text-wa-muted-dark" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted transition-transform duration-200 group-open:rotate-180 " aria-hidden="true" />
         <span className="sr-only">Ver detalle del envío</span>
       </summary>
 
-      <div className="border-t border-wa-border bg-wa-app px-3 py-4 dark:border-wa-border-dark dark:bg-wa-app-dark sm:px-4">
+      <div className="border-t border-line bg-canvas px-3 py-4 sm:px-4">
         <dl className="grid max-w-3xl gap-3 text-xs sm:grid-cols-3">
           <div>
-            <dt className="text-wa-muted dark:text-wa-muted-dark">Enviado</dt>
-            <dd className="mt-1 font-medium text-wa-text dark:text-white">{formatExecutionDate(execution.created_at)}</dd>
+            <dt className="text-fg-muted ">Enviado</dt>
+            <dd className="mt-1 font-medium text-fg dark:text-white">{formatExecutionDate(execution.created_at)}</dd>
           </div>
           <div>
-            <dt className="text-wa-muted dark:text-wa-muted-dark">{isActive ? 'Próximo paso' : 'Finalizado'}</dt>
-            <dd className="mt-1 font-medium text-wa-text dark:text-white">
+            <dt className="text-fg-muted ">{isActive ? 'Próximo paso' : 'Finalizado'}</dt>
+            <dd className="mt-1 font-medium text-fg dark:text-white">
               {isActive ? pendingLabel(execution) : formatExecutionDate(execution.finished_at)}
             </dd>
           </div>
           <div>
-            <dt className="text-wa-muted dark:text-wa-muted-dark">Origen</dt>
-            <dd className="mt-1 font-medium text-wa-text dark:text-white">
+            <dt className="text-fg-muted ">Origen</dt>
+            <dd className="mt-1 font-medium text-fg dark:text-white">
               {execution.trigger_type === AutomationTrigger.Manual && execution.start_source === 'manual'
-                ? (isMine ? 'Lo iniciaste desde el chat' : `Lo inició ${senderName} desde el chat`)
+                ? (isMine ? 'La lanzaste desde el chat' : `La lanzó ${senderName} desde el chat`)
                 : execution.start_source === 'flow'
-                  ? 'Llamado por otro flujo'
+                  ? (execution.parent_rule_name ? `La lanzó «${execution.parent_rule_name}»` : 'La lanzó otra automatización')
                   : executionTriggerLabel(execution.trigger_type)}
             </dd>
           </div>
         </dl>
 
         {execution.rule_deleted && (
-          <p className="mt-3 text-xs text-amber-800 dark:text-amber-300">
-            Este flujo se eliminó: el envío quedó registrado, pero ya no puedes volver a iniciarlo.
+          <p className="mt-3 text-xs text-warning-fg">
+            Esta automatización se eliminó: el envío quedó registrado, pero ya no puedes volver a lanzarla.
           </p>
         )}
 
         {steps.length > 0 && (
-          <ol className="mt-4 space-y-1.5 border-l border-dashed border-wa-border pl-3 dark:border-wa-border-dark">
+          <ol className="mt-4 space-y-1.5 border-l border-dashed border-line pl-3 ">
             {steps.map((step, index) => {
               const detail = stepDetail(step)
               const failed = step.status === AutomationExecutionStatus.Failed
               return (
                 <li key={`${step.node_id ?? 'step'}-${index}`} className="flex items-start gap-2 text-xs">
-                  <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${failed ? 'bg-red-500' : 'bg-wa-primary'}`} aria-hidden="true" />
+                  <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${failed ? 'bg-danger' : 'bg-accent'}`} aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="text-wa-text dark:text-wa-text-dark">
+                    <span className="text-fg ">
                       {step.position ?? index + 1}. {automationStepLabel(step.type)}
                     </span>
-                    {detail && <span className="text-wa-muted dark:text-wa-muted-dark"> · {detail}</span>}
+                    {detail && <span className="text-fg-muted "> · {detail}</span>}
                   </span>
                 </li>
               )
@@ -292,15 +304,15 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
         )}
 
         {execution.error && (
-          <div role="note" className="mt-4 flex max-w-3xl gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+          <div role="note" className="mt-4 flex max-w-3xl gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs leading-5 text-danger-fg dark:border-danger/60">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               <span className="block font-semibold">
-                {serviceWindow ? 'No salió: la ventana de 24 h está cerrada' : 'El flujo se cortó'}
+                {serviceWindow ? 'No salió: la ventana de 24 h está cerrada' : 'La automatización se cortó'}
               </span>
               <span className="mt-0.5 block">
                 {serviceWindow
-                  ? 'WhatsApp solo deja escribir libre dentro de las 24 h desde el último mensaje del cliente. Mándale una plantilla para reabrir la conversación y vuelve a iniciar el flujo.'
+                  ? 'WhatsApp solo deja escribir libre dentro de las 24 h desde el último mensaje del cliente. Mándale una plantilla para reabrir la conversación y vuelve a lanzar la automatización.'
                   : execution.error}
               </span>
             </span>
@@ -322,13 +334,13 @@ function ExecutionRow({ execution, onCancel, isCancelling, viewerId, showSender 
           {isActive && (
             <ConfirmDialog
               title="¿Cancelar este envío?"
-              description={`"${execution.rule_name}" dejará de correr sobre ${leadLabel}. Los pasos que ya salieron no se deshacen y el flujo no se puede retomar donde estaba.`}
+              description={`"${execution.rule_name}" dejará de correr sobre ${leadLabel}. Los pasos que ya salieron no se deshacen y la automatización no se puede retomar donde estaba.`}
               confirmLabel="Cancelar envío"
               cancelLabel="Dejarlo correr"
               disabled={isCancelling}
               onConfirm={onCancel}
             >
-              <Button variant="ghost" size="sm" className="h-9 text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-300 dark:hover:bg-red-950/40 dark:hover:text-red-200" disabled={isCancelling}>
+              <Button variant="ghost" size="sm" className="h-9 text-danger-fg hover:bg-danger-soft hover:text-danger-fg" disabled={isCancelling}>
                 {isCancelling
                   ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   : <Ban className="h-4 w-4" aria-hidden="true" />}
@@ -358,8 +370,10 @@ export function MyAutomationExecutionsPage() {
   const [group, setGroup] = useState<GroupKey>('all')
 
   const { data: me } = useMe()
-  const isAdmin = me?.role === 'admin'
-  const { data: users = [] } = useUsers(isAdmin)
+  // Mirar lo que envió otra persona. La lista de personas sale de Usuarios:
+  // se pide si se puede, y solo se usa con team.supervise.
+  const isAdmin = can(me, 'team.supervise')
+  const { data: users = [] } = useUsers(can(me, 'users.manage'))
   // El admin arranca en "Todo el equipo": con solo lo suyo veía cero y
   // concluía que ese día no había salido ningún flujo. null = ese default.
   const [senderChoice, setSenderChoice] = useState<SenderKey | null>(null)
@@ -393,7 +407,28 @@ export function MyAutomationExecutionsPage() {
     () => executions.filter(execution => activeGroup.matches(execution.status)),
     [executions, activeGroup],
   )
-  const days = useMemo(() => groupByDay(visible), [visible])
+  // Se pagina la lista ya filtrada y después se agrupa por día: un día puede
+  // quedar repartido entre dos páginas, y su cabecera cuenta el día completo.
+  const pagination = useListPagination(
+    visible,
+    'envios:filas',
+    `${sender}|${ruleId}|${dateFrom}|${dateTo}|${group}`,
+  )
+  const days = useMemo(() => groupByDay(pagination.pageItems), [pagination.pageItems])
+  const dayTotals = useMemo(() => {
+    const totals = new Map<string, number>()
+    for (const execution of visible) {
+      const key = dayKey(execution.created_at)
+      totals.set(key, (totals.get(key) ?? 0) + 1)
+    }
+    return totals
+  }, [visible])
+  const listRef = useRef<HTMLElement>(null)
+
+  function goToPage(next: number) {
+    pagination.setPage(next)
+    listRef.current?.scrollIntoView({ block: 'start' })
+  }
 
   const isFiltered = period !== 'today' || ruleId !== null || group !== 'all' || senderChoice !== null
   const flowName = flows.find(flow => flow.id === ruleId)?.name
@@ -428,10 +463,10 @@ export function MyAutomationExecutionsPage() {
   }
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto bg-wa-app dark:bg-wa-app-dark">
+    <div className="h-full overflow-x-hidden overflow-y-auto bg-canvas ">
       <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-wa-text dark:text-white">Flujos enviados</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-fg dark:text-white">Historial de envíos</h1>
         </header>
 
         <ExecutionHistoryFilters
@@ -453,14 +488,14 @@ export function MyAutomationExecutionsPage() {
             mano: la dueña veía pocos envíos y creía que los automáticos no
             habían salido. Es orientación, no alerta: gris y sin triángulo. */}
         {isAdmin && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-wa-muted dark:text-wa-muted-dark">
-            Los flujos automáticos no aparecen aquí.
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted ">
+            Las que empiezan solas no aparecen aquí.
             <Link
               to="/automations?tab=history"
-              className="inline-flex items-center gap-1.5 rounded font-semibold text-wa-primary-strong underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:text-wa-primary"
+              className="inline-flex items-center gap-1.5 rounded font-semibold text-accent-strong underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/60 dark:text-accent"
             >
               <Workflow className="h-4 w-4" aria-hidden="true" />
-              Ver flujos automáticos
+              Ver las que empiezan solas
             </Link>
           </p>
         )}
@@ -483,11 +518,11 @@ export function MyAutomationExecutionsPage() {
           </section>
         )}
 
-        <section className="mt-5" aria-busy={isFetching}>
+        <section ref={listRef} className="mt-5 scroll-mt-4" aria-busy={isFetching}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-wa-text dark:text-white">Historial</h2>
-              <p aria-live="polite" className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+              <h2 className="text-base font-semibold text-fg dark:text-white">Historial</h2>
+              <p aria-live="polite" className="mt-0.5 text-sm text-fg-muted ">
                 {isLoading
                   ? 'Cargando envíos…'
                   : `${visible.length} ${visible.length === 1 ? 'envío' : 'envíos'} · ${periodSummary}${flowName ? ` · ${flowName}` : ''}${sender === 'team' ? ' · Todo el equipo' : senderName ? ` · ${senderName}` : ''}`}
@@ -513,9 +548,9 @@ export function MyAutomationExecutionsPage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-wa-border bg-white shadow-sm dark:border-wa-border-dark dark:bg-wa-panel-dark">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
             {isLoading ? (
-              <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+              <ul className="divide-y divide-line ">
                 {[0, 1, 2, 3, 4].map(index => (
                   <li key={index} className="flex items-center gap-3 px-3 py-3 sm:px-4">
                     <Skeleton className="h-9 w-9 rounded-lg" />
@@ -529,12 +564,12 @@ export function MyAutomationExecutionsPage() {
               </ul>
             ) : isError ? (
               <div role="alert" className="flex flex-col items-start gap-3 px-5 py-8 sm:px-6">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
                   <AlertTriangle className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-wa-text dark:text-white">No pudimos cargar tus envíos</p>
-                  <p className="mt-1 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+                  <p className="text-sm font-semibold text-fg dark:text-white">No pudimos cargar tus envíos</p>
+                  <p className="mt-1 max-w-lg text-sm leading-6 text-fg-muted ">
                     {extractErrorMessage(error)} Prueba de nuevo; si sigue igual, avisa al equipo.
                   </p>
                 </div>
@@ -545,19 +580,19 @@ export function MyAutomationExecutionsPage() {
               </div>
             ) : visible.length === 0 ? (
               <div className="flex flex-col gap-4 px-5 py-8 sm:flex-row sm:items-start sm:gap-5 sm:px-6">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-wa-field text-wa-muted dark:bg-wa-field-dark dark:text-wa-muted-dark">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-subtle text-fg-muted ">
                   {isFiltered ? <activeGroup.icon className="h-5 w-5" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-base font-semibold text-wa-text dark:text-wa-text-dark">
+                  <h3 className="text-base font-semibold text-fg ">
                     {isFiltered
                       ? activeGroup.emptyTitle
-                      : sender === 'team' ? 'Tu equipo no inició ningún flujo a mano hoy' : 'Todavía no enviaste ningún flujo hoy'}
+                      : sender === 'team' ? 'Tu equipo no lanzó ninguna automatización hoy' : 'Todavía no lanzaste ninguna automatización hoy'}
                   </h3>
-                  <p className="mt-1 max-w-xl text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+                  <p className="mt-1 max-w-xl text-sm leading-6 text-fg-muted ">
                     {isFiltered
-                      ? `Prueba otro período${isAdmin ? ', flujo o persona' : ' o flujo'} para encontrar el envío que buscas.`
-                      : 'Abre una conversación y selecciona Iniciar flujo. Los envíos aparecerán aquí con su estado y sus pasos.'}
+                      ? `Prueba otro período${isAdmin ? ', automatización o persona' : ' o automatización'} para encontrar el envío que buscas.`
+                      : 'Abre una conversación y selecciona Iniciar automatización. Los envíos aparecerán aquí con su estado y sus pasos.'}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {isFiltered ? (
@@ -567,7 +602,7 @@ export function MyAutomationExecutionsPage() {
                       </Button>
                     ) : (
                       <>
-                        <Button className="h-10 bg-wa-primary-strong hover:bg-wa-primary-deep" onClick={() => navigate('/')}>
+                        <Button className="h-10 bg-accent-strong hover:bg-accent-deep" onClick={() => navigate('/')}>
                           <MessageSquare className="h-4 w-4" aria-hidden="true" />
                           Ir a los chats
                         </Button>
@@ -580,10 +615,10 @@ export function MyAutomationExecutionsPage() {
             ) : (
               days.map(day => (
                 <section key={day.key} aria-label={dayLabel(day.key)}>
-                  <h3 className="flex items-center gap-3 border-b border-wa-border bg-wa-app/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-wa-muted dark:border-wa-border-dark dark:bg-wa-app-dark/60 dark:text-wa-muted-dark sm:px-4">
+                  <h3 className="flex items-center gap-3 border-b border-line bg-canvas/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-fg-muted sm:px-4">
                     {dayLabel(day.key)}
                     <span className="font-normal normal-case tracking-normal">
-                      {day.items.length} {day.items.length === 1 ? 'envío' : 'envíos'}
+                      {dayTotals.get(day.key) ?? day.items.length} {(dayTotals.get(day.key) ?? day.items.length) === 1 ? 'envío' : 'envíos'}
                     </span>
                   </h3>
                   {day.items.map(execution => (
@@ -598,6 +633,16 @@ export function MyAutomationExecutionsPage() {
                   ))}
                 </section>
               ))
+            )}
+            {!isLoading && !isError && visible.length > 0 && (
+              <Pagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                total={pagination.total}
+                noun={{ one: 'envío', many: 'envíos' }}
+                onPageChange={goToPage}
+                onPageSizeChange={pagination.setPageSize}
+              />
             )}
           </div>
         </section>

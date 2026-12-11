@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { useLeadStageCatalog } from '../../leads/public/useLeadStages'
 import { SuggestionError, useAnalyzeLead } from '../hooks/useSuggestions'
+import { useAiUsage } from '../queries'
 
 interface Props {
   chatId: string
@@ -20,8 +21,13 @@ export function LeadAnalysisAction({ chatId }: Props) {
   // El resultado es de un lead puntual: al cambiar de chat no se arrastra.
   useEffect(() => reset(), [chatId, reset])
 
+  const { data: usage } = useAiUsage()
+
   const error = analyze.error
   const retryable = !(error instanceof SuggestionError) || error.retryable
+
+  // Sin IA en el paquete el botón solo llevaría a un error: no se ofrece.
+  if (usage && !usage.enabled) return null
 
   return (
     <div className="space-y-2">
@@ -32,16 +38,16 @@ export function LeadAnalysisAction({ chatId }: Props) {
         disabled={analyze.isPending}
         title="La IA lee la conversación y actualiza la etapa y los datos del lead"
       >
-        <ScanSearch className={`h-3.5 w-3.5 ${analyze.isPending ? 'animate-pulse text-wa-primary' : ''}`} aria-hidden="true" />
+        <ScanSearch className={`h-3.5 w-3.5 ${analyze.isPending ? 'animate-pulse text-accent' : ''}`} aria-hidden="true" />
         {analyze.isPending ? 'Analizando…' : 'Analizar con IA'}
       </Button>
 
       <div aria-live="polite">
         {analyze.isPending && (
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Leyendo la conversación. Puede tardar hasta un minuto.</p>
+          <p className="text-xs text-fg-muted ">Leyendo la conversación. Puede tardar hasta un minuto.</p>
         )}
         {analyze.isSuccess && (
-          <p className="flex items-start gap-1.5 text-xs text-wa-primary-strong dark:text-wa-primary">
+          <p className="flex items-start gap-1.5 text-xs text-accent-strong dark:text-accent">
             <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {analyze.data?.changed === false
               ? 'Sin cambios: la ficha ya refleja la conversación.'
@@ -51,7 +57,7 @@ export function LeadAnalysisAction({ chatId }: Props) {
           </p>
         )}
         {error && (
-          <p role={retryable ? 'alert' : 'status'} className={`flex items-start gap-1.5 text-xs ${retryable ? 'text-red-600 dark:text-red-400' : 'text-amber-800 dark:text-amber-200'}`}>
+          <p role={retryable ? 'alert' : 'status'} className={`flex items-start gap-1.5 text-xs ${retryable ? 'text-danger-fg' : 'text-warning-fg'}`}>
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {error.message}
           </p>

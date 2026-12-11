@@ -6,6 +6,7 @@ import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useOutboundMessage } from '../hooks/useOutboundMessage'
 import { useGenerateSpeech, useTtsStatus } from '../../ai/public/useTts'
 import { useMe } from '../../../shared/auth'
+import { can } from '../../../shared/permissions'
 import { IntegrationNotice } from '../../../shared/ui/IntegrationNotice'
 
 interface Props {
@@ -54,13 +55,13 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
     <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlayClass} />
-        <Dialog.Content className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-wa-border bg-white shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}>
-        <div className="flex items-center justify-between px-4 py-3 border-b border-wa-border dark:border-wa-border-dark">
-          <Dialog.Title className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Enviar como nota de voz</Dialog.Title>
+        <Dialog.Content className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-xl`}>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line ">
+          <Dialog.Title className="text-sm font-semibold text-fg ">Enviar como nota de voz</Dialog.Title>
           <button type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="text-wa-muted hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            className="text-fg-muted hover:text-fg-muted dark:hover:text-fg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -68,7 +69,7 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
 
         <div className="p-4 space-y-3">
           <div>
-            <label className="block text-xs font-medium text-wa-muted dark:text-wa-muted-dark mb-1">
+            <label className="block text-xs font-medium text-fg-muted mb-1">
               Texto a convertir en audio
             </label>
             <textarea
@@ -76,20 +77,20 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
               onChange={(e) => handleTextChange(e.target.value)}
               rows={4}
               autoFocus
-              className="w-full text-sm bg-wa-hover dark:bg-wa-head-dark text-wa-text dark:text-wa-text-dark border border-wa-border dark:border-wa-border-dark rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-wa-primary/60 focus:border-transparent resize-none"
+              className="w-full text-sm bg-subtle dark:bg-surface-raised text-fg border border-line rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-accent/60 focus:border-transparent resize-none"
             />
-            <p className="text-[11px] text-wa-muted dark:text-wa-muted-dark mt-1">
+            <p className="text-xs text-fg-muted mt-1">
               Ajusta abreviaturas o números (ej. "min." → "minutos") para que se escuche natural.
             </p>
           </div>
 
-          {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
+          {error && <p className="text-xs text-danger-fg">{error}</p>}
 
           {!ttsReady && (
             <IntegrationNotice
               message="ElevenLabs no está conectado: no se pueden generar audios con la voz del negocio."
               anchor="voz"
-              canConnect={me?.role === 'admin'}
+              canConnect={can(me, 'settings.manage')}
               tone="warning"
             />
           )}
@@ -100,7 +101,7 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating || !text.trim() || !ttsReady}
-              className="w-full py-2 text-sm font-medium text-white bg-gray-600 hover:bg-wa-active-dark disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+              className="w-full py-2 text-sm font-medium text-white bg-gray-600 hover:bg-gray-700 disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
               {isGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
               Generar audio
@@ -108,17 +109,17 @@ export function AudioSuggestionDialog({ chatId, initialText, onClose }: Props) {
           )}
         </div>
 
-        <div className="flex border-t border-wa-border dark:border-wa-border-dark">
+        <div className="flex border-t border-line ">
           <button type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-wa-hover dark:hover:bg-wa-head-dark transition-colors"
+            className="flex-1 py-2.5 text-sm font-medium text-fg-muted dark:text-fg hover:bg-subtle dark:hover:bg-surface-raised transition-colors"
           >
             Cancelar
           </button>
           <button type="button"
             onClick={handleSend}
             disabled={!audio || isSending}
-            className="flex-1 py-2.5 text-sm font-medium text-white bg-wa-primary hover:bg-wa-primary-strong disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 border-l border-wa-border dark:border-wa-border-dark"
+            className="flex-1 py-2.5 text-sm font-medium text-on-accent bg-accent-fill hover:bg-accent-fill/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 border-l border-line "
           >
             {isSending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Enviar audio

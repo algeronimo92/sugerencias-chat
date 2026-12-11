@@ -47,8 +47,8 @@ export function triggerMediaDownload(src: string, filename: string): void {
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 /** Los videos se aceptan mucho más pesados que el resto porque el backend los
  * recomprime al límite de WhatsApp (16 MB) con la mejor calidad que entra; el
- * techo existe porque viajan en base64 dentro del JSON y se decodifican
- * enteros en memoria. */
+ * techo existe porque el servidor los recibe enteros en memoria antes de
+ * recomprimirlos. */
 export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024
 
 /** Motivo por el que un archivo no se puede subir por su tamaño, o null. */
@@ -57,6 +57,19 @@ export function uploadSizeError(file: File): string | null {
     return file.size > MAX_VIDEO_UPLOAD_BYTES ? 'supera el máximo de 100 MB para videos' : null
   }
   return file.size > MAX_UPLOAD_BYTES ? 'supera el máximo de 25 MB' : null
+}
+
+/** Copia en memoria una foto recién elegida. En Android, una foto de la
+ * galería puede dejar de poder leerse poco después de elegirla: la vista previa
+ * la mostraba, pero dibujar o recortar la volvía a leer y fallaba ("No se pudo
+ * preparar la imagen para dibujar"). Leerla una sola vez, al elegirla, deja
+ * esas pantallas y el envío sobre una copia propia. Los videos no se copian:
+ * pueden pesar 100 MB y no pasan por esas pantallas. Falla si ya no se puede
+ * leer: mejor decirlo al elegir que en medio de la edición. */
+export async function keepImageInMemory(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) return file
+  const bytes = await file.arrayBuffer()
+  return new File([bytes], file.name, { type: file.type, lastModified: file.lastModified })
 }
 
 /** Comprime una imagen en el navegador antes de subirla, como hace WhatsApp:

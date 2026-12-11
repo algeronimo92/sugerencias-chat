@@ -11,9 +11,44 @@ from sqlalchemy import func, select, text
 
 from app.core.time_format import iso_utc_micros
 from app.db.models.auth import User
-from app.db.models.leads import Lead, LeadActivity
+from app.db.models.leads import Lead, LeadActivity, WhatsAppIdentity
 from app.core.serialization import json_safe_row as _json_safe_row
 from app.db.uow import session_scope
+
+
+async def lead_ids_for_contacts(phones: list[str], user_ids: list[str]) -> dict[str, str]:
+    """Identificador (número E.164 o BSUID) -> lead que lo usa, para enlazar
+    contactos de la agenda con sus leads. Los que no tienen lead no aparecen."""
+    identifiers = {value for value in (*phones, *user_ids) if value}
+    if not identifiers:
+        return {}
+    by_identity = select(WhatsAppIdentity.identifier, WhatsAppIdentity.lead_id).where(
+        WhatsAppIdentity.identifier.in_(identifiers)
+    )
+    by_phone = select(Lead.telefono, Lead.id).where(Lead.telefono.in_({p for p in phones if p}))
+    async with session_scope() as session:
+        found: dict[str, str] = {}
+        # El teléfono del lead primero: la identidad de WhatsApp manda si difieren.
+        for identifier, lead_id in (await session.execute(by_phone)).all():
+            found.setdefault(identifier, str(lead_id))
+        for identifier, lead_id in (await session.execute(by_identity)).all():
+            found[identifier] = str(lead_id)
+    return found
+
+
+def lead_ids_owned_by(owner_id: int):
+    """Subconsulta para filtrar datos asociados sin copiar la regla de dueño."""
+    return select(Lead.id).where(Lead.vendedor_id == owner_id)
+
+
+async def fetch_lead_sellers(lead_ids: list[str]) -> dict[str, int | None]:
+    """Vendedor asignado de cada lead pedido. Los que no existen no aparecen."""
+    wanted = {lead_id for lead_id in lead_ids if lead_id}
+    if not wanted:
+        return {}
+    stmt = select(Lead.id, Lead.vendedor_id).where(Lead.id.in_(wanted))
+    async with session_scope() as session:
+        return {str(lead_id): seller_id for lead_id, seller_id in (await session.execute(stmt)).all()}
 
 
 async def list_lead_activity(chat_id: str, limit: int = 50) -> list[dict]:
@@ -61,19 +96,6 @@ async def fetch_lead_raw(chat_id: str) -> dict | None:
     if row is None:
         return None
     return _json_safe_row(dict(row))
-
-
-async def fetch_messages_raw(chat_id: str, limit: int = 500) -> list[dict]:
-    """Filas crudas de ``wsp_messages`` de un chat, más recientes primero.
-    Reemplaza al nodo Postgres ``get messages`` de n8n."""
-    async with session_scope() as session:
-        rows = (
-            await session.execute(
-                text("SELECT * FROM wsp_messages WHERE chat_id = :chat_id ORDER BY id DESC LIMIT :limit"),
-                {"chat_id": chat_id, "limit": limit},
-            )
-        ).mappings().all()
-    return [_json_safe_row(dict(row)) for row in rows]
 
 
 def _lead_label(nombre: str | None, telefono: str | None) -> str:

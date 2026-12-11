@@ -1,6 +1,7 @@
 import type { DashboardMetrics } from '../types'
 import { who, type DashboardSubject } from './subject'
 import { formatMoney, formatNumber, formatShortDateTime } from './format'
+import { HoursHeatmap, type HoursReadingOption } from './HoursHeatmap'
 import { NoData, Panel } from './primitives'
 import { SeparationRanking } from './SeparationRanking'
 import { SalesTrendChart, StatTile } from './SalesCharts'
@@ -13,6 +14,12 @@ interface Props {
   subject: DashboardSubject
   onOpenChat: (leadId: string) => void
 }
+
+// Una sola lectura: el mapa no muestra el selector, pero sí esta aclaración.
+// Sin ella "a qué hora" se lee como la hora de la cita, que es otro dato.
+const HOUR_READINGS: HoursReadingOption[] = [
+  { key: 'separations', label: 'Separaciones', hint: 'La hora en que se llenó "Separar cita", no la hora de la cita. Cada celda es el total de separaciones del período en esa franja.' },
+]
 
 const TREND_LABELS = { revenue: 'Monto', count: 'Separaciones' }
 
@@ -82,6 +89,14 @@ export function SeparationsView({ data, days, subject, onOpenChat }: Props) {
           <ServiceBreakdownPanel data={data} days={days} />
         </Panel>
 
+        <Panel anchor="a-que-hora-se-separa"
+          title="A qué hora se separan las citas"
+          subtitle={`${who(subject, { me: 'Las que registré', team: 'Las que registró el equipo', seller: (name) => `Las que registró ${name}` })} · últimos ${days} días · por día de la semana`}
+          className="lg:col-span-2"
+        >
+          <HoursHeatmap hours={data.hours} days={days} readings={HOUR_READINGS} label="A qué hora se separan las citas" />
+        </Panel>
+
         {/* El ancla "por-responsable" se conserva: hay enlaces ya compartidos. */}
         <Panel anchor="por-responsable"
           title="Quién registró la separación"
@@ -101,19 +116,19 @@ export function SeparationsView({ data, days, subject, onOpenChat }: Props) {
           {separations.recent.length === 0 ? (
             <NoData label="Sin separaciones en el período" />
           ) : (
-            <ul className="divide-y divide-wa-border dark:divide-wa-border-dark">
+            <ul className="divide-y divide-line ">
               {separations.recent.map((row) => {
                 const content = (
                   <>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium text-gray-800 group-hover:text-wa-primary-strong dark:text-wa-text-dark">{row.name}</span>
-                      <span className="block truncate text-[11px] text-wa-muted">{row.treatment} · registró {row.seller_name}</span>
+                      <span className="block truncate font-medium text-fg group-hover:text-accent-strong">{row.name}</span>
+                      <span className="block truncate text-xs text-fg-muted">{row.treatment} · registró {row.seller_name}</span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block font-semibold tabular-nums text-gray-800 dark:text-wa-text-dark">
+                      <span className="block font-semibold tabular-nums text-fg">
                         {row.amount > 0 ? money(row.amount) : 'Sin adelanto'}
                       </span>
-                      <span className="block text-[11px] text-wa-muted dark:text-wa-muted-dark">{formatShortDateTime(row.created_at)}</span>
+                      <span className="block text-xs text-fg-muted ">{formatShortDateTime(row.created_at)}</span>
                     </span>
                   </>
                 )

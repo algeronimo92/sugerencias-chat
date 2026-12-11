@@ -1,11 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchMetaConversionEvents, fetchMetaConversions, fetchStatus, fetchWhatsappCosts, saveMetaConversions, syncWhatsappCosts } from '../api'
+import { useEffect } from 'react'
+import { fetchCallingReadiness, fetchCallingSettings, saveCallingSettings, fetchMetaConversionEvents, fetchMetaConversions, fetchStatus, fetchWhatsappCosts, saveMetaConversions, syncWhatsappCosts } from '../api'
 import type { StatusOptions } from '../types'
 import { whatsappKeys } from '../keys'
 
 export type { WhatsappState } from '../types'
 
 export type { WhatsappStatus } from '../types'
+
+const STATUS_POLL_MS = 60_000
 
 export function useWhatsappStatus(options: StatusOptions = {}) {
   return useQuery({
@@ -21,7 +24,45 @@ export function useWhatsappStatus(options: StatusOptions = {}) {
           // Ya vinculada o sin credenciales: no tiene sentido seguir sondeando.
           return state === 'open' || state === 'not_configured' ? false : 3000
         }
-      : false,
+      // Meta avisa la baja solo al backend: con el chat abierto y sin enviar
+      // nada, este sondeo es lo que hace aparecer el aviso.
+      : STATUS_POLL_MS,
+  })
+}
+
+/** Si el número puede activar las llamadas. Se pregunta a Meta cada vez que
+ *  se abre la sección: cambia fuera del CRM (el negocio muda el número o
+ *  Meta sube el límite) y nada lo avisa. Un fallo no se reintenta solo:
+ *  la pantalla ofrece reintentar. */
+export function useCallingReadiness(enabled = true) {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: whatsappKeys.callingReadiness,
+    queryFn: fetchCallingReadiness,
+    enabled,
+    staleTime: 0,
+    retry: false,
+  })
+  // Esta consulta le pregunta a Meta por el número: si falla, puede ser que
+  // lo hayan desvinculado y el backend acaba de registrarlo. Sin releer el
+  // estado, Integraciones seguiría diciendo "Conectado" hasta el próximo sondeo.
+  const failed = query.isError
+  useEffect(() => {
+    if (failed) void queryClient.invalidateQueries({ queryKey: whatsappKeys.status })
+  }, [failed, queryClient])
+  return query
+}
+
+/** Si las llamadas están activas en el número y su horario, leído de Meta. */
+export function useCallingSettings(enabled = true) {
+  return useQuery({ queryKey: whatsappKeys.calling, queryFn: fetchCallingSettings, enabled, retry: false })
+}
+
+export function useSaveCallingSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveCallingSettings,
+    onSuccess: (data) => queryClient.setQueryData(whatsappKeys.calling, data),
   })
 }
 

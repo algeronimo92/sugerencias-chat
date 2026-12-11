@@ -143,18 +143,18 @@ function PlatformEmailForm({ status }: { status: PlatformEmailStatus }) {
       </div>
 
       {status.source !== 'platform' && status.environment_host && (
-        <p className="flex items-start gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark">
+        <p className="flex items-start gap-1.5 text-xs text-fg-muted ">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Hoy se envía con el SMTP del .env ({status.environment_host}, remitente {status.environment_from_address}). Al guardar
           aquí, este reemplaza al del .env por completo.
         </p>
       )}
 
-      {save.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(save.error)}</p>}
+      {save.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(save.error)}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {saved && !save.isPending && (
-          <span className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">
+          <span className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-accent-strong dark:text-accent">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
           </span>
         )}
@@ -202,8 +202,8 @@ export function PlatformEmailPanel() {
       state={state}
       stateLabel={label}
     >
-      {query.isLoading && <p className="text-sm text-wa-muted dark:text-wa-muted-dark">Cargando correo…</p>}
-      {query.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(query.error)}</p>}
+      {query.isLoading && <p className="text-sm text-fg-muted ">Cargando correo…</p>}
+      {query.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(query.error)}</p>}
       {query.data && <PlatformEmailForm status={query.data} />}
     </IntegrationCard>
   )

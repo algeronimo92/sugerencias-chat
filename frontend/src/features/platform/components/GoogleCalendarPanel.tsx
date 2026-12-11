@@ -17,10 +17,10 @@ import { useBusinessTimezones } from '../hooks/useSettings'
 
 const DEFAULT_TIMEZONE = 'America/Lima'
 
-const cardClass = 'space-y-3 rounded-xl border border-wa-border p-4 dark:border-wa-border-dark'
-const titleClass = 'flex items-center gap-2 text-sm font-medium text-wa-text dark:text-wa-text-dark'
-const hintClass = 'text-[11px] text-wa-muted dark:text-wa-muted-dark'
-const errorClass = 'text-xs text-red-500 dark:text-red-400'
+const cardClass = 'space-y-3 rounded-xl border border-line p-4 '
+const titleClass = 'flex items-center gap-2 text-sm font-medium text-fg '
+const hintClass = 'text-xs text-fg-muted '
+const errorClass = 'text-xs text-danger-fg'
 
 // "Conectar con Google": el negocio autoriza su cuenta con el cliente OAuth de
 // la plataforma y elige el calendario de una lista. Reemplaza pegar Calendar
@@ -32,7 +32,7 @@ export function GoogleCalendarPanel({ eventEditor }: { eventEditor?: ReactNode }
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 className="h-5 w-5 animate-spin text-wa-muted dark:text-wa-muted-dark" aria-label="Cargando" />
+        <Loader2 className="h-5 w-5 animate-spin text-fg-muted " aria-label="Cargando" />
       </div>
     )
   }
@@ -48,8 +48,7 @@ export function GoogleCalendarPanel({ eventEditor }: { eventEditor?: ReactNode }
           Google Calendar
         </div>
         <p className={hintClass}>
-          Cada cita que se registre en el CRM se crea también como evento en el calendario que elijas. Es opcional:
-          las citas siempre quedan guardadas en la app.
+          Las citas del CRM se crean también como eventos en el calendario que elijas.
         </p>
         {status.oauth_available ? (
           <Button onClick={() => connect.mutate()} disabled={connect.isPending}>
@@ -59,7 +58,7 @@ export function GoogleCalendarPanel({ eventEditor }: { eventEditor?: ReactNode }
             Conectar con Google
           </Button>
         ) : (
-          <p className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+          <p className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg dark:border-warning/60">
             El operador de la plataforma todavía no habilitó la conexión con Google.
           </p>
         )}
@@ -98,18 +97,18 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
   return (
     <div className={cardClass}>
       <div className={titleClass}>
-        <CalendarCheck2 className="h-4 w-4 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
+        <CalendarCheck2 className="h-4 w-4 text-accent-strong dark:text-accent" aria-hidden="true" />
         Google Calendar conectado
       </div>
       <p className={hintClass}>
         {status.account_email
-          ? <>Cuenta: <span className="font-medium text-wa-text dark:text-wa-text-dark">{status.account_email}</span></>
-          : 'Conectado con credenciales cargadas a mano. Reconecta para pasar a la conexión directa con Google.'}
+          ? <>Cuenta: <span className="font-medium text-fg ">{status.account_email}</span></>
+          : 'Reconecta con Google para mantener la conexión al día.'}
       </p>
 
       {needsReconnect ? (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 dark:border-amber-900/60 dark:bg-amber-950/20">
-          <p className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+        <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 dark:border-warning/60">
+          <p className="flex items-start gap-1.5 text-xs text-warning-fg">
             <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Google ya no acepta esta conexión (expiró o se quitó el acceso). Las citas nuevas no llegarán al calendario
             hasta que reconectes.
@@ -129,7 +128,7 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
             value={status.calendar_id ?? ''}
             onChange={(event) => select.mutate(event.target.value)}
             disabled={calendars.isLoading || select.isPending || !calendars.data}
-            className="w-full bg-wa-hover text-sm dark:bg-wa-head-dark"
+            className="w-full bg-subtle text-sm dark:bg-surface-raised"
           >
             {calendars.isLoading && <option value={status.calendar_id ?? ''}>Cargando calendarios…</option>}
             {calendars.data?.map((calendar) => (
@@ -150,7 +149,7 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
           value={status.business_timezone || DEFAULT_TIMEZONE}
           onChange={(event) => save.mutate({ business_timezone: event.target.value })}
           disabled={timezonesLoading || save.isPending}
-          className="w-full bg-wa-hover text-sm dark:bg-wa-head-dark"
+          className="w-full bg-subtle text-sm dark:bg-surface-raised"
         >
           {timezonesLoading && <option value={status.business_timezone}>Cargando zonas horarias…</option>}
           {!timezonesLoading && timezones.map((timezone) => (
@@ -159,7 +158,7 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
         </Select>
       </div>
 
-      <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+      <label className="flex items-center gap-2 text-xs text-fg-muted dark:text-fg">
         <Checkbox
           checked={status.enabled}
           disabled={save.isPending}
@@ -170,19 +169,19 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
       {save.isError && <p className={errorClass}>{extractErrorMessage(save.error)}</p>}
 
       {eventEditor && (
-        <div className="border-t border-wa-border pt-3 dark:border-wa-border-dark">
+        <div className="border-t border-line pt-3 ">
           <button
             type="button"
             onClick={() => setEditingEvent((open) => !open)}
             aria-expanded={editingEvent}
-            className="flex w-full items-center justify-between gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60"
+            className="flex w-full items-center justify-between gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >
             <span>
-              <span className="block text-xs font-medium text-wa-text dark:text-wa-text-dark">Qué se ve en el evento</span>
+              <span className="block text-xs font-medium text-fg ">Qué se ve en el evento</span>
               <span className={hintClass}>Elige y ordena los datos de la cita que van en el título y la descripción.</span>
             </span>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-wa-muted transition-transform ${editingEvent ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 shrink-0 text-fg-muted transition-transform ${editingEvent ? 'rotate-180' : ''}`}
               aria-hidden="true"
             />
           </button>
@@ -190,7 +189,7 @@ function ConnectedCalendar({ status, onReconnect, reconnecting, eventEditor }: C
         </div>
       )}
 
-      <div className="flex justify-end border-t border-wa-border pt-3 dark:border-wa-border-dark">
+      <div className="flex justify-end border-t border-line pt-3 ">
         <Button variant="ghost" size="sm" onClick={() => disconnect.mutate()} disabled={disconnect.isPending}>
           {disconnect.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Unlink className="h-3.5 w-3.5" aria-hidden="true" />}
           Desconectar

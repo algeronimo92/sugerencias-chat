@@ -28,7 +28,7 @@ from app.modules.automations.domain.limits import (
     TRIGGER_TYPES,
 )
 from app.modules.automations.domain.rules import is_stage_key, normalize_conditions, unknown_variables
-from app.modules.automations.domain.errors import InvalidAutomation, rejects_malformed_input
+from app.modules.automations.domain.errors import InvalidAutomation
 
 OVERDUE_TRIGGERS = frozenset({
     AutomationTrigger.SELLER_RESPONSE_OVERDUE,
@@ -200,7 +200,7 @@ ACTION_NORMALIZERS: dict[str, Callable[[str, dict, int, ActionReferences], dict]
 
 def normalize_trigger(trigger_type: object, trigger_config: object) -> tuple[str, dict]:
     if trigger_type not in TRIGGER_TYPES:
-        raise InvalidAutomation("Elige un disparador de la lista.")
+        raise InvalidAutomation("Elige un inicio de la lista.")
     config = trigger_config if isinstance(trigger_config, dict) else {}
     if trigger_type in OVERDUE_TRIGGERS:
         minutes = int(config.get("minutes") or 0)
@@ -234,43 +234,6 @@ def normalize_actions(actions: object, refs: ActionReferences, *, max_actions: i
             verb = "no existe" if len(unknown) == 1 else "no existen"
             raise InvalidAutomation(f"Acción {position}: {names} {verb}. Usa {{{{nombre}}}}, {{{{telefono}}}}, {{{{servicio}}}}, {{{{vendedor}}}} o {{{{fecha_actual}}}}")
     return normalized_actions
-
-
-@rejects_malformed_input
-def normalize_rule(values: dict, *, max_actions: int = MAX_ACTIONS) -> tuple[dict, ActionReferences]:
-    """La regla en su forma guardable y los ids que falta verificar contra la
-    base. El tope por hora se valida después de esa verificación, en
-    ``normalize_rate_limit``, para conservar el orden de los mensajes."""
-    name = str(values.get("name") or "").strip()
-    if not name or len(name) > 120:
-        raise InvalidAutomation("Escribe un nombre para la regla (hasta 120 caracteres).")
-    trigger_type, trigger_config = normalize_trigger(values.get("trigger_type"), values.get("trigger_config"))
-    conditions = normalize_conditions(values.get("conditions"))
-    refs = ActionReferences()
-    actions = normalize_actions(values.get("actions"), refs, max_actions=max_actions)
-    if conditions["seller_id"]:
-        refs.users.add(conditions["seller_id"])
-    if conditions["tag_id"]:
-        refs.tags.add(conditions["tag_id"])
-    if conditions["stage"]:
-        refs.condition_stages.add(conditions["stage"])
-    return {
-        "name": name,
-        "trigger_type": trigger_type,
-        "trigger_config": trigger_config,
-        "conditions": conditions,
-        "actions": actions,
-        "delay_minutes": int(values.get("delay_minutes") or 0),
-        "is_active": bool(values.get("is_active", True)),
-        "visible_to_sellers": bool(values.get("visible_to_sellers", False)),
-    }, refs
-
-
-@rejects_malformed_input
-def normalize_rate_limit(value: object) -> int | None:
-    if value is not None and not 1 <= int(value) <= 1000:
-        raise InvalidAutomation("El máximo por hora debe estar entre 1 y 1000. Déjalo vacío para no poner límite.")
-    return int(value) if value else None
 
 
 def normalize_wait_any_conditions(data: dict, position: int) -> dict:
@@ -348,6 +311,49 @@ def normalize_question(data: dict, position: int) -> dict:
         raise InvalidAutomation("El tiempo máximo para responder debe estar entre 1 segundo y 7 días.")
     buttons = [{"id": f"btn_{index}", "label": label} for index, label in enumerate(labels, start=1)]
     return {"text": text, "buttons": buttons, "timeout_seconds": timeout_seconds}
+
+
+# Meta admite hasta 10 respuestas rápidas en una plantilla; el editor de
+# Plantillas de la app deja crear 3, pero las que se importan de Meta pueden
+# traer más.
+MAX_TEMPLATE_REPLY_BUTTONS = 10
+
+
+def normalize_template_reply(raw: object) -> dict | None:
+    """«Seguir según el botón que toque» de un paso Enviar plantilla: los
+    botones de respuesta rápida de la plantilla, con el mismo id posicional
+    `btn_1..btn_n` que la Pregunta, y cuánto se espera la respuesta. Junto con
+    `other` y `timeout` son las salidas del paso, en lugar de «Siguiente».
+
+    Sin el ajuste devuelve None y el paso queda como siempre: es lo que
+    mantiene intactas las automatizaciones publicadas antes de que existiera.
+    """
+    if raw is None or raw is False:
+        return None
+    if not isinstance(raw, dict):
+        raise InvalidAutomation("No se pudo leer qué botones sigue este paso. Vuelve a elegir la plantilla.")
+    raw_buttons = raw.get("buttons")
+    labels = [
+        label for label in (
+            # Sin recortar al límite de un botón interactivo (20): los de una
+            # plantilla de Meta llegan a 25 y se comparan con el texto entero.
+            str((raw_button.get("label") if isinstance(raw_button, dict) else raw_button) or "").strip()[:80]
+            for raw_button in (raw_buttons if isinstance(raw_buttons, list) else [])
+        )
+        if label
+    ]
+    if not 1 <= len(labels) <= MAX_TEMPLATE_REPLY_BUTTONS:
+        raise InvalidAutomation(
+            "Para seguir según el botón, la plantilla necesita botones de respuesta rápida. "
+            "Elige una que los tenga o apaga «Seguir según el botón que toque»."
+        )
+    timeout_seconds = int(raw.get("timeout_seconds") or 0)
+    if not 1 <= timeout_seconds <= 604800:
+        raise InvalidAutomation("El tiempo máximo para responder debe estar entre 1 segundo y 7 días.")
+    return {
+        "buttons": [{"id": f"btn_{index}", "label": label} for index, label in enumerate(labels, start=1)],
+        "timeout_seconds": timeout_seconds,
+    }
 
 
 MAX_ROUND_ROBIN_OUTPUTS = 10
@@ -488,6 +494,6 @@ def normalize_flow_condition_node(
         groups.append({"id": group_id, "conditions": conditions})
     if total_conditions > MAX_CONDITIONS_PER_NODE:
         raise InvalidAutomation(
-            f"Un bloque Condición admite hasta {MAX_CONDITIONS_PER_NODE} condiciones. Pasa algunas a otro bloque Condición."
+            f"Un paso Condición admite hasta {MAX_CONDITIONS_PER_NODE} condiciones. Pasa algunas a otro paso Condición."
         )
     return {"condition_groups": groups}, users, tags

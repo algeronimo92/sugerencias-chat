@@ -17,6 +17,8 @@ from app.integrations.llm.catalog import (
     validate_overrides,
 )
 from app.modules.platform import settings_repository
+from app.modules.platform.entitlements import ensure_feature
+from app.modules.platform.plans import Feature
 from app.core.config import settings as env_settings
 from app.db.models.settings import AppSetting
 from app.core.secret_cipher import (
@@ -41,6 +43,10 @@ class SettingDef:
     # lista en la pestaña de configuración: es un ajuste interno que el
     # usuario final no debe tocar.
     hidden: bool = False
+
+
+WHATSAPP_CREDENTIAL_KEYS = ("meta_access_token", "meta_phone_number_id", "meta_waba_id")
+WHATSAPP_DISCONNECTED_KEY = "meta_disconnected_at"
 
 
 # Fuente de verdad de qué keys son editables desde la app. Agregar una nueva
@@ -79,6 +85,16 @@ SETTING_DEFS: list[SettingDef] = [
         "Meta Cloud API (WhatsApp)",
         secret=False,
     ),
+    # Lo escribe el backend cuando Meta avisa que desvinculó el número o
+    # rechaza un envío porque ya no lo reconoce (app/integrations/meta/client.py).
+    SettingDef(
+        WHATSAPP_DISCONNECTED_KEY,
+        "WhatsApp desconectado desde",
+        "meta",
+        "Meta Cloud API (WhatsApp)",
+        secret=False,
+        hidden=True,
+    ),
     # Salidas que Meta solo acepta si la cuenta las tiene (ver
     # app/integrations/meta/outbound.require_capabilities).
     SettingDef(
@@ -109,6 +125,9 @@ SETTING_DEFS: list[SettingDef] = [
     # las herramientas comerciales de Meta, y eso lo registra su panel
     # (platform/whatsapp_api.py) con quién y cuándo. Un switch genérico se lo
     # saltaría.
+    # PIN de la verificación en dos pasos con que el CRM registra un número
+    # que queda solo en la API (meta/client._register_cloud_api_number).
+    SettingDef("meta_registration_pin", "PIN de registro del número", "meta", "Meta Cloud API (WhatsApp)", secret=True, hidden=True),
     SettingDef("meta_capi_enabled", "Enviar eventos de conversión a Meta", "meta", "Meta Cloud API (WhatsApp)", secret=False, boolean=True, hidden=True),
     SettingDef("meta_capi_accepted_by", "Quién aceptó las Condiciones de las herramientas comerciales", "meta", "Meta Cloud API (WhatsApp)", secret=False, hidden=True),
     SettingDef("meta_capi_accepted_at", "Cuándo se aceptaron las Condiciones de las herramientas comerciales", "meta", "Meta Cloud API (WhatsApp)", secret=False, hidden=True),
@@ -189,31 +208,22 @@ SETTING_DEFS: list[SettingDef] = [
         "Leads (CRM)",
         secret=False,
     ),
+    # Fachada de ``leads.view_all`` del vendedor: settings_api lo lee y lo
+    # escribe sobre la matriz de permisos (ver app/modules/leads/visibility.py).
+    SettingDef(
+        "sellers_see_only_assigned_leads",
+        "Cada vendedor ve solo los leads asignados a él (los administradores ven todos)",
+        "leads",
+        "Leads (CRM)",
+        secret=False,
+        boolean=True,
+    ),
     SettingDef(
         "conversation_auto_close_hours",
         "Cerrar la conversación tras N horas sin mensajes (vacío o 0 = nunca)",
         "leads",
         "Leads (CRM)",
         secret=False,
-    ),
-    # El workflow de citas sí es propio de cada negocio (agenda en su
-    # calendario, con sus campos), pero la URL la carga el operador desde el
-    # panel de plataforma: el negocio usa la función, no la configura.
-    SettingDef(
-        "n8n_citas_webhook_url",
-        "URL del webhook",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
-    ),
-    SettingDef(
-        "n8n_citas_webhook_test_url",
-        "URL del webhook de prueba (modo test, solo admins)",
-        "citas",
-        "Citas (n8n)",
-        secret=False,
-        hidden=True,
     ),
     SettingDef(
         "google_calendar_enabled",
@@ -250,6 +260,13 @@ SETTING_DEFS: list[SettingDef] = [
     SettingDef("appointment_staff_notice_parameters", "Campos de cada variable (equipo)", "appointments", "Avisos de cita", secret=False, hidden=True),
     SettingDef("appointment_notice_phone_number_id", "Número de avisos (phone number id)", "appointments", "Avisos de cita", secret=False, hidden=True),
     SettingDef("appointment_notice_waba_id", "Cuenta de WhatsApp Business del número de avisos", "appointments", "Avisos de cita", secret=False, hidden=True),
+    SettingDef("appointment_notice_registration_pin", "PIN de registro del número de avisos", "appointments", "Avisos de cita", secret=True, hidden=True),
+    # Recordatorios de cita (un día, cinco horas, una hora antes…): la lista
+    # en JSON con la anticipación, la plantilla y las variables de cada uno.
+    # Se editan solo desde su tarjeta (appointments/application/reminders.py).
+    SettingDef("appointment_reminders", "Recordatorios de cita", "appointments", "Avisos de cita", secret=False, hidden=True),
+    SettingDef("appointment_reminders_manual_events", "Recordar también los eventos cargados a mano", "appointments", "Avisos de cita", secret=False, boolean=True, hidden=True),
+    SettingDef("appointment_reminders_hours", "Horario de las citas que se recuerdan", "appointments", "Avisos de cita", secret=False, hidden=True),
     # SMTP propio del negocio para invitaciones y avisos (pestaña Correo). Se
     # editan solo por app/modules/platform/email_settings.py, que valida el
     # conjunto: un host suelto sin remitente no sirve. Los nombres no
@@ -283,10 +300,18 @@ SETTING_DEFS: list[SettingDef] = [
         boolean=True,
         hidden=True,
     ),
+    # Vacío es sin tope. Lo lee el motor antes de encolar cada mensaje.
+    SettingDef(
+        "automation_daily_message_cap",
+        "Máximo de mensajes automáticos por cliente en 24 horas (vacío: sin tope)",
+        "automations",
+        "Automatizaciones",
+        secret=False,
+    ),
+    # JSON del horario semanal; lo edita la tarjeta «Horario de atención» por
+    # su propia ruta, que lo valida (app/modules/platform/business_hours.py).
+    SettingDef("business_hours", "Horario de atención", "general", "General", secret=False, hidden=True),
 ]
-# Ajustes por negocio que administra el operador de la plataforma y no el
-# propio negocio (ver app/modules/platform/api.py).
-PLATFORM_MANAGED_TENANT_KEYS = ("n8n_citas_webhook_url", "n8n_citas_webhook_test_url")
 _DEFS_BY_KEY = {d.key: d for d in SETTING_DEFS}
 SETTINGS_CACHE_TTL_SECONDS = 30.0
 _effective_cache: dict[str | None, tuple[float, dict[str, str]]] = {}
@@ -574,11 +599,32 @@ async def update_settings(values: dict[str, str]) -> None:
         values["business_timezone"] = validate_business_timezone(
             values["business_timezone"]
         )
+    if values.get("business_hours", "").strip():
+        # Import tardío: business_hours.py lee los ajustes con este módulo.
+        from app.modules.platform.business_hours import parse_days, serialize_days
+
+        try:
+            raw_hours = json.loads(values["business_hours"])
+        except ValueError as exc:
+            raise ValueError("El horario de atención no es válido") from exc
+        values["business_hours"] = serialize_days(parse_days(raw_hours))
+    if "automation_daily_message_cap" in values:
+        cap = values["automation_daily_message_cap"].strip()
+        if cap and not (cap.isdigit() and 1 <= int(cap) <= 200):
+            raise ValueError("El máximo de mensajes automáticos debe ser un número entre 1 y 200, o quedar vacío")
+        values["automation_daily_message_cap"] = cap
     if "auto_assign_leads_enabled" in values:
         enabled = values["auto_assign_leads_enabled"].strip().lower()
         if enabled not in {"", "true", "false"}:
             raise ValueError("El reparto automático debe ser true o false")
+        if enabled == "true":
+            await ensure_feature(Feature.AUTO_ASSIGN)
         values["auto_assign_leads_enabled"] = enabled
+    if "sellers_see_only_assigned_leads" in values:
+        enabled = values["sellers_see_only_assigned_leads"].strip().lower()
+        if enabled not in {"", "true", "false"}:
+            raise ValueError("La visibilidad de leads de los vendedores debe ser true o false")
+        values["sellers_see_only_assigned_leads"] = enabled
     if "auto_assign_excluded_user_ids" in values:
         values["auto_assign_excluded_user_ids"] = normalize_user_ids(
             values["auto_assign_excluded_user_ids"]
@@ -588,6 +634,13 @@ async def update_settings(values: dict[str, str]) -> None:
         if enabled not in {"", "true", "false"}:
             raise ValueError("El estado de Google Calendar debe ser true o false")
         values["google_calendar_enabled"] = enabled
+
+    if WHATSAPP_DISCONNECTED_KEY not in values and any(values.get(key) for key in WHATSAPP_CREDENTIAL_KEYS):
+        # Quien pega credenciales nuevas a mano está reconectando: sin esto la
+        # app seguiría diciendo "desconectado" hasta pasar por el alta de Meta.
+        current = await get_effective_many(WHATSAPP_CREDENTIAL_KEYS)
+        if any(values.get(key) and values[key] != current[key] for key in WHATSAPP_CREDENTIAL_KEYS):
+            values[WHATSAPP_DISCONNECTED_KEY] = ""
 
     stored = {
         key: encrypt_secret(key, value) if value and _DEFS_BY_KEY[key].secret else value or None

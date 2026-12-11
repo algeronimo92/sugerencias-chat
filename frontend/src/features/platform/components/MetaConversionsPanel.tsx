@@ -1,6 +1,7 @@
 import { History, Loader2, Megaphone } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useFeature, useFeatureUpsell } from '../../../shared/plan'
 import { Button } from '../../../shared/ui/Button'
 import { Checkbox } from '../../../shared/ui/Checkbox'
 import { Input } from '../../../shared/ui/Input'
@@ -9,11 +10,12 @@ import { useMetaConversions, useSaveMetaConversions } from '../hooks/useWhatsapp
 import type { MetaConversionsStatus, MetaConversionsUpdate } from '../types'
 import { eventLabel } from './metaConversionLabels'
 import { MetaConversionsHistoryDialog } from './MetaConversionsHistoryDialog'
+import { APP_LOCALE } from '../../../shared/utils/datetime'
 
 const TERMS_URL = 'https://www.facebook.com/legal/commercial_terms'
 
 
-const muted = 'text-wa-muted dark:text-wa-muted-dark'
+const muted = 'text-fg-muted '
 
 type Submit = (payload: MetaConversionsUpdate, success: string, onSuccess?: () => void) => void
 
@@ -25,11 +27,11 @@ function PendingSpinner({ show }: { show: boolean }) {
 function EnabledControls({ data, submit, isPending }: { data: MetaConversionsStatus; submit: Submit; isPending: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-wa-text dark:text-wa-text-dark">
-        Activo{data.dataset_id && <span className={muted}> · dataset {data.dataset_id}</span>}
+      <p className="text-xs text-fg ">
+        Activo
         {data.accepted_by && data.accepted_at && (
-          <span className={`block text-[11px] ${muted}`}>
-            Condiciones aceptadas por {data.accepted_by} el {new Date(data.accepted_at).toLocaleString()}
+          <span className={`block text-xs ${muted}`}>
+            Condiciones aceptadas por {data.accepted_by} el {new Date(data.accepted_at).toLocaleString(APP_LOCALE)}
           </span>
         )}
       </p>
@@ -45,13 +47,12 @@ function EnabledControls({ data, submit, isPending }: { data: MetaConversionsSta
 function DisabledControls({ submit, isPending }: { submit: Submit; isPending: boolean }) {
   const [accepted, setAccepted] = useState(false)
   return (
-    <div className="space-y-2 rounded-md bg-wa-field/60 p-2 dark:bg-wa-field-dark/60">
-      <p className="text-xs text-wa-text dark:text-wa-text-dark">Apagado: no se informa nada a Meta.</p>
-      <label className="flex items-start gap-2 text-xs text-wa-text dark:text-wa-text-dark">
+    <div className="space-y-2 rounded-md bg-subtle/60 p-2 ">
+      <label className="flex items-start gap-2 text-xs text-fg ">
         <Checkbox checked={accepted} onCheckedChange={setAccepted} aria-label="Aceptar las condiciones" />
         <span>
           Acepto las{' '}
-          <a href={TERMS_URL} target="_blank" rel="noreferrer" className="font-medium text-wa-primary-strong underline dark:text-wa-primary">
+          <a href={TERMS_URL} target="_blank" rel="noreferrer" className="font-medium text-accent-strong underline dark:text-accent">
             Condiciones de las herramientas comerciales de Meta
           </a>{' '}
           en nombre de la clínica.
@@ -72,8 +73,8 @@ function TestCodeField({ data, submit, isPending }: { data: MetaConversionsStatu
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1">
-        <label htmlFor="meta-capi-test-code" className={`text-[11px] ${muted}`}>
-          Código de prueba (Administrador de eventos → Probar eventos). Mientras tenga valor, los eventos no cuentan en los informes.
+        <label htmlFor="meta-capi-test-code" className={`text-xs ${muted}`}>
+          Código de prueba (los eventos no cuentan mientras esté puesto)
         </label>
         <Input id="meta-capi-test-code" value={value} onChange={(event) => setCode(event.target.value)} placeholder="TEST12345" className="text-xs" />
       </div>
@@ -92,9 +93,9 @@ function CountsTable({ data }: { data: MetaConversionsStatus }) {
   return (
     <>
       <table className="w-full text-xs">
-        <caption className={`mb-1 text-left text-[11px] ${muted}`}>Últimos {data.days} días</caption>
+        <caption className={`mb-1 text-left text-xs ${muted}`}>Últimos {data.days} días</caption>
         <thead>
-          <tr className={`text-left text-[11px] ${muted}`}>
+          <tr className={`text-left text-xs ${muted}`}>
             <th scope="col" className="py-1 font-medium">Evento</th>
             <th scope="col" className="py-1 text-right font-medium">Enviados</th>
             <th scope="col" className="py-1 text-right font-medium">En cola</th>
@@ -102,9 +103,9 @@ function CountsTable({ data }: { data: MetaConversionsStatus }) {
             <th scope="col" className="py-1 text-right font-medium">Con error</th>
           </tr>
         </thead>
-        <tbody className="text-wa-text dark:text-wa-text-dark">
+        <tbody className="text-fg ">
           {data.events.map((row) => (
-            <tr key={row.event_name} className="border-t border-wa-border dark:border-wa-border-dark">
+            <tr key={row.event_name} className="border-t border-line ">
               <th scope="row" className="py-1 text-left font-normal">{eventLabel(row.event_name)}</th>
               <td className="py-1 text-right tabular-nums">{row.sent}</td>
               <td className="py-1 text-right tabular-nums">{row.pending}</td>
@@ -114,12 +115,11 @@ function CountsTable({ data }: { data: MetaConversionsStatus }) {
           ))}
         </tbody>
       </table>
-      <p className={`text-[11px] ${muted}`}>
-        {data.leads_with_click} de {data.leads_total} leads del período llegaron con el identificador de un anuncio. Meta no
-        lo manda en todos los casos (por ejemplo, en anuncios de Estados).
+      <p className={`text-xs ${muted}`}>
+        {data.leads_with_click} de {data.leads_total} leads del período llegaron desde un anuncio identificado.
       </p>
       {data.last_error && (
-        <p className="break-words text-[11px] text-red-600 dark:text-red-400">
+        <p className="break-words text-xs text-danger-fg">
           Último error ({eventLabel(data.last_error.event_name)}): {data.last_error.last_error}
         </p>
       )}
@@ -163,21 +163,23 @@ function ConversionsBody({ data }: { data: MetaConversionsStatus }) {
  *  Meta. Diseño: docs/analisis/14-diseno-api-conversiones-meta-ctwa.md. */
 export function MetaConversionsPanel() {
   const { data, isLoading, isError } = useMetaConversions()
+  const hasFeature = useFeature()
+  const upsell = useFeatureUpsell()
   let body
-  if (isLoading) body = <p className={`text-xs ${muted}`}>Cargando…</p>
-  else if (isError || !data) body = <p className="text-xs text-red-600 dark:text-red-400">No se pudo cargar el estado de las conversiones.</p>
+  // Lo ya informado se sigue viendo en el historial; encender pide el paquete.
+  if (!hasFeature('meta.conversions')) body = <p className={`text-xs ${muted}`}>{upsell('meta.conversions')}</p>
+  else if (isLoading) body = <p className={`text-xs ${muted}`}>Cargando…</p>
+  else if (isError || !data) body = <p className="text-xs text-danger-fg">No se pudo cargar el estado de las conversiones.</p>
   else body = <ConversionsBody data={data} />
 
   return (
-    <section className="space-y-3 rounded-lg border border-wa-border p-3 dark:border-wa-border-dark">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+    <section className="space-y-3 rounded-lg border border-line p-3 ">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-fg ">
         <Megaphone className="h-4 w-4" aria-hidden="true" />
         Conversiones de anuncios (Meta)
       </h3>
-      <p className={`text-[11px] ${muted}`}>
-        Cuando un cliente escribe desde un anuncio de clic a WhatsApp, agenda su primera cita o paga el adelanto, se le
-        informa a Meta solo con el identificador del clic y, en la compra, el monto y la moneda. Nunca viajan el teléfono,
-        el nombre ni el tratamiento. Así la campaña aprende qué anuncios traen citas y ventas.
+      <p className={`text-xs ${muted}`}>
+        Le avisa a Meta qué anuncios traen citas y ventas, sin enviar teléfono, nombre ni tratamiento.
       </p>
       {body}
     </section>

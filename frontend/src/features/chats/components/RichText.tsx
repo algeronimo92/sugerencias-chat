@@ -18,7 +18,7 @@ export function RichText({ text }: Props) {
                 href={segment.text}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-sky-600 dark:text-wa-accent hover:text-sky-800 dark:hover:text-sky-300 break-all not-italic"
+                className="underline text-info-fg hover:text-info-fg break-all not-italic"
               >
                 {segment.text}
               </a>

@@ -95,7 +95,7 @@ describe('LeadAutomationPanel', () => {
 
     await user.click(screen.getByRole('button', { expanded: false }))
 
-    expect(screen.getByText('Ejecutada por el sistema · Cliente sin responder')).toBeInTheDocument()
+    expect(screen.getByText('Empezó sola · Cliente sin responder')).toBeInTheDocument()
     expect(screen.getByText('Continúa en 30 min 0 s')).toBeInTheDocument()
   })
 
@@ -108,7 +108,7 @@ describe('LeadAutomationPanel', () => {
 
     await user.click(screen.getByRole('button', { expanded: false }))
 
-    expect(screen.getByText('Iniciada por Lucía Ramos · Cliente sin responder')).toBeInTheDocument()
+    expect(screen.getByText('La lanzó Lucía Ramos')).toBeInTheDocument()
   })
 
   it('detalla los pasos ya dados, incluida la espera', async () => {
@@ -126,7 +126,7 @@ describe('LeadAutomationPanel', () => {
     await user.click(screen.getByRole('button', { expanded: false }))
 
     expect(screen.getByText(/1\. Enviar mensaje de texto/)).toBeInTheDocument()
-    expect(screen.getByText(/2\. Pausa/)).toBeInTheDocument()
+    expect(screen.getByText(/2\. Espera/)).toBeInTheDocument()
     expect(screen.getByText(/espera 30 min 0 s/)).toBeInTheDocument()
   })
 

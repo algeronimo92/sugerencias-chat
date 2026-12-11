@@ -54,24 +54,24 @@ export function BusinessAssistant({ organizacion }: { organizacion: Organization
           guardar.mutate(valor)
         }}
       >
-        {asistente.isLoading && <p className="text-xs text-wa-muted dark:text-wa-muted-dark">Cargando uso…</p>}
-        {asistente.isError && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{mensajeDeError(asistente.error)}</p>}
+        {asistente.isLoading && <p className="text-xs text-fg-muted ">Cargando uso…</p>}
+        {asistente.isError && <p role="alert" className="text-xs text-danger-fg">{mensajeDeError(asistente.error)}</p>}
         {asistente.data && (
-          <p className="text-sm text-wa-text dark:text-wa-text-dark">
+          <p className="text-sm text-fg ">
             Este mes: <span className="font-semibold">{asistente.data.used_this_month}</span>
             {asistente.data.monthly_quota !== null && ` de ${asistente.data.monthly_quota}`} generaciones
           </p>
         )}
-        <label className="mt-4 flex min-h-10 items-center gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+        <label className="mt-4 flex min-h-10 items-center gap-2 text-sm text-fg ">
           <input
             type="checkbox"
             checked={habilitado}
             onChange={(evento) => setHabilitado(evento.target.checked)}
-            className="h-4 w-4 accent-wa-primary"
+            className="h-4 w-4 accent-accent"
           />
           Habilitado para este negocio
         </label>
-        <label htmlFor={`${formId}-cuota`} className="mt-3 block text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+        <label htmlFor={`${formId}-cuota`} className="mt-3 block text-xs font-semibold text-fg ">
           Cuota mensual
         </label>
         <Input
@@ -87,12 +87,12 @@ export function BusinessAssistant({ organizacion }: { organizacion: Organization
           className={`mt-1.5 max-w-40 ${campoPanelClass}`}
         />
         {(errorCuota || guardar.isError) && (
-          <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-300">
+          <p role="alert" className="mt-3 text-xs text-danger-fg">
             {errorCuota ?? mensajeDeError(guardar.error)}
           </p>
         )}
-        <div className="mt-5 flex items-center justify-end gap-3 border-t border-wa-border pt-4 dark:border-wa-border-dark">
-          {guardar.isSuccess && <span role="status" className="text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">Guardado</span>}
+        <div className="mt-5 flex items-center justify-end gap-3 border-t border-line pt-4 ">
+          {guardar.isSuccess && <span role="status" className="text-xs font-semibold text-accent-strong dark:text-accent">Guardado</span>}
           <Button type="submit" disabled={guardar.isPending || asistente.isLoading}>
             {guardar.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             Guardar asistente

@@ -24,6 +24,7 @@ from app.db.models.leads import DataExport
 from app.db.uow import session_scope
 from app.modules.catalogs.ports.custom_fields import list_definitions
 from app.modules.catalogs.public import list_lead_services
+from app.modules.conversations.ports.call_metrics import export_calls
 from app.modules.leads.dashboard import appointments_queries, leads_queries, tags_queries
 from app.modules.leads.dashboard.currency import business_currency
 from app.modules.leads.dashboard.scope import BUSINESS_TIMEZONE, SCOPE_TEAM, DashboardScope, build_scope
@@ -57,6 +58,19 @@ def _yes_no(value: Any) -> str:
     return "Sí" if value else "No"
 
 
+# Hasta el 2026-12-03 el CRM solo guardaba el nombre del comprobante: el
+# archivo viajaba al workflow de citas de n8n, que se retiró. Decir "Sí" en
+# esas citas hacía creer al que cuadra caja que el comprobante estaba en el
+# sistema; desde entonces el archivo se guarda y se abre desde la cita.
+RECEIPT_ATTACHED = "Adjuntado, sin archivo en el CRM"
+
+
+def _receipt(filename: str | None, url: str | None = None) -> str:
+    if url:
+        return "Sí"
+    return RECEIPT_ATTACHED if filename else "No"
+
+
 def _money_header(label: str, currency: str | None) -> str:
     return f"{label} ({currency})" if currency else label
 
@@ -73,7 +87,7 @@ def _appointment_columns(currency: str | None) -> list[Column]:
         Column("Teléfono", "text", 16),
         Column("Tratamiento", "text", 24),
         Column(_money_header("Adelanto", currency), "money", 14),
-        Column("Comprobante", "text", 12),
+        Column("Comprobante", "text", 30),
         Column("Estado", "text", 12),
         Column("Registró", "text", 20),
         Column("Vendedora del lead", "text", 20),
@@ -84,7 +98,7 @@ def _appointment_columns(currency: str | None) -> list[Column]:
 def _appointment_row(row: dict) -> list[Any]:
     return [
         row["created_at"], row["date"], row["time"], row["name"], row["dni"], row["phone"], row["treatment"],
-        row["amount"], _yes_no(row["receipt"]), row["status"], row["registered_by"], row["owner"], row["origin"],
+        row["amount"], _receipt(row["receipt"], row.get("receipt_url")), row["status"], row["registered_by"], row["owner"], row["origin"],
     ]
 
 
@@ -200,6 +214,7 @@ async def _backup(currency: str | None) -> list[Sheet]:
     leads = await _lead_sheet("Leads", None)
     appointments = await appointments_queries.appointment_export_rows()
     tasks = await export_tasks()
+    calls = await export_calls()
     services = await list_lead_services(include_inactive=True)
     service_rows = []
     for service in services:
@@ -241,6 +256,21 @@ async def _backup(currency: str | None) -> list[Sheet]:
                 Column("Notas del paquete", "text", 30), Column("Paquete activo", "text", 10),
             ],
             service_rows,
+        ),
+        Sheet(
+            "Llamadas",
+            [
+                Column("Lead (id)", "text", 38), Column("Sentido", "text", 10), Column("Resultado", "text", 12),
+                Column("Causa", "text", 32), Column("Código de Meta", "text", 14), Column("Cuándo", "datetime", 18),
+                Column("Duración (s)", "integer", 12), Column("Atendió", "text", 20),
+            ],
+            [
+                [
+                    call["chat_id"], "Entrante" if call["direction"] == "inbound" else "Saliente", call["status"],
+                    call["cause"], call["error_code"], call["ringing_at"], call["duration_seconds"], call["handled_by"],
+                ]
+                for call in calls
+            ],
         ),
     ]
 

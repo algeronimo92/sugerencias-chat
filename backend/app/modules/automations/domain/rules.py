@@ -15,8 +15,6 @@ from app.modules.leads.ports.types import LEAD_STAGE_KEY_PATTERN
 from app.modules.automations.domain.errors import InvalidAutomation
 
 BUSINESS_TIMEZONE_KEY = "America/Lima"
-BUSINESS_START_HOUR = 8
-BUSINESS_END_HOUR = 18
 CRM_VARIABLES = {"nombre", "telefono", "servicio", "vendedor", "fecha_actual"}
 MAX_COOLDOWN_MINUTES = 43200
 
@@ -58,10 +56,6 @@ def unknown_variables(value: str) -> set[str]:
     return set(_VARIABLE_PATTERN.findall(value)) - CRM_VARIABLES
 
 
-def is_business_hours(now: datetime) -> bool:
-    return now.weekday() < 5 and BUSINESS_START_HOUR <= now.hour < BUSINESS_END_HOUR
-
-
 def normalize_conditions(raw_conditions: object) -> dict:
     conditions = raw_conditions if isinstance(raw_conditions, dict) else {}
     normalized = {
@@ -72,6 +66,9 @@ def normalize_conditions(raw_conditions: object) -> dict:
         "tag_id": int(conditions["tag_id"]) if conditions.get("tag_id") else None,
         "require_open_window": bool(conditions.get("require_open_window", False)),
         "business_hours_only": bool(conditions.get("business_hours_only", False)),
+        # No decide si el flujo empieza, sino cuándo se corta: si alguien del
+        # equipo le escribe al cliente, el seguimiento automático sobra.
+        "stop_when_team_replies": bool(conditions.get("stop_when_team_replies", False)),
         "cooldown_minutes": (
             max(1, min(MAX_COOLDOWN_MINUTES, int(conditions["cooldown_minutes"])))
             if conditions.get("cooldown_minutes")

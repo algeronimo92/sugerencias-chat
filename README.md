@@ -27,13 +27,13 @@ la creación de invitaciones y omite de forma segura recuperaciones y avisos
 operativos. Los enlaces de invitación y recuperación expiran y solo pueden
 usarse una vez.
 
-**Citas y Google Calendar:** las citas se guardan primero en PostgreSQL y no
-dependen de n8n. La sincronización con Google es opcional: el admin del negocio
+**Citas y Google Calendar:** las citas se guardan primero en PostgreSQL y ya
+no pasan por n8n. La sincronización con Google es opcional: el admin del negocio
 entra a "Configuración → Calendario", hace clic en **Conectar con Google** y
 elige el calendario. Usa un único cliente OAuth de la plataforma (Client ID,
 Client Secret y Redirect URI `…/api/integrations/google/callback`, cargados en
 el panel de plataforma o por `GOOGLE_OAUTH_*`); el refresh token de cada negocio
-se guarda cifrado. Si Google o n8n fallan, la cita local se conserva y el
+se guarda cifrado. Si Google falla, la cita local se conserva y el
 historial muestra el estado de la integración. Detalles y configuración de
 Google Cloud en `docs/plan-google-calendar-oauth.md`.
 
@@ -277,9 +277,16 @@ worker lo procesa: resuelve el negocio por `phone_number_id` (o por la WABA en
 los cambios de plantillas), guarda el mensaje con su `type` y subtipo
 literales y el objeto completo en `provider_payload`, baja los adjuntos y
 dispara las automatizaciones. Un reintento de Meta se descarta por el hash del
-cambio y por el `wa_message_id` único. Si n8n tiene que quedar delante, el
-workflow `meta-cloud-api` es un relay que reenvía cuerpo y firma sin
-modificarlos.
+cambio y por el `wa_message_id` único. n8n no participa: Meta llama directo al
+backend.
+
+Para registrarlo (una vez por app de Meta, sirve a todos los negocios): en la
+app del Tech Provider, WhatsApp → Configuración → Webhook, Callback URL
+`https://<cualquier subdominio>.cliniventas.com/api/webhooks/meta/whatsapp`
+y el mismo verify token del panel de plataforma; suscribir el campo `messages`
+y los de plantillas que se usen. Antes de guardar se puede probar el challenge:
+`curl "https://<subdominio>.cliniventas.com/api/webhooks/meta/whatsapp?hub.mode=subscribe&hub.verify_token=<token>&hub.challenge=ok"`
+tiene que devolver `ok`.
 
 **Identidad.** Un contacto se identifica con los valores exactos de Meta:
 `wa_id` (su teléfono) y `user_id` (identificador por negocio), en
@@ -385,6 +392,15 @@ formularios y filtros utilizan usuarios activos en lugar de nombres libres.
 Al iniciar se vinculan automáticamente los valores históricos de `vendedor`
 que coincidan de forma única con el nombre de un usuario. La migración manual
 equivalente está en `backend/migrations/004_structured_seller.sql`.
+
+En **Configuración → General → Leads (CRM)**, el administrador puede activar
+**Cada vendedor ve solo los leads asignados a él**. Apagado por defecto, todo
+el equipo ve todos los leads. Encendido, los vendedores no ven los leads de
+otros ni los que están sin asignar; los administradores siguen viendo todos.
+La regla también se aplica al acceso por URL, búsquedas, contadores, embudo,
+llamadas y datos vinculados. Los leads que un vendedor crea manualmente quedan
+asignados a él. Al cambiar el ajuste o la asignación se refrescan las pestañas
+abiertas; las llamadas nunca se derivan a un vendedor sin acceso al lead.
 
 ### Dashboard CRM
 

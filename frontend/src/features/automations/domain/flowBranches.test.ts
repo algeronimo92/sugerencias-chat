@@ -10,7 +10,7 @@ describe('flowBranchName', () => {
     expect(flowBranchName(WaitAnyConditionKind.Message)).toBe('Respondió con un mensaje')
     expect(flowBranchName(WaitAnyConditionKind.MediaReceived)).toBe('Mandó una foto o archivo')
     expect(flowBranchName(WaitAnyConditionKind.MediaPlayed)).toBe('Vio o escuchó lo enviado')
-    expect(flowBranchName(WaitAnyConditionKind.BusinessHours)).toBe('Fuera del horario laboral')
+    expect(flowBranchName(WaitAnyConditionKind.BusinessHours)).toBe('Fuera del horario de atención')
     expect(flowBranchName(QuestionHandle.Other)).toBe('Otra respuesta')
     expect(flowBranchName(QuestionHandle.Timeout)).toBe('Sin respuesta')
     expect(flowBranchName(QuestionHandle.Media)).toBe('Mandó una foto')
@@ -28,6 +28,12 @@ describe('flowBranchName', () => {
 describe('followedBranchText', () => {
   it('quotes the exit name when it has one', () => {
     expect(followedBranchText('timeout')).toBe('siguió por «Sin respuesta»')
+  })
+
+  it('quotes the button the customer tapped when the step kept its text', () => {
+    expect(followedBranchText('btn_2', 'Solo información')).toBe('siguió por «Solo información»')
+    // Una salida con nombre fijo no se pisa con la etiqueta.
+    expect(followedBranchText('other', 'Lo que sea')).toBe('siguió por «Otra respuesta»')
   })
 
   it('does not show a code when the exit has no fixed name', () => {

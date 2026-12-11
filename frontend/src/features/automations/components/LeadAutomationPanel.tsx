@@ -12,6 +12,7 @@ import {
 useAutomationExecutions,useCancelExecution,usePauseExecution,useResumeExecution,
 } from '../queries'
 import { followedBranchText } from '../domain/flowBranches'
+import { executionOriginLabel, heldByManualFlow } from '../utils/automationExecutions'
 import type { AutomationActionResult, AutomationExecution } from '../types'
 
 interface Props {
@@ -50,22 +51,21 @@ function triggerLabel(trigger: string) {
   return AUTOMATION_TRIGGERS.find(item => item.value === trigger)?.label ?? trigger
 }
 
+/** Quién la puso en marcha y, solo si empezó sola, con qué. Decía «La lanzó
+ *  Ana · La lanza tu equipo desde el chat»: en una lanzada a mano o por otra
+ *  automatización el inicio repite lo que el origen ya dijo. */
 function executionSourceLabel(execution: AutomationExecution) {
-  if (execution.started_by_name) {
-    return execution.start_source === 'flow'
-      ? `Iniciada por ${execution.started_by_name} · llamada por otro flujo`
-      : `Iniciada por ${execution.started_by_name}`
-  }
-  if (execution.start_source === 'manual') return 'Iniciada por un usuario eliminado'
-  if (execution.start_source === 'flow') return 'Llamada por otro flujo'
-  return 'Ejecutada por el sistema'
+  const origin = executionOriginLabel(execution)
+  return execution.start_source === 'system' ? `${origin} · ${triggerLabel(execution.trigger_type)}` : origin
 }
 
 /** Qué le falta a la ejecución para dar su próximo paso, en texto. Con la
  *  ejecución congelada lo que queda no se mide contra ahora sino contra
  *  `paused_at`: ese es justamente el tiempo que la pausa le está guardando. */
-function pendingLabel(execution: AutomationExecution, now: number) {
+function pendingLabel(execution: AutomationExecution, now: number, active: AutomationExecution[]) {
   if (execution.status === AutomationExecutionStatus.Running) return 'Ejecutándose ahora'
+  const holder = heldByManualFlow(execution, active)
+  if (holder) return `Retoma cuando termine «${holder.rule_name}»`
   const target = new Date(execution.scheduled_for).getTime()
   if (execution.status === AutomationExecutionStatus.Paused) {
     const frozen = execution.paused_at ? new Date(execution.paused_at).getTime() : now
@@ -80,7 +80,7 @@ function pendingLabel(execution: AutomationExecution, now: number) {
 
 function stepDetail(step: AutomationActionResult) {
   if (step.seconds) return `espera ${formatDuration(step.seconds * 1000)}`
-  if (step.branch) return followedBranchText(step.branch)
+  if (step.branch) return followedBranchText(step.branch, step.branch_label)
   if (step.error) return step.error
   if (step.conditions?.length) return 'espera un mensaje, el temporizador o el horario'
   return ''
@@ -119,11 +119,11 @@ function PauseToggleButton({ execution }: { execution: AutomationExecution }) {
         ),
         onError: error => toast.error(extractErrorMessage(error)),
       })}
-      className={`flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        isPaused
-          ? 'border-wa-primary-strong text-wa-primary-strong hover:bg-green-50 dark:border-wa-primary dark:text-wa-primary dark:hover:bg-green-950/30'
-          : 'border-amber-600 text-amber-700 hover:bg-amber-50 dark:border-amber-400 dark:text-amber-400 dark:hover:bg-amber-950/30'
-      }`}
+      className={`flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+ isPaused
+ ? 'border-accent-strong text-accent-strong hover:bg-success-soft dark:border-accent dark:text-accent'
+ : 'border-warning text-warning-fg hover:bg-warning-soft'
+ }`}
     >
       {isPending
         ? <Loader2 className="h-3 w-3 animate-spin" />
@@ -137,12 +137,12 @@ function PauseToggleButton({ execution }: { execution: AutomationExecution }) {
 
 function StepIcon({ status }: { status?: string }) {
   if (status === AutomationExecutionStatus.Failed) {
-    return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-500" />
+    return <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-danger-fg" />
   }
   if (status === AutomationExecutionStatus.Scheduled) {
-    return <Clock3 className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+    return <Clock3 className="h-3.5 w-3.5 shrink-0 text-warning-fg" />
   }
-  return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-wa-primary-strong" />
+  return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-accent-strong" />
 }
 
 /**
@@ -180,24 +180,24 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
     : paused > 0 && paused < active.length ? ` · ${paused} en pausa` : ''
 
   return (
-    <div className="border-t border-wa-border bg-wa-field text-xs dark:border-wa-border-dark dark:bg-wa-field-dark">
+    <div className="border-t border-line bg-subtle text-xs ">
       <button
         type="button"
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-wa-muted transition-colors hover:bg-black/5 dark:text-wa-muted-dark dark:hover:bg-white/5"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-fg-muted transition-colors hover:bg-black/5 dark:hover:bg-white/5"
       >
         {paused === active.length
-          ? <PauseCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-          : <Workflow className="h-3.5 w-3.5 shrink-0 text-wa-primary-strong" />}
+          ? <PauseCircle className="h-3.5 w-3.5 shrink-0 text-warning-fg" />
+          : <Workflow className="h-3.5 w-3.5 shrink-0 text-accent-strong" />}
         <span className="min-w-0 flex-1 truncate">
-          <span className="font-semibold text-wa-text dark:text-wa-text-dark">{summary}</span>
-          {pausedNote && <span className="text-amber-700 dark:text-amber-400">{pausedNote}</span>}
+          <span className="font-semibold text-fg ">{summary}</span>
+          {pausedNote && <span className="text-warning-fg">{pausedNote}</span>}
           {/* El único sitio donde conviven los dos estados: automatizaciones
               nuevas apagadas y algo que sigue en marcha. Sin esta frase parece
               que el interruptor falló. */}
           {botDisabled && moving > 0 && (
-            <span className="text-amber-700 dark:text-amber-400">
+            <span className="text-warning-fg">
               {' · '}
               <ZapOff className="inline h-3 w-3 align-[-2px]" aria-hidden="true" /> Sin automatizaciones nuevas: {moving === 1 ? 'esta sigue' : 'estas siguen'} en marcha
             </span>
@@ -211,15 +211,15 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
           {active.map(execution => (
             <article
               key={execution.id}
-              className="rounded-xl border border-wa-border bg-white px-3 py-2 dark:border-wa-border-dark dark:bg-wa-panel-dark"
+              className="rounded-xl border border-line bg-surface px-3 py-2"
             >
               <header className="flex items-start gap-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-wa-text dark:text-wa-text-dark">
+                  <span className="block truncate font-semibold text-fg ">
                     {execution.rule_name}
                   </span>
-                  <span className="block truncate text-[10px] text-wa-muted dark:text-wa-muted-dark">
-                    {executionSourceLabel(execution)} · {triggerLabel(execution.trigger_type)}
+                  <span className="block truncate text-xs text-fg-muted ">
+                    {executionSourceLabel(execution)}
                   </span>
                 </span>
                 <PauseToggleButton execution={execution} />
@@ -232,7 +232,7 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
                     onSuccess: () => toast.success('Automatización cancelada'),
                     onError: error => toast.error(extractErrorMessage(error)),
                   })}
-                  className="flex h-6 shrink-0 items-center gap-1 rounded-lg border border-red-500 px-2 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-wait disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950/30"
+                  className="flex h-6 shrink-0 items-center gap-1 rounded-lg border border-danger px-2 text-xs font-semibold text-danger-fg transition-colors hover:bg-danger-soft disabled:cursor-wait disabled:opacity-40"
                 >
                   {cancelExecution.isPending && cancelExecution.variables === execution.id
                     ? <Loader2 className="h-3 w-3 animate-spin" />
@@ -242,14 +242,14 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
               </header>
 
               {execution.action_results.length > 0 && (
-                <ol className="mt-2 space-y-1 border-l border-dashed border-wa-border pl-3 dark:border-wa-border-dark">
+                <ol className="mt-2 space-y-1 border-l border-dashed border-line pl-3 ">
                   {execution.action_results.map((step, index) => {
                     const detail = stepDetail(step)
                     return (
-                      <li key={index} className="flex items-start gap-1.5 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+                      <li key={index} className="flex items-start gap-1.5 text-xs text-fg-muted ">
                         <StepIcon status={step.status} />
                         <span className="min-w-0 flex-1">
-                          <span className="text-wa-text dark:text-wa-text-dark">
+                          <span className="text-fg ">
                             {step.position ?? index + 1}. {automationStepLabel(step.type)}
                           </span>
                           {detail && <span> · {detail}</span>}
@@ -260,17 +260,17 @@ export function LeadAutomationPanel({ chatId, botDisabled = false }: Props) {
                 </ol>
               )}
 
-              <p className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${
-                execution.status === AutomationExecutionStatus.Paused
-                  ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-wa-primary-strong dark:text-wa-primary'
-              }`}>
+              <p className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${
+ execution.status === AutomationExecutionStatus.Paused
+ ? 'text-warning-fg'
+ : 'text-accent-strong dark:text-accent'
+ }`}>
                 {execution.status === AutomationExecutionStatus.Running
                   ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                   : execution.status === AutomationExecutionStatus.Paused
                     ? <PauseCircle className="h-3.5 w-3.5 shrink-0" />
                     : <Clock3 className="h-3.5 w-3.5 shrink-0" />}
-                {pendingLabel(execution, now)}
+                {pendingLabel(execution, now, active)}
               </p>
             </article>
           ))}

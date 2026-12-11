@@ -5,8 +5,15 @@ from sqlalchemy import false, func, insert, select, true, update
 from sqlalchemy.exc import IntegrityError
 
 from app.db.models.auth import User
-from app.modules.auth.errors import EmailAlreadyExistsError, LastAdminError, UserAlreadyActiveError
+from app.modules.auth.types import UserRole
+from app.modules.auth.errors import (
+    EmailAlreadyExistsError,
+    LastAdminError,
+    UserAlreadyActiveError,
+)
 from app.db.uow import session_scope
+
+_SELLER_ROLES = (UserRole.ADMIN, UserRole.SELLER)
 
 
 def _row_to_user(user: User) -> dict:
@@ -18,6 +25,7 @@ def _row_to_user(user: User) -> dict:
         "is_active": user.is_active,
         "invitation_pending": user.invitation_pending,
         "phone": user.phone,
+        "can_handle_calls": user.can_handle_calls,
     }
 
 
@@ -30,6 +38,22 @@ async def get_user_by_email(email: str) -> User | None:
     stmt = select(User).where(User.email == email)
     async with session_scope() as session:
         return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def count_seats(*, exclude_user_id: int | None = None, exclude_email: str | None = None) -> int:
+    """Personas que ocupan lugar en el paquete: todo rol menos el de solo
+    lectura, activas o con la invitación pendiente (el lugar queda reservado
+    hasta que la acepten o se cancele). Las desactivadas no ocupan."""
+    stmt = select(func.count()).select_from(User).where(
+        User.role != UserRole.ANALYST,
+        (User.is_active.is_(true())) | (User.activated_at.is_(None)),
+    )
+    if exclude_user_id is not None:
+        stmt = stmt.where(User.id != exclude_user_id)
+    if exclude_email is not None:
+        stmt = stmt.where(User.email != exclude_email)
+    async with session_scope() as session:
+        return int(await session.scalar(stmt) or 0)
 
 
 async def list_users() -> list[dict]:
@@ -45,7 +69,27 @@ async def list_active_sellers() -> list[dict]:
     dejaría sin atención."""
     stmt = (
         select(User.id, User.name, User.role)
-        .where(User.is_active == true(), User.role.in_(("admin", "vendedor")))
+        .where(User.is_active == true(), User.role.in_(_SELLER_ROLES))
+        .order_by(User.name.asc())
+    )
+    async with session_scope() as session:
+        rows = (await session.execute(stmt)).mappings().all()
+    return [dict(row) for row in rows]
+
+
+async def list_seller_names() -> tuple[str, ...]:
+    """Nombres del equipo de ventas, también de cuentas desactivadas."""
+    stmt = select(User.name).where(User.role.in_(_SELLER_ROLES)).distinct()
+    async with session_scope() as session:
+        return tuple((await session.scalars(stmt)).all())
+
+
+async def list_call_agents(roles: Iterable[str]) -> list[dict]:
+    """Activos, con ``can_handle_calls`` y con uno de ``roles`` (los que
+    tienen ``calls.handle``, ver users_service.list_call_agents)."""
+    stmt = (
+        select(User.id, User.name, User.role)
+        .where(User.is_active == true(), User.can_handle_calls == true(), User.role.in_(sorted(roles)))
         .order_by(User.name.asc())
     )
     async with session_scope() as session:
@@ -112,9 +156,12 @@ async def count_active_admins(exclude_user_id: int | None = None) -> int:
 
 
 async def update_user(user_id: int, values: dict) -> dict | None:
-    """values puede traer 'email', 'role', 'is_active' y/o 'phone'. Si el cambio dejaría
-    sin ningún admin activo, se rechaza con LastAdminError antes de aplicarlo;
-    un correo que ya usa otra cuenta, con EmailAlreadyExistsError.
+    """values puede traer 'email', 'role', 'is_active', 'phone' y/o
+    'can_handle_calls'. Si el cambio dejaría sin ningún admin activo, se
+    rechaza con LastAdminError antes de aplicarlo; un correo que ya usa otra
+    cuenta, con EmailAlreadyExistsError.
+
+    La regla de llamadas según el rol la aplica antes users_service.
 
     El correo solo cambia mientras la invitación sigue pendiente: es la
     identidad con la que esa persona entra, y cambiárselo a alguien que ya

@@ -2,9 +2,11 @@ import { AlertTriangle, Check, Loader2, RefreshCw, Save, Search, X } from 'lucid
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
+import { useListPagination } from '../hooks/useListPagination'
 import { extractErrorMessage } from '../utils/errors'
 import { Button } from './Button'
 import { Input } from './Input'
+import { Pagination } from './Pagination'
 import { Skeleton } from './Skeleton'
 
 /**
@@ -93,36 +95,39 @@ export function CatalogPanel<T>({
     () => (normalizedQuery ? items.filter(item => getName(item).toLowerCase().includes(normalizedQuery)) : items),
     [items, normalizedQuery, getName],
   )
+  // Cambiar la búsqueda o un filtro del panel (el origen en Servicios cambia
+  // `items`) vuelve a la primera página.
+  const pagination = useListPagination(visible, `catalogo:${pluralNoun}:filas`, `${normalizedQuery}|${items.length}`)
 
   return (
     <div>
-      <div className="rounded-xl border border-wa-border bg-white p-4 sm:p-5 dark:border-wa-border-dark dark:bg-wa-panel-dark">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex items-center gap-2">
-          <Icon className="h-5 w-5 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-wa-text dark:text-wa-text-dark">{title}</h2>
+          <Icon className="h-5 w-5 text-accent-strong dark:text-accent" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-fg ">{title}</h2>
         </div>
-        {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-muted ">{description}</p>}
         <div className="mt-4">{createForm}</div>
-        {formError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{formError}</p>}
+        {formError && <p role="alert" className="mt-3 text-sm text-danger-fg">{formError}</p>}
       </div>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-base font-semibold text-wa-text dark:text-wa-text-dark">Listado</h3>
-          <p aria-live="polite" className="mt-0.5 text-sm text-wa-muted dark:text-wa-muted-dark">
+          <h3 className="text-base font-semibold text-fg ">Listado</h3>
+          <p aria-live="polite" className="mt-0.5 text-sm text-fg-muted ">
             {isLoading ? 'Cargando…' : error ? 'Listado no disponible' : normalizedQuery ? `${visible.length} de ${items.length} ${pluralNoun}` : `${items.length} ${items.length === 1 ? singularNoun : pluralNoun}`}
           </p>
         </div>
         {showSearch && (
           <label className="relative block w-full sm:w-72">
             <span className="sr-only">{searchPlaceholder}</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted " aria-hidden="true" />
             <Input
               type="search"
               value={query}
               onChange={event => setQuery(event.target.value)}
               placeholder={searchPlaceholder}
-              className="h-10 w-full border-wa-border bg-white pl-9 dark:border-wa-border-dark dark:bg-wa-panel-dark"
+              className="h-10 w-full border-line bg-surface pl-9"
             />
           </label>
         )}
@@ -132,7 +137,7 @@ export function CatalogPanel<T>({
       {isLoading ? (
         <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3" aria-label="Cargando catálogo">
           {[0, 1, 2, 3].map(index => (
-            <li key={index} className="flex flex-col gap-2 rounded-xl border border-wa-border p-3 dark:border-wa-border-dark sm:flex-row sm:items-center">
+            <li key={index} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-8 w-full max-w-xs" />
                 <Skeleton className="h-2.5 w-32" />
@@ -145,13 +150,13 @@ export function CatalogPanel<T>({
           ))}
         </ul>
       ) : error ? (
-        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-wa-border bg-white px-5 py-6 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="mt-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-surface px-5 py-6">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-danger-soft text-danger-fg">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">{loadErrorTitle}</p>
-            <p className="mt-1 max-w-lg text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+            <p className="text-sm font-semibold text-fg ">{loadErrorTitle}</p>
+            <p className="mt-1 max-w-lg text-sm leading-6 text-fg-muted ">
               {extractErrorMessage(error)} Prueba de nuevo; si sigue igual, avisa al equipo.
             </p>
           </div>
@@ -162,20 +167,20 @@ export function CatalogPanel<T>({
         </div>
       ) : visible.length === 0 ? (
         normalizedQuery ? (
-          <div className="mt-3 rounded-xl border border-dashed border-wa-border bg-white px-5 py-6 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-            <p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Sin resultados para “{query.trim()}”</p>
-            <p className="mt-1 text-sm text-wa-muted dark:text-wa-muted-dark">Prueba con otro término o borra la búsqueda.</p>
+          <div className="mt-3 rounded-xl border border-dashed border-line bg-surface px-5 py-6">
+            <p className="text-sm font-semibold text-fg ">Sin resultados para “{query.trim()}”</p>
+            <p className="mt-1 text-sm text-fg-muted ">Prueba con otro término o borra la búsqueda.</p>
             <Button variant="secondary" className="mt-3 h-10" onClick={() => setQuery('')}><X className="h-4 w-4" aria-hidden="true" />Borrar búsqueda</Button>
           </div>
         ) : (
-          <div className="mt-3 flex items-start gap-3 rounded-xl border border-dashed border-wa-border bg-white px-5 py-5 dark:border-wa-border-dark dark:bg-wa-panel-dark">
-            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-wa-muted dark:text-wa-muted-dark" aria-hidden="true" />
-            <div><p className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">{emptyTitle}</p><p className="mt-1 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">{emptyDescription}</p></div>
+          <div className="mt-3 flex items-start gap-3 rounded-xl border border-dashed border-line bg-surface px-5 py-5">
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted " aria-hidden="true" />
+            <div><p className="text-sm font-semibold text-fg ">{emptyTitle}</p><p className="mt-1 text-sm leading-6 text-fg-muted ">{emptyDescription}</p></div>
           </div>
         )
       ) : (
         <ul className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
-          {visible.map(item => {
+          {pagination.pageItems.map(item => {
             const id = getId(item)
             const active = isActive(item)
             const changed = hasChanges(item)
@@ -187,10 +192,10 @@ export function CatalogPanel<T>({
               <li
                 key={id}
                 className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center ${
-                  active
-                    ? 'border-wa-border dark:border-wa-border-dark'
-                    : 'border-dashed border-wa-border bg-wa-hover/70 dark:border-wa-border-dark dark:bg-wa-head-dark/60'
-                }`}
+ active
+ ? 'border-line'
+ : 'border-dashed border-line bg-subtle/70 dark:bg-surface-raised/60'
+ }`}
               >
                 {renderFields(item)}
                 <div className="flex items-center gap-2">
@@ -229,7 +234,18 @@ export function CatalogPanel<T>({
           })}
         </ul>
       )}
-
+      {!isLoading && !error && visible.length > 0 && (
+        <div className="mt-3 overflow-hidden rounded-xl border border-line ">
+          <Pagination
+            page={pagination.page}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            noun={{ one: singularNoun, many: pluralNoun }}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+          />
+        </div>
+      )}
     </div>
   )
 }

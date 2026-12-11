@@ -13,14 +13,16 @@ from sqlalchemy import select
 from app.db.models.control import Organization, OrganizationDomain, TenantSchemaVersion
 from app.db.session import control_session
 from app.modules.ai.public import AIEntitlement, count_usage_this_month, get_entitlement
-from app.modules.auth.public import team_summary
-from app.modules.platform.onboarding import onboarding_status
-from app.modules.platform.settings_service import (
-    PLATFORM_MANAGED_TENANT_KEYS,
-    SETTING_DEFS,
-    get_effective_many,
-    update_settings,
+from app.modules.auth.public import (
+    business_db_access,
+    list_admins_with_mfa,
+    reset_business_login,
+    reset_user_mfa,
+    team_summary,
 )
+from app.modules.platform.entitlements import invalidate_plan_cache
+from app.modules.platform.onboarding import onboarding_status
+from app.modules.platform.plans import PlanId, plan_spec
 from app.modules.platform.starter_pack import apply_starter_pack
 from app.tenancy.context import TenantContext, tenant_context
 from app.tenancy.provisioning import tenant_migration_head
@@ -56,6 +58,7 @@ async def list_organizations() -> dict:
                     "status": organization.status,
                     "schema_name": organization.schema_name,
                     "storage_prefix": organization.storage_prefix,
+                    "plan": plan_spec(organization.plan).id.value,
                     "ai_enabled": organization.ai_enabled,
                     "ai_monthly_quota": organization.ai_monthly_quota,
                     "created_at": organization.created_at.isoformat()
@@ -159,36 +162,33 @@ async def update_organization_ai(organization_id: UUID, entitlement: AIEntitleme
     return await organization_ai(organization_id)
 
 
-_MANAGED_DEFS = [d for d in SETTING_DEFS if d.key in PLATFORM_MANAGED_TENANT_KEYS]
+async def organization_plan(organization_id: UUID) -> dict:
+    async with control_session() as session:
+        organization = await session.get(Organization, str(organization_id))
+        if organization is None:
+            raise OrganizationNotFoundError(str(organization_id))
+        return {"plan": plan_spec(organization.plan).id.value}
 
 
-async def organization_integrations(organization_id: UUID) -> list[dict]:
-    """Ajustes del negocio que carga el operador (hoy, el workflow de citas)."""
+async def update_organization_plan(organization_id: UUID, plan: PlanId) -> dict:
+    """Asigna el paquete y le pone la IA que ese paquete trae.
 
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        values = await get_effective_many(PLATFORM_MANAGED_TENANT_KEYS)
-    return [
-        {
-            "key": definition.key,
-            "label": f"{definition.group_label}: {definition.label}",
-            "configured": bool(values[definition.key]),
-            "value": values[definition.key],
-        }
-        for definition in _MANAGED_DEFS
-    ]
+    La IA se pisa a propósito: cambiar de paquete es volver a lo que el
+    paquete dice. Una excepción (más cupo, IA en Básico) se vuelve a dar
+    después desde la sección de IA. No se borra ni se apaga nada del
+    negocio: si queda por encima de un tope, solo no puede sumar más.
+    """
 
-
-async def update_organization_integrations(
-    organization_id: UUID, values: dict[str, str]
-) -> list[dict]:
-    unknown = set(values) - set(PLATFORM_MANAGED_TENANT_KEYS)
-    if unknown:
-        raise ValueError(f"Integración desconocida: {', '.join(sorted(unknown))}")
-    context = await organization_context(organization_id)
-    with tenant_context(context):
-        await update_settings({key: value.strip() for key, value in values.items()})
-    return await organization_integrations(organization_id)
+    spec = plan_spec(plan)
+    async with control_session() as session:
+        organization = await session.get(Organization, str(organization_id))
+        if organization is None:
+            raise OrganizationNotFoundError(str(organization_id))
+        organization.plan = spec.id.value
+        organization.ai_enabled = spec.ai_enabled
+        organization.ai_monthly_quota = spec.ai_monthly_quota
+    invalidate_plan_cache(organization_id)
+    return {"plan": spec.id.value}
 
 
 async def apply_organization_starter_pack(organization_id: UUID) -> dict[str, int]:
@@ -203,3 +203,33 @@ async def apply_organization_starter_pack(organization_id: UUID) -> dict[str, in
     context = await organization_context(organization_id)
     with tenant_context(context):
         return await apply_starter_pack()
+
+
+async def organization_db_access(organization_id: UUID) -> dict:
+    """El login propio del negocio en la base, sin la contraseña."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await business_db_access()
+
+
+async def reset_organization_db_access(organization_id: UUID) -> dict:
+    """Crea el login del negocio si falta y le da una contraseña nueva, que
+    solo se muestra esta vez."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await reset_business_login()
+
+
+async def organization_admins(organization_id: UUID) -> list[dict]:
+    """Administradores del negocio y si tienen la verificación en dos pasos."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await list_admins_with_mfa()
+
+
+async def reset_organization_admin_mfa(organization_id: UUID, user_id: int, *, actor: str, audit: str) -> dict:
+    """Quita el segundo factor de una cuenta del negocio. Es la salida para el
+    negocio con un solo administrador, que no tiene a quién pedírselo."""
+    context = await organization_context(organization_id)
+    with tenant_context(context):
+        return await reset_user_mfa(user_id, actor=actor, audit=audit)

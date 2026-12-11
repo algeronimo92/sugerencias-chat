@@ -33,11 +33,18 @@ class Appointment(Base):
     fecha: Mapped[date] = mapped_column(Date)
     hora: Mapped[str] = mapped_column(Text)
     vendedor: Mapped[str] = mapped_column(Text)
+    # El usuario que era ``vendedor`` al cargar la cita: el nombre sirve para
+    # mostrar, el id para avisarle aunque después la renombren. Vacío en las
+    # citas anteriores al 2026-12-03 y si se desactiva el usuario.
+    vendedor_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     adelanto: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0, server_default="0")
     comprobante_filename: Mapped[str | None] = mapped_column(Text)
+    # El archivo del comprobante en el almacenamiento de media (``/media/...``).
+    # Las citas anteriores al 2026-12-03 solo tienen el nombre: el archivo
+    # viajaba a n8n y no se guardaba.
+    comprobante_url: Mapped[str | None] = mapped_column(Text)
     test_mode: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     status: Mapped[str] = mapped_column(Text)
-    n8n_status: Mapped[str | None] = mapped_column(Text)
     message: Mapped[str | None] = mapped_column(Text)
     event_link: Mapped[str | None] = mapped_column(Text)
     duration_minutes: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
@@ -47,6 +54,9 @@ class Appointment(Base):
     calendar_event_id: Mapped[str | None] = mapped_column(Text)
     calendar_sync_status: Mapped[str] = mapped_column(Text, default="not_configured", server_default="not_configured")
     calendar_sync_error: Mapped[str | None] = mapped_column(Text)
+    # El evento ya no está en Google Calendar (alguien lo borró) y la cita
+    # sigue vigente en el CRM: no tendrá recordatorios. Se avisa una vez.
+    calendar_event_missing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Envío de la cita al ERP del negocio, para que aparezca en su agenda
     # (appointments/application/erp_sync.py). ``erp_package_id`` es el id del
     # paquete EN el ERP (el ``external_id`` del catálogo sincronizado) y
@@ -55,9 +65,6 @@ class Appointment(Base):
     package_name: Mapped[str | None] = mapped_column(Text)
     # Cómo se pagó el adelanto: el ERP lo exige para registrar el pago.
     payment_method: Mapped[str | None] = mapped_column(Text)
-    # Dónde quedó guardado el comprobante. Antes solo se reenviaba a n8n y se
-    # perdía: sin él, reintentar el envío al ERP mandaría el pago sin su foto.
-    comprobante_url: Mapped[str | None] = mapped_column(Text)
     erp_appointment_id: Mapped[str | None] = mapped_column(Text)
     erp_link: Mapped[str | None] = mapped_column(Text)
     erp_sync_status: Mapped[str] = mapped_column(Text, default="not_configured", server_default="not_configured")
@@ -70,6 +77,25 @@ class Appointment(Base):
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dismissed_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     dismissed_reason: Mapped[str | None] = mapped_column(Text)
+    # Identificador que el formulario manda en cada intento de guardar la misma
+    # cita: un reintento con el mismo valor devuelve la cita ya guardada en vez
+    # de crear otra. Guardar tarda varios segundos (calendario, n8n, avisos) y
+    # cuando la conexión se cortaba en ese rato, el reintento creaba una
+    # segunda cita con sus avisos y su evento: ~30 pares entre octubre y
+    # noviembre de 2026 (las citas 425 y 426, entre otras). NULL en las citas
+    # anteriores y en los clientes que no lo mandan.
+    client_request_id: Mapped[str | None] = mapped_column(PG_UUID(as_uuid=False))
+    # Lo que el worker vio en el evento de Google Calendar cuando su título ya
+    # no era el que arma el CRM: el equipo reprograma o cambia el tratamiento
+    # editando el evento, y la cita se quedaba con los datos viejos (2026-11-27, una
+    # paciente: tres recordatorios de "HIFU 12D" por una cita de Botox).
+    # Mientras ``calendar_change_detected_at`` tenga valor, el cambio espera
+    # confirmación y los recordatorios de la cita no salen.
+    calendar_change_summary: Mapped[str | None] = mapped_column(Text)
+    calendar_change_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    calendar_change_detected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # El título del evento que el equipo ya confirmó: no vuelve a pedirlo.
+    calendar_confirmed_summary: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint(
@@ -100,6 +126,9 @@ class Appointment(Base):
         # Citas del período por quien las registró: lo que agrupa el
         # dashboard del vendedor (leads/dashboard/appointments_queries.py).
         Index("idx_appointments_creator_created", created_by_user_id, created_at.desc()),
+        # Único: dos pedidos simultáneos con el mismo identificador no pueden
+        # dejar dos filas. Los NULL no chocan entre sí.
+        Index("uq_appointments_client_request_id", client_request_id, unique=True),
     )
 
 
@@ -150,4 +179,55 @@ class AppointmentNotice(Base):
             "idx_appointment_notices_wsp_message", wsp_message_id,
             postgresql_where=text("wsp_message_id IS NOT NULL"),
         ),
+    )
+
+
+class AppointmentReminder(Base):
+    """Cada recordatorio de cita que tocó mandar, leído de Google Calendar.
+
+    La fila se reserva antes de enviar (``pending``) con la clave única
+    evento + anticipación + inicio: dos workers que ven el mismo evento no lo
+    mandan dos veces, y si la cita se mueve en el calendario, la hora nueva
+    tiene su propio recordatorio. ``appointment_id`` es NULL en los eventos
+    cargados a mano en el calendario."""
+
+    __tablename__ = "appointment_reminders"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    calendar_event_id: Mapped[str] = mapped_column(Text, nullable=False)
+    offset_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    appointment_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("appointments.id", ondelete="SET NULL"),
+    )
+    event_summary: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    recipient_name: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    phone: Mapped[str | None] = mapped_column(Text)
+    template_id: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    provider_message_id: Mapped[str | None] = mapped_column(Text)
+    delivery_status: Mapped[str | None] = mapped_column(Text)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'sent', 'failed', 'skipped')", name="ck_appointment_reminders_status",
+        ),
+        CheckConstraint(
+            "delivery_status IS NULL OR delivery_status IN ('sent', 'delivered', 'read', 'failed')",
+            name="ck_appointment_reminders_delivery",
+        ),
+        Index(
+            "uq_appointment_reminders_event_offset", calendar_event_id, offset_minutes, starts_at, unique=True,
+        ),
+        Index(
+            "idx_appointment_reminders_provider", provider_message_id, unique=True,
+            postgresql_where=text("provider_message_id IS NOT NULL"),
+        ),
+        Index("idx_appointment_reminders_created", created_at.desc()),
     )

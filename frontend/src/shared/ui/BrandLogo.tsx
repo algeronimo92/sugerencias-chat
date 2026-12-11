@@ -16,13 +16,13 @@ export function BrandLogo({ sizeClass, iconClass }: Props) {
   const brand = useBrand()
   if (brand.logo_url) {
     return (
-      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-wa-border dark:ring-wa-border-dark ${sizeClass}`}>
+      <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-line ${sizeClass}`}>
         <img src={brand.logo_url} alt="" className="h-full w-full object-contain" />
       </span>
     )
   }
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-wa-primary text-white shadow-sm ${sizeClass}`}>
+    <span className={`flex shrink-0 items-center justify-center rounded-xl bg-accent-fill text-on-accent shadow-sm ${sizeClass}`}>
       <MessagesSquare className={iconClass} strokeWidth={2.2} aria-hidden="true" />
     </span>
   )

@@ -7,7 +7,7 @@ from sqlalchemy import and_, case, exists, false, func, or_, select, true
 from app.db.models.leads import Lead, LeadTagAssignment, WhatsAppIdentity
 from app.db.models.catalogs import LeadTag
 from app.db.models.auth import User
-from app.db.models.conversations import WhatsAppEntryPointWindow, WspMessage
+from app.db.models.conversations import WhatsAppCall, WhatsAppEntryPointWindow, WspMessage
 from app.db.uow import session_scope
 from app.integrations.whatsapp.connection import connection_scope
 from app.modules.conversations.chat_rows import CHATS_PAGE_SIZE, _row_to_chat, _tags_by_lead
@@ -42,10 +42,25 @@ def _last_message_subquery():
     )
 
 
-def _unread_count_subquery():
-    """Mensajes del cliente posteriores a la última vez que se abrió el chat
-    (o todos, si nunca se abrió) — el badge de "no vistos" de ChatList."""
+def _unseen_missed_calls():
+    """Llamadas perdidas desde la última vez que se abrió el chat. Cuentan
+    como algo sin ver igual que un mensaje del cliente: nadie habló con él."""
     return (
+        select(func.count(WhatsAppCall.id))
+        .where(
+            WhatsAppCall.chat_id == Lead.id,
+            WhatsAppCall.status == "missed",
+            or_(Lead.last_read_at.is_(None), WhatsAppCall.ringing_at > Lead.last_read_at),
+        )
+        .correlate(Lead)
+    )
+
+
+def _unread_count_subquery():
+    """Mensajes del cliente y llamadas perdidas posteriores a la última vez
+    que se abrió el chat (o todos, si nunca se abrió) — el badge de "no
+    vistos" de ChatList."""
+    messages = (
         select(func.count(WspMessage.id))
         .where(
             WspMessage.chat_id == Lead.id,
@@ -55,6 +70,7 @@ def _unread_count_subquery():
         .correlate(Lead)
         .scalar_subquery()
     )
+    return messages + _unseen_missed_calls().scalar_subquery()
 
 
 def _has_unread_messages_condition():
@@ -65,6 +81,14 @@ def _has_unread_messages_condition():
             WspMessage.chat_id == Lead.id,
             WspMessage.sender == "cliente",
             or_(Lead.last_read_at.is_(None), WspMessage.sent_at > Lead.last_read_at),
+        )
+        .correlate(Lead)
+    ) | exists(
+        select(WhatsAppCall.id)
+        .where(
+            WhatsAppCall.chat_id == Lead.id,
+            WhatsAppCall.status == "missed",
+            or_(Lead.last_read_at.is_(None), WhatsAppCall.ringing_at > Lead.last_read_at),
         )
         .correlate(Lead)
     )
@@ -356,7 +380,7 @@ def _chat_columns(last_message):
 
 def _cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
     """Condición de paginación por keyset sobre el mismo orden de la consulta
-    (last_message.sent_at DESC NULLS LAST, leads.id DESC).
+    (leads.last_message_at DESC NULLS LAST, leads.id DESC).
 
     cursor_ts/cursor_id identifican la última fila de la página anterior;
     se piden las filas que la siguen en ese orden. A diferencia de OFFSET,
@@ -366,13 +390,13 @@ def _cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
     if cursor_ts is not None:
         parsed_ts = _parse_ts(cursor_ts)
         return or_(
-            last_message.c.sent_at < parsed_ts,
-            and_(last_message.c.sent_at == parsed_ts, Lead.id < cursor_id),
-            last_message.c.sent_at.is_(None),
+            Lead.last_message_at < parsed_ts,
+            and_(Lead.last_message_at == parsed_ts, Lead.id < cursor_id),
+            Lead.last_message_at.is_(None),
         )
     # La fila cursor ya estaba en la cola de timestamp nulo: solo quedan
     # otras filas sin mensajes, desempatadas por el id interno.
-    return and_(last_message.c.sent_at.is_(None), Lead.id < cursor_id)
+    return and_(Lead.last_message_at.is_(None), Lead.id < cursor_id)
 
 
 @dataclass(frozen=True)
@@ -392,6 +416,15 @@ class LeadFilters:
     inactive_days: int | None = None
     waiting_time: str | None = None
     automation_paused: bool = False
+    # Bandeja "Sin asignar". `seller_id=None` significa "cualquiera", así
+    # que hace falta un filtro aparte (doc 18 §6.1).
+    unassigned: bool = False
+    # Estado de la conversación: "open", "closed" o None (las dos).
+    conversation: str | None = None
+    # No es un filtro que la persona elige sino lo que puede ver: con el
+    # ajuste de leads/visibility.py encendido, el vendedor solo ve los suyos.
+    # Va aparte de `seller_id` para que los dos se combinen.
+    owner_id: int | None = None
 
     @property
     def needs_last_message(self) -> bool:
@@ -404,7 +437,16 @@ class LeadFilters:
         )
 
 
+def owner_condition(owner_id: int | None):
+    """Los leads que ve quien tiene acotada la visibilidad (ver
+    ``LeadFilters.owner_id``), o todos."""
+    return Lead.vendedor_id == owner_id if owner_id is not None else true()
+
+
 def _apply_lead_filters(stmt, last_message, filters: LeadFilters):
+    if filters.owner_id is not None:
+        stmt = stmt.where(owner_condition(filters.owner_id))
+
     if filters.unread_only:
         stmt = stmt.where(_has_unread_messages_condition())
 
@@ -420,32 +462,57 @@ def _apply_lead_filters(stmt, last_message, filters: LeadFilters):
         stmt = stmt.where(Lead.servicio_interes.ilike(f"%{filters.service}%"))
     if filters.seller_id is not None:
         stmt = stmt.where(Lead.vendedor_id == filters.seller_id)
+    if filters.unassigned:
+        stmt = stmt.where(Lead.vendedor_id.is_(None))
+    if filters.conversation == "open":
+        stmt = stmt.where(Lead.conversacion_abierta.is_(True))
+    elif filters.conversation == "closed":
+        stmt = stmt.where(Lead.conversacion_abierta.is_(False))
     if filters.origin:
         stmt = stmt.where(Lead.origen.ilike(f"%{filters.origin}%"))
     if filters.last_sender in ("cliente", "vendedor"):
         stmt = stmt.where(last_message.c.sender == filters.last_sender)
     if filters.inactive_days is not None and filters.inactive_days > 0:
         cutoff = datetime.now(timezone.utc) - timedelta(days=filters.inactive_days)
-        stmt = stmt.where(or_(last_message.c.sent_at < cutoff, last_message.c.sent_at.is_(None)))
+        stmt = stmt.where(or_(Lead.last_message_at < cutoff, Lead.last_message_at.is_(None)))
     if filters.waiting_time in ("any", "fresh", "warning", "urgent"):
         now = datetime.now(timezone.utc)
         warning_cutoff = now - timedelta(minutes=10)
         urgent_cutoff = now - timedelta(hours=1)
         stmt = stmt.where(last_message.c.sender == "cliente")
         if filters.waiting_time == "fresh":
-            stmt = stmt.where(last_message.c.sent_at > warning_cutoff)
+            stmt = stmt.where(Lead.last_message_at > warning_cutoff)
         elif filters.waiting_time == "warning":
             stmt = stmt.where(
-                last_message.c.sent_at <= warning_cutoff,
-                last_message.c.sent_at > urgent_cutoff,
+                Lead.last_message_at <= warning_cutoff,
+                Lead.last_message_at > urgent_cutoff,
             )
         elif filters.waiting_time == "urgent":
-            stmt = stmt.where(last_message.c.sent_at <= urgent_cutoff)
+            stmt = stmt.where(Lead.last_message_at <= urgent_cutoff)
     return stmt
 
 
 SEARCH_IN_ALL = "all"
 SEARCH_IN_CONTACTS = "contacts"
+
+ORDER_RECENT = "recent"
+# "Quién espera más": solo los chats cuyo último mensaje es del cliente, del
+# que lleva más tiempo sin respuesta al más reciente. Es la cola de trabajo
+# de la vendedora; ordenar todos por espera mezclaría a los que ya se
+# atendieron.
+ORDER_WAITING = "waiting"
+
+
+def _waiting_cursor_condition(last_message, cursor_ts: str | None, cursor_id: str):
+    """Keyset del orden por espera (leads.last_message_at ASC, leads.id ASC).
+    Ese orden solo incluye chats con mensajes, así que no hay cola de nulos."""
+    if cursor_ts is None:
+        raise ValueError("El orden por espera necesita cursor_ts")
+    parsed_ts = _parse_ts(cursor_ts)
+    return or_(
+        Lead.last_message_at > parsed_ts,
+        and_(Lead.last_message_at == parsed_ts, Lead.id > cursor_id),
+    )
 
 
 async def fetch_chats(
@@ -456,8 +523,12 @@ async def fetch_chats(
     filters: LeadFilters | None = None,
     cursor_rank: int | None = None,
     search_in: str = SEARCH_IN_ALL,
+    order: str = ORDER_RECENT,
 ) -> dict:
-    """`search_in="contacts"` deja solo los leads que matchean por sus datos:
+    """`order="waiting"` es la cola de los que esperan respuesta (ver
+    ORDER_WAITING); con una búsqueda no aplica: manda la relevancia.
+
+    `search_in="contacts"` deja solo los leads que matchean por sus datos:
     los que matchean por un mensaje los lista `search_chat_messages`, uno por
     mensaje. El valor por defecto conserva la lista mezclada de antes, que
     siguen pidiendo las versiones anteriores de la app y la búsqueda de
@@ -483,6 +554,9 @@ async def fetch_chats(
         stmt = stmt.where(_contact_search_condition(search) if contacts_only else _chat_search_condition(search))
 
     stmt = _apply_lead_filters(stmt, last_message, filters)
+    by_waiting = order == ORDER_WAITING and not search
+    if by_waiting:
+        stmt = stmt.where(last_message.c.sender == "cliente")
 
     # El total va solo en la primera página de "Contactos": la sección muestra
     # unos pocos y dice cuántos hay. La lista sin búsqueda no lo necesita.
@@ -490,7 +564,9 @@ async def fetch_chats(
     if contacts_only and cursor_id is None:
         total_stmt = select(func.count()).select_from(stmt.with_only_columns(Lead.id).subquery())
 
-    if cursor_id is not None:
+    if cursor_id is not None and by_waiting:
+        stmt = stmt.where(_waiting_cursor_condition(last_message, cursor_ts, cursor_id))
+    elif cursor_id is not None:
         base_cursor = _cursor_condition(last_message, cursor_ts, cursor_id)
         if search:
             # El orden con búsqueda antepone search_rank DESC; el cursor
@@ -504,7 +580,13 @@ async def fetch_chats(
 
     # Se pide una fila de más para saber si hay página siguiente sin un
     # COUNT(*) aparte; se descarta antes de devolver los resultados.
-    order_keys = [last_message.c.sent_at.desc().nulls_last(), Lead.id.desc()]
+    # Se ordena por la columna del lead (idx_leads_last_message_at) y no por
+    # el LATERAL: así PostgreSQL recorre el índice y calcula el último
+    # mensaje solo de las filas de la página. Valen lo mismo: el trigger de
+    # wsp_messages la mantiene con el mismo criterio (sin reacciones).
+    order_keys = [Lead.last_message_at.desc().nulls_last(), Lead.id.desc()]
+    if by_waiting:
+        order_keys = [Lead.last_message_at.asc(), Lead.id.asc()]
     if search:
         # Como WhatsApp: primero los chats cuyo nombre/datos matchean, después
         # los que solo matchean por un mensaje del historial.
@@ -645,6 +727,17 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         .correlate(Lead)
         .scalar_subquery()
     )
+    # Una llamada en la que se habló con el cliente abre o renueva la ventana,
+    # igual que un mensaje suyo (así lo cobra Meta). Solo cuentan las que
+    # conectaron: de una perdida no hay confirmación de que la abra, y decir
+    # "abierta" de más haría fallar el envío en Meta.
+    last_connected_call = (
+        select(func.max(func.coalesce(WhatsAppCall.accepted_at, WhatsAppCall.ringing_at)))
+        .where(WhatsAppCall.chat_id == Lead.id, WhatsAppCall.status.in_(("accepted", "completed")),
+               WhatsAppCall.accepted_at.is_not(None))
+        .correlate(Lead)
+        .scalar_subquery()
+    )
     entry_point_expires = (
         select(WhatsAppEntryPointWindow.expires_at)
         .where(WhatsAppEntryPointWindow.chat_id == Lead.id)
@@ -657,6 +750,7 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
                 Lead.id,
                 last_customer_message.label("last_customer_message_at"),
                 last_ad_message.label("last_ad_message_at"),
+                last_connected_call.label("last_connected_call_at"),
                 entry_point_expires.label("free_entry_point_expires_at"),
             )
             .where(Lead.id == chat_id)
@@ -678,7 +772,11 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
 
     now = datetime.now(timezone.utc)
     last_customer_message_at = row["last_customer_message_at"]
-    expires_at = last_customer_message_at + CUSTOMER_SERVICE_WINDOW if last_customer_message_at else None
+    opened_at = max(
+        (moment for moment in (last_customer_message_at, row["last_connected_call_at"]) if moment is not None),
+        default=None,
+    )
+    expires_at = opened_at + CUSTOMER_SERVICE_WINDOW if opened_at else None
     seconds_remaining = max(0, int((expires_at - now).total_seconds())) if expires_at else 0
 
     entry_point_expires_at = row["free_entry_point_expires_at"]

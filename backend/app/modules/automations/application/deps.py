@@ -22,11 +22,22 @@ from app.modules.conversations.ports.chat_queries import fetch_chat, get_custome
 from app.modules.conversations.ports.latest_message_queries import latest_message, latest_outbound_media_wa_id
 from app.modules.conversations.ports.message_history import fetch_latest_customer_message_target
 from app.modules.conversations.ports.outbound import queue_messages, send_reaction
+from app.modules.conversations.ports.template_sending import official_template_items
 from app.modules.leads import public as leads
 from app.modules.leads.public import Actor, LeadNotFound, TagNotAvailable
 from app.modules.media.ports.media_library_service import get_media_asset
 from app.modules.notifications.ports.service import create_system_notification
+from app.modules.platform.ports.business_hours import BusinessHours, business_hours
+from app.modules.platform.ports.settings_service import get_effective
 from app.modules.tasks.ports.repository import create_task
+
+
+DAILY_MESSAGE_CAP_KEY = "automation_daily_message_cap"
+
+
+async def daily_message_cap() -> int | None:
+    value = (await get_effective(DAILY_MESSAGE_CAP_KEY)).strip()
+    return int(value) if value.isdigit() and int(value) > 0 else None
 
 
 def _utc_now() -> datetime:
@@ -94,8 +105,16 @@ class AutomationDeps:
     assign_tag: Callable[..., Awaitable[bool]] = assign_tag
     remove_tag: Callable[..., Awaitable[bool]] = remove_tag
     get_customer_service_window: Callable[[str], Awaitable[dict | None]] = get_customer_service_window
+    # Tope de mensajes automáticos por cliente en 24 horas; None es sin tope.
+    daily_message_cap: Callable[[], Awaitable[int | None]] = daily_message_cap
+    # El horario de atención del negocio, en su zona horaria. Era una
+    # constante del motor (lunes a viernes 08:00–18:00, Lima).
+    business_hours: Callable[[], Awaitable[BusinessHours]] = business_hours
 
     load_template: Callable[[int], Awaitable[dict | None]] = fetch_template_for_delivery
+    # (plantilla oficial, parámetros resueltos) -> ítems de outbox. El mismo
+    # armado que el envío manual desde el chat.
+    build_official_template_items: Callable[[dict, list[str]], Awaitable[list[dict]]] = official_template_items
     load_media_asset: Callable[[int], Awaitable[dict | None]] = get_media_asset
     create_task: Callable[..., Awaitable[dict]] = create_task
     record_template_use: Callable[..., Awaitable[bool]] = record_template_use

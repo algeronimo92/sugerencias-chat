@@ -8,6 +8,15 @@ from app.integrations.whatsapp.identity import Destination
 from app.integrations.whatsapp.channel import describe_send_failure
 
 
+@pytest.fixture(autouse=True)
+def _no_stored_settings(monkeypatch):
+    """Negocio sin nada guardado. Cada respuesta de Meta consulta si había una
+    desconexión registrada: sin esto, los tests irían a buscarla a la base."""
+    monkeypatch.setattr(meta_service, "get_effective_many", AsyncMock(
+        side_effect=lambda keys: {key: "" for key in keys},
+    ))
+
+
 @pytest.mark.asyncio
 async def test_config_loads_all_meta_values_together(monkeypatch):
     load_values = AsyncMock(return_value={
@@ -83,6 +92,83 @@ def _mock_config(monkeypatch, token="token-123", phone_number_id="PHONE1", waba_
     monkeypatch.setattr(meta_service, "_config", AsyncMock(return_value=(token, phone_number_id, waba_id)))
 
 
+def _signup_world(monkeypatch, responses, *, stored_pin=""):
+    """Embedded Signup con la Graph API simulada: devuelve el cliente falso
+    (con cada pedido) y la lista de lo que se guardó en los ajustes."""
+    saved: list[dict] = []
+
+    async def fake_update(values):
+        saved.append(dict(values))
+
+    fake_client = _FakeGraphClient([_FakeGraphResponse({"access_token": "tenant-access-token"}), *responses])
+    monkeypatch.setattr(meta_service, "platform_settings_many", AsyncMock(return_value={
+        "meta_app_id": "CLINIVENTAS_APP", "meta_app_secret": "platform-secret",
+    }))
+    monkeypatch.setattr(meta_service, "get_effective_many", AsyncMock(
+        side_effect=lambda keys: {key: stored_pin if key == meta_service.CRM_PIN_KEY else "" for key in keys},
+    ))
+    monkeypatch.setattr(meta_service, "update_settings", fake_update)
+    monkeypatch.setattr(meta_service, "get_current_tenant", lambda: None)
+    monkeypatch.setattr(meta_service, "_client", lambda: fake_client)
+    return fake_client, saved
+
+
+@pytest.mark.asyncio
+async def test_a_number_left_only_in_the_api_is_registered_before_the_crm_switches_to_it(monkeypatch):
+    fake_client, saved = _signup_world(monkeypatch, [
+        _FakeGraphResponse({"success": True}),  # subscribed_apps
+        _FakeGraphResponse({"success": True}),  # register
+    ])
+
+    await meta_service.complete_embedded_signup("code", "WABA_NUEVA", "PHONE_NUEVO", meta_service.CLOUD_API)
+
+    register = fake_client.calls[2]
+    assert register["method"] == "POST" and register["url"].endswith("/PHONE_NUEVO/register")
+    pin = register["json"]["pin"]
+    assert register["json"]["messaging_product"] == "whatsapp"
+    assert len(pin) == 6 and pin.isdigit()
+    # El PIN queda guardado antes que las credenciales del número nuevo.
+    assert saved[0] == {meta_service.CRM_PIN_KEY: pin}
+    assert saved[1]["meta_phone_number_id"] == "PHONE_NUEVO"
+
+
+@pytest.mark.asyncio
+async def test_registering_again_reuses_the_saved_pin(monkeypatch):
+    fake_client, _saved = _signup_world(monkeypatch, [
+        _FakeGraphResponse({"success": True}),
+        _FakeGraphResponse({"success": True}),
+    ], stored_pin="482913")
+
+    await meta_service.complete_embedded_signup("code", "WABA_NUEVA", "PHONE_NUEVO", meta_service.CLOUD_API)
+
+    assert fake_client.calls[2]["json"]["pin"] == "482913"
+
+
+@pytest.mark.asyncio
+async def test_a_number_with_an_unknown_pin_keeps_the_crm_on_its_old_number(monkeypatch):
+    _fake_client, saved = _signup_world(monkeypatch, [
+        _FakeGraphResponse({"success": True}),
+        _FakeGraphResponse(
+            {"error": {"code": 133005, "message": "Two step verification PIN Mismatch"}},
+            is_error=True, status_code=400,
+        ),
+    ])
+
+    with pytest.raises(meta_service.MetaApiError, match="verificación en dos pasos"):
+        await meta_service.complete_embedded_signup("code", "WABA_NUEVA", "PHONE_NUEVO", meta_service.CLOUD_API)
+
+    assert all("meta_access_token" not in values for values in saved)
+
+
+@pytest.mark.asyncio
+async def test_a_number_from_the_phone_app_is_not_registered_again(monkeypatch):
+    fake_client, _saved = _signup_world(monkeypatch, [_FakeGraphResponse({"success": True})])
+
+    await meta_service.complete_embedded_signup("code", "DERMICA_WABA", "DERMICA_PHONE")
+
+    assert not any(call["url"].endswith("/register") for call in fake_client.calls)
+
+
 @pytest.mark.asyncio
 async def test_embedded_signup_combines_platform_app_with_tenant_connection(monkeypatch):
     platform_values = AsyncMock(return_value={
@@ -111,6 +197,8 @@ async def test_embedded_signup_combines_platform_app_with_tenant_connection(monk
         "meta_access_token": "tenant-access-token",
         "meta_waba_id": "DERMICA_WABA",
         "meta_phone_number_id": "DERMICA_PHONE",
+        # Reconectar cierra una desconexión anterior.
+        meta_service.DISCONNECTED_AT_KEY: "",
     })
 
 
@@ -293,7 +381,7 @@ async def test_upload_media_posts_multipart_and_returns_id(monkeypatch):
 
     assert media_id == "MEDIA123"
     call = fake_client.calls[0]
-    assert call["url"] == "https://graph.facebook.com/v26.0/PHONE1/media"
+    assert call["url"] == "https://graph.facebook.com/v27.0/PHONE1/media"
     assert call["files"]["file"] == ("foto.jpg", b"fake-bytes", "image/jpeg")
     assert call["data"]["messaging_product"] == "whatsapp"
 
@@ -319,7 +407,7 @@ async def test_download_media_resolves_signed_url_then_fetches_bytes(monkeypatch
 
     assert content == b"JPEG-BYTES"
     assert content_type == "image/jpeg"
-    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v26.0/MEDIA1"
+    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v27.0/MEDIA1"
     assert fake_client.calls[1]["url"] == "https://lookaside.fbsbx.com/whatsapp/MEDIA1"
     assert fake_client.calls[1]["headers"]["Authorization"] == "Bearer token-123"
 
@@ -350,10 +438,10 @@ async def test_upload_header_media_two_step_flow(monkeypatch):
     handle = await meta_service.upload_header_media(b"fake-bytes", "image/jpeg", "foo.jpg")
 
     assert handle == "HEADER_HANDLE_XYZ"
-    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v26.0/APP123/uploads"
+    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v27.0/APP123/uploads"
     assert fake_client.calls[0]["params"]["file_length"] == len(b"fake-bytes")
     assert fake_client.calls[0]["params"]["access_token"] == "token-123"
-    assert fake_client.calls[1]["url"] == "https://graph.facebook.com/v26.0/upload:SESSION1"
+    assert fake_client.calls[1]["url"] == "https://graph.facebook.com/v27.0/upload:SESSION1"
     assert fake_client.calls[1]["headers"]["Authorization"] == "OAuth token-123"
     assert fake_client.calls[1]["content"] == b"fake-bytes"
 
@@ -374,7 +462,7 @@ async def test_list_whatsapp_templates_follows_pagination(monkeypatch):
     fake_client = _FakeGraphClient([
         _FakeGraphResponse({
             "data": [{"id": "1", "name": "a"}],
-            "paging": {"next": "https://graph.facebook.com/v26.0/WABA1/message_templates?after=X"},
+            "paging": {"next": "https://graph.facebook.com/v27.0/WABA1/message_templates?after=X"},
         }),
         _FakeGraphResponse({"data": [{"id": "2", "name": "b"}], "paging": {}}),
     ])
@@ -383,8 +471,8 @@ async def test_list_whatsapp_templates_follows_pagination(monkeypatch):
     templates = await meta_service.list_whatsapp_templates()
 
     assert [t["id"] for t in templates] == ["1", "2"]
-    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v26.0/WABA1/message_templates"
-    assert fake_client.calls[1]["url"] == "https://graph.facebook.com/v26.0/WABA1/message_templates?after=X"
+    assert fake_client.calls[0]["url"] == "https://graph.facebook.com/v27.0/WABA1/message_templates"
+    assert fake_client.calls[1]["url"] == "https://graph.facebook.com/v27.0/WABA1/message_templates?after=X"
     # La URL de "next" ya trae todos los query params; no se le agregan de nuevo.
     assert fake_client.calls[1]["params"] is None
 
@@ -456,3 +544,34 @@ async def test_pricing_analytics_asks_the_waba_for_currency_and_daily_points(mon
     assert ".granularity(DAILY)" in fields
     assert result["currency"] == "USD"
     assert result["data_points"][0]["cost"] == 0.21
+
+
+async def test_pricing_analytics_can_ask_another_waba_of_the_business(monkeypatch):
+    from datetime import datetime, timezone
+
+    _mock_config(monkeypatch)
+    fake_client = _FakeGraphClient([_FakeGraphResponse({"currency": "USD", "id": "WABA-AVISOS"})])
+    monkeypatch.setattr(meta_service, "_client", lambda: fake_client)
+
+    result = await meta_service.fetch_pricing_analytics(
+        datetime(2026, 11, 1, tzinfo=timezone.utc), datetime(2026, 11, 6, tzinfo=timezone.utc), "WABA-AVISOS",
+    )
+
+    assert fake_client.calls[0]["url"].endswith("/WABA-AVISOS")
+    assert result == {"currency": "USD", "data_points": []}
+
+
+@pytest.mark.parametrize(("number", "notice_waba", "expected"), [
+    ("", "WABA-AVISOS", None),          # sin número de avisos
+    ("PHONE2", "", None),               # el número vive en la WABA del CRM
+    ("PHONE2", "WABA1", None),          # idem, guardada explícitamente
+    ("PHONE2", "WABA-AVISOS", "WABA-AVISOS"),
+])
+async def test_notice_waba_is_only_the_one_apart_from_the_crm(monkeypatch, number, notice_waba, expected):
+    monkeypatch.setattr(meta_service, "get_effective_many", AsyncMock(return_value={
+        meta_service.NOTICE_NUMBER_KEY: number,
+        meta_service.NOTICE_WABA_KEY: notice_waba,
+        "meta_waba_id": "WABA1",
+    }))
+
+    assert await meta_service.notice_waba_id() == expected

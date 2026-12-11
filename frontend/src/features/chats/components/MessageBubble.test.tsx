@@ -87,9 +87,9 @@ function renderBubble(overrides: Partial<Message> = {}, options: Options = {}) {
 
 describe('MessageBubble', () => {
   it('firma la primera burbuja de un grupo con quién o qué la mandó', () => {
-    renderBubble({}, { originLabel: 'Flujo Hollywood peel' })
+    renderBubble({}, { originLabel: 'Automatización Hollywood peel' })
 
-    expect(screen.getByTestId('message-origin')).toHaveTextContent('Flujo Hollywood peel')
+    expect(screen.getByTestId('message-origin')).toHaveTextContent('Automatización Hollywood peel')
   })
 
   it('no repite la firma dentro del mismo grupo', () => {
@@ -241,6 +241,15 @@ describe('MessageBubble', () => {
 
     expect(screen.getByLabelText('Meta no pudo entregar este mensaje: Message undeliverable')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Reintentar/)).not.toBeInTheDocument()
+  })
+
+  it('el rechazo por el país del cliente se explica en español', () => {
+    renderBubble({
+      meta_status: 'failed',
+      status_payload: { errors: [{ code: 130497, title: 'Business account is restricted from messaging users in this country.' }] },
+    })
+
+    expect(screen.getByLabelText('Meta no pudo entregar este mensaje: WhatsApp no permite escribir a números del país de este cliente')).toBeInTheDocument()
   })
 
   it('no ofrece editar ni eliminar: WhatsApp Cloud API no lo permite', async () => {

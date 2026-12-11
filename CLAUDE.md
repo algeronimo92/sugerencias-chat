@@ -76,17 +76,25 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 
 **Backend — `backend/tests/test_layering.py`** (40+ invariantes):
 - `domain/` sin SQLAlchemy, FastAPI, httpx, `app.db`, `app.realtime`; `application/` solo habla con `ports/`.
-- `HTTPException` solo en `*api.py` (más `bootstrap.py` y `tenancy/dependencies.py`); los casos de uso levantan `DomainError`.
+- `HTTPException` solo en `*api.py` (más `bootstrap.py`); los casos de uso levantan `DomainError`.
 - Solo `app/db` abre sesiones; dentro de una unidad de trabajo nadie abre sesión a mano; `publish` solo en adaptadores sin transacción.
 - Solo `subscribers.py` habla con el WebSocket. Un módulo usa a otro por `public.py`, `schemas.py` o `ports/<op>.py` con `__all__`.
 - Tablas ajenas solo en `FOREIGN_TABLES`; módulos planos (`catalogs`, `media`, `notifications`, `issue_reports`, `tasks`) sin `service.py` que solo reenvíe.
 - Toda ruta nueva necesita guard o una entrada justificada en `PUBLIC_ROUTES` (`backend/tests/test_route_security.py`).
+- Toda ruta con sesión pide un permiso con `require_permission(Permission.X)` (`app/modules/auth/permissions.py`),
+  salvo las de la propia cuenta en `SELF_SERVICE_ROUTES`. No se compara `user.role` para decidir acceso: `can(user, ...)`.
+- Permisos en dos capas: la matriz de la app (`role_permissions`, editable por negocio en `/api/roles`) y tres roles de
+  PostgreSQL por negocio (`cv_<id>_admin`/`_vendedor`/`_analista`, privilegios solo en su schema; más `cv_<id>_negocio`, dueño de los datos, para el login propio del negocio) con `GRANT` por tabla (`app/modules/auth/db_privileges.py`,
+  `app/db/privileges.py`). Una tabla nueva va a `TABLE_GROUPS` (lo exige `tests/test_permissions.py`); los `GRANT`
+  los aplica `scripts.migrate` y cada cambio de la matriz. `SET LOCAL ROLE` por petición solo con `DB_ROLE_ENFORCEMENT=true`.
 
 **Frontend — `frontend/src/test/architecture.test.ts`:**
 - `shared/` y `realtime/` no importan `features/` ni `app/`, ni transitivamente; `app/` entra a una feature solo por `index`/`types`/`page`/`public`.
 - `axios` solo en `shared/http/`; HTTP solo en `features/*/api.ts`; respuestas tipadas con `ApiResponse<ruta, método>`.
 - Claves de React Query solo en `keys.ts`. Features en capas ordenadas (`auth` → … → `chats` → `dashboard`): una feature solo importa capas inferiores.
 - Componentes ≤400 líneas salvo los ya listados en `KNOWN_LARGE_COMPONENTS`.
+- Qué se muestra lo decide el permiso, no el rol: `can(me, 'leads.delete')` / `useCan()` (`shared/permissions.ts`),
+  rutas con `RequirePermission` y cada entrada del menú con su `permissions`. El rol solo para mostrarlo o para el 2FA del admin.
 
 ## Convenciones
 
@@ -114,8 +122,8 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 - Los exports de workflows de n8n (`rag*.json`, `analista*.json`, `webhook*.json`) están gitignoreados porque traen
   credenciales: no commitearlos. La versión saneada vive en `backend/tests/fixtures/n8n/`. Tampoco `db/tls/`,
   `.env*`, `monitoring/secrets/`.
-- `/api/webhooks/*` resuelve el tenant por header y `/api/platform/*` solo responde en hosts de plataforma:
-  leer `backend/app/tenancy/middleware.py` y `tenancy/dependencies.py` antes de añadir rutas ahí.
+- `/api/webhooks/*` y `/api/media/upload` resuelven el tenant por el `X-Tenant-Context` firmado de cada job y `/api/platform/*` solo responde en hosts de plataforma:
+  leer `backend/app/tenancy/middleware.py` y `app/modules/ai/ai_job_tokens.py` antes de añadir rutas ahí.
 - Nunca construir un `search_path` o nombre de schema desde input: `TENANT_SCHEMA_RE` en `app/tenancy/context.py`.
 - Varios `docs/*.md` tienen cabeceras de estado falsas (`multi-tenant-saas-plan` dice "no implementado" y está en
   producción; `refactor-integracion-meta-cloud-api-nativa` dice "propuesto" y está hecho).
@@ -124,8 +132,10 @@ scripts/generate-api-types.sh && git diff --exit-code -- frontend/src/api/schema
 ## Agentes
 
 - `.claude/agents/app-expert.md`: reglas de negocio y dónde vive cada funcionalidad.
-- `.claude/agents/ui-ux-expert.md`: diseño, tokens (`frontend/src/index.css`), accesibilidad.
-- Panel de debate (solo lectura): `investigador-ux`, `disenador-ui`, `experto-usabilidad`,
+- `.claude/agents/ui-ux-expert.md`: diseño, tokens (`frontend/src/index.css`), accesibilidad. Su sección 12 es la
+  fuente de las reglas visuales vigentes y de las decisiones del usuario: se actualiza en el mismo cambio que las modifica.
+  Es el único agente de UI: también ocupa ese lugar en los debates.
+- Panel de debate (solo lectura): `investigador-ux`, `ui-ux-expert`, `experto-usabilidad`,
   `experto-negocio-clinicas`, `experto-anuncios-meta`, `analista-datos` y `moderador-producto`, que sintetiza.
   Se corren juntos con `Workflow({ name: 'debate-expertos', args: { tema, contexto } })`
   (`.claude/workflows/debate-expertos.js`). Ejemplo de resultado: `docs/analisis/16-debate-dashboard-analitica.md`.

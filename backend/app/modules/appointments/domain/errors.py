@@ -101,3 +101,28 @@ class NoticeAccountUnavailable(DomainError):
 
     status_code = 409
     code = "appointment_notice_account_unavailable"
+
+
+class CalendarUnavailable(DomainError):
+    """Google Calendar no respondió al leer los eventos de los recordatorios."""
+
+    status_code = 409
+    code = "appointment_calendar_unavailable"
+
+
+class NoCalendarChangePending(Conflict):
+    """Esta cita no tiene un cambio del calendario por confirmar"""
+
+    code = "appointment_no_calendar_change"
+
+
+class ReminderNotFound(NotFound):
+    """Recordatorio no encontrado"""
+
+    code = "appointment_reminder_not_found"
+
+
+class ReminderNotRetryable(Conflict):
+    """Solo se reintenta un recordatorio fallido de una cita que todavía no pasó"""
+
+    code = "appointment_reminder_not_retryable"

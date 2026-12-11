@@ -589,6 +589,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/organizations/{organization_id}/db-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Organization Db Access
+         * @description El login propio del negocio en la base (sin la contraseña).
+         */
+        get: operations["get_organization_db_access_api_platform_organizations__organization_id__db_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/db-access/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Organization Db Access Reset
+         * @description Crea el login si falta y le da una contraseña nueva: la anterior deja
+         *     de servir y la nueva solo se muestra en esta respuesta.
+         */
+        post: operations["post_organization_db_access_reset_api_platform_organizations__organization_id__db_access_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Organization Admins
+         * @description Administradores del negocio y si tienen la verificación en dos pasos.
+         */
+        get: operations["get_organization_admins_api_platform_organizations__organization_id__admins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/admins/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Organization Admin Mfa Reset
+         * @description Quita el segundo factor de un administrador que perdió el teléfono y
+         *     los códigos y no tiene otro administrador a quién pedírselo. El operador
+         *     verifica la identidad por otro canal antes y reconfirma su contraseña acá:
+         *     es la única acción del panel que le abre una cuenta ajena a quien solo
+         *     tenga su contraseña.
+         */
+        post: operations["post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/organizations/{organization_id}/ai": {
         parameters: {
             query?: never;
@@ -607,6 +692,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plans
+         * @description El catálogo de paquetes, para que el panel muestre qué trae cada uno.
+         */
+        get: operations["get_plans_api_platform_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/organizations/{organization_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Organization Plan */
+        get: operations["get_organization_plan_api_platform_organizations__organization_id__plan_get"];
+        /**
+         * Put Organization Plan
+         * @description Cambia el paquete y le pone la IA de ese paquete (cupo incluido).
+         */
+        put: operations["put_organization_plan_api_platform_organizations__organization_id__plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/organizations/{organization_id}/starter-pack": {
         parameters: {
             query?: never;
@@ -618,24 +744,6 @@ export interface paths {
         put?: never;
         /** Post Organization Starter Pack */
         post: operations["post_organization_starter_pack_api_platform_organizations__organization_id__starter_pack_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/organizations/{organization_id}/integrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Organization Integrations */
-        get: operations["get_organization_integrations_api_platform_organizations__organization_id__integrations_get"];
-        /** Put Organization Integrations */
-        put: operations["put_organization_integrations_api_platform_organizations__organization_id__integrations_put"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -773,6 +881,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{user_id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Mfa
+         * @description Quita el segundo factor de otra persona que perdió el teléfono y los
+         *     códigos. Quien lo hace confirma su contraseña (y su propio código si tiene
+         *     2FA): con una sesión abierta ajena no alcanza para dejar una cuenta de
+         *     administrador entrando solo con contraseña.
+         */
+        post: operations["reset_mfa_api_users__user_id__reset_mfa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{user_id}/resend-invitation": {
         parameters: {
             query?: never;
@@ -805,6 +936,62 @@ export interface paths {
          *     otro canal. Cada pedido reemplaza al enlace anterior.
          */
         post: operations["create_invitation_link_api_users__user_id__invitation_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Roles */
+        get: operations["get_roles_api_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roles/{role}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Role Permissions */
+        put: operations["put_role_permissions_api_roles__role__permissions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/roles/db-privileges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Db Privileges
+         * @description Lo que PostgreSQL tiene aplicado hoy en el schema de este negocio:
+         *     privilegios de sistema y de objeto de cada rol de base. Se lee de
+         *     ``pg_roles`` e ``information_schema``, no de la matriz.
+         */
+        get: operations["get_db_privileges_api_roles_db_privileges_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -862,6 +1049,27 @@ export interface paths {
          * @description Cantidad de chats no leídos; solo baja al marcar uno como visto.
          */
         get: operations["get_unread_count_api_chats_unread_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inbox Counts
+         * @description Chats en cada bandeja (todas, no leídos, mías, sin asignar, abiertas,
+         *     cerradas, esperando respuesta y por etapa), con los filtros de la lista.
+         */
+        get: operations["get_inbox_counts_api_chats_counts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -974,7 +1182,8 @@ export interface paths {
         /**
          * Delete Chat
          * @description Borra el lead y todo su historial (mensajes, tareas, notas). No se
-         *     puede deshacer: sin soft-delete, es admin-only a propósito.
+         *     puede deshacer: sin soft-delete, es un permiso aparte y solo del admin
+         *     salvo que el negocio lo dé.
          */
         delete: operations["delete_chat_api_chats__chat_id__delete"];
         options?: never;
@@ -1163,9 +1372,34 @@ export interface paths {
         put?: never;
         /**
          * Send Media
-         * @description Guarda y encola un adjunto sin esperar a Meta.
+         * @description Adjunto en base64 dentro del JSON. Lo siguen usando las versiones de la
+         *     app anteriores a ``/media/upload`` (PWA sin actualizar, el color viejo
+         *     durante un deploy).
          */
         post: operations["send_media_api_chats__chat_id__media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/media/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Media
+         * @description El mismo adjunto como multipart. En base64 dentro del JSON un video de
+         *     25 MB eran ~33 MB de texto en memoria en el navegador y en el servidor,
+         *     sin forma de mostrar el avance (auditoría 11, P4); así viaja en binario,
+         *     Starlette lo vuelca a disco y la app puede mostrar el porcentaje.
+         */
+        post: operations["upload_media_api_chats__chat_id__media_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1603,6 +1837,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/business-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Business Hours */
+        get: operations["get_business_hours_api_settings_business_hours_get"];
+        /** Put Business Hours */
+        put: operations["put_business_hours_api_settings_business_hours_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/meta/public-config": {
         parameters: {
             query?: never;
@@ -1631,6 +1883,27 @@ export interface paths {
         put?: never;
         /** Post Meta Embedded Signup */
         post: operations["post_meta_embedded_signup_api_settings_meta_embedded_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/meta/app-sync/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Meta App Sync Retry
+         * @description Repite el pedido de contactos e historial de la app del celular que
+         *     falló al conectar el número, mientras Meta todavía lo acepte.
+         */
+        post: operations["post_meta_app_sync_retry_api_settings_meta_app_sync_retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1962,7 +2235,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/whatsapp/status": {
+    "/api/whatsapp/calling-readiness": {
         parameters: {
             query?: never;
             header?: never;
@@ -1970,12 +2243,39 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Whatsapp Status
-         * @description Si el número de Meta Cloud API está conectado. No hay ciclo de QR ni
-         *     desconexión: el número queda vinculado por el Embedded Signup.
+         * Whatsapp Calling Readiness
+         * @description Si el número puede activar las llamadas, preguntado a Meta en el
+         *     momento: no se guarda, porque cambia fuera del CRM (el negocio muda el
+         *     número o Meta le sube el límite) y nadie avisa.
          */
-        get: operations["whatsapp_status_api_whatsapp_status_get"];
+        get: operations["whatsapp_calling_readiness_api_whatsapp_calling_readiness_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/calling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whatsapp Calling
+         * @description Si las llamadas están activas en el número y con qué horario.
+         */
+        get: operations["whatsapp_calling_api_whatsapp_calling_get"];
+        /**
+         * Update Whatsapp Calling
+         * @description Activa o desactiva las llamadas en Meta y fija su horario. No se
+         *     activan sin nadie que atienda: sonarían en el vacío y Meta oculta el
+         *     botón de llamar cuando pocas llamadas se atienden.
+         */
+        put: operations["update_whatsapp_calling_api_whatsapp_calling_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2063,6 +2363,28 @@ export interface paths {
          * @description El historial de eventos informados (o por informar) a Meta, paginado.
          */
         get: operations["whatsapp_conversion_events_api_whatsapp_conversions_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whatsapp Status
+         * @description Si el número de Meta Cloud API está conectado. No hay ciclo de QR: el
+         *     número queda vinculado por el Embedded Signup hasta que el negocio lo
+         *     desvincula desde WhatsApp, y eso solo se sabe porque Meta lo avisa.
+         */
+        get: operations["whatsapp_status_api_whatsapp_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2472,6 +2794,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tasks/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pending Tasks Page
+         * @description La bandeja de "Tareas", paginada en el servidor y filtrable por estado.
+         */
+        get: operations["get_pending_tasks_page_api_tasks_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks/complete-all": {
         parameters: {
             query?: never;
@@ -2504,6 +2846,281 @@ export interface paths {
         head?: never;
         /** Patch Task */
         patch: operations["patch_task_api_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/api/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contacts */
+        get: operations["get_contacts_api_contacts_get"];
+        put?: never;
+        /** Post Contact */
+        post: operations["post_contact_api_contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contact Tags */
+        get: operations["get_contact_tags_api_contacts_tags_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/bulk/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Bulk Tags */
+        post: operations["post_bulk_tags_api_contacts_bulk_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/bulk/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Bulk Leads */
+        post: operations["post_bulk_leads_api_contacts_bulk_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Bulk Delete */
+        post: operations["post_bulk_delete_api_contacts_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/csv/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Csv Preview */
+        post: operations["post_csv_preview_api_contacts_imports_csv_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Csv Import */
+        post: operations["post_csv_import_api_contacts_imports_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Imports */
+        get: operations["get_imports_api_contacts_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_api_contacts_imports__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/{batch_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import Rows */
+        get: operations["get_import_rows_api_contacts_imports__batch_id__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/{batch_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Import Confirm */
+        post: operations["post_import_confirm_api_contacts_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/imports/{batch_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Import Discard */
+        post: operations["post_import_discard_api_contacts_imports__batch_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/whatsapp-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Whatsapp Sync */
+        get: operations["get_whatsapp_sync_api_contacts_whatsapp_sync_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/whatsapp-sync/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Whatsapp Sync Settings */
+        put: operations["put_whatsapp_sync_settings_api_contacts_whatsapp_sync_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One Contact */
+        get: operations["get_one_contact_api_contacts__contact_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Contact */
+        delete: operations["delete_contact_api_contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Contact */
+        patch: operations["patch_contact_api_contacts__contact_id__patch"];
+        trace?: never;
+    };
+    "/api/contacts/{contact_id}/lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Contact Lead */
+        post: operations["post_contact_lead_api_contacts__contact_id__lead_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/chats/{chat_id}/scheduled-messages": {
@@ -2728,6 +3345,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/{template_id}/attachments/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Attachment Order
+         * @description El orden de los adjuntos: el texto de la plantilla va como pie del
+         *     primero que lo admite, así que elegir cuál va primero cambia el mensaje.
+         */
+        put: operations["put_attachment_order_api_templates__template_id__attachments_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates/attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -2875,6 +3513,201 @@ export interface paths {
         head?: never;
         /** Patch Note */
         patch: operations["patch_note_api_chats__chat_id__notes__note_id__patch"];
+        trace?: never;
+    };
+    "/api/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Chat Calls
+         * @description Las llamadas de un chat, para intercalarlas en el hilo.
+         */
+        get: operations["list_chat_calls_api_calls_get"];
+        put?: never;
+        /**
+         * Place Call
+         * @description Llama al cliente de ese chat. Meta la rechaza si no dio permiso.
+         */
+        post: operations["place_call_api_calls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/ringing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ringing Calls
+         * @description Las que suenan ahora. La pantalla la consulta cada pocos segundos: el
+         *     aviso en vivo puede fallar sin que el navegador lo note.
+         */
+        get: operations["list_ringing_calls_api_calls_ringing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Call Permission
+         * @description Lo que Meta dice ahora sobre el permiso del cliente. Se pregunta cada
+         *     vez: Meta no avisa cuando un permiso temporal vence.
+         */
+        get: operations["get_call_permission_api_calls_permission_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/permission-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Call Permission
+         * @description Le pide al cliente permiso para llamarlo. Fuera de la ventana de 24 h
+         *     se rechaza como cualquier mensaje libre: ahí hace falta una plantilla.
+         */
+        post: operations["ask_call_permission_api_calls_permission_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Call Answer */
+        get: operations["get_call_answer_api_calls__call_id__answer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Call Offer */
+        get: operations["get_call_offer_api_calls__call_id__offer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Call */
+        post: operations["accept_call_api_calls__call_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/connected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call Connected
+         * @description El navegador confirma que hay audio, por si Meta no llegó a responder.
+         */
+        post: operations["call_connected_api_calls__call_id__connected_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ignore Call
+         * @description Deja de sonarle a esta persona. No le corta al cliente.
+         */
+        post: operations["ignore_call_api_calls__call_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{call_id}/terminate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminate Call */
+        post: operations["terminate_call_api_calls__call_id__terminate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/issue-reports": {
@@ -3040,6 +3873,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reminders */
+        get: operations["get_reminders_api_appointments_reminders_get"];
+        /** Put Reminders */
+        put: operations["put_reminders_api_appointments_reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/reminders/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reminder History */
+        get: operations["get_reminder_history_api_appointments_reminders_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/reminders/{reminder_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Reminder
+         * @description Vuelve a mandar ahora un recordatorio que falló. Lo puede hacer quien
+         *     configura los recordatorios: es quien ve el historial.
+         */
+        post: operations["retry_reminder_api_appointments_reminders__reminder_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/erp-sync": {
         parameters: {
             query?: never;
@@ -3114,6 +4003,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{appointment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get One Appointment
+         * @description La cita, con el cambio del calendario por confirmar si lo hay (la
+         *     notificación de ese cambio abre esta cita).
+         */
+        get: operations["get_one_appointment_api_appointments__appointment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{appointment_id}/calendar-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Appointment Calendar Change
+         * @description Deja la cita como quedó en el calendario: el servicio que confirma el
+         *     equipo y la fecha y hora del evento. Desde ahí vuelven sus recordatorios.
+         */
+        post: operations["confirm_appointment_calendar_change_api_appointments__appointment_id__calendar_change_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{appointment_id}/notices/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Appointment Notices
+         * @description Vuelve a mandar los avisos de WhatsApp de la cita que fallaron.
+         */
+        post: operations["retry_appointment_notices_api_appointments__appointment_id__notices_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{appointment_id}/dismiss": {
         parameters: {
             query?: never;
@@ -3125,8 +4076,8 @@ export interface paths {
         put?: never;
         /**
          * Dismiss Appointment
-         * @description Solo admin: sacar una cita de las cifras de ventas es decidir qué plata
-         *     entró, no algo que haga quien la registró.
+         * @description Sacar una cita de las cifras de ventas es decidir qué plata entró, no
+         *     algo que haga quien la registró: por eso es un permiso aparte.
          */
         post: operations["dismiss_appointment_api_appointments__appointment_id__dismiss_post"];
         delete?: never;
@@ -3351,8 +4302,7 @@ export interface paths {
         /** Get Rules */
         get: operations["get_rules_api_automations_get"];
         put?: never;
-        /** Post Rule */
-        post: operations["post_rule_api_automations_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3547,6 +4497,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/automations/executions/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Executions Count
+         * @description Cuántas ejecuciones hay con los mismos filtros y el mismo alcance que
+         *     la lista, sin su tope.
+         */
+        get: operations["get_executions_count_api_automations_executions_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/automations/executions/{execution_id}": {
         parameters: {
             query?: never;
@@ -3562,6 +4533,28 @@ export interface paths {
          *     de otro modo se perdía al recargar la página.
          */
         get: operations["get_execution_api_automations_executions__execution_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automations/executions/{execution_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Execution Messages
+         * @description En qué quedó cada mensaje de una ejecución (en cola, enviado,
+         *     entregado, leído o no entregado). Se pide al abrir su detalle: traerlo en
+         *     la lista costaría un join por fila para algo que casi nunca se mira.
+         */
+        get: operations["get_execution_messages_api_automations_executions__execution_id__messages_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3603,6 +4596,27 @@ export interface paths {
         put?: never;
         /** Post Cancel Execution */
         post: operations["post_cancel_execution_api_automations_executions__execution_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/automations/executions/{execution_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Dismiss Execution
+         * @description Saca una ejecución de «Por atender» sin tocarla: alguien la vio y no
+         *     hay nada que hacer. Si vuelve a fallar, vuelve a aparecer.
+         */
+        post: operations["post_dismiss_execution_api_automations_executions__execution_id__dismiss_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3668,86 +4682,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/webhooks/lead-touch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lead Touch Webhook
-         * @description Llamado por un cron de n8n justo después de mandarle al cliente un
-         *     mensaje de seguimiento (recordatorio de cita, cadencia de nutrición,
-         *     etc.) — incrementa `leads.toques_seguimiento` y actualiza
-         *     `fecha_ultimo_toque`.
-         */
-        post: operations["lead_touch_webhook_api_webhooks_lead_touch_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/lead-stage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lead Stage Webhook
-         * @description Llamado por n8n cuando el agente analista termina de analizar el lead.
-         *
-         *     Reemplaza el UPDATE directo a ``leads.estado`` que hacía el workflow: al
-         *     pasar por acá el cambio queda auditado en ``lead_activity`` (con el
-         *     razonamiento del agente y la foto del último mensaje del cliente), se
-         *     notifica a los paneles abiertos y se disparan las automatizaciones de
-         *     cambio de etapa.
-         *
-         *     Se avisa a los paneles incluso cuando la etapa no se mueve: el agente
-         *     también reescribe el resto de los campos del lead, y mantener la etapa es
-         *     su respuesta más frecuente. Sin ese aviso, un nombre recién deducido de la
-         *     conversación no aparecía en pantalla hasta el siguiente mensaje.
-         */
-        post: operations["lead_stage_webhook_api_webhooks_lead_stage_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/lead-analysis": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lead Analysis Webhook
-         * @description Reemplaza el UPDATE directo del nodo `update lead`: deja el cambio
-         *     auditado en lead_activity y avisa a los paneles abiertos.
-         *
-         *     Contrato PATCH: un campo ausente se conserva y un ``null`` explicito
-         *     limpia una columna nullable. ``con_especialista`` es NOT NULL y por eso no
-         *     acepta ``null``. ``context_revision`` sigue opcional para compatibilidad
-         *     con el workflow anterior, pero el workflow a demanda debe enviarla.
-         */
-        post: operations["lead_analysis_webhook_api_webhooks_lead_analysis_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/webhooks/analysis-jobs/{job_id}/apply": {
         parameters: {
             query?: never;
@@ -3768,92 +4702,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/webhooks/lead-inbound-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lead Inbound Activity Webhook
-         * @description Reemplaza el UPDATE directo del nodo `update lead4`.
-         */
-        post: operations["lead_inbound_activity_webhook_api_webhooks_lead_inbound_activity_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/lead-raw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lead Raw Webhook
-         * @description Reemplaza los nodos Postgres `get lead1` / `try to get lead`: fila
-         *     cruda de `leads`. `{}` si no existe -el mismo shape que devolvía el nodo
-         *     Postgres con `alwaysOutputData`- para que el chequeo `{{ $json }}` vacío
-         *     de los IF de n8n siga funcionando sin tocarlos.
-         */
-        get: operations["lead_raw_webhook_api_webhooks_lead_raw_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/lead-messages-raw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lead Messages Raw Webhook
-         * @description Reemplaza al nodo Postgres `get messages` (contexto del copiloto de
-         *     ventas, workflow `sugerencia`): últimos `limit` mensajes de un chat,
-         *     crudos y más recientes primero.
-         */
-        get: operations["lead_messages_raw_webhook_api_webhooks_lead_messages_raw_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/last-message-raw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Last Message Raw Webhook
-         * @description Reemplaza al nodo Postgres `ultimo mensaje1`: el wa_message_id del
-         *     último mensaje del chat. `{}` si el chat todavía no tiene ninguno.
-         */
-        get: operations["last_message_raw_webhook_api_webhooks_last_message_raw_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/webhooks/analysis-context": {
         parameters: {
             query?: never;
@@ -3866,26 +4714,6 @@ export interface paths {
          * @description Contexto allowlist para un job analyst creado por el backend.
          */
         get: operations["analysis_context_webhook_api_webhooks_analysis_context_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/webhooks/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Ai Catalog Webhook
-         * @description Catalog from the job schema; tenant/schema are never accepted in input.
-         */
-        get: operations["ai_catalog_webhook_api_webhooks_catalog_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4051,6 +4879,8 @@ export interface components {
             used_this_month: number;
             /** Remaining */
             remaining?: number | null;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
         };
         /**
          * AccountActionPurpose
@@ -4064,6 +4894,11 @@ export interface components {
             email: string;
             /** Name */
             name: string;
+        };
+        /** AffectedCount */
+        AffectedCount: {
+            /** Count */
+            count: number;
         };
         /**
          * AiModelParam
@@ -4203,6 +5038,34 @@ export interface components {
             /** Filename */
             filename: string;
         };
+        /**
+         * AppointmentCalendarChange
+         * @description Lo que dice hoy el evento del calendario (``starts_at`` en UTC) y
+         *     ``suggested_treatment``, el servicio que se lee de su título para
+         *     proponerlo al confirmar.
+         */
+        AppointmentCalendarChange: {
+            /** Summary */
+            summary: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Detected At */
+            detected_at: string;
+            /**
+             * Suggested Treatment
+             * @default
+             */
+            suggested_treatment: string;
+        };
+        /**
+         * AppointmentChangeConfirm
+         * @description El servicio que la cita tiene de verdad después del cambio. La fecha
+         *     y la hora se toman del calendario.
+         */
+        AppointmentChangeConfirm: {
+            /** Tratamiento */
+            tratamiento: string;
+        };
         /** AppointmentCreate */
         AppointmentCreate: {
             /** Nombre Completo */
@@ -4254,11 +5117,12 @@ export interface components {
             /** Lead Id */
             lead_id?: string | null;
             lead_updates?: components["schemas"]["AppointmentLeadUpdates"] | null;
+            /** Client Request Id */
+            client_request_id?: string | null;
         };
         /**
          * AppointmentCreated
-         * @description Resultado de registrar una cita. Lleva además lo que devolvió el
-         *     workflow de n8n (por ejemplo ``citaDuplicada``), que viaja tal cual.
+         * @description Resultado de registrar una cita.
          */
         AppointmentCreated: {
             /** Success */
@@ -4277,8 +5141,11 @@ export interface components {
             erpSyncStatus: string;
             /** Integrationerrors */
             integrationErrors: string[];
-        } & {
-            [key: string]: unknown;
+            /**
+             * Alreadyregistered
+             * @default false
+             */
+            alreadyRegistered: boolean;
         };
         /** AppointmentDismiss */
         AppointmentDismiss: {
@@ -4313,6 +5180,8 @@ export interface components {
             hora: string;
             /** Vendedor */
             vendedor: string;
+            /** Vendedor User Id */
+            vendedor_user_id?: number | null;
             /** Adelanto */
             adelanto: number;
             /**
@@ -4326,6 +5195,8 @@ export interface components {
             };
             /** Comprobante Filename */
             comprobante_filename?: string | null;
+            /** Comprobante Url */
+            comprobante_url?: string | null;
             /** Test Mode */
             test_mode: boolean;
             /**
@@ -4333,8 +5204,6 @@ export interface components {
              * @enum {string}
              */
             status: "created" | "duplicate" | "created_with_errors" | "error";
-            /** N8N Status */
-            n8n_status?: string | null;
             /** Message */
             message?: string | null;
             /** Event Link */
@@ -4349,12 +5218,12 @@ export interface components {
             calendar_sync_status: "not_configured" | "pending" | "synced" | "error" | "skipped";
             /** Calendar Sync Error */
             calendar_sync_error?: string | null;
+            /** Calendar Event Missing At */
+            calendar_event_missing_at?: string | null;
             /** Package Name */
             package_name?: string | null;
             /** Payment Method */
             payment_method?: ("cash" | "card" | "transfer" | "yape" | "plin") | null;
-            /** Comprobante Url */
-            comprobante_url?: string | null;
             /** Erp Package Id */
             erp_package_id?: string | null;
             /** Erp Appointment Id */
@@ -4377,6 +5246,7 @@ export interface components {
             dismissed_by_name?: string | null;
             /** Dismissed Reason */
             dismissed_reason?: string | null;
+            calendar_change?: components["schemas"]["AppointmentCalendarChange"] | null;
             /** Notices */
             notices?: components["schemas"]["AppointmentNoticeItem"][];
         };
@@ -4428,11 +5298,11 @@ export interface components {
          * @enum {string}
          */
         Audience: "client" | "staff";
-        /**
-         * AutomationBuilderMode
-         * @enum {string}
-         */
-        AutomationBuilderMode: "simple" | "visual";
+        /** AutomationExecutionCount */
+        AutomationExecutionCount: {
+            /** Total */
+            total: number;
+        };
         /** AutomationExecutionItem */
         AutomationExecutionItem: {
             /** Id */
@@ -4456,6 +5326,8 @@ export interface components {
             lead_id?: string | null;
             /** Lead Name */
             lead_name?: string | null;
+            /** Lead Phone */
+            lead_phone?: string | null;
             trigger_type: components["schemas"]["AutomationTrigger"];
             status: components["schemas"]["AutomationExecutionStatus"];
             /** Scheduled For */
@@ -4488,8 +5360,22 @@ export interface components {
             started_by_name?: string | null;
             /** Window Override At */
             window_override_at?: string | null;
+            /** Attention Dismissed At */
+            attention_dismissed_at?: string | null;
+            /** Delivery State */
+            delivery_state?: string | null;
             /** Window Override By Name */
             window_override_by_name?: string | null;
+        };
+        /**
+         * AutomationExecutionMessageItem
+         * @description Un mensaje que mandó una ejecución: pending, sent, delivered, read o failed.
+         */
+        AutomationExecutionMessageItem: {
+            /** Message Id */
+            message_id: number;
+            /** State */
+            state: string;
         };
         /**
          * AutomationExecutionRetryRequest
@@ -4508,7 +5394,7 @@ export interface components {
          * AutomationExecutionStatus
          * @enum {string}
          */
-        AutomationExecutionStatus: "scheduled" | "running" | "completed" | "failed" | "skipped" | "paused";
+        AutomationExecutionStatus: "scheduled" | "running" | "completed" | "failed" | "skipped" | "cancelled" | "paused";
         /** AutomationFlowCreate */
         AutomationFlowCreate: {
             /** Name */
@@ -4558,41 +5444,6 @@ export interface components {
             /** Is Current */
             is_current: boolean;
         };
-        /** AutomationRuleCreate */
-        AutomationRuleCreate: {
-            /** Name */
-            name: string;
-            trigger_type: components["schemas"]["AutomationTrigger"];
-            /** Trigger Config */
-            trigger_config?: {
-                [key: string]: unknown;
-            };
-            /** Conditions */
-            conditions?: {
-                [key: string]: unknown;
-            };
-            /** Actions */
-            actions?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Delay Minutes
-             * @default 0
-             */
-            delay_minutes: number;
-            /** Max Executions Per Hour */
-            max_executions_per_hour?: number | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /**
-             * Visible To Sellers
-             * @default false
-             */
-            visible_to_sellers: boolean;
-        };
         /** AutomationRuleItem */
         AutomationRuleItem: {
             /** Id */
@@ -4608,12 +5459,6 @@ export interface components {
             conditions: {
                 [key: string]: unknown;
             };
-            /** Actions */
-            actions: {
-                [key: string]: unknown;
-            }[];
-            /** @default simple */
-            builder_mode: components["schemas"]["AutomationBuilderMode"];
             /** Flow Definition */
             flow_definition?: {
                 [key: string]: unknown;
@@ -4627,17 +5472,10 @@ export interface components {
              * @default 0
              */
             flow_version: number;
-            /** Delay Minutes */
-            delay_minutes: number;
             /** Max Executions Per Hour */
             max_executions_per_hour?: number | null;
             /** Is Active */
             is_active: boolean;
-            /**
-             * Visible To Sellers
-             * @default false
-             */
-            visible_to_sellers: boolean;
             /** Created By User Id */
             created_by_user_id: number;
             /** Created By Name */
@@ -4656,33 +5494,30 @@ export interface components {
         AutomationRuleUpdate: {
             /** Name */
             name?: string | null;
-            trigger_type?: components["schemas"]["AutomationTrigger"] | null;
-            /** Trigger Config */
-            trigger_config?: {
-                [key: string]: unknown;
-            } | null;
-            /** Conditions */
-            conditions?: {
-                [key: string]: unknown;
-            } | null;
-            /** Actions */
-            actions?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Delay Minutes */
-            delay_minutes?: number | null;
             /** Max Executions Per Hour */
             max_executions_per_hour?: number | null;
             /** Is Active */
             is_active?: boolean | null;
-            /** Visible To Sellers */
-            visible_to_sellers?: boolean | null;
         };
         /**
          * AutomationTrigger
          * @enum {string}
          */
         AutomationTrigger: "lead_created" | "conversation_started" | "stage_changed" | "message_received" | "seller_response_overdue" | "customer_response_overdue" | "task_due" | "manual";
+        /** Body_upload_media_api_chats__chat_id__media_upload_post */
+        Body_upload_media_api_chats__chat_id__media_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Caption */
+            caption?: string | null;
+            /** Reply To Message Id */
+            reply_to_message_id?: number | null;
+            /** Album Id */
+            album_id?: string | null;
+        };
         /** BrandingBody */
         BrandingBody: {
             /** Display Name */
@@ -4709,6 +5544,40 @@ export interface components {
         BrandingLogoBody: {
             /** Data Base64 */
             data_base64: string;
+        };
+        /** BusinessDayHours */
+        BusinessDayHours: {
+            /** Weekday */
+            weekday: number;
+            /** Open */
+            open: boolean;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+        };
+        /** BusinessHoursOut */
+        BusinessHoursOut: {
+            /** Days */
+            days: components["schemas"]["BusinessDayHours"][];
+            /** Timezone */
+            timezone: string;
+            /** Configured */
+            configured: boolean;
+            /** Used By */
+            used_by: components["schemas"]["BusinessHoursUser"][];
+        };
+        /**
+         * BusinessHoursUser
+         * @description Una automatización que pregunta por el horario de atención.
+         */
+        BusinessHoursUser: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
         };
         /** BusinessTimezoneItem */
         BusinessTimezoneItem: {
@@ -4751,6 +5620,132 @@ export interface components {
             title_template: string;
             /** Description Template */
             description_template: string;
+        };
+        /** CallAnswerRequest */
+        CallAnswerRequest: {
+            /** Sdp */
+            sdp: string;
+            /** Client Id */
+            client_id: string;
+            /**
+             * Pre Accept
+             * @default false
+             */
+            pre_accept: boolean;
+        };
+        /**
+         * CallAnswerState
+         * @description Cómo va una llamada saliente y, cuando llega, la respuesta de audio del cliente.
+         */
+        CallAnswerState: {
+            call: components["schemas"]["CallItem"];
+            /** Sdp */
+            sdp?: string | null;
+        };
+        /** CallHangUpRequest */
+        CallHangUpRequest: {
+            /** Cause */
+            cause?: string | null;
+        };
+        /** CallHoursSlot */
+        CallHoursSlot: {
+            /**
+             * Day
+             * @enum {string}
+             */
+            day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** Open */
+            open: string;
+            /** Close */
+            close: string;
+        };
+        /**
+         * CallItem
+         * @description Una llamada de WhatsApp como la ve la pantalla. Nunca trae la oferta SDP.
+         */
+        CallItem: {
+            /** Id */
+            id: number;
+            /** Chat Id */
+            chat_id: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "dialing" | "ringing" | "connecting" | "accepted" | "completed" | "missed" | "rejected" | "failed";
+            /** Cause */
+            cause?: string | null;
+            /** Cause Label */
+            cause_label?: string | null;
+            /** Cause Group */
+            cause_group?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Ringing At
+             * Format: date-time
+             */
+            ringing_at: string;
+            /** Accepted At */
+            accepted_at?: string | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+            /** Handled By User Id */
+            handled_by_user_id?: number | null;
+            /** Handled By Name */
+            handled_by_name?: string | null;
+            /** Caller Name */
+            caller_name?: string | null;
+        };
+        /**
+         * CallOffer
+         * @description La oferta de audio de Meta para una llamada que suena.
+         */
+        CallOffer: {
+            /** Call Id */
+            call_id: number;
+            /** Sdp */
+            sdp: string;
+        };
+        /**
+         * CallPermission
+         * @description Si el cliente dio permiso para ser llamado y qué se puede hacer ahora.
+         */
+        CallPermission: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "temporary" | "permanent";
+            /** Expires At */
+            expires_at?: string | null;
+            /** Can Call */
+            can_call: boolean;
+            /** Can Request */
+            can_request: boolean;
+            /**
+             * Unanswered Streak
+             * @default 0
+             */
+            unanswered_streak: number;
+            /** Calls Left Before Losing Permission */
+            calls_left_before_losing_permission?: number | null;
+        };
+        /** CallStartRequest */
+        CallStartRequest: {
+            /** Chat Id */
+            chat_id: string;
+            /** Sdp */
+            sdp: string;
+            /** Client Id */
+            client_id: string;
         };
         /** Chat */
         Chat: {
@@ -4874,12 +5869,105 @@ export interface components {
             /** Completed */
             completed: number;
         };
+        /** ContactCreate */
+        ContactCreate: {
+            /** Telefono */
+            telefono: string;
+            /** Nombre */
+            nombre?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Notas */
+            notas?: string | null;
+            /** Etiquetas */
+            etiquetas?: string[];
+            /**
+             * Consentimiento Marketing
+             * @default false
+             */
+            consentimiento_marketing: boolean;
+        };
+        /** ContactIds */
+        ContactIds: {
+            /** Ids */
+            ids: string[];
+        };
+        /** ContactItem */
+        ContactItem: {
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string | null;
+            /** Telefono */
+            telefono: string | null;
+            /** Wa User Id */
+            wa_user_id: string | null;
+            /** Username */
+            username: string | null;
+            /** Email */
+            email: string | null;
+            /** Notas */
+            notas: string | null;
+            /** Etiquetas */
+            etiquetas: string[];
+            origen: components["schemas"]["ContactOrigin"];
+            /** Consentimiento Marketing */
+            consentimiento_marketing: boolean;
+            /** Consentimiento At */
+            consentimiento_at: string | null;
+            /** Lead Id */
+            lead_id: string | null;
+            /** Eliminado En App At */
+            eliminado_en_app_at: string | null;
+            /** Ultima Interaccion At */
+            ultima_interaccion_at: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * ContactOrigin
+         * @enum {string}
+         */
+        ContactOrigin: "manual" | "csv" | "whatsapp_app" | "lead";
+        /** ContactPage */
+        ContactPage: {
+            /** Items */
+            items: components["schemas"]["ContactItem"][];
+            /** Total */
+            total: number;
+        };
         /** ContactShareItem */
         ContactShareItem: {
             /** Full Name */
             full_name: string;
             /** Phone Number */
             phone_number: string;
+        };
+        /** ContactTagsChange */
+        ContactTagsChange: {
+            /** Ids */
+            ids: string[];
+            /** Add */
+            add?: string[];
+            /** Remove */
+            remove?: string[];
+        };
+        /** ContactUpdate */
+        ContactUpdate: {
+            /** Telefono */
+            telefono?: string | null;
+            /** Nombre */
+            nombre?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Notas */
+            notas?: string | null;
+            /** Etiquetas */
+            etiquetas?: string[] | null;
+            /** Consentimiento Marketing */
+            consentimiento_marketing?: boolean | null;
         };
         /** CreateUserRequest */
         CreateUserRequest: {
@@ -4892,6 +5980,49 @@ export interface components {
              * @default vendedor
              */
             role: string;
+        };
+        /**
+         * CsvColumnMapping
+         * @description Índice de la columna del CSV que llena cada campo; None si ninguna.
+         */
+        CsvColumnMapping: {
+            /** Nombre */
+            nombre?: number | null;
+            /** Telefono */
+            telefono?: number | null;
+            /** Email */
+            email?: number | null;
+            /** Etiquetas */
+            etiquetas?: number | null;
+            /** Notas */
+            notas?: number | null;
+            /** Consentimiento */
+            consentimiento?: number | null;
+        };
+        /** CsvImportCreate */
+        CsvImportCreate: {
+            /** File Name */
+            file_name?: string | null;
+            /** Data Base64 */
+            data_base64: string;
+            mapping: components["schemas"]["CsvColumnMapping"];
+        };
+        /** CsvPreview */
+        CsvPreview: {
+            /** Headers */
+            headers: string[];
+            /** Sample */
+            sample: string[][];
+            /** Total Rows */
+            total_rows: number;
+            mapping: components["schemas"]["CsvColumnMapping"];
+        };
+        /** CsvUpload */
+        CsvUpload: {
+            /** File Name */
+            file_name?: string | null;
+            /** Data Base64 */
+            data_base64: string;
         };
         /** CustomFieldDefinitionCreate */
         CustomFieldDefinitionCreate: {
@@ -5065,6 +6196,110 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** DashboardCallAgent */
+        DashboardCallAgent: {
+            /** User Id */
+            user_id: number;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+        };
+        /** DashboardCallCause */
+        DashboardCallCause: {
+            /** Cause */
+            cause: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Action */
+            action: string;
+            /** Count */
+            count: number;
+        };
+        /** DashboardCallHour */
+        DashboardCallHour: {
+            /** Hour */
+            hour: number;
+            /** Answered */
+            answered: number;
+            /** Missed */
+            missed: number;
+        };
+        /**
+         * DashboardCalls
+         * @description Llamadas de WhatsApp del período. Perdidas (de operación) y fallidas
+         *     (técnicas o de la cuenta) van separadas y nunca se suman.
+         */
+        DashboardCalls: {
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Inbound Answered
+             * @default 0
+             */
+            inbound_answered: number;
+            /**
+             * Inbound Missed
+             * @default 0
+             */
+            inbound_missed: number;
+            /**
+             * Quick Hangups
+             * @default 0
+             */
+            quick_hangups: number;
+            /** Answer Rate */
+            answer_rate?: number | null;
+            /** Previous Answer Rate */
+            previous_answer_rate?: number | null;
+            /**
+             * Outbound Total
+             * @default 0
+             */
+            outbound_total: number;
+            /**
+             * Outbound Answered
+             * @default 0
+             */
+            outbound_answered: number;
+            /** Avg Duration Seconds */
+            avg_duration_seconds?: number | null;
+            /**
+             * Missed By Cause
+             * @default []
+             */
+            missed_by_cause: components["schemas"]["DashboardCallCause"][];
+            /**
+             * Failed Total
+             * @default 0
+             */
+            failed_total: number;
+            /**
+             * Failed By Cause
+             * @default []
+             */
+            failed_by_cause: components["schemas"]["DashboardCallCause"][];
+            /**
+             * Failed By Agent
+             * @default []
+             */
+            failed_by_agent: components["schemas"]["DashboardCallAgent"][];
+            /**
+             * By Hour
+             * @default []
+             */
+            by_hour: components["schemas"]["DashboardCallHour"][];
+            /**
+             * Pending Callbacks
+             * @default []
+             */
+            pending_callbacks: components["schemas"]["DashboardPendingCallback"][];
+        };
         /** DashboardCoverage */
         DashboardCoverage: {
             /** Total */
@@ -5110,10 +6345,14 @@ export interface components {
             trigger_type: string;
             /** Completed */
             completed: number;
+            /** Undelivered */
+            undelivered: number;
             /** Failed */
             failed: number;
             /** Skipped */
             skipped: number;
+            /** Cancelled */
+            cancelled: number;
             /** Active */
             active: number;
             /** Manual */
@@ -5156,6 +6395,8 @@ export interface components {
             messages: number;
             /** Phone Messages */
             phone_messages: number;
+            /** Separations */
+            separations: number;
         };
         /** DashboardHourPeaks */
         DashboardHourPeaks: {
@@ -5330,6 +6571,23 @@ export interface components {
             appointments: components["schemas"]["DashboardAppointments"];
             activity: components["schemas"]["DashboardActivity"];
             hours: components["schemas"]["DashboardHours"];
+            /**
+             * @default {
+             *       "total": 0,
+             *       "inbound_answered": 0,
+             *       "inbound_missed": 0,
+             *       "quick_hangups": 0,
+             *       "outbound_total": 0,
+             *       "outbound_answered": 0,
+             *       "missed_by_cause": [],
+             *       "failed_total": 0,
+             *       "failed_by_cause": [],
+             *       "failed_by_agent": [],
+             *       "by_hour": [],
+             *       "pending_callbacks": []
+             *     }
+             */
+            calls: components["schemas"]["DashboardCalls"];
             /** Generated At */
             generated_at: string;
         };
@@ -5339,6 +6597,16 @@ export interface components {
             leads: number;
             /** Total */
             total: number;
+        };
+        /** DashboardPendingCallback */
+        DashboardPendingCallback: {
+            /** Chat Id */
+            chat_id: string;
+            /**
+             * Ringing At
+             * Format: date-time
+             */
+            ringing_at: string;
         };
         /** DashboardPersonHourCell */
         DashboardPersonHourCell: {
@@ -5514,6 +6782,74 @@ export interface components {
             /** Treatment */
             treatment?: string | null;
         };
+        /** DbAccessCredentials */
+        DbAccessCredentials: {
+            /** User */
+            user: string;
+            /** Password */
+            password: string;
+            /** Database */
+            database: string;
+            /** Schema */
+            schema: string;
+        };
+        /**
+         * DbAccessStatus
+         * @description El login propio del negocio en PostgreSQL: administra los datos de su
+         *     schema y nada más (rol ``cv_<id>_negocio``).
+         */
+        DbAccessStatus: {
+            /** User */
+            user: string | null;
+            /** Database */
+            database: string;
+            /** Schema */
+            schema: string;
+        };
+        /** DbObjectPrivileges */
+        DbObjectPrivileges: {
+            /** Object */
+            object: string;
+            /** Privileges */
+            privileges: string[];
+        };
+        /** DbPrivilegesOut */
+        DbPrivilegesOut: {
+            /** Enforcement Active */
+            enforcement_active: boolean;
+            /** Can Create Roles */
+            can_create_roles: boolean;
+            /** Roles */
+            roles: components["schemas"]["DbRolePrivileges"][];
+        };
+        /** DbRolePrivileges */
+        DbRolePrivileges: {
+            /** Db Role */
+            db_role: string;
+            system: components["schemas"]["DbSystemPrivileges"];
+            /** Objects */
+            objects: components["schemas"]["DbObjectPrivileges"][];
+        };
+        /**
+         * DbSystemPrivileges
+         * @description Atributos del rol en PostgreSQL y lo que puede hacer con el schema.
+         */
+        DbSystemPrivileges: {
+            /** Superuser */
+            superuser: boolean;
+            /** Create Db */
+            create_db: boolean;
+            /** Create Role */
+            create_role: boolean;
+            /** Login */
+            login: boolean;
+            /** Bypass Rls */
+            bypass_rls: boolean;
+            /** Schema Usage */
+            schema_usage: boolean;
+            /** Schema Create */
+            schema_create: boolean;
+        };
         /** DomainBody */
         DomainBody: {
             /** Hostname */
@@ -5524,6 +6860,11 @@ export interface components {
              */
             is_primary: boolean;
         };
+        /**
+         * DuplicatePolicy
+         * @enum {string}
+         */
+        DuplicatePolicy: "skip" | "fill_empty";
         /** EmailConnectRequest */
         EmailConnectRequest: {
             /**
@@ -5776,6 +7117,14 @@ export interface components {
          * @enum {string}
          */
         ExportReport: "separaciones" | "vendedoras" | "leads" | "respaldo";
+        /**
+         * Feature
+         * @description Funciones que no están en todos los paquetes.
+         *
+         *     Lo que está en todos no aparece: no hay nada que bloquear.
+         * @enum {string}
+         */
+        Feature: "leads.auto_assign" | "catalogs.custom_fields" | "appointments.notice_sender" | "dashboard.reports_export" | "meta.conversions" | "catalogs.erp_sync";
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Email */
@@ -5841,10 +7190,142 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImportCounts */
+        ImportCounts: {
+            /** Pending */
+            pending: number;
+            /** Invalid */
+            invalid: number;
+            /** Existing */
+            existing: number;
+            /** With Interaction */
+            with_interaction: number;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+            /** Discarded */
+            discarded: number;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /** ImportRowItem */
+        ImportRowItem: {
+            /** Id */
+            id: number;
+            /** Row Number */
+            row_number: number | null;
+            /** Nombre */
+            nombre: string | null;
+            /** Telefono */
+            telefono: string | null;
+            /** Wa User Id */
+            wa_user_id: string | null;
+            /** Email */
+            email: string | null;
+            /** Etiquetas */
+            etiquetas: string[];
+            /** Consentimiento */
+            consentimiento: boolean;
+            /** Ultima Interaccion At */
+            ultima_interaccion_at: string | null;
+            /** Error */
+            error: string | null;
+            outcome: components["schemas"]["RowOutcome"] | null;
+            /** Exists */
+            exists: boolean;
+        };
+        /** ImportRowPage */
+        ImportRowPage: {
+            /** Items */
+            items: components["schemas"]["ImportRowItem"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * ImportSelection
+         * @description Qué parte de la importación pasa a la agenda.
+         */
+        ImportSelection: {
+            /** @default all */
+            mode: components["schemas"]["SelectionMode"];
+            /** Days */
+            days?: number | null;
+            /** Limit */
+            limit?: number | null;
+            /** Row Ids */
+            row_ids?: number[];
+            /** @default skip */
+            duplicates: components["schemas"]["DuplicatePolicy"];
+            /** Tags */
+            tags?: string[];
+            /**
+             * Close
+             * @default false
+             */
+            close: boolean;
+        };
+        /**
+         * ImportSource
+         * @enum {string}
+         */
+        ImportSource: "csv" | "whatsapp_app";
         /** ImportStickerBody */
         ImportStickerBody: {
             /** Media Url */
             media_url: string;
+        };
+        /** ImportSummary */
+        ImportSummary: {
+            /** Id */
+            id: string;
+            source: components["schemas"]["ImportSource"];
+            /** Status */
+            status: string;
+            /** File Name */
+            file_name: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            counts: components["schemas"]["ImportCounts"];
+            /** Recent */
+            recent: components["schemas"]["RecentWindowCount"][];
+        };
+        /**
+         * InboxCounts
+         * @description Chats en cada bandeja del panel lateral, con los filtros de la lista.
+         */
+        InboxCounts: {
+            /** All */
+            all: number;
+            /** Unread */
+            unread: number;
+            /** Mine */
+            mine: number;
+            /** Unassigned */
+            unassigned: number;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+            /** Waiting */
+            waiting: number;
+            /** Stages */
+            stages: {
+                [key: string]: number;
+            };
         };
         /** InteractiveLimits */
         InteractiveLimits: {
@@ -6366,37 +7847,6 @@ export interface components {
             /** Razonamiento */
             razonamiento?: string | null;
         };
-        /**
-         * LeadAnalysisWebhookBody
-         * @description Campos del lead que escribe el agente analista de n8n. Todo opcional:
-         *     solo se actualiza lo que el agente resolvió en esa corrida.
-         */
-        LeadAnalysisWebhookBody: {
-            /** Chat Id */
-            chat_id: string;
-            /** Context Revision */
-            context_revision?: string | null;
-            /** Job Id */
-            job_id?: string | null;
-            /** Nombre */
-            nombre?: string | null;
-            /** Telefono */
-            telefono?: string | null;
-            /** Servicio Interes */
-            servicio_interes?: string | null;
-            /** Notas */
-            notas?: string | null;
-            /** Razon Perdido */
-            razon_perdido?: string | null;
-            /** Fecha Recontacto */
-            fecha_recontacto?: string | null;
-            /** Tipo Objecion */
-            tipo_objecion?: string | null;
-            /** Proxima Cita */
-            proxima_cita?: string | null;
-            /** Con Especialista */
-            con_especialista?: boolean | null;
-        };
         /** LeadCreate */
         LeadCreate: {
             /** Phone */
@@ -6417,18 +7867,6 @@ export interface components {
             custom_fields?: {
                 [key: string]: unknown;
             };
-        };
-        /**
-         * LeadInboundActivityWebhookBody
-         * @description Último mensaje del chat, tal como lo veía el nodo `update lead4`.
-         */
-        LeadInboundActivityWebhookBody: {
-            /** Chat Id */
-            chat_id: string;
-            /** Ultimo Emisor */
-            ultimo_emisor?: string | null;
-            /** Ultimo Mensaje At */
-            ultimo_mensaje_at?: string | null;
         };
         /** LeadMergeRequest */
         LeadMergeRequest: {
@@ -6578,20 +8016,6 @@ export interface components {
             stage: string;
             /** Razon Perdido */
             razon_perdido?: string | null;
-        };
-        /** LeadStageWebhookBody */
-        LeadStageWebhookBody: {
-            /** Chat Id */
-            chat_id: string;
-            /** Estado */
-            estado?: string | null;
-            /** Razonamiento */
-            razonamiento?: string | null;
-        };
-        /** LeadTouchWebhookBody */
-        LeadTouchWebhookBody: {
-            /** Identifier */
-            identifier: string;
         };
         /** LeadUpdate */
         LeadUpdate: {
@@ -6851,6 +8275,11 @@ export interface components {
              */
             total_capped: boolean;
         };
+        /** MetaAppSyncRetry */
+        MetaAppSyncRetry: {
+            /** Retried */
+            retried: string[];
+        };
         /**
          * MetaConversionCounts
          * @description Cuántos eventos de un tipo hubo en el período, por estado.
@@ -6972,6 +8401,12 @@ export interface components {
             waba_id: string;
             /** Phone Number Id */
             phone_number_id?: string | null;
+            /**
+             * Mode
+             * @default business_app
+             * @enum {string}
+             */
+            mode: "business_app" | "cloud_api";
         };
         /** MetaPublicConfig */
         MetaPublicConfig: {
@@ -7024,6 +8459,26 @@ export interface components {
             /** Otpauth Uri */
             otpauth_uri: string;
         };
+        /** MfaResetOut */
+        MfaResetOut: {
+            /** Notified */
+            notified: boolean;
+        };
+        /**
+         * MfaResetRequest
+         * @description Quien restablece el 2FA de otra persona confirma que es quien dice ser.
+         */
+        MfaResetRequest: {
+            /** Current Password */
+            current_password: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** MfaResetResult */
+        MfaResetResult: {
+            /** Notified */
+            notified: boolean;
+        };
         /** MfaStartRequest */
         MfaStartRequest: {
             /** Current Password */
@@ -7056,6 +8511,18 @@ export interface components {
              */
             starter_pack: boolean;
         };
+        /** NewOrganizationResult */
+        NewOrganizationResult: {
+            /** Id */
+            id: string;
+            /** Hostname */
+            hostname: string;
+            /** Schema Name */
+            schema_name: string;
+            /** Storage Prefix */
+            storage_prefix: string;
+            db_access?: components["schemas"]["DbAccessCredentials"] | null;
+        };
         /** NoticeField */
         NoticeField: {
             /** Key */
@@ -7076,6 +8543,16 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /**
+         * NoticeRetryResult
+         * @description Cuántos avisos fallidos se volvieron a intentar y cuántos salieron.
+         */
+        NoticeRetryResult: {
+            /** Retried */
+            retried: number;
+            /** Sent */
+            sent: number;
         };
         /**
          * NoticeSender
@@ -7126,19 +8603,26 @@ export interface components {
             waba_id: string;
             /** Phone Number Id */
             phone_number_id?: string | null;
+            /**
+             * Mode
+             * @default business_app
+             * @enum {string}
+             */
+            mode: "business_app" | "cloud_api";
         };
         /**
          * NoticeSenderTemplate
          * @description Una plantilla de los avisos y su copia en la cuenta del número de
          *     avisos. ``status``: el de Meta (``APPROVED``, ``PENDING``, ``REJECTED``…)
-         *     o ``MISSING`` si todavía no se copió.
+         *     o ``MISSING`` si todavía no se copió. ``audience`` ``reminder``: la usa
+         *     un recordatorio de cita.
          */
         NoticeSenderTemplate: {
             /**
              * Audience
              * @enum {string}
              */
-            audience: "client" | "staff";
+            audience: "client" | "staff" | "reminder";
             /** Template Id */
             template_id: number;
             /** Name */
@@ -7233,7 +8717,7 @@ export interface components {
          * NotificationType
          * @enum {string}
          */
-        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "service_window_closed";
+        NotificationType: "internal_note_mention" | "automation" | "issue_report" | "appointment" | "appointment_change" | "appointment_event_missing" | "service_window_closed" | "missed_call" | "call_permission_granted" | "calls_paused" | "appointment_reminders_blocked";
         /** OnboardingStatus */
         OnboardingStatus: {
             /** Steps */
@@ -7258,6 +8742,14 @@ export interface components {
             done: boolean;
             /** Optional */
             optional: boolean;
+        };
+        /**
+         * OperatorConfirmation
+         * @description El operador reconfirma su contraseña antes de una acción delicada.
+         */
+        OperatorConfirmation: {
+            /** Current Password */
+            current_password: string;
         };
         /** OperatorItem */
         OperatorItem: {
@@ -7284,6 +8776,19 @@ export interface components {
             /** Used This Month */
             used_this_month: number;
         };
+        /** OrganizationAdminItem */
+        OrganizationAdminItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+        };
         /** OrganizationDomainItem */
         OrganizationDomainItem: {
             /** Id */
@@ -7292,17 +8797,6 @@ export interface components {
             hostname: string;
             /** Is Primary */
             is_primary: boolean;
-        };
-        /** OrganizationIntegrationItem */
-        OrganizationIntegrationItem: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Configured */
-            configured: boolean;
-            /** Value */
-            value?: string | null;
         };
         /** OrganizationItem */
         OrganizationItem: {
@@ -7316,6 +8810,7 @@ export interface components {
             schema_name: string;
             /** Storage Prefix */
             storage_prefix: string;
+            plan: components["schemas"]["PlanId"];
             /** Ai Enabled */
             ai_enabled: boolean;
             /** Ai Monthly Quota */
@@ -7346,6 +8841,25 @@ export interface components {
             /** Users */
             users: number;
             setup: components["schemas"]["OnboardingStatus"];
+        };
+        /** OrganizationPlanBody */
+        OrganizationPlanBody: {
+            plan: components["schemas"]["PlanId"];
+        };
+        /** OrganizationPlanItem */
+        OrganizationPlanItem: {
+            plan: components["schemas"]["PlanId"];
+        };
+        /** PermissionItem */
+        PermissionItem: {
+            /** Key */
+            key: string;
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Admin Only */
+            admin_only: boolean;
         };
         /** PersonalTemplateCreate */
         PersonalTemplateCreate: {
@@ -7393,6 +8907,30 @@ export interface components {
         PinnedMessagesResponse: {
             /** Items */
             items: components["schemas"]["Message"][];
+        };
+        /**
+         * PlanId
+         * @enum {string}
+         */
+        PlanId: "basico" | "esencial" | "profesional";
+        /**
+         * PlanItem
+         * @description Un paquete del catálogo, para que el panel muestre qué trae.
+         */
+        PlanItem: {
+            id: components["schemas"]["PlanId"];
+            /** Name */
+            name: string;
+            /** Features */
+            features: components["schemas"]["Feature"][];
+            /** Max Seats */
+            max_seats?: number | null;
+            /** Max Active Automations */
+            max_active_automations?: number | null;
+            /** Ai Enabled */
+            ai_enabled: boolean;
+            /** Ai Monthly Quota */
+            ai_monthly_quota?: number | null;
         };
         /** PlatformEmailStatus */
         PlatformEmailStatus: {
@@ -7466,6 +9004,18 @@ export interface components {
             /** Value */
             value?: string | null;
         };
+        /** PromotedLead */
+        PromotedLead: {
+            /** Lead Id */
+            lead_id: string;
+        };
+        /** PromotedLeads */
+        PromotedLeads: {
+            /** Promoted */
+            promoted: number;
+            /** Failed */
+            failed: number;
+        };
         /** PushSubscribeRequest */
         PushSubscribeRequest: {
             /** Endpoint */
@@ -7492,11 +9042,160 @@ export interface components {
              */
             emoji: string;
         };
+        /** RecentWindowCount */
+        RecentWindowCount: {
+            /** Days */
+            days: number;
+            /** Count */
+            count: number;
+        };
         /** RecoveryCodesOut */
         RecoveryCodesOut: {
             /** Recovery Codes */
             recovery_codes: string[];
         };
+        /**
+         * ReminderHistoryPage
+         * @description Una página del historial de recordatorios, el más nuevo primero.
+         */
+        ReminderHistoryPage: {
+            /** Items */
+            items: components["schemas"]["ReminderLogItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * ReminderHoursItem
+         * @description Solo reciben recordatorios las citas que empiezan entre ``start`` y
+         *     ``end`` (``HH:MM``, los dos incluidos), en la zona del negocio.
+         */
+        ReminderHoursItem: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+        };
+        /**
+         * ReminderItem
+         * @description Un recordatorio de cita: sale ``offset_minutes`` antes del inicio del
+         *     evento en Google Calendar, con su plantilla y el contenido de cada
+         *     variable (como en los avisos).
+         */
+        ReminderItem: {
+            /** Offset Minutes */
+            offset_minutes: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Template Id */
+            template_id?: number | null;
+            /** Parameters */
+            parameters?: string[];
+        };
+        /**
+         * ReminderLogItem
+         * @description Un recordatorio que tocó mandar. ``status``: ``pending`` mientras se
+         *     envía, después ``sent``, ``failed`` o ``skipped`` (con ``reason``).
+         */
+        ReminderLogItem: {
+            /** Id */
+            id: number;
+            /** Offset Minutes */
+            offset_minutes: number;
+            /** Starts At */
+            starts_at: string;
+            /** Appointment Id */
+            appointment_id?: number | null;
+            /** Event Summary */
+            event_summary: string;
+            /** Recipient Name */
+            recipient_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sent" | "failed" | "skipped";
+            /** Reason */
+            reason?: string | null;
+            /** Delivery Status */
+            delivery_status?: ("sent" | "delivered" | "read" | "failed") | null;
+            /** Created At */
+            created_at: string;
+        };
+        /**
+         * ReminderRetryResult
+         * @description Cómo terminó el reintento: ``sent``, o ``failed``/``skipped`` con su
+         *     motivo en el historial.
+         */
+        ReminderRetryResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sent" | "failed" | "skipped";
+        };
+        /**
+         * ReminderSettings
+         * @description Los recordatorios de cita. Se leen de Google Calendar y salen desde el
+         *     número de avisos: sin alguno de los dos (``calendar_ready``,
+         *     ``sender_ready``) no sale ninguno.
+         */
+        ReminderSettings: {
+            /** Include Manual Events */
+            include_manual_events: boolean;
+            hours?: components["schemas"]["ReminderHoursItem"] | null;
+            /** Reminders */
+            reminders: components["schemas"]["ReminderItem"][];
+            /** Fields */
+            fields: components["schemas"]["NoticeField"][];
+            /** Templates */
+            templates: components["schemas"]["NoticeTemplate"][];
+            preview?: components["schemas"]["NoticePreview"] | null;
+            /** Calendar Ready */
+            calendar_ready: boolean;
+            /** Sender Ready */
+            sender_ready: boolean;
+        };
+        /** ReminderSettingsUpdate */
+        ReminderSettingsUpdate: {
+            /** Include Manual Events */
+            include_manual_events: boolean;
+            hours?: components["schemas"]["ReminderHoursItem"] | null;
+            /** Reminders */
+            reminders?: components["schemas"]["ReminderItem"][];
+        };
+        /** RoleItem */
+        RoleItem: {
+            key: components["schemas"]["UserRole"];
+            /** Name */
+            name: string;
+            /** Editable */
+            editable: boolean;
+            /** Permissions */
+            permissions: string[];
+            /** Active Users */
+            active_users: number;
+        };
+        /** RolePermissionsUpdate */
+        RolePermissionsUpdate: {
+            /** Permissions */
+            permissions: string[];
+        };
+        /** RolesOut */
+        RolesOut: {
+            /** Roles */
+            roles: components["schemas"]["RoleItem"][];
+            /** Permissions */
+            permissions: components["schemas"]["PermissionItem"][];
+        };
+        /**
+         * RowOutcome
+         * @enum {string}
+         */
+        RowOutcome: "created" | "updated" | "skipped" | "discarded";
         /** ScheduledMessageCreate */
         ScheduledMessageCreate: {
             /** Text */
@@ -7533,6 +9232,12 @@ export interface components {
             /** Created At */
             created_at: string;
         };
+        /**
+         * SelectionMode
+         * @description Qué parte de una importación pasa a la agenda.
+         * @enum {string}
+         */
+        SelectionMode: "all" | "recent" | "manual";
         /** SellerItem */
         SellerItem: {
             /** Id */
@@ -7856,6 +9561,16 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * SyncStatus
+         * @enum {string}
+         */
+        SyncStatus: "requested" | "failed" | "receiving" | "done" | "declined";
+        /**
+         * SyncType
+         * @enum {string}
+         */
+        SyncType: "smb_app_state_sync" | "history";
         /** Tag */
         Tag: {
             /** Id */
@@ -7894,6 +9609,17 @@ export interface components {
             color?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** TaskCounts */
+        TaskCounts: {
+            /** All */
+            all: number;
+            /** Overdue */
+            overdue: number;
+            /** Today */
+            today: number;
+            /** Upcoming */
+            upcoming: number;
         };
         /** TaskCreate */
         TaskCreate: {
@@ -7944,6 +9670,18 @@ export interface components {
             is_overdue: boolean;
             /** Created At */
             created_at: string;
+            /** Completed At */
+            completed_at?: string | null;
+        };
+        /** TaskPage */
+        TaskPage: {
+            /** Items */
+            items: components["schemas"]["TaskItem"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["TaskCounts"];
+            /** Pending Total */
+            pending_total: number;
         };
         /**
          * TaskPriority
@@ -7999,6 +9737,14 @@ export interface components {
             position: number;
             /** Library Asset Id */
             library_asset_id?: number | null;
+        };
+        /**
+         * TemplateAttachmentOrder
+         * @description Los ids de los adjuntos en el orden nuevo: todos, una vez cada uno.
+         */
+        TemplateAttachmentOrder: {
+            /** Attachment Ids */
+            attachment_ids: number[];
         };
         /** TemplateCapabilities */
         TemplateCapabilities: {
@@ -8200,6 +9946,10 @@ export interface components {
             official_buttons?: {
                 [key: string]: unknown;
             }[];
+            /** Official Last Edit At */
+            official_last_edit_at?: string | null;
+            /** Official Next Edit At */
+            official_next_edit_at?: string | null;
             /**
              * Interactive Type
              * @default none
@@ -8320,6 +10070,11 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** UpdateBusinessHoursRequest */
+        UpdateBusinessHoursRequest: {
+            /** Days */
+            days: components["schemas"]["BusinessDayHours"][];
+        };
         /** UpdatePlatformSettingsBody */
         UpdatePlatformSettingsBody: {
             /** Values */
@@ -8344,6 +10099,8 @@ export interface components {
             is_active?: boolean | null;
             /** Phone */
             phone?: string | null;
+            /** Can Handle Calls */
+            can_handle_calls?: boolean | null;
         };
         /** UserItem */
         UserItem: {
@@ -8360,6 +10117,16 @@ export interface components {
             invitation_pending: boolean;
             /** Phone */
             phone?: string | null;
+            /**
+             * Can Handle Calls
+             * @default false
+             */
+            can_handle_calls: boolean;
+            /**
+             * Mfa Enabled
+             * @default false
+             */
+            mfa_enabled: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -8370,6 +10137,27 @@ export interface components {
             /** Name */
             name: string;
             role: components["schemas"]["UserRole"];
+            /**
+             * Can Handle Calls
+             * @default false
+             */
+            can_handle_calls: boolean;
+            /**
+             * Permissions
+             * @default []
+             */
+            permissions: string[];
+            /** Plan */
+            plan?: string | null;
+            /**
+             * Features
+             * @default []
+             */
+            features: string[];
+            /** Max Seats */
+            max_seats?: number | null;
+            /** Max Active Automations */
+            max_active_automations?: number | null;
         };
         /**
          * UserRole
@@ -8390,8 +10178,116 @@ export interface components {
             /** Public Key */
             public_key: string;
         };
+        /** WhatsAppSyncItem */
+        WhatsAppSyncItem: {
+            /** Phone Number Id */
+            phone_number_id: string;
+            sync_type: components["schemas"]["SyncType"];
+            status: components["schemas"]["SyncStatus"];
+            /** Error */
+            error: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Requested At */
+            requested_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Window Ends At */
+            window_ends_at: string | null;
+            /** Can Retry */
+            can_retry: boolean;
+        };
+        /** WhatsAppSyncSettings */
+        WhatsAppSyncSettings: {
+            /** Auto Import */
+            auto_import: boolean;
+        };
+        /** WhatsAppSyncStatus */
+        WhatsAppSyncStatus: {
+            /** Auto Import */
+            auto_import: boolean;
+            /** Open Batch Id */
+            open_batch_id: string | null;
+            /** Syncs */
+            syncs: components["schemas"]["WhatsAppSyncItem"][];
+        };
+        /**
+         * WhatsappCallingReadiness
+         * @description Si el número del negocio puede activar las llamadas de WhatsApp.
+         *
+         *     - ``requires_migration``: el número también se usa en la app de WhatsApp
+         *       Business; Meta solo admite llamadas por la API en números que no.
+         *     - ``limit_too_low``: la cuenta no llega al límite de mensajería que exige.
+         *     - ``unverified``: Meta no informó alguno de los dos datos.
+         */
+        WhatsappCallingReadiness: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_connected" | "requires_migration" | "limit_too_low" | "unverified" | "ready";
+            /** On Business App */
+            on_business_app?: boolean | null;
+            /** Messaging Limit */
+            messaging_limit?: string | null;
+            /** Messaging Limit Ok */
+            messaging_limit_ok?: boolean | null;
+        };
+        /** WhatsappCallingSettings */
+        WhatsappCallingSettings: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Hours Enabled
+             * @default false
+             */
+            hours_enabled: boolean;
+            /**
+             * Hours
+             * @default []
+             */
+            hours: components["schemas"]["CallHoursSlot"][];
+            /**
+             * Agents
+             * @default 0
+             */
+            agents: number;
+        };
+        /** WhatsappCallingUpdate */
+        WhatsappCallingUpdate: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Hours
+             * @default []
+             */
+            hours: components["schemas"]["CallHoursSlot"][];
+        };
+        /**
+         * WhatsappCostAccount
+         * @description Lo de una WABA en el mes: ``chats`` (la del CRM) o ``notices`` (la
+         *     propia del número de avisos de cita).
+         */
+        WhatsappCostAccount: {
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "chats" | "notices";
+            /** Total Cost */
+            total_cost: number;
+            /** Billed Messages */
+            billed_messages: number;
+            /** Free Messages */
+            free_messages: number;
+        };
         /** WhatsappCostBreakdownItem */
         WhatsappCostBreakdownItem: {
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "chats" | "notices";
             /** Pricing Category */
             pricing_category: string;
             /** Pricing Type */
@@ -8430,6 +10326,8 @@ export interface components {
             free_service_used: number;
             /** Free Service Limit */
             free_service_limit: number;
+            /** Accounts */
+            accounts: components["schemas"]["WhatsappCostAccount"][];
             /** Breakdown */
             breakdown: components["schemas"]["WhatsappCostBreakdownItem"][];
             /** Days */
@@ -8443,9 +10341,11 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "open" | "not_configured";
+            state: "open" | "disconnected" | "not_configured";
             /** Instance */
             instance?: string | null;
+            /** Disconnected At */
+            disconnected_at?: string | null;
         };
     };
     responses: never;
@@ -9158,9 +11058,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["NewOrganizationResult"];
                 };
             };
             /** @description Validation Error */
@@ -9488,6 +11386,135 @@ export interface operations {
             };
         };
     };
+    get_organization_db_access_api_platform_organizations__organization_id__db_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbAccessStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_organization_db_access_reset_api_platform_organizations__organization_id__db_access_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbAccessCredentials"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organization_admins_api_platform_organizations__organization_id__admins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationAdminItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_organization_admin_mfa_reset_api_platform_organizations__organization_id__admins__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_organization_ai_api_platform_organizations__organization_id__ai_get: {
         parameters: {
             query?: never;
@@ -9554,6 +11581,92 @@ export interface operations {
             };
         };
     };
+    get_plans_api_platform_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanItem"][];
+                };
+            };
+        };
+    };
+    get_organization_plan_api_platform_organizations__organization_id__plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationPlanItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_organization_plan_api_platform_organizations__organization_id__plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationPlanBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationPlanItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_organization_starter_pack_api_platform_organizations__organization_id__starter_pack_post: {
         parameters: {
             query?: never;
@@ -9572,72 +11685,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StarterPackResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_organization_integrations_api_platform_organizations__organization_id__integrations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_organization_integrations_api_platform_organizations__organization_id__integrations_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                organization_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePlatformSettingsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrganizationIntegrationItem"][];
                 };
             };
             /** @description Validation Error */
@@ -10021,6 +12068,41 @@ export interface operations {
             };
         };
     };
+    reset_mfa_api_users__user_id__reset_mfa_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaResetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resend_invitation_api_users__user_id__resend_invitation_post: {
         parameters: {
             query?: never;
@@ -10083,6 +12165,81 @@ export interface operations {
             };
         };
     };
+    get_roles_api_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolesOut"];
+                };
+            };
+        };
+    };
+    put_role_permissions_api_roles__role__permissions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolePermissionsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_db_privileges_api_roles_db_privileges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbPrivilegesOut"];
+                };
+            };
+        };
+    };
     get_chats_api_chats_get: {
         parameters: {
             query?: {
@@ -10092,6 +12249,7 @@ export interface operations {
                 limit?: number;
                 cursor_rank?: number | null;
                 search_in?: string;
+                order?: string;
                 unread_only?: boolean;
                 stages?: string | null;
                 tag_ids?: string | null;
@@ -10103,6 +12261,8 @@ export interface operations {
                 inactive_days?: number | null;
                 waiting_time?: string | null;
                 automation_paused?: boolean;
+                unassigned?: boolean;
+                conversation?: string | null;
             };
             header?: never;
             path?: never;
@@ -10181,6 +12341,8 @@ export interface operations {
                 inactive_days?: number | null;
                 waiting_time?: string | null;
                 automation_paused?: boolean;
+                unassigned?: boolean;
+                conversation?: string | null;
             };
             header?: never;
             path?: never;
@@ -10224,6 +12386,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    get_inbox_counts_api_chats_counts_get: {
+        parameters: {
+            query?: {
+                unread_only?: boolean;
+                stages?: string | null;
+                tag_ids?: string | null;
+                tag_mode?: string;
+                service?: string | null;
+                seller_id?: number | null;
+                origin?: string | null;
+                last_sender?: string | null;
+                inactive_days?: number | null;
+                waiting_time?: string | null;
+                automation_paused?: boolean;
+                unassigned?: boolean;
+                conversation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10842,6 +13047,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SendMediaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_media_api_chats__chat_id__media_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_media_api_chats__chat_id__media_upload_post"];
             };
         };
         responses: {
@@ -11576,6 +13816,59 @@ export interface operations {
             };
         };
     };
+    get_business_hours_api_settings_business_hours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHoursOut"];
+                };
+            };
+        };
+    };
+    put_business_hours_api_settings_business_hours_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessHoursOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_meta_public_config_api_settings_meta_public_config_get: {
         parameters: {
             query?: never;
@@ -11625,6 +13918,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_meta_app_sync_retry_api_settings_meta_app_sync_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaAppSyncRetry"];
                 };
             };
         };
@@ -12280,7 +14593,7 @@ export interface operations {
             };
         };
     };
-    whatsapp_status_api_whatsapp_status_get: {
+    whatsapp_calling_readiness_api_whatsapp_calling_readiness_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -12295,7 +14608,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WhatsappStatusItem"];
+                    "application/json": components["schemas"]["WhatsappCallingReadiness"];
+                };
+            };
+        };
+    };
+    whatsapp_calling_api_whatsapp_calling_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappCallingSettings"];
+                };
+            };
+        };
+    };
+    update_whatsapp_calling_api_whatsapp_calling_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsappCallingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappCallingSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12443,6 +14809,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_status_api_whatsapp_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsappStatusItem"];
                 };
             };
         };
@@ -13272,6 +15658,44 @@ export interface operations {
             };
         };
     };
+    get_pending_tasks_page_api_tasks_page_get: {
+        parameters: {
+            query: {
+                day_end: string;
+                status?: "pending" | "completed" | "all";
+                search?: string | null;
+                bucket?: ("overdue" | "today" | "upcoming") | null;
+                assigned_user_id?: number | null;
+                all_users?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_complete_all_tasks_api_tasks_complete_all_post: {
         parameters: {
             query?: {
@@ -13326,6 +15750,593 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contacts_api_contacts_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                origen?: components["schemas"]["ContactOrigin"] | null;
+                tag?: string | null;
+                initial?: string | null;
+                has_lead?: boolean | null;
+                removed_in_app?: boolean | null;
+                consent?: boolean | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_contact_api_contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contact_tags_api_contacts_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    post_bulk_tags_api_contacts_bulk_tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactTagsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffectedCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_bulk_leads_api_contacts_bulk_leads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactIds"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotedLeads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_bulk_delete_api_contacts_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactIds"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffectedCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_csv_preview_api_contacts_imports_csv_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvUpload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_csv_import_api_contacts_imports_csv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvImportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_imports_api_contacts_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSummary"][];
+                };
+            };
+        };
+    };
+    get_import_api_contacts_imports__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_rows_api_contacts_imports__batch_id__rows_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "invalid" | "processed";
+                search?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRowPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_import_confirm_api_contacts_imports__batch_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_import_discard_api_contacts_imports__batch_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_whatsapp_sync_api_contacts_whatsapp_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSyncStatus"];
+                };
+            };
+        };
+    };
+    put_whatsapp_sync_settings_api_contacts_whatsapp_sync_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppSyncSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSyncStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_one_contact_api_contacts__contact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contact_api_contacts__contact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_contact_api_contacts__contact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_contact_lead_api_contacts__contact_id__lead_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotedLead"];
                 };
             };
             /** @description Validation Error */
@@ -13775,6 +16786,41 @@ export interface operations {
             };
         };
     };
+    put_attachment_order_api_templates__template_id__attachments_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateAttachmentOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateAttachmentItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_attachment_api_templates_attachments__attachment_id__delete: {
         parameters: {
             query?: never;
@@ -14188,6 +17234,346 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InternalNoteItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_chat_calls_api_calls_get: {
+        parameters: {
+            query: {
+                chat_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_call_api_calls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ringing_calls_api_calls_ringing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"][];
+                };
+            };
+        };
+    };
+    get_call_permission_api_calls_permission_get: {
+        parameters: {
+            query: {
+                chat_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallPermission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_call_permission_api_calls_permission_request_post: {
+        parameters: {
+            query: {
+                chat_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_call_answer_api_calls__call_id__answer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallAnswerState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_call_offer_api_calls__call_id__offer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOffer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_call_api_calls__call_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_connected_api_calls__call_id__connected_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignore_call_api_calls__call_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    terminate_call_api_calls__call_id__terminate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallHangUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallItem"];
                 };
             };
             /** @description Validation Error */
@@ -14645,6 +18031,123 @@ export interface operations {
             };
         };
     };
+    get_reminders_api_appointments_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderSettings"];
+                };
+            };
+        };
+    };
+    put_reminders_api_appointments_reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reminder_history_api_appointments_reminders_history_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                status?: ("pending" | "sent" | "failed" | "skipped") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderHistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_reminder_api_appointments_reminders__reminder_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderRetryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_erp_sync_api_appointments_erp_sync_get: {
         parameters: {
             query?: never;
@@ -14780,6 +18283,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_one_appointment_api_appointments__appointment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_appointment_calendar_change_api_appointments__appointment_id__calendar_change_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_appointment_notices_api_appointments__appointment_id__notices_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeRetryResult"];
                 };
             };
             /** @description Validation Error */
@@ -15281,39 +18881,6 @@ export interface operations {
             };
         };
     };
-    post_rule_api_automations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AutomationRuleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationRuleItem"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     post_duplicate_api_automations__rule_id__duplicate_post: {
         parameters: {
             query?: never;
@@ -15681,6 +19248,7 @@ export interface operations {
                 chat_id?: string | null;
                 status?: string | null;
                 exclude_skipped?: boolean;
+                delivery?: string | null;
                 active?: boolean | null;
                 date_from?: string | null;
                 date_to?: string | null;
@@ -15715,6 +19283,47 @@ export interface operations {
             };
         };
     };
+    get_executions_count_api_automations_executions_count_get: {
+        parameters: {
+            query?: {
+                rule_id?: number | null;
+                chat_id?: string | null;
+                status?: string | null;
+                exclude_skipped?: boolean;
+                delivery?: string | null;
+                active?: boolean | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                mine?: boolean;
+                started_by?: number | null;
+                team?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationExecutionCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_execution_api_automations_executions__execution_id__get: {
         parameters: {
             query?: never;
@@ -15733,6 +19342,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationExecutionItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_execution_messages_api_automations_executions__execution_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                execution_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationExecutionMessageItem"][];
                 };
             };
             /** @description Validation Error */
@@ -15782,6 +19422,37 @@ export interface operations {
         };
     };
     post_cancel_execution_api_automations_executions__execution_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                execution_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationExecutionItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_dismiss_execution_api_automations_executions__execution_id__dismiss_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -15929,120 +19600,6 @@ export interface operations {
             };
         };
     };
-    lead_touch_webhook_api_webhooks_lead_touch_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeadTouchWebhookBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    lead_stage_webhook_api_webhooks_lead_stage_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeadStageWebhookBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    lead_analysis_webhook_api_webhooks_lead_analysis_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeadAnalysisWebhookBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     apply_analysis_job_webhook_api_webhooks_analysis_jobs__job_id__apply_post: {
         parameters: {
             query?: never;
@@ -16050,8 +19607,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path: {
@@ -16085,153 +19640,6 @@ export interface operations {
             };
         };
     };
-    lead_inbound_activity_webhook_api_webhooks_lead_inbound_activity_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeadInboundActivityWebhookBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    lead_raw_webhook_api_webhooks_lead_raw_get: {
-        parameters: {
-            query: {
-                chat_id: string;
-            };
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    lead_messages_raw_webhook_api_webhooks_lead_messages_raw_get: {
-        parameters: {
-            query: {
-                chat_id: string;
-                limit?: number;
-            };
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    last_message_raw_webhook_api_webhooks_last_message_raw_get: {
-        parameters: {
-            query: {
-                chat_id: string;
-            };
-            header?: {
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     analysis_context_webhook_api_webhooks_analysis_context_get: {
         parameters: {
             query: {
@@ -16242,44 +19650,6 @@ export interface operations {
                 "X-Job-Id": string;
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
-                "X-Tenant-Context": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    ai_catalog_webhook_api_webhooks_catalog_get: {
-        parameters: {
-            query?: never;
-            header: {
-                "X-Job-Id": string;
-                authorization?: string | null;
-                "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
                 "X-Tenant-Context": string;
             };
             path?: never;
@@ -16310,11 +19680,10 @@ export interface operations {
     upload_media_api_media_upload_post: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 authorization?: string | null;
                 "x-webhook-token"?: string | null;
-                "X-Meta-Phone-Number-Id"?: string | null;
-                "X-Meta-Waba-Id"?: string | null;
+                "X-Tenant-Context": string;
             };
             path?: never;
             cookie?: never;

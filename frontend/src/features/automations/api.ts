@@ -1,7 +1,8 @@
 import type { AutomationExecutionFilters } from './types'
 import client from "../../shared/http/client";
 import { jsonAs, type ApiResponse } from '../../shared/http/contract'
-import type { AutomationAction, AutomationActionResult, AutomationConditions, AutomationExecution, AutomationFlowDefinition, ContractAutomationExecution, ContractAutomationRule, AutomationFlowSimulation, AutomationFlowSimulationStep, AutomationFlowVersion, AutomationRule, AutomationRuleInput } from "./types";
+import { asPublishedDefinition } from './domain/publishedDefinition'
+import type { ExecutionMessage, AutomationActionResult, AutomationConditions, AutomationExecution, AutomationFlowDefinition, ContractAutomationExecution, ContractAutomationRule, AutomationFlowSimulation, AutomationFlowSimulationStep, AutomationFlowVersion, AutomationRule, AutomationRuleInput } from "./types";
 
 /** De lo que entrega el contrato a la regla que usan las pantallas. */
 export function toAutomationRule(rule: ContractAutomationRule): AutomationRule {
@@ -9,9 +10,8 @@ export function toAutomationRule(rule: ContractAutomationRule): AutomationRule {
     ...rule,
     trigger_config: jsonAs<AutomationRule['trigger_config']>(rule.trigger_config),
     conditions: jsonAs<AutomationConditions>(rule.conditions),
-    actions: rule.actions.map(action => jsonAs<AutomationAction>(action)),
     flow_definition: jsonAs<AutomationRule['flow_definition']>(rule.flow_definition),
-    published_flow_definition: rule.published_flow_definition === null ? null : jsonAs<AutomationFlowDefinition>(rule.published_flow_definition),
+    published_flow_definition: asPublishedDefinition(rule.published_flow_definition),
   }
 }
 
@@ -29,11 +29,29 @@ export async function fetchAutomationRules(): Promise<AutomationRule[]> {
   return data.map(toAutomationRule)
 }
 
-export async function fetchAutomationExecutions({ ruleId, chatId, status, excludeSkipped, active, dateFrom, dateTo, mine, startedBy, team }: AutomationExecutionFilters): Promise<AutomationExecution[]> {
+/** Cuántas ejecuciones trae el historial de una vez. El backend no informa el
+ *  total: quien lista compara contra este tope para avisar que hay más. */
+export const EXECUTIONS_PAGE_LIMIT = 200
+
+/** Tope del backend para una sola lista. */
+export const EXECUTIONS_MAX_LIMIT = 1000
+
+/** Cuántas ejecuciones hay con esos filtros, sin el tope de la lista. */
+export async function fetchAutomationExecutionsCount({ ruleId, chatId, status, excludeSkipped, delivery, active, dateFrom, dateTo, mine, startedBy, team }: AutomationExecutionFilters): Promise<number> {
+  const { data } = await client.get<ApiResponse<'/api/automations/executions/count', 'get'>>('/api/automations/executions/count', {
+    params: {
+      rule_id: ruleId, chat_id: chatId, status, exclude_skipped: excludeSkipped, delivery, active,
+      date_from: dateFrom, date_to: dateTo, mine, started_by: startedBy, team,
+    },
+  })
+  return data.total
+}
+
+export async function fetchAutomationExecutions({ ruleId, chatId, status, excludeSkipped, delivery, active, dateFrom, dateTo, mine, startedBy, team, limit }: AutomationExecutionFilters): Promise<AutomationExecution[]> {
   const { data } = await client.get<ApiResponse<'/api/automations/executions', 'get'>>('/api/automations/executions', {
       params: {
-        rule_id: ruleId, chat_id: chatId, status, exclude_skipped: excludeSkipped, active,
-        date_from: dateFrom, date_to: dateTo, mine, started_by: startedBy, team, limit: 200,
+        rule_id: ruleId, chat_id: chatId, status, exclude_skipped: excludeSkipped, delivery, active,
+        date_from: dateFrom, date_to: dateTo, mine, started_by: startedBy, team, limit: limit ?? EXECUTIONS_PAGE_LIMIT,
       },
     })
   return data.map(toAutomationExecution)
@@ -49,11 +67,6 @@ export async function fetchManualFlows(chatId: string | undefined): Promise<Auto
 export async function startManualFlow({ ruleId, chatId }: { ruleId: number; chatId: string }): Promise<AutomationExecution> {
   const { data } = await client.post<ApiResponse<'/api/automations/{rule_id}/start', 'post'>>(`/api/automations/${ruleId}/start`, { chat_id: chatId })
   return toAutomationExecution(data)
-}
-
-export async function createAutomation(input: AutomationRuleInput): Promise<AutomationRule> {
-  const { data } = await client.post<ApiResponse<'/api/automations', 'post'>>('/api/automations', input)
-  return toAutomationRule(data)
 }
 
 export async function updateAutomation({ id, ...values }: Partial<AutomationRuleInput> & { id: number }): Promise<AutomationRule> {
@@ -78,6 +91,25 @@ export async function retryExecution({ id, ignoreServiceWindow = false }: { id: 
 
 export async function fetchAutomationExecution(executionId: number | null): Promise<AutomationExecution> {
   const { data } = await client.get<ApiResponse<'/api/automations/executions/{execution_id}', 'get'>>(`/api/automations/executions/${executionId}`)
+  return toAutomationExecution(data)
+}
+
+/** En qué quedó cada mensaje que mandó una ejecución. */
+export async function fetchExecutionMessages(executionId: number): Promise<ExecutionMessage[]> {
+  const { data } = await client.get<ApiResponse<'/api/automations/executions/{execution_id}/messages', 'get'>>(`/api/automations/executions/${executionId}/messages`)
+  return data
+}
+
+/** Vuelve a poner en la cola de envío un mensaje que no salió. */
+export async function retryChatMessage(chatId: string, messageId: number): Promise<void> {
+  await client.post<ApiResponse<'/api/chats/{chat_id}/messages/{message_id}/retry', 'post'>>(
+    `/api/chats/${encodeURIComponent(chatId)}/messages/${messageId}/retry`,
+  )
+}
+
+/** Saca una ejecución de «Por atender» sin cambiarle el estado. */
+export async function dismissExecution(id: number): Promise<AutomationExecution> {
+  const { data } = await client.post<ApiResponse<'/api/automations/executions/{execution_id}/dismiss', 'post'>>(`/api/automations/executions/${id}/dismiss`)
   return toAutomationExecution(data)
 }
 

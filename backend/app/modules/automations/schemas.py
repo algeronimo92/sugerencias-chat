@@ -3,31 +3,13 @@
 from typing import Any
 
 from pydantic import BaseModel, Field
-from app.modules.automations.domain.types import AutomationBuilderMode, AutomationExecutionStatus, AutomationTrigger, ExecutionErrorCode, ExecutionPauseScope, ExecutionStartSource
-
-
-class AutomationRuleCreate(BaseModel):
-    name: str
-    trigger_type: AutomationTrigger
-    trigger_config: dict = Field(default_factory=dict)
-    conditions: dict = Field(default_factory=dict)
-    actions: list[dict] = Field(default_factory=list)
-    delay_minutes: int = Field(default=0, ge=0, le=10080)
-    max_executions_per_hour: int | None = Field(default=None, ge=1, le=1000)
-    is_active: bool = True
-    visible_to_sellers: bool = False
+from app.modules.automations.domain.types import AutomationExecutionStatus, AutomationTrigger, ExecutionErrorCode, ExecutionPauseScope, ExecutionStartSource
 
 
 class AutomationRuleUpdate(BaseModel):
     name: str | None = None
-    trigger_type: AutomationTrigger | None = None
-    trigger_config: dict | None = None
-    conditions: dict | None = None
-    actions: list[dict] | None = None
-    delay_minutes: int | None = Field(default=None, ge=0, le=10080)
     max_executions_per_hour: int | None = Field(default=None, ge=1, le=1000)
     is_active: bool | None = None
-    visible_to_sellers: bool | None = None
 
 
 class AutomationRuleItem(BaseModel):
@@ -36,15 +18,11 @@ class AutomationRuleItem(BaseModel):
     trigger_type: AutomationTrigger
     trigger_config: dict
     conditions: dict
-    actions: list[dict]
-    builder_mode: AutomationBuilderMode = AutomationBuilderMode.SIMPLE
     flow_definition: dict = Field(default_factory=dict)
     published_flow_definition: dict | None = None
     flow_version: int = 0
-    delay_minutes: int
     max_executions_per_hour: int | None = None
     is_active: bool
-    visible_to_sellers: bool = False
     created_by_user_id: int
     created_by_name: str
     execution_count: int
@@ -52,6 +30,17 @@ class AutomationRuleItem(BaseModel):
     last_execution_status: AutomationExecutionStatus | None = None
     created_at: str
     updated_at: str
+
+
+class AutomationExecutionMessageItem(BaseModel):
+    """Un mensaje que mandó una ejecución: pending, sent, delivered, read o failed."""
+
+    message_id: int
+    state: str
+
+
+class AutomationExecutionCount(BaseModel):
+    total: int
 
 
 class AutomationExecutionItem(BaseModel):
@@ -66,6 +55,9 @@ class AutomationExecutionItem(BaseModel):
     parent_rule_name: str | None = None
     lead_id: str | None = None
     lead_name: str | None = None
+    # Para nombrar al cliente que todavía no tiene nombre: el historial
+    # mostraba su uuid, que nadie reconoce.
+    lead_phone: str | None = None
     trigger_type: AutomationTrigger
     status: AutomationExecutionStatus
     scheduled_for: str
@@ -87,6 +79,11 @@ class AutomationExecutionItem(BaseModel):
     # Un admin autorizó a esta ejecución a enviar con la ventana de 24 h
     # cerrada. None cuando corre con la regla de siempre.
     window_override_at: str | None = None
+    # Descartada de «Por atender»: ya no pide una decisión.
+    attention_dismissed_at: str | None = None
+    # Qué pasó con los mensajes que mandó: pending, delivered o failed; None
+    # si no mandó ninguno (o es anterior a que se llevara la cuenta).
+    delivery_state: str | None = None
     window_override_by_name: str | None = None
 
 

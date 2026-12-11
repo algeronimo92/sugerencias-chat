@@ -11,6 +11,7 @@ import pytest
 from app.core.errors import Invalid
 from app.modules.appointments import api as appointments
 from app.modules.appointments.application import calendar_template, commands, erp_sync
+from app.modules.appointments.domain.erp_push import Receipt
 from app.modules.appointments.domain.errors import (
     DismissedAppointmentNotSentToErp,
     ErpDataRequired,
@@ -63,6 +64,13 @@ def world(monkeypatch, in_memory_appointments):
     monkeypatch.setattr(calendar_template, "get_effective_many", AsyncMock(return_value={
         calendar_template.TITLE_KEY: "", calendar_template.DESCRIPTION_KEY: "",
     }))
+    async def store_receipt(body, receipt):
+        if receipt is None:
+            return None
+        return await in_memory_appointments.receipts.save(Receipt(body.comprobante.filename, *receipt))
+
+    monkeypatch.setattr(appointments, "_store_comprobante", store_receipt)
+    monkeypatch.setattr(appointments, "_ensure_appointment_visible", AsyncMock())
     in_memory_appointments.erp.is_active = True
     in_memory_appointments.catalog.by_service["hifu 12d - rostro"] = PACKAGES
     in_memory_appointments.staff.emails["Grecia"] = "grecia@dermicapro.com"
@@ -72,7 +80,7 @@ def world(monkeypatch, in_memory_appointments):
 async def test_the_appointment_reaches_the_erp_after_being_saved(world):
     result = await appointments.post_appointment(_body(detalle="Viene por flacidez"), SELLER)
 
-    assert world.repository.order == ["saved", "calendar", "erp", "n8n"]
+    assert world.repository.order == ["saved", "calendar", "erp"]
     assert result["erpSyncStatus"] == "synced"
     assert result["integrationErrors"] == []
     appointment = result["appointment"]
@@ -151,8 +159,8 @@ async def test_an_erp_failure_does_not_lose_the_appointment(world):
     assert result["appointment"]["status"] == "created_with_errors"
     assert result["appointment"]["erp_sync_status"] == "error"
     assert result["integrationErrors"] == ["ERP: El ERP no respondió a tiempo"]
-    # n8n y el aviso siguen su curso aunque el ERP haya fallado.
-    assert world.repository.order == ["saved", "calendar", "erp", "n8n"]
+    # El calendario y el aviso siguen su curso aunque el ERP falle.
+    assert world.repository.order == ["saved", "calendar", "erp"]
 
 
 async def test_a_service_outside_the_erp_is_saved_and_marked_as_not_sent(world):
@@ -169,7 +177,7 @@ async def test_with_the_integration_off_nothing_changes(world):
 
     result = await appointments.post_appointment(_body(dni="", adelanto=50), SELLER)
 
-    assert world.repository.order == ["saved", "calendar", "n8n"]
+    assert world.repository.order == ["saved", "calendar"]
     assert result["erpSyncStatus"] == "not_configured"
     assert result["appointment"]["comprobante_url"] is None
     assert world.erp.pushed == []
@@ -204,6 +212,17 @@ async def test_retry_sends_the_saved_receipt_again(world):
     retry = world.erp.pushed[-1]
     assert retry["form"]["externalId"] == "negocio:41"
     assert retry["receipt"].content == PNG
+
+
+async def test_retry_preserves_the_payment_when_the_receipt_cannot_be_read(world):
+    world.erp.result = {"status": "error", "erp_appointment_id": None, "erp_link": None, "error": "caído"}
+    await appointments.post_appointment(_body(adelanto=50, payment_method="yape", comprobante=_receipt()), SELLER)
+    world.receipts.files.clear()
+
+    with pytest.raises(ErpSyncFailed, match="No se pudo leer el comprobante"):
+        await appointments.sync_appointment_erp(41, SELLER)
+
+    assert len(world.erp.pushed) == 1
 
 
 async def test_retry_is_a_no_op_once_synced(world):

@@ -1,9 +1,11 @@
 """Domain HTTP contracts."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 from app.modules.platform import branding as branding_service
+from app.modules.platform.plans import Feature, PlanId
 
 class LoginBody(BaseModel):
     email: str = Field(min_length=3, max_length=254)
@@ -47,11 +49,21 @@ class OrganizationAIItem(BaseModel):
     monthly_quota: int | None = None
     used_this_month: int
 
-class OrganizationIntegrationItem(BaseModel):
-    key: str
-    label: str
-    configured: bool
-    value: str | None = None
+class OrganizationPlanBody(BaseModel):
+    plan: PlanId
+
+class OrganizationPlanItem(BaseModel):
+    plan: PlanId
+
+class PlanItem(BaseModel):
+    """Un paquete del catálogo, para que el panel muestre qué trae."""
+    id: PlanId
+    name: str
+    features: list[Feature]
+    max_seats: int | None = None
+    max_active_automations: int | None = None
+    ai_enabled: bool
+    ai_monthly_quota: int | None = None
 
 class BrandingBody(BaseModel):
     # Vacío vuelve a los valores de la plataforma (nombre de la organización
@@ -92,6 +104,15 @@ class MetaEmbeddedSignupRequest(BaseModel):
     # (FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING) no lo manda, se resuelve del
     # lado del backend -- ver meta_service.complete_embedded_signup.
     phone_number_id: str | None = None
+    # `business_app` (sigue en la app del celular) o `cloud_api` (solo en la
+    # API, hay que registrarlo). Lo dice el evento de Meta que vio el navegador.
+    mode: Literal["business_app", "cloud_api"] = "business_app"
+
+class MetaAppSyncRetry(BaseModel):
+    # Pedidos que se volvieron a hacer (smb_app_state_sync, history). Vacío si
+    # no quedaba ninguno fallido dentro de las 24 h de Meta.
+    retried: list[str]
+
 
 class MetaPublicConfig(BaseModel):
     app_id: str | None = None
@@ -121,6 +142,36 @@ class GoogleCalendarItem(BaseModel):
 class GoogleCalendarSelection(BaseModel):
     calendar_id: str
 
+class BusinessDayHours(BaseModel):
+    # 0 = lunes … 6 = domingo, como datetime.weekday().
+    weekday: int = Field(ge=0, le=6)
+    open: bool
+    start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class BusinessHoursUser(BaseModel):
+    """Una automatización que pregunta por el horario de atención."""
+
+    id: int
+    name: str
+    is_active: bool
+
+
+class BusinessHoursOut(BaseModel):
+    # Los siete días, también los cerrados: la pantalla los dibuja todos.
+    days: list[BusinessDayHours]
+    timezone: str
+    # False mientras nadie lo guardó: se está usando el horario de siempre.
+    configured: bool
+    # Qué cambia si se cambia el horario. Vacío: hoy no lo usa ninguna.
+    used_by: list[BusinessHoursUser]
+
+
+class UpdateBusinessHoursRequest(BaseModel):
+    days: list[BusinessDayHours] = Field(min_length=7, max_length=7)
+
+
 class BusinessTimezoneItem(BaseModel):
     id: str
     label: str
@@ -144,6 +195,7 @@ class OrganizationItem(BaseModel):
     status: str
     schema_name: str
     storage_prefix: str
+    plan: PlanId
     ai_enabled: bool
     ai_monthly_quota: int | None = None
     created_at: str | None = None
@@ -161,13 +213,63 @@ class OrganizationList(BaseModel):
 
 
 class WhatsappStatusItem(BaseModel):
-    # Con Meta Cloud API no hay ciclo de QR: o el número está vinculado o
-    # faltan las credenciales.
-    state: Literal["open", "not_configured"]
+    # Con Meta Cloud API no hay ciclo de QR: o el número está vinculado, o
+    # faltan las credenciales, o Meta avisó que lo desvincularon desde
+    # WhatsApp (las credenciales siguen guardadas pero ya no sirven).
+    state: Literal["open", "disconnected", "not_configured"]
     instance: str | None = None
+    disconnected_at: datetime | None = None
+
+
+class WhatsappCallingReadiness(BaseModel):
+    """Si el número del negocio puede activar las llamadas de WhatsApp.
+
+    - ``requires_migration``: el número también se usa en la app de WhatsApp
+      Business; Meta solo admite llamadas por la API en números que no.
+    - ``limit_too_low``: la cuenta no llega al límite de mensajería que exige.
+    - ``unverified``: Meta no informó alguno de los dos datos.
+    """
+
+    state: Literal["not_connected", "requires_migration", "limit_too_low", "unverified", "ready"]
+    # None: Meta no lo informó.
+    on_business_app: bool | None = None
+    # El nivel literal de Meta (``TIER_250``...), para mostrarlo tal cual a soporte.
+    messaging_limit: str | None = None
+    messaging_limit_ok: bool | None = None
+
+
+class CallHoursSlot(BaseModel):
+    day: Literal["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+    # "HHMM", como lo pide Meta.
+    open: str = Field(pattern=r"^\d{4}$")
+    close: str = Field(pattern=r"^\d{4}$")
+
+
+class WhatsappCallingSettings(BaseModel):
+    enabled: bool
+    hours_enabled: bool = False
+    hours: list[CallHoursSlot] = []
+    # Cuántas personas tienen el permiso de atender.
+    agents: int = 0
+
+
+class WhatsappCallingUpdate(BaseModel):
+    enabled: bool
+    hours: list[CallHoursSlot] = []
+
+
+class WhatsappCostAccount(BaseModel):
+    """Lo de una WABA en el mes: ``chats`` (la del CRM) o ``notices`` (la
+    propia del número de avisos de cita)."""
+
+    account: Literal["chats", "notices"]
+    total_cost: float
+    billed_messages: int
+    free_messages: int
 
 
 class WhatsappCostBreakdownItem(BaseModel):
+    account: Literal["chats", "notices"]
     # Valores literales de Meta (MARKETING, UTILITY, SERVICE, AUTHENTICATION…
     # y REGULAR, FREE_CUSTOMER_SERVICE, FREE_ENTRY_POINT).
     pricing_category: str
@@ -193,6 +295,7 @@ class WhatsappCostsSummary(BaseModel):
     free_messages: int
     free_service_used: int
     free_service_limit: int
+    accounts: list[WhatsappCostAccount]
     breakdown: list[WhatsappCostBreakdownItem]
     days: list[WhatsappCostDay]
     last_synced_at: str | None = None
@@ -225,6 +328,57 @@ class OnboardingStatus(BaseModel):
     total: int
     all_done: bool
     dismissed: bool
+
+
+class OrganizationAdminItem(BaseModel):
+    id: int
+    name: str
+    email: str
+    is_active: bool
+    mfa_enabled: bool
+
+
+class OperatorConfirmation(BaseModel):
+    """El operador reconfirma su contraseña antes de una acción delicada."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+
+
+class MfaResetResult(BaseModel):
+    # Si el aviso por correo a los administradores del negocio salió.
+    notified: bool
+
+
+class DbAccessStatus(BaseModel):
+    """El login propio del negocio en PostgreSQL: administra los datos de su
+    schema y nada más (rol ``cv_<id>_negocio``)."""
+
+    # None mientras el negocio no tenga login.
+    user: str | None
+    database: str
+    schema_name: str = Field(alias="schema")
+
+    model_config = {"populate_by_name": True}
+
+
+class DbAccessCredentials(BaseModel):
+    user: str
+    # Solo sale en esta respuesta: la base guarda su verificador SCRAM.
+    password: str
+    database: str
+    schema_name: str = Field(alias="schema")
+
+    model_config = {"populate_by_name": True}
+
+
+class NewOrganizationResult(BaseModel):
+    id: str
+    hostname: str
+    schema_name: str
+    storage_prefix: str
+    # None si no se pudo crear el login (p. ej. sin CREATEROLE); se crea
+    # después desde el apartado "Base de datos" del negocio.
+    db_access: DbAccessCredentials | None = None
 
 
 class OrganizationOverview(BaseModel):

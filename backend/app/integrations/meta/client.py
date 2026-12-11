@@ -1,6 +1,7 @@
 import asyncio
 from datetime import datetime, timezone
 import logging
+import secrets
 from time import perf_counter
 from typing import Any
 
@@ -10,20 +11,29 @@ from app.core.request_metrics import record_external_duration
 from app.modules.auth.ports.account_actions import (try_send_operational_alert)
 from app.modules.platform.ports.platform_settings import (platform_setting, platform_settings_many)
 from app.modules.platform.ports.settings_service import (get_effective_many, update_settings)
-from app.integrations.whatsapp.channel import ChannelError, DeliveryUnconfirmedError
+from app.integrations.whatsapp.channel import CallOutcomeUnknown, ChannelError, DeliveryUnconfirmedError
 from app.integrations.meta_webhook import metrics
 from app.integrations.whatsapp.identity import resolve_whatsapp_destination
 from app.tenancy.context import get_current_tenant
 
 logger = logging.getLogger(__name__)
 
-GRAPH_API_VERSION = "v26.0"
+GRAPH_API_VERSION = "v27.0"
 
 # Códigos de error de la Graph API ya vistos en tráfico real de esta app.
 _META_ERROR_CODE_WINDOW_CLOSED = 131047  # ventana de 24h del contacto cerrada
 _META_ERROR_CODE_SCHEMA_VIOLATION = 100  # ej. botón no-reply fuera de plantilla
 _META_ERROR_CODE_AUTH = 190  # token vencido o inválido
 _META_ERROR_CODE_BSUID_UNSUPPORTED = 131062  # tipo de mensaje que exige número
+# Junto al código 100: el objeto de la URL no existe o el token ya no lo ve.
+_META_ERROR_SUBCODE_OBJECT_UNAVAILABLE = 33
+
+# Cuándo Meta dejó de reconocer el número del CRM; vacío mientras funciona.
+DISCONNECTED_AT_KEY = "meta_disconnected_at"
+DISCONNECTED_MESSAGE = (
+    "WhatsApp está desconectado y este mensaje no salió. Un administrador debe "
+    "volver a conectarlo desde Integraciones."
+)
 
 
 class MetaApiError(ChannelError):
@@ -59,6 +69,26 @@ class MetaInvalidTokenException(MetaApiError):
     def __init__(self, message: str, *, error: dict | None = None, status_code: int | None = None):
         super().__init__(message, error=error, status_code=status_code)
         self.user_message = message
+
+
+class WhatsAppDisconnectedError(MetaApiError):
+    """Meta ya no reconoce el número del CRM con el token guardado: la cuenta
+    se desvinculó desde WhatsApp o se borró. Reintentar da lo mismo hasta que
+    un administrador la vuelva a conectar."""
+
+    def __init__(self, *, error: dict | None = None, status_code: int | None = None):
+        super().__init__(DISCONNECTED_MESSAGE, error=error, status_code=status_code)
+        self.user_message = DISCONNECTED_MESSAGE
+
+
+def _object_unavailable(error: dict) -> bool:
+    """"Unsupported post request. Object with ID ... does not exist, cannot be
+    loaded due to missing permissions". Comparte el código 100 con los rechazos
+    de contenido, que son ``OAuthException`` y no traen este subcódigo."""
+    return error.get("code") == _META_ERROR_CODE_SCHEMA_VIOLATION and (
+        error.get("error_subcode") == _META_ERROR_SUBCODE_OBJECT_UNAVAILABLE
+        or error.get("type") == "GraphMethodException"
+    )
 
 
 def describe_template_error(exc: Exception) -> str:
@@ -163,6 +193,45 @@ async def is_configured() -> bool:
     return all(values.values())
 
 
+async def disconnected_since() -> datetime | None:
+    """Desde cuándo Meta no deja operar el número del CRM, o None si funciona.
+
+    Tener las credenciales guardadas no dice que sirvan. El 20-11-2026
+    DermicaPro desvinculó su número desde WhatsApp y el CRM siguió mostrando
+    "conectado" mientras los envíos fallaban y no entraba ningún mensaje."""
+    value = (await get_effective_many((DISCONNECTED_AT_KEY,)))[DISCONNECTED_AT_KEY]
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        # Un valor escrito a mano que no es fecha sigue queriendo decir
+        # "desconectado": se informa sin la hora antes que darlo por sano.
+        return datetime.now(timezone.utc)
+
+
+async def mark_disconnected() -> bool:
+    """Registra que Meta desvinculó el número del CRM y avisa a los
+    administradores. True si recién ahora quedó registrado: la hora que se
+    muestra es la del primer aviso, no la del último envío que falló."""
+    if (await get_effective_many((DISCONNECTED_AT_KEY,)))[DISCONNECTED_AT_KEY]:
+        return False
+    now = datetime.now(timezone.utc)
+    await update_settings({DISCONNECTED_AT_KEY: now.isoformat()})
+    await try_send_operational_alert(
+        event_key=f"whatsapp-disconnected:{now.strftime('%Y-%m-%d')}",
+        event_type="whatsapp_disconnected",
+        subject="WhatsApp necesita reconectarse",
+        title="WhatsApp se desconectó",
+        message=(
+            "Meta informó que el número del negocio ya no está vinculado al CRM. "
+            "Desde ese momento no salen ni llegan mensajes. Un administrador debe "
+            "volver a conectar WhatsApp desde Integraciones."
+        ),
+    )
+    return True
+
+
 NOTICE_NUMBER_KEY = "appointment_notice_phone_number_id"
 # La WABA del número de avisos cuando no es la del CRM. En coexistencia Meta
 # no deja elegir una WABA existente: el registro crea una nueva en el
@@ -228,11 +297,55 @@ async def _exchange_code(code: str) -> str:
     return access_token
 
 
+# Cómo quedó el número al cerrar el Embedded Signup. Lo dice el evento que
+# Meta manda al navegador: `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING` es el
+# número que sigue en la app del celular; `FINISH`, uno que queda solo en la API.
+BUSINESS_APP = "business_app"
+CLOUD_API = "cloud_api"
+SIGNUP_MODES = (BUSINESS_APP, CLOUD_API)
+
+# El PIN de la verificación en dos pasos con que se registra en la API un
+# número que no viene de la app. Se guarda para volver a registrarlo (al
+# cambiar de token, o si Meta lo pide) sin preguntarle a la clínica un PIN que
+# nunca eligió. Uno por número: el de los chats y el de avisos de cita.
+CRM_PIN_KEY = "meta_registration_pin"
+NOTICE_PIN_KEY = "appointment_notice_registration_pin"
+_META_ERROR_CODE_PIN_MISMATCH = 133005
+
+
+async def _register_cloud_api_number(phone_number_id: str, access_token: str, pin_key: str) -> None:
+    """Registra en la Cloud API un número que el Embedded Signup dejó solo en
+    la API. Sin esto Meta lo muestra como pendiente y rechaza los envíos. En
+    la app del celular no se hace: ese número ya está registrado (doc de Meta,
+    "Onboarding WhatsApp Business app users").
+
+    El PIN se guarda antes de registrar: si se guardara después y fallara el
+    guardado, el número quedaría con un PIN que nadie conoce."""
+    pin = (await get_effective_many((pin_key,)))[pin_key] or f"{secrets.randbelow(10**6):06d}"
+    await update_settings({pin_key: pin})
+    try:
+        await _request(
+            "POST", _graph_url(f"{phone_number_id}/register"), access_token,
+            json_body={"messaging_product": "whatsapp", "pin": pin}, timeout=30.0,
+        )
+    except MetaApiError as exc:
+        if exc.error.get("code") == _META_ERROR_CODE_PIN_MISMATCH:
+            # El número trae verificación en dos pasos de antes (otro
+            # proveedor, o la clínica la activó): Meta no deja pisarla.
+            raise MetaApiError(
+                "Ese número tiene activada la verificación en dos pasos con un PIN anterior. "
+                "Desactívala en el Administrador de WhatsApp de Meta y vuelve a conectar",
+                error=exc.error, status_code=exc.status_code,
+            ) from exc
+        raise
+
+
 async def complete_notice_number_signup(
-    code: str, waba_id: str, phone_number_id: str | None = None,
+    code: str, waba_id: str, phone_number_id: str | None = None, mode: str = BUSINESS_APP,
 ) -> dict[str, str]:
     """El Embedded Signup (también con coexistencia) del número de avisos de
-    cita. A diferencia de ``complete_embedded_signup`` no guarda nada: el
+    cita. A diferencia de ``complete_embedded_signup`` no guarda credenciales
+    (solo el PIN, si el número quedó solo en la API): el
     token, la WABA y el número del CRM quedan como estaban, y devuelve
     ``{phone_number_id, waba_id}`` del número vinculado para que se elija
     como número de avisos.
@@ -259,10 +372,14 @@ async def complete_notice_number_signup(
         phone_number_id = await _resolve_phone_number_id(waba_id, access_token, exclude={crm_number})
     if phone_number_id == crm_number:
         raise MetaApiError("Ese es el número del CRM: vincula otro número para los avisos")
+    if mode == CLOUD_API:
+        await _register_cloud_api_number(phone_number_id, access_token, NOTICE_PIN_KEY)
     return {"phone_number_id": phone_number_id, "waba_id": waba_id}
 
 
-async def complete_embedded_signup(code: str, waba_id: str, phone_number_id: str | None = None) -> None:
+async def complete_embedded_signup(
+    code: str, waba_id: str, phone_number_id: str | None = None, mode: str = BUSINESS_APP,
+) -> None:
     """Cierra el flujo de WhatsApp Embedded Signup: cambia el `code` de un
     solo uso que dio `FB.login()` por un token de acceso, suscribe esta app a
     los webhooks de la WABA elegida y guarda las tres credenciales
@@ -277,6 +394,12 @@ async def complete_embedded_signup(code: str, waba_id: str, phone_number_id: str
     y su payload omite `phone_number_id` a propósito -- se resuelve acá con
     `_resolve_phone_number_id`."""
     access_token = await _exchange_code(code)
+    # El evento de coexistencia es el único que no trae el número.
+    coexistence = not phone_number_id
+    connected_at = datetime.now(timezone.utc)
+    stored = await get_effective_many((NOTICE_NUMBER_KEY, "meta_phone_number_id"))
+    notice_number = (stored[NOTICE_NUMBER_KEY] or "").strip()
+    previous_number = (stored["meta_phone_number_id"] or "").strip()
 
     # Sin esto la WABA no manda webhooks (mensajes entrantes, estados) a esta
     # app -- paso obligatorio de Embedded Signup, ver docs de Meta.
@@ -285,15 +408,22 @@ async def complete_embedded_signup(code: str, waba_id: str, phone_number_id: str
     if not phone_number_id:
         # Con número de avisos la WABA tiene dos números: el de avisos nunca
         # es el del CRM.
-        notice_number = (await get_effective_many((NOTICE_NUMBER_KEY,)))[NOTICE_NUMBER_KEY]
         phone_number_id = await _resolve_phone_number_id(
             waba_id, access_token, exclude={notice_number} if notice_number else None,
         )
+
+    # Antes de guardar las credenciales: si Meta no deja registrar el número,
+    # el CRM sigue con el que tenía en vez de pasar a uno que no envía.
+    if mode == CLOUD_API:
+        await _register_cloud_api_number(phone_number_id, access_token, CRM_PIN_KEY)
 
     await update_settings({
         "meta_access_token": access_token,
         "meta_waba_id": waba_id,
         "meta_phone_number_id": phone_number_id,
+        # Volver a vincular cierra la desconexión aunque Meta devuelva el
+        # mismo token de antes.
+        DISCONNECTED_AT_KEY: "",
     })
 
     # Los webhooks entrantes llegan a una URL común y se rutean por
@@ -311,6 +441,100 @@ async def complete_embedded_signup(code: str, waba_id: str, phone_number_id: str
             phone_number_id=phone_number_id,
             waba_id=waba_id,
         )
+        if previous_number and previous_number not in (phone_number_id, notice_number):
+            # Pasar de la app del celular a solo CRM (o al revés) suele cambiar
+            # de número y de WABA. El anterior seguía ruteando a este negocio:
+            # en DermicaPro quedaron dos números activos tras mudar el suyo.
+            from app.tenancy.provisioning import disable_whatsapp_connection
+
+            await disable_whatsapp_connection(context.organization_id, phone_number_id=previous_number)
+
+    if notice_number and notice_number != phone_number_id:
+        await _drop_unreachable_notice_number(notice_number, access_token)
+
+    if coexistence:
+        # Meta acepta este pedido una sola vez y solo en las 24 h siguientes a
+        # la conexión: se hace ya, sin esperar a que alguien lo pida. Un fallo
+        # no deshace la conexión; queda registrado para reintentarlo.
+        try:
+            await request_app_data_sync(phone_number_id, access_token, window_started_at=connected_at)
+        except Exception:
+            logger.exception("No se pudo pedir la sincronización de la app del celular")
+
+
+async def _drop_unreachable_notice_number(notice_number: str, access_token: str) -> None:
+    """Los avisos de cita salen con el token del CRM. Si la conexión nueva ya
+    no ve el número de avisos (otro portfolio, o su WABA quedó fuera del
+    signup), cada aviso fallaría sin que nadie lo note: pasó en DermicaPro al
+    mudar el número del CRM. Los avisos vuelven a salir del número del CRM
+    (la tarjeta de avisos lo muestra así) hasta que se vincule otro.
+
+    Solo con el rechazo de "objeto no disponible": un corte de red o un 5xx
+    no dicen nada del número y no deben desarmar la configuración."""
+    try:
+        await _request("GET", _graph_url(notice_number), access_token, params={"fields": "id"}, timeout=20.0)
+        return
+    except MetaApiError as exc:
+        if not _object_unavailable(exc.error):
+            logger.warning("No se pudo comprobar el número de avisos %s: %s", notice_number, exc)
+            return
+    except httpx.HTTPError as exc:
+        logger.warning("No se pudo comprobar el número de avisos %s: %s", notice_number, exc)
+        return
+    logger.warning("La conexión nueva no ve el número de avisos %s: los avisos vuelven al del CRM", notice_number)
+    await update_settings({NOTICE_NUMBER_KEY: "", NOTICE_WABA_KEY: ""})
+    context = get_current_tenant()
+    if context is not None:
+        from app.tenancy.provisioning import disable_whatsapp_connection
+
+        await disable_whatsapp_connection(context.organization_id, phone_number_id=notice_number)
+
+
+# Contactos primero y después el historial, como pide Meta.
+APP_DATA_SYNC_TYPES = ("smb_app_state_sync", "history")
+
+
+async def request_app_data_sync(
+    phone_number_id: str,
+    access_token: str | None = None,
+    *,
+    sync_types: tuple[str, ...] | list[str] = APP_DATA_SYNC_TYPES,
+    window_started_at: datetime | None = None,
+) -> None:
+    """Pide a Meta los contactos y el historial de la app WhatsApp Business del
+    celular (coexistencia). La respuesta solo confirma el pedido; lo pedido
+    llega después por los webhooks ``smb_app_state_sync`` y ``history``."""
+    # Import local: la agenda arrastra leads, que vuelve a cargar este módulo.
+    from app.modules.contacts.public import record_whatsapp_app_sync
+
+    if access_token is None:
+        access_token, _, _ = await _config()
+    for sync_type in sync_types:
+        request_id = error = None
+        try:
+            result = await _request(
+                "POST", _graph_url(f"{phone_number_id}/smb_app_data"), access_token,
+                json_body={"messaging_product": "whatsapp", "sync_type": sync_type}, timeout=20.0,
+            )
+            request_id = str((result or {}).get("request_id") or "") or None
+        except (MetaApiError, httpx.HTTPError) as exc:
+            logger.warning("Meta rechazó el pedido %s de %s: %s", sync_type, phone_number_id, exc)
+            error = str(exc)[:500]
+        await record_whatsapp_app_sync(
+            phone_number_id, sync_type, request_id=request_id, error=error,
+            window_started_at=window_started_at,
+        )
+
+
+async def retry_app_data_sync() -> list[str]:
+    """Repite los pedidos que fallaron mientras sigan dentro de las 24 h."""
+    from app.modules.contacts.public import whatsapp_app_syncs_to_retry
+
+    access_token, phone_number_id, _ = await _config()
+    sync_types = await whatsapp_app_syncs_to_retry(phone_number_id)
+    if sync_types:
+        await request_app_data_sync(phone_number_id, access_token, sync_types=sync_types)
+    return sync_types
 
 
 def _graph_url(path: str) -> str:
@@ -348,7 +572,49 @@ async def _request(
                 ),
             )
             raise
+        except MetaApiError as exc:
+            # No hace falta esperar a que alguien mande un mensaje: abrir
+            # Integraciones, marcar un chat como leído o la copia de costos
+            # también le preguntan a Meta por el número o la WABA del CRM.
+            # Tras el primer arreglo la app siguió diciendo "conectado" hasta
+            # el siguiente envío, con Meta rechazando estas consultas.
+            if _object_unavailable(exc.error):
+                await _note_crm_account(url, reachable=False)
+            raise
+    await _note_crm_account(url, reachable=True)
     return response.json()
+
+
+async def _is_crm_account(url: str) -> bool:
+    """Si el objeto de la URL es el número o la WABA del CRM. Otro objeto que
+    Meta no encuentre (una plantilla borrada, la WABA del número de avisos)
+    no dice nada de la conexión de los chats."""
+    target = url.removeprefix(_graph_url("")).split("/", 1)[0]
+    values = await get_effective_many(("meta_phone_number_id", "meta_waba_id"))
+    return bool(target) and target in (values["meta_phone_number_id"], values["meta_waba_id"])
+
+
+async def _note_crm_account(url: str, *, reachable: bool) -> None:
+    """Manda la última respuesta de Meta sobre el número o la WABA del CRM:
+    si dejó de encontrarlos se registra la desconexión, y si vuelve a
+    responder por ellos se cierra. Sin lo segundo, un rechazo mal interpretado
+    dejaría al negocio en "Desconectado" (y sin plantillas) hasta reconectar a
+    mano una cuenta que funciona.
+
+    Nunca cambia el resultado del pedido: si esto fallara después de que Meta
+    aceptó un envío, el outbox lo reintentaría y el cliente lo recibiría dos
+    veces."""
+    try:
+        disconnected = bool((await get_effective_many((DISCONNECTED_AT_KEY,)))[DISCONNECTED_AT_KEY])
+        if disconnected != reachable or not await _is_crm_account(url):
+            return
+        if reachable:
+            await update_settings({DISCONNECTED_AT_KEY: ""})
+            logger.warning("Meta volvió a responder por la cuenta del CRM: se cierra la desconexión")
+        else:
+            await mark_disconnected()
+    except Exception:
+        logger.exception("No se pudo actualizar el estado de la conexión de WhatsApp")
 
 
 async def _recipient(chat_id: str) -> dict[str, str]:
@@ -416,6 +682,116 @@ async def list_phone_numbers(waba_id: str | None = None) -> list[dict]:
     ]
 
 
+async def get_calling_requirements() -> dict[str, Any]:
+    """Lo que Meta exige del número del CRM para activarle las llamadas.
+
+    - ``on_business_app``: el número sigue en la app de WhatsApp Business
+      (coexistencia). Ahí Meta no admite llamadas por la API.
+    - ``messaging_limit``: el nivel literal de Meta (``TIER_250``...).
+
+    ``None`` en cualquiera de los dos es "Meta no lo informó", no un no.
+
+    Son dos pedidos y no uno: Graph rechaza el pedido entero si no reconoce
+    un campo, y el del límite cambió de nombre (``messaging_limit_tier`` quedó
+    obsoleto). Que el límite no se pueda leer no tiene que esconder si el
+    número está en coexistencia, que es lo que decide.
+    """
+    token, phone_number_id, _waba_id = await _config()
+    number = await _request(
+        "GET", _graph_url(phone_number_id), token,
+        params={"fields": "is_on_biz_app,platform_type"}, timeout=20.0,
+    )
+    on_business_app = (number or {}).get("is_on_biz_app")
+    try:
+        limits = await _request(
+            "GET", _graph_url(phone_number_id), token,
+            params={"fields": "whatsapp_business_manager_messaging_limit"}, timeout=20.0,
+        )
+    except MetaApiError as exc:
+        logger.warning("Meta no informó el límite de mensajería del número: %s", exc)
+        limits = {}
+    limit = (limits or {}).get("whatsapp_business_manager_messaging_limit")
+    return {
+        "on_business_app": on_business_app if isinstance(on_business_app, bool) else None,
+        "messaging_limit": limit if isinstance(limit, str) and limit else None,
+    }
+
+
+async def start_call(chat_id: str, sdp: str, *, opaque: str) -> str:
+    """Llama a un lead (``connect``). Devuelve el ``wacid`` que asignó Meta.
+    ``opaque`` vuelve en los avisos de esa llamada: enlaza los que lleguen
+    antes de que el ``wacid`` quede guardado."""
+    token, phone_number_id, _waba_id = await _config()
+    body = {
+        "messaging_product": "whatsapp", **(await _recipient(chat_id)), "action": "connect",
+        "session": {"sdp_type": "offer", "sdp": sdp}, "biz_opaque_callback_data": opaque,
+    }
+    try:
+        response = await _request(
+            "POST", _graph_url(f"{phone_number_id}/calls"), token, json_body=body, timeout=CALL_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        raise CallOutcomeUnknown(f"Meta no respondió al iniciar la llamada: {type(exc).__name__}") from exc
+    calls = (response or {}).get("calls") or []
+    call_id = calls[0].get("id") if calls and isinstance(calls[0], dict) else None
+    if not isinstance(call_id, str) or not call_id:
+        raise MetaApiError("Meta no devolvió el id de la llamada")
+    return call_id
+
+
+async def get_call_permission(chat_id: str) -> dict[str, Any]:
+    """Si el cliente dio permiso para que el negocio lo llame, y qué se puede
+    hacer ahora (llamar, pedir permiso) con sus límites, como lo informa Meta."""
+    token, phone_number_id, _waba_id = await _config()
+    recipient = await _recipient(chat_id)
+    params = {"user_wa_id": recipient["to"]} if "to" in recipient else {"recipient": recipient["recipient"]}
+    return await _request(
+        "GET", _graph_url(f"{phone_number_id}/call_permissions"), token, params=params, timeout=CALL_TIMEOUT_SECONDS,
+    )
+
+
+async def get_calling_settings() -> dict[str, Any]:
+    """La configuración de llamadas del número del CRM, como la guarda Meta."""
+    token, phone_number_id, _waba_id = await _config()
+    body = await _request("GET", _graph_url(f"{phone_number_id}/settings"), token, timeout=20.0)
+    calling = (body or {}).get("calling")
+    return calling if isinstance(calling, dict) else {}
+
+
+async def update_calling_settings(calling: dict[str, Any]) -> None:
+    token, phone_number_id, _waba_id = await _config()
+    await _request(
+        "POST", _graph_url(f"{phone_number_id}/settings"), token, json_body={"calling": calling}, timeout=20.0,
+    )
+
+
+# Una llamada no puede esperar lo que espera un mensaje: el cliente está en
+# línea. Pasado esto, el resultado se da por incierto.
+CALL_TIMEOUT_SECONDS = 8.0
+
+
+async def call_action(action: str, call_id: str, *, sdp: str | None = None) -> None:
+    """``pre_accept``, ``accept``, ``reject`` o ``terminate`` sobre una llamada.
+
+    Un tiempo agotado o un 5xx levantan ``CallOutcomeUnknown``: Meta pudo
+    haber hecho la operación. Un 4xx es un rechazo claro (``MetaApiError``).
+    """
+    token, phone_number_id, _waba_id = await _config()
+    body: dict[str, Any] = {"messaging_product": "whatsapp", "call_id": call_id, "action": action}
+    if sdp is not None:
+        body["session"] = {"sdp_type": "answer", "sdp": sdp}
+    try:
+        await _request(
+            "POST", _graph_url(f"{phone_number_id}/calls"), token, json_body=body, timeout=CALL_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        raise CallOutcomeUnknown(f"Meta no respondió al {action} de la llamada: {type(exc).__name__}") from exc
+    except MetaApiError as exc:
+        if exc.status_code is not None and exc.status_code >= 500:
+            raise CallOutcomeUnknown(str(exc), status_code=exc.status_code) from exc
+        raise
+
+
 async def get_waba_name(waba_id: str) -> str:
     token, _phone_number_id, _crm_waba = await _config()
     body = await _request("GET", _graph_url(waba_id), token, params={"fields": "name"}, timeout=20.0)
@@ -455,8 +831,8 @@ async def unregister_extra_number(phone_number_id: str) -> None:
 async def _post_message(
     recipient: dict[str, str], message: dict, *, sender_phone_number_id: str | None = None,
 ) -> dict:
-    token, phone_number_id, _waba_id = await _config()
-    phone_number_id = sender_phone_number_id or phone_number_id
+    token, crm_number, _waba_id = await _config()
+    phone_number_id = sender_phone_number_id or crm_number
     body = {
         "messaging_product": "whatsapp",
         "recipient_type": "individual",
@@ -467,6 +843,13 @@ async def _post_message(
     try:
         response = await _request("POST", url, token, json_body=body, timeout=60.0)
     except _REQUEST_NOT_SENT_ERRORS:
+        raise
+    except MetaApiError as exc:
+        # El único objeto en la URL de un envío es el número: si Meta dice
+        # que no existe o que el token no lo ve, la cuenta ya no está
+        # vinculada (``_request`` ya lo dejó registrado).
+        if sender_phone_number_id in (None, crm_number) and _object_unavailable(exc.error):
+            raise WhatsAppDisconnectedError(error=exc.error, status_code=exc.status_code) from exc
         raise
     except (httpx.TransportError, ValueError) as exc:
         raise DeliveryUnconfirmedError() from exc
@@ -481,12 +864,13 @@ async def upload_media(
     recién después el mensaje con ``{tipo: {"id": media_id}}``. El id solo
     vale para el número que lo subió: un envío desde el número de avisos
     tiene que subirlo con ese número."""
-    token, phone_number_id, _waba_id = await _config()
-    phone_number_id = sender_phone_number_id or phone_number_id
+    token, crm_number, _waba_id = await _config()
+    phone_number_id = sender_phone_number_id or crm_number
+    url = _graph_url(f"{phone_number_id}/media")
     started_at = perf_counter()
     try:
         response = await _client().post(
-            _graph_url(f"{phone_number_id}/media"),
+            url,
             headers={"Authorization": f"Bearer {token}"},
             data={"messaging_product": "whatsapp", "type": content_type},
             files={"file": (filename, content, content_type)},
@@ -495,7 +879,14 @@ async def upload_media(
     finally:
         record_external_duration("meta_graph", (perf_counter() - started_at) * 1000)
     if response.is_error:
-        _raise_meta_error(response)
+        try:
+            _raise_meta_error(response)
+        except MetaApiError as exc:
+            # Un mensaje con adjunto falla acá, antes de llegar al envío.
+            if sender_phone_number_id in (None, crm_number) and _object_unavailable(exc.error):
+                await _note_crm_account(url, reachable=False)
+                raise WhatsAppDisconnectedError(error=exc.error, status_code=exc.status_code) from exc
+            raise
     media_id = response.json().get("id")
     if not media_id:
         raise MetaApiError("Meta no devolvió un id de medio válido")
@@ -750,16 +1141,19 @@ async def mark_messages_as_read(chat_id: str, wa_message_ids: list[str]) -> dict
 _PRICING_DIMENSIONS = '["PRICING_CATEGORY","PRICING_TYPE","COUNTRY","TIER"]'
 
 
-async def fetch_pricing_analytics(start: datetime, end: datetime) -> dict:
-    """Lo que Meta cobró a la WABA del negocio entre ``start`` y ``end``, por
-    día, categoría, tipo de precio, país y tramo.
+async def fetch_pricing_analytics(start: datetime, end: datetime, waba_id: str | None = None) -> dict:
+    """Lo que Meta cobró a una WABA entre ``start`` y ``end``, por día,
+    categoría, tipo de precio, país y tramo. Sin ``waba_id``, la del CRM; con
+    él, otra del mismo negocio (la del número de avisos), que el token del
+    negocio también puede leer.
 
     Devuelve ``{"currency": str | None, "data_points": [...]}`` con los puntos
     tal como los manda Meta (``start``, ``end``, ``volume``, ``cost``,
     ``country``, ``pricing_category``, ``pricing_type``, ``tier``). ``cost`` va
     en la moneda de la WABA y Meta lo da por aproximado.
     """
-    token, _phone_number_id, waba_id = await _config()
+    token, _phone_number_id, crm_waba = await _config()
+    waba_id = waba_id or crm_waba
     analytics = (
         f"pricing_analytics.start({int(start.timestamp())}).end({int(end.timestamp())})"
         f".granularity(DAILY).dimensions({_PRICING_DIMENSIONS})"
@@ -784,6 +1178,17 @@ async def ensure_dataset() -> str:
     if not isinstance(dataset_id, str) or not dataset_id:
         raise MetaApiError("Meta no devolvió el dataset de la cuenta de WhatsApp Business")
     return dataset_id
+
+
+async def notice_waba_id() -> str | None:
+    """La WABA propia del número de avisos, si tiene una distinta a la del
+    CRM. Si el número de avisos vive en la WABA del CRM, lo que cobra ya
+    viene en la de los chats y no hay otra cuenta que consultar."""
+    values = await get_effective_many((NOTICE_NUMBER_KEY, NOTICE_WABA_KEY, "meta_waba_id"))
+    notice_waba = (values[NOTICE_WABA_KEY] or "").strip()
+    if not (values[NOTICE_NUMBER_KEY] or "").strip() or not notice_waba:
+        return None
+    return notice_waba if notice_waba != (values["meta_waba_id"] or "").strip() else None
 
 
 async def configured_waba_id() -> str:

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createInvitationLink, createUser, fetchUsers, resendInvitation, fetchSellers, sendPasswordReset, updateUser } from '../api'
+import { createInvitationLink, createUser, fetchUsers, resendInvitation, resetUserMfa, fetchSellers, sendPasswordReset, updateUser } from '../api'
 import { userKeys } from '../keys'
 
 export function useSellers({ enabled = true }: { enabled?: boolean } = {}) {
@@ -53,6 +53,14 @@ export function useCreateInvitationLink() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createInvitationLink,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
+export function useResetUserMfa() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: resetUserMfa,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
   })
 }

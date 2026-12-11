@@ -14,7 +14,7 @@ from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from app.modules.automations.domain.types import AutomationBuilderMode, AutomationTrigger, FlowConditionType, FlowNodeType, QuestionHandle
+from app.modules.automations.domain.types import AutomationActionType, AutomationTrigger, FlowConditionType, FlowNodeType, QuestionHandle
 
 from app.modules.automations.domain.flow_graph import normalize_edges, validate_graph_topology
 from app.modules.automations.domain.limits import FLOW_NODE_TYPES, MAX_FLOW_EDGES, MAX_FLOW_NODES, TRIGGER_TYPES
@@ -26,6 +26,7 @@ from app.modules.automations.domain.validation import (
     normalize_flow_condition_node,
     normalize_question,
     normalize_round_robin,
+    normalize_template_reply,
     normalize_trigger,
     normalize_wait_any_conditions,
 )
@@ -76,13 +77,21 @@ def _normalize_condition_node(data: dict, ref: FlowNodeRef, facts: FlowValidatio
 def _normalize_action_node(data: dict, ref: FlowNodeRef, facts: FlowValidationFacts) -> dict:
     action = data.get("action") if isinstance(data.get("action"), dict) else {}
     facts.action_nodes.append((ref.index, action))
-    return {"action": action}
+    reply = normalize_template_reply(data.get("reply"))
+    if reply is None:
+        return {"action": action}
+    if action.get("type") != AutomationActionType.SEND_TEMPLATE:
+        raise InvalidAutomation(
+            "Solo «Enviar plantilla de WhatsApp» puede seguir según el botón que toque el cliente. "
+            "Si importaste un JSON, revísalo."
+        )
+    return {"action": action, "reply": reply}
 
 
 def _normalize_invoke_flow_node(data: dict, ref: FlowNodeRef, facts: FlowValidationFacts) -> dict:
     flow_rule_id = int(data.get("flow_rule_id") or 0)
     if not flow_rule_id:
-        raise InvalidAutomation("Elige qué flujo se iniciará.")
+        raise InvalidAutomation("Elige qué automatización se iniciará.")
     facts.invoke_flow_nodes.append((ref.index, flow_rule_id))
     return {"flow_rule_id": flow_rule_id}
 
@@ -126,7 +135,8 @@ def _ids_of(items: object, key: str) -> set[str]:
 def dynamic_handles(node_type: str, data: dict) -> set[str]:
     """Salidas de un bloque que no están en el enum fijo ``FlowHandle``: los
     grupos de una Condición, las condiciones de una Pausa, los botones de una
-    Pregunta y las salidas de un Round robin."""
+    Pregunta, las salidas de un Round robin y los botones de una plantilla
+    cuando el paso sigue según el que toque el cliente."""
     if node_type == FlowNodeType.CONDITION:
         return _ids_of(data.get("condition_groups"), "id")
     if node_type == FlowNodeType.WAIT_ANY:
@@ -135,13 +145,15 @@ def dynamic_handles(node_type: str, data: dict) -> set[str]:
         return _ids_of(data.get("buttons"), "id") | {QuestionHandle.OTHER, QuestionHandle.TIMEOUT, QuestionHandle.MEDIA}
     if node_type == FlowNodeType.ROUND_ROBIN:
         return _ids_of(data.get("outputs"), "id")
+    if node_type == FlowNodeType.ACTION and isinstance(data.get("reply"), dict):
+        return _ids_of(data["reply"].get("buttons"), "id") | {QuestionHandle.OTHER, QuestionHandle.TIMEOUT}
     return set()
 
 
 def _validate_name(name: object) -> str:
     name = str(name or "").strip()
     if not name or len(name) > 120:
-        raise InvalidAutomation("Escribe un nombre para el flujo (hasta 120 caracteres).")
+        raise InvalidAutomation("Escribe un nombre para la automatización (hasta 120 caracteres).")
     return name
 
 
@@ -151,25 +163,25 @@ def normalize_visual_draft(name: str, definition: dict) -> dict:
     sin exigir todavía que el grafo esté completo."""
     name = _validate_name(name)
     if not isinstance(definition, dict):
-        raise InvalidAutomation("No se pudo leer el flujo. Si importaste un JSON, revisa que sea un flujo completo.")
+        raise InvalidAutomation("No se pudo leer la automatización. Si importaste un JSON, revisa que sea una automatización completa.")
     conditions = normalize_conditions(definition.get("conditions"))
     raw_nodes = definition.get("nodes")
     raw_edges = definition.get("edges")
     if not isinstance(raw_nodes, list) or not 1 <= len(raw_nodes) <= MAX_FLOW_NODES:
-        raise InvalidAutomation(f"Un flujo puede tener hasta {MAX_FLOW_NODES} bloques. Pasa una parte a otro flujo y llámalo con «Iniciar otro flujo».")
+        raise InvalidAutomation(f"Una automatización puede tener hasta {MAX_FLOW_NODES} pasos. Pasa una parte a otra automatización y llámala con «Iniciar otra automatización».")
     if not isinstance(raw_edges, list) or len(raw_edges) > MAX_FLOW_EDGES:
-        raise InvalidAutomation(f"Un flujo puede tener hasta {MAX_FLOW_EDGES} conexiones. Pasa una parte a otro flujo y llámalo con «Iniciar otro flujo».")
+        raise InvalidAutomation(f"Una automatización puede tener hasta {MAX_FLOW_EDGES} conexiones. Pasa una parte a otra automatización y llámala con «Iniciar otra automatización».")
     nodes: list[dict] = []
     ids: set[str] = set()
     for raw_node in raw_nodes:
         if not isinstance(raw_node, dict):
-            raise InvalidAutomation("Un bloque no se pudo leer. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Un paso no se pudo leer. Si importaste un JSON, revísalo.")
         node_id = str(raw_node.get("id") or "").strip()[:80]
         node_type = str(raw_node.get("type") or "")
         if not node_id or node_id in ids:
-            raise InvalidAutomation("Hay dos bloques con el mismo identificador, o uno sin identificador. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Hay dos pasos con el mismo identificador, o uno sin identificador. Si importaste un JSON, revísalo.")
         if node_type not in FLOW_NODE_TYPES:
-            raise InvalidAutomation("Hay un bloque de un tipo que no existe. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Hay un paso de un tipo que no existe. Si importaste un JSON, revísalo.")
         ids.add(node_id)
         nodes.append({
             "id": node_id, "type": node_type,
@@ -204,7 +216,7 @@ def normalize_visual_draft(name: str, definition: dict) -> dict:
 # acciones la conservan, porque las Reglas simples la muestran; dentro de un
 # flujo sobra: el error lleva el bloque y el editor lo nombra con su #n.
 _POSITION_PREFIX = re.compile(
-    r"^(?:Acción|Bloque|Condición|Espera|Invocación|Pausa|Pregunta|Round robin|Reparto)\s+\d+(?:,\s*grupo\s+\d+)?:\s*"
+    r"^(?:Acción|Bloque|Paso|Condición|Espera|Invocación|Pausa|Pregunta|Round robin|Reparto)\s+\d+(?:,\s*grupo\s+\d+)?:\s*"
 )
 
 
@@ -224,6 +236,13 @@ def about_node(node_id: str):
         if exc.node_id is not None:
             raise
         raise InvalidAutomation(without_position(exc.detail), code=exc.code, node_id=node_id) from exc
+
+
+@dataclass(frozen=True)
+class TemplateReplyRef:
+    node_id: str
+    template_id: int
+    labels: tuple[str, ...]
 
 
 @dataclass
@@ -246,33 +265,36 @@ class NormalizedFlow:
     condition_tags: set[int]
     condition_stages: set[str]
     invoked_flow_ids: set[int]
+    # Pasos Enviar plantilla que siguen según el botón: falta comprobar que
+    # la plantilla tenga hoy esos mismos botones de respuesta rápida.
+    template_replies: list[TemplateReplyRef] = field(default_factory=list)
 
 
 @rejects_malformed_input
 def normalize_flow(name: str, definition: dict) -> NormalizedFlow:
     name = _validate_name(name)
     if not isinstance(definition, dict):
-        raise InvalidAutomation("No se pudo leer el flujo. Si importaste un JSON, revisa que sea un flujo completo.")
+        raise InvalidAutomation("No se pudo leer la automatización. Si importaste un JSON, revisa que sea una automatización completa.")
     raw_nodes = definition.get("nodes")
     raw_edges = definition.get("edges")
     if not isinstance(raw_nodes, list) or not 2 <= len(raw_nodes) <= MAX_FLOW_NODES:
-        raise InvalidAutomation(f"Para publicar, el flujo necesita entre 2 y {MAX_FLOW_NODES} bloques. Si tienes más, pasa una parte a otro flujo y llámalo con «Iniciar otro flujo».")
+        raise InvalidAutomation(f"Para publicar, la automatización necesita entre 2 y {MAX_FLOW_NODES} pasos. Si tienes más, pasa una parte a otra automatización y llámala con «Iniciar otra automatización».")
     if not isinstance(raw_edges, list) or len(raw_edges) > MAX_FLOW_EDGES:
-        raise InvalidAutomation(f"Un flujo puede tener hasta {MAX_FLOW_EDGES} conexiones. Pasa una parte a otro flujo y llámalo con «Iniciar otro flujo».")
+        raise InvalidAutomation(f"Una automatización puede tener hasta {MAX_FLOW_EDGES} conexiones. Pasa una parte a otra automatización y llámala con «Iniciar otra automatización».")
 
     ids: set[str] = set()
     nodes: list[dict] = []
     facts = FlowValidationFacts()
     for position, raw_node in enumerate(raw_nodes, start=1):
         if not isinstance(raw_node, dict):
-            raise InvalidAutomation("Un bloque no se pudo leer. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Un paso no se pudo leer. Si importaste un JSON, revísalo.")
         node_id = str(raw_node.get("id") or "").strip()[:80]
         node_type = str(raw_node.get("type") or "")
         data = raw_node.get("data") if isinstance(raw_node.get("data"), dict) else {}
         if not node_id or node_id in ids:
-            raise InvalidAutomation("Hay dos bloques con el mismo identificador, o uno sin identificador. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Hay dos pasos con el mismo identificador, o uno sin identificador. Si importaste un JSON, revísalo.")
         if node_type not in FLOW_NODE_TYPES:
-            raise InvalidAutomation("Hay un bloque de un tipo que no existe. Si importaste un JSON, revísalo.")
+            raise InvalidAutomation("Hay un paso de un tipo que no existe. Si importaste un JSON, revísalo.")
         ids.add(node_id)
         with about_node(node_id):
             normalized_data = NODE_NORMALIZERS[FlowNodeType(node_type)](
@@ -286,11 +308,11 @@ def normalize_flow(name: str, definition: dict) -> NormalizedFlow:
         })
 
     if len(facts.trigger_nodes) != 1:
-        raise InvalidAutomation("El flujo debe empezar con un solo disparador. Si importaste un JSON, revisa que tenga uno.")
+        raise InvalidAutomation("La automatización debe tener un solo inicio. Si importaste un JSON, revisa que tenga uno.")
     if not facts.end_count:
-        raise InvalidAutomation("Falta un bloque Fin. Agrégalo desde la barra izquierda y conecta el último paso a él.")
+        raise InvalidAutomation("Falta un paso Fin. Agrégalo desde la barra izquierda y conecta el último paso a él.")
     if not facts.action_nodes and not facts.invoke_flow_nodes:
-        raise InvalidAutomation("El flujo todavía no hace nada: agrega al menos una Acción o un bloque «Iniciar otro flujo».")
+        raise InvalidAutomation("La automatización todavía no hace nada: agrega al menos una Acción o un paso «Iniciar otra automatización».")
 
     trigger = facts.trigger_nodes[0]
     trigger_type, trigger_config = normalize_trigger(
@@ -299,8 +321,8 @@ def normalize_flow(name: str, definition: dict) -> NormalizedFlow:
     conditions = normalize_conditions(definition.get("conditions"))
     refs = ActionReferences()
     if facts.action_nodes:
-        # MAX_ACTIONS (10) es el tope del modo simple, una lista plana y
-        # secuencial. Acá se suman los bloques Acción de TODAS las ramas del
+        # MAX_ACTIONS (10) era el tope de las reglas simples, una lista plana
+        # y secuencial. Acá se suman los bloques Acción de TODAS las ramas del
         # grafo aunque una ejecución nunca recorra más de una, así que se
         # acota por MAX_FLOW_NODES (el tope estructural del flujo).
         # De a una por bloque: así el error dice de qué bloque es. En lote
@@ -328,6 +350,14 @@ def normalize_flow(name: str, definition: dict) -> NormalizedFlow:
         condition_tags=facts.condition_tags,
         condition_stages=facts.condition_stages,
         invoked_flow_ids={flow_rule_id for _, flow_rule_id in facts.invoke_flow_nodes},
+        template_replies=[
+            TemplateReplyRef(
+                node["id"], node["data"]["action"]["template_id"],
+                tuple(button["label"] for button in node["data"]["reply"]["buttons"]),
+            )
+            for node in nodes
+            if node["type"] == FlowNodeType.ACTION and "reply" in node["data"]
+        ],
     )
 
 
@@ -374,8 +404,8 @@ def check_invoked_flows(
     current_rule_id: int | None,
     candidate_definition: dict,
 ) -> None:
-    """``rules`` son las reglas no borradas por id, con ``name``,
-    ``builder_mode`` y ``published_flow_definition``."""
+    """``rules`` son los flujos no borrados por id, con ``name`` y
+    ``published_flow_definition``."""
     if not target_ids:
         return
     for target_id in target_ids:
@@ -383,15 +413,10 @@ def check_invoked_flows(
         node_id = _invoking_node(candidate_definition, target_id)
         if target is None:
             raise InvalidAutomation(
-                f"El flujo #{target_id} ya no existe. Elige otro en «Flujo que se inicia».", node_id=node_id,
+                f"La automatización #{target_id} ya no existe. Elige otra en «Automatización que se inicia».", node_id=node_id,
             )
         if current_rule_id is not None and target_id == current_rule_id:
-            raise InvalidAutomation("Un flujo no puede iniciarse a sí mismo. Elige otro flujo.", node_id=node_id)
-        if target["builder_mode"] != AutomationBuilderMode.VISUAL:
-            raise InvalidAutomation(
-                f"«{target['name']}» es una regla simple y no se puede iniciar desde un flujo. Elige un flujo visual.",
-                node_id=node_id,
-            )
+            raise InvalidAutomation("Una automatización no puede iniciarse a sí misma. Elige otra automatización.", node_id=node_id)
         if not target["published_flow_definition"]:
             raise InvalidAutomation(
                 f"Publica primero «{target['name']}» para poder iniciarlo desde aquí.", node_id=node_id,
@@ -409,7 +434,7 @@ def check_invoked_flows(
 
     def walk(rule_id: int) -> None:
         if rule_id in visiting:
-            raise InvalidAutomation("Estos flujos se inician entre sí en círculo y se repetirían sin fin. Quita uno de los bloques «Iniciar otro flujo».")
+            raise InvalidAutomation("Estas automatizaciones se inician entre sí en círculo y se repetirían sin fin. Quita uno de los pasos «Iniciar otra automatización».")
         if rule_id in visited:
             return
         visiting.add(rule_id)

@@ -130,7 +130,7 @@ function AppCredentialsCard({ app, items }: { app: AppInfo; items: PlatformSetti
               <label htmlFor={inputId} className={`${labelClass} flex flex-wrap items-center gap-2`}>
                 {item.label}
                 {item.source === 'environment' && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">
                     Desde entorno
                   </span>
                 )}
@@ -149,10 +149,10 @@ function AppCredentialsCard({ app, items }: { app: AppInfo; items: PlatformSetti
             </div>
           )
         })}
-        {save.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(save.error)}</p>}
+        {save.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(save.error)}</p>}
         <div className="flex items-center justify-end gap-3">
           {saved && !save.isPending && (
-            <span className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-wa-primary-strong dark:text-wa-primary">
+            <span className="mr-auto inline-flex items-center gap-1 text-xs font-semibold text-accent-strong dark:text-accent">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Guardado
             </span>
           )}
@@ -167,7 +167,7 @@ function AppCredentialsCard({ app, items }: { app: AppInfo; items: PlatformSetti
 }
 
 function SectionLabel({ children }: { children: string }) {
-  return <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-wa-muted dark:text-wa-muted-dark">{children}</p>
+  return <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-muted ">{children}</p>
 }
 
 /** Credenciales globales de la plataforma, una tarjeta por app. */
@@ -176,8 +176,8 @@ export function PlatformCredentials() {
 
   return (
     <div className="space-y-8">
-      {query.isLoading && <p className="text-sm text-wa-muted dark:text-wa-muted-dark">Cargando credenciales…</p>}
-      {query.isError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{extractErrorMessage(query.error)}</p>}
+      {query.isLoading && <p className="text-sm text-fg-muted ">Cargando credenciales…</p>}
+      {query.isError && <p role="alert" className="text-sm text-danger-fg">{extractErrorMessage(query.error)}</p>}
       {query.data &&
         SECTIONS.map((section) => {
           const apps = section.apps

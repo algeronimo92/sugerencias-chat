@@ -5,15 +5,19 @@ escribe el equipo en el CRM.
 Va por día de la semana y franja horaria, no por fecha: 30 días por 24 horas
 son 720 celdas que nadie lee, y la decisión que alimenta (turnos, a qué hora
 pautar) es sobre el patrón de la semana. Se sirven conteos crudos junto con
-cuántas veces cayó cada día de la semana en el período; el promedio y el
-porcentaje los calcula quien dibuja, para que un período con cinco lunes y
-cuatro martes no haga ver al lunes más cargado de lo que es.
+cuántas veces cayó cada día de la semana en el período. El mapa dibuja el
+total: se probó el promedio por día y "0.8 separaciones" se leía como un
+porcentaje. Las ocurrencias van igual para que la celda diga "4 en 5 lunes".
 """
 
 import asyncio
 from datetime import timedelta
 
-from app.modules.leads.dashboard import activity_queries as activity, automations_queries as automations
+from app.modules.leads.dashboard import (
+    activity_queries as activity,
+    appointments_queries as appointments,
+    automations_queries as automations,
+)
 from app.modules.leads.dashboard.scope import SLOT_HOURS, SLOTS_PER_DAY, DashboardScope, execute_mapping
 
 # Lo que se sabe de cada persona por franja: lo que escribió en el CRM y los
@@ -33,15 +37,10 @@ def _weekday_occurrences(scope: DashboardScope) -> list[int]:
     return occurrences
 
 
-def _person_peak(rows, field: str, occurrences: list[int]) -> float:
-    """La franja más cargada de la persona más activa, en promedio por día de
-    la semana: la misma unidad con que se dibuja cada celda."""
-    peak = 0.0
-    for row in rows:
-        weekday = int(row["weekday"]) - 1
-        if 0 <= weekday < 7 and occurrences[weekday] > 0:
-            peak = max(peak, int(row[field] or 0) / occurrences[weekday])
-    return peak
+def _person_peak(rows, field: str) -> float:
+    """La franja más cargada de la persona más activa, en el total del período:
+    la misma unidad con que se dibuja cada celda."""
+    return float(max((int(row[field] or 0) for row in rows), default=0))
 
 
 def _people(members, *sources) -> list[dict]:
@@ -77,7 +76,7 @@ def _people(members, *sources) -> list[dict]:
     return sorted(people, key=lambda person: (person["name"].casefold(), person["user_id"]))
 
 
-CELL_FIELDS = ("conversations", "settled", "engaged", "flows_manual", "flows_automatic", "messages", "phone_messages")
+CELL_FIELDS = ("conversations", "settled", "engaged", "flows_manual", "flows_automatic", "messages", "phone_messages", "separations")
 
 
 async def collect(scope: DashboardScope) -> dict:
@@ -85,7 +84,7 @@ async def collect(scope: DashboardScope) -> dict:
         return []
 
     (
-        conversations, flows, messages, phone, messages_by_author, flows_by_starter, members,
+        conversations, flows, messages, phone, separations, messages_by_author, flows_by_starter, members,
     ) = await asyncio.gather(
         execute_mapping(activity.conversations_by_hour_stmt(scope)),
         execute_mapping(automations.by_hour_stmt(scope)),
@@ -93,6 +92,7 @@ async def collect(scope: DashboardScope) -> dict:
         # Lo de WhatsApp es del negocio entero: al mirar a una persona no hay
         # forma de saber qué parte es suya, así que no se sirve.
         no_rows() if scope.is_mine else execute_mapping(activity.phone_by_hour_stmt(scope)),
+        execute_mapping(appointments.separations_by_hour_stmt(scope)),
         execute_mapping(activity.messages_by_author_hour_stmt(scope)),
         execute_mapping(automations.manual_by_starter_hour_stmt(scope)),
         # El equipo junto solo se muestra al mirar al equipo: en el scope
@@ -101,7 +101,7 @@ async def collect(scope: DashboardScope) -> dict:
     )
     occurrences = _weekday_occurrences(scope)
     cells: dict[tuple[int, int], dict] = {}
-    for row in (*conversations, *flows, *messages, *phone):
+    for row in (*conversations, *flows, *messages, *phone, *separations):
         weekday, slot = int(row["weekday"]) - 1, int(row["slot"])
         if not (0 <= weekday < 7 and 0 <= slot < SLOTS_PER_DAY):
             continue
@@ -124,8 +124,8 @@ async def collect(scope: DashboardScope) -> dict:
         # muy distintas se ven igual de intensas. Va también en el scope
         # propio: quien mira lo suyo lo ve en la escala del equipo.
         "person_peaks": {
-            "messages": _person_peak(messages_by_author, "messages", occurrences),
-            "flows_manual": _person_peak(flows_by_starter, "flows_manual", occurrences),
+            "messages": _person_peak(messages_by_author, "messages"),
+            "flows_manual": _person_peak(flows_by_starter, "flows_manual"),
         },
         "people": _people(members, messages_by_author, flows_by_starter),
         # Solo las celdas con algo: el resto de la cuadrícula es cero.

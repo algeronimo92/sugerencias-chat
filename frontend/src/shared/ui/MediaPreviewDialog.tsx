@@ -96,19 +96,19 @@ export function MediaPreviewDialog({
           aria-describedby={undefined}
           onEscapeKeyDown={(e) => { if (isSending) e.preventDefault() }}
           onPointerDownOutside={(e) => { if (isSending) e.preventDefault() }}
-          className="absolute inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-[#0b141a] text-[#e9edef] outline-none"
+          className="absolute inset-0 z-40 flex h-full w-full flex-col overflow-hidden bg-viewer-canvas text-viewer-fg outline-none"
         >
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-[#111b21] px-3 sm:h-16 sm:px-5">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 bg-viewer-surface px-3 sm:h-16 sm:px-5">
             <button
               type="button"
               onClick={onClose}
               disabled={isSending}
               aria-label="Cerrar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
             >
               <X className="h-6 w-6" />
             </button>
-            <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-[#e9edef] sm:text-base">
+            <Dialog.Title className="min-w-0 flex-1 truncate text-sm font-medium text-viewer-fg sm:text-base">
               {thumbnails && thumbnails.length > 1 ? `${thumbnails.length} archivos` : filename || 'Vista previa'}
             </Dialog.Title>
             <div className="flex shrink-0 items-center gap-1">
@@ -120,7 +120,7 @@ export function MediaPreviewDialog({
                     disabled={isSending}
                     aria-label="Recortar imagen"
                     title="Recortar"
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
                   >
                     <Crop className="h-5 w-5" />
                   </button>
@@ -130,7 +130,7 @@ export function MediaPreviewDialog({
                     disabled={isSending}
                     aria-label="Dibujar sobre la imagen"
                     title="Dibujar"
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-[#aebac1] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-viewer-muted transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
                   >
                     <Pencil className="h-5 w-5" />
                   </button>
@@ -139,7 +139,7 @@ export function MediaPreviewDialog({
             </div>
           </header>
 
-          <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#0b141a] px-4 py-5 sm:px-10 sm:py-8">
+          <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-viewer-canvas px-4 py-5 sm:px-10 sm:py-8">
             {kind === 'image' ? (
               <img
                 src={previewUrl}
@@ -149,13 +149,13 @@ export function MediaPreviewDialog({
             ) : kind === 'video' ? (
               <video src={previewUrl} controls className="max-h-full max-w-full bg-black object-contain shadow-2xl" />
             ) : (
-              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-white/10 bg-[#111b21] px-8 py-10 text-center shadow-2xl">
-                <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-[#7c5cff]">
+              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl border border-white/10 bg-viewer-surface px-8 py-10 text-center shadow-2xl">
+                <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-viewer-document">
                   <FileText className="h-11 w-11 text-white" />
                 </span>
                 <div className="min-w-0">
-                  <p className="break-words text-base font-medium text-[#e9edef]">{filename || 'Documento'}</p>
-                  <p className="mt-1 text-sm text-[#8696a0]">
+                  <p className="break-words text-base font-medium text-viewer-fg">{filename || 'Documento'}</p>
+                  <p className="mt-1 text-sm text-viewer-faint">
                     {fileExtensionLabel(filename || '', contentType)}
                     {fileSize ? ` · ${formatFileSize(fileSize)}` : ''}
                   </p>
@@ -164,7 +164,7 @@ export function MediaPreviewDialog({
             )}
           </main>
 
-          <footer className="shrink-0 border-t border-white/10 bg-[#111b21] px-3 pb-safe pt-3 sm:px-6">
+          <footer className="shrink-0 border-t border-white/10 bg-viewer-surface px-3 pb-safe pt-3 sm:px-6">
             <div className="mx-auto flex w-full max-w-3xl items-end gap-3">
               <textarea
                 ref={textareaRef}
@@ -174,14 +174,14 @@ export function MediaPreviewDialog({
                 rows={1}
                 autoFocus
                 placeholder="Escribe un mensaje"
-                className="max-h-24 min-h-12 flex-1 resize-none rounded-xl border border-transparent bg-[#202c33] px-4 py-3 text-sm text-[#e9edef] outline-none transition-shadow placeholder:text-[#8696a0] focus:border-[#00a884]/60 focus:ring-1 focus:ring-[#00a884]/50 sm:text-base"
+                className="max-h-24 min-h-12 flex-1 resize-none rounded-xl border border-transparent bg-viewer-raised px-4 py-3 text-sm text-viewer-fg outline-none transition-shadow placeholder:text-viewer-faint focus:border-accent/60 focus:ring-1 focus:ring-accent/50 sm:text-base"
               />
               <button
                 type="button"
                 onClick={submit}
                 disabled={isSending}
                 aria-label="Enviar"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-wa-primary text-white shadow-lg transition-colors hover:bg-wa-primary-strong disabled:cursor-wait disabled:opacity-60 sm:h-14 sm:w-14"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-fill text-on-accent shadow-lg transition-colors hover:bg-accent-fill/90 disabled:cursor-wait disabled:opacity-60 sm:h-14 sm:w-14"
               >
                 {isSending ? <Loader2 className="h-6 w-6 animate-spin" /> : <Send className="h-6 w-6 fill-current" />}
               </button>
@@ -197,8 +197,8 @@ export function MediaPreviewDialog({
                       aria-label={`Ver archivo ${index + 1} de ${thumbnails.length}`}
                       aria-current={index === activeIndex ? 'true' : undefined}
                       className={`h-full w-full overflow-hidden rounded-md border-2 bg-black transition-opacity ${
-                        index === activeIndex ? 'border-[#00a884]' : 'border-transparent opacity-60 hover:opacity-90'
-                      }`}
+ index === activeIndex ? 'border-accent' : 'border-transparent opacity-60 hover:opacity-90'
+ }`}
                     >
                       {thumb.kind === 'image' ? (
                         <img src={thumb.previewUrl} alt="" className="h-full w-full object-cover" />
@@ -208,7 +208,7 @@ export function MediaPreviewDialog({
                           <Video className="absolute h-4 w-4 fill-white text-white" />
                         </span>
                       ) : (
-                        <span className="flex h-full w-full items-center justify-center bg-[#7c5cff]">
+                        <span className="flex h-full w-full items-center justify-center bg-viewer-document">
                           <FileText className="h-5 w-5 text-white" />
                         </span>
                       )}
@@ -219,7 +219,7 @@ export function MediaPreviewDialog({
                       disabled={isSending}
                       aria-label={`Sacar archivo ${index + 1} del envío`}
                       title="Sacar del envío"
-                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#111b21] text-white shadow ring-1 ring-white/20 transition-colors hover:bg-red-600 disabled:opacity-50"
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-viewer-surface text-white shadow ring-1 ring-white/20 transition-colors hover:bg-danger/90 disabled:opacity-50"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -228,13 +228,13 @@ export function MediaPreviewDialog({
               </div>
             ) : (
               <div className="mx-auto flex h-20 w-full max-w-3xl items-center justify-center sm:h-24">
-                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border-2 border-[#00a884] bg-black sm:h-16 sm:w-16">
+                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border-2 border-accent bg-black sm:h-16 sm:w-16">
                   {kind === 'image' ? (
                     <img src={previewUrl} alt="Adjunto seleccionado" className="h-full w-full object-cover" />
                   ) : kind === 'video' ? (
                     <video src={previewUrl} muted aria-label="Video seleccionado" className="h-full w-full object-cover" />
                   ) : (
-                    <span role="img" aria-label="Documento seleccionado" className="flex h-full w-full items-center justify-center bg-[#7c5cff]">
+                    <span role="img" aria-label="Documento seleccionado" className="flex h-full w-full items-center justify-center bg-viewer-document">
                       <FileText className="h-6 w-6 text-white" />
                     </span>
                   )}

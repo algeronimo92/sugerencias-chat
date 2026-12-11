@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AutomationActionType, FlowNodeType } from './automationCatalog'
-import { actionNamesService, conditionsNameService, flowServiceReferences, flowServiceSummary, hasServiceReferences, onlyPart, ruleServiceSummary } from './serviceReferences'
+import { actionNamesService, conditionsNameService, flowServiceReferences, flowServiceSummary, hasServiceReferences, onlyPart } from './serviceReferences'
 import type { AutomationFlowDefinition } from '../types'
 
 const changeService = (service: string | null) => ({ type: AutomationActionType.ChangeService, service })
@@ -31,13 +31,7 @@ describe('serviceReferences', () => {
     // Desde Catálogos se marca solo lo que corresponde al enlace.
     expect(onlyPart(references, 'action')).toEqual({ entryConditions: false, nodeIds: ['a'] })
     expect(onlyPart(references, 'condition')).toEqual({ entryConditions: true, nodeIds: [] })
-    expect(flowServiceSummary(references)).toBe('las condiciones de entrada ("Servicio de interés contiene") y el bloque "Cambiar/quitar servicio de interés"')
+    expect(flowServiceSummary(references)).toBe('las condiciones de entrada ("Servicio de interés contiene") y el paso "Cambiar/quitar servicio de interés"')
     expect(hasServiceReferences(flowServiceReferences(null, 'x'))).toBe(false)
-  })
-
-  it('resume una regla simple, y queda vacío cuando ya no lo usa', () => {
-    expect(ruleServiceSummary(false, 2)).toBe('2 acciones "Cambiar/quitar servicio de interés"')
-    expect(ruleServiceSummary(true, 0)).toBe('las condiciones ("Servicio de interés contiene")')
-    expect(ruleServiceSummary(false, 0)).toBe('')
   })
 })

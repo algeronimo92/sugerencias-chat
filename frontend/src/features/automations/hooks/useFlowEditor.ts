@@ -16,7 +16,6 @@ export interface FlowEditorState {
   publishedVersion: number | null
   name: string
   maxPerHour: number | null
-  visibleToSellers: boolean
   selectedId: string | null
   showEntryConditions: boolean
   error: string | null
@@ -41,7 +40,6 @@ export type FlowEditorAction =
   | { type: 'versionRestored'; version: number }
   | { type: 'rename'; name: string }
   | { type: 'maxPerHourChanged'; value: number | null }
-  | { type: 'visibleToSellersChanged'; value: boolean }
   | { type: 'toggleEntryConditions' }
   | { type: 'openDialog'; dialog: FlowEditorDialog }
   | { type: 'closeDialog'; dialog: FlowEditorDialog }
@@ -62,6 +60,8 @@ export function initialFlowEditorState(
   publishedDefinition: AutomationFlowDefinition | null,
   firstNodeId: string | null,
   showEntryConditions = false,
+  /** Nombre con el que arranca un flujo nuevo creado desde una receta. */
+  starterName?: string,
 ): FlowEditorState {
   return {
     ruleId: rule?.id ?? null,
@@ -69,9 +69,8 @@ export function initialFlowEditorState(
     savedName: rule?.name ?? null,
     publishedDefinition,
     publishedVersion: publishedDefinition && rule?.flow_version ? rule.flow_version : null,
-    name: rule?.name ?? 'Nuevo flujo visual',
+    name: rule?.name ?? starterName ?? 'Nueva automatización',
     maxPerHour: rule?.max_executions_per_hour ?? null,
-    visibleToSellers: rule?.visible_to_sellers ?? false,
     // Con las condiciones de entrada abiertas el panel las muestra a ellas,
     // no al bloque elegido (ver 'select').
     selectedId: firstNodeId,
@@ -86,9 +85,9 @@ export function initialFlowEditorState(
 }
 
 function publishedNotice(version: number, pausedChoice?: 'resume' | 'keepPaused') {
-  const base = `Flujo publicado · versión ${version}.`
-  if (pausedChoice === 'resume') return `${base} Ya está activo.`
-  if (pausedChoice === 'keepPaused') return `${base} Sigue pausado.`
+  const base = `Automatización publicada · versión ${version}.`
+  if (pausedChoice === 'resume') return `${base} Ya está activa.`
+  if (pausedChoice === 'keepPaused') return `${base} Sigue pausada.`
   return base
 }
 
@@ -153,8 +152,6 @@ export function flowEditorReducer(state: FlowEditorState, action: FlowEditorActi
       return { ...state, name: action.name }
     case 'maxPerHourChanged':
       return { ...state, maxPerHour: action.value }
-    case 'visibleToSellersChanged':
-      return { ...state, visibleToSellers: action.value }
     case 'toggleEntryConditions':
       return { ...state, showEntryConditions: !state.showEntryConditions }
     case 'openDialog':
@@ -181,10 +178,11 @@ export function useFlowEditor(
   publishedDefinition: AutomationFlowDefinition | null,
   firstNodeId: string | null,
   showEntryConditions = false,
+  starterName?: string,
 ) {
   return useReducer(
     flowEditorReducer,
     undefined,
-    () => initialFlowEditorState(rule, initialDefinition, publishedDefinition, firstNodeId, showEntryConditions),
+    () => initialFlowEditorState(rule, initialDefinition, publishedDefinition, firstNodeId, showEntryConditions, starterName),
   )
 }

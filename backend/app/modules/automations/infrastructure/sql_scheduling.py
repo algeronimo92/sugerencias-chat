@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, not_, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -23,6 +23,10 @@ from app.modules.automations.application.ports import ExecutionAlreadyRunning
 from app.modules.automations.domain.execution import initial_flow_state
 from app.modules.automations.domain.limits import OVERDUE_LOOKBACK_GRACE_MINUTES, TRIGGER_TYPES
 from app.modules.automations.domain.rules import message_sent_at
+from app.modules.automations.infrastructure.sql_executions import _has_started
+
+TEAM_REPLIED = "Alguien del equipo le escribió al cliente"
+UNREACHABLE_COUNTRY = "WhatsApp no permite escribirle a números de su país"
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +43,7 @@ async def schedule_in_session(
     if trigger_type not in TRIGGER_TYPES:
         return 0
     stmt = select(
-        AutomationRule.id, AutomationRule.delay_minutes, AutomationRule.builder_mode,
-        AutomationRule.flow_version,
+        AutomationRule.id, AutomationRule.flow_version,
     ).where(
         AutomationRule.is_active.is_(True), AutomationRule.trigger_type == trigger_type
     )
@@ -69,9 +72,9 @@ async def schedule_in_session(
                 event_key=event_key,
                 event_payload=payload or {},
                 status=AutomationExecutionStatus.SCHEDULED,
-                scheduled_for=now + timedelta(minutes=rule["delay_minutes"]),
+                scheduled_for=now,
                 action_results=[],
-                flow_state=initial_flow_state(rule["builder_mode"], rule["flow_version"]),
+                flow_state=initial_flow_state(rule["flow_version"]),
                 created_at=now,
                 start_source=start_source,
                 started_by_user_id=started_by_user_id,
@@ -132,16 +135,73 @@ class SqlSchedulingStore:
         return message_count == 1 and not has_recorded_creation
 
     async def cancel_customer_deadlines(self, lead_id: str, now: datetime) -> int:
-        """Invalida el cierre pendiente cuando el cliente vuelve a responder."""
+        """Invalida el cierre pendiente cuando el cliente vuelve a responder.
+
+        Un seguimiento que ya empezó y está en una espera también se corta: el
+        cliente contestó, no hay nada que seguir persiguiendo. La excepción es
+        el que está justamente esperando esa respuesta (un bloque Pausa con
+        «llega un mensaje» o una Pregunta): ese la necesita para elegir por
+        dónde sigue, y cancelarlo acá le ganaba la carrera al worker que lo
+        iba a reanudar."""
+        waits_for_this_reply = or_(
+            AutomationExecution.flow_state.has_key("awaiting"),
+            func.coalesce(AutomationExecution.flow_state["awaiting_message"].astext, "") == "true",
+        )
         async with session_scope() as session:
             result = await session.execute(update(AutomationExecution).where(
                 AutomationExecution.lead_id == lead_id,
                 AutomationExecution.trigger_type == AutomationTrigger.CUSTOMER_RESPONSE_OVERDUE,
                 AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
                 AutomationExecution.started_at.is_(None),
+                not_(waits_for_this_reply),
             ).values(
                 status=AutomationExecutionStatus.SKIPPED,
                 error="El cliente respondió antes del vencimiento",
+                finished_at=now,
+            ))
+        return result.rowcount or 0
+
+    async def stop_for_team_reply(self, lead_id: str, now: datetime) -> int:
+        """Una persona del equipo le escribió al cliente: el seguimiento
+        automático que estaba pendiente ya no hace falta.
+
+        Solo lo que arrancó el sistema: una secuencia lanzada a mano es algo
+        que esa misma persona decidió mandar. Y no el vencimiento de «cliente
+        sin responder» que todavía no corrió: lo arma justamente ese mensaje
+        del equipo."""
+        opted_in = select(AutomationRule.id).where(
+            AutomationRule.conditions["stop_when_team_replies"].astext == "true",
+        )
+        async with session_scope() as session:
+            result = await session.execute(update(AutomationExecution).where(
+                AutomationExecution.lead_id == lead_id,
+                AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
+                AutomationExecution.start_source == "system",
+                AutomationExecution.rule_id.in_(opted_in),
+                or_(
+                    _has_started(AutomationExecution),
+                    AutomationExecution.trigger_type != AutomationTrigger.CUSTOMER_RESPONSE_OVERDUE,
+                ),
+            ).values(
+                status=AutomationExecutionStatus.CANCELLED,
+                error=TEAM_REPLIED,
+                finished_at=now,
+            ))
+        return result.rowcount or 0
+
+    async def stop_for_unreachable_lead(self, lead_id: str, now: datetime) -> int:
+        """Meta rechaza todo mensaje a este cliente: los seguimientos que
+        quedaban solo iban a sumar rechazos. Sin importar la regla, porque
+        ninguno le llega. Lo que lanzó una persona a mano se respeta, igual
+        que con la pausa del bot: ella lo ve fallar en el chat."""
+        async with session_scope() as session:
+            result = await session.execute(update(AutomationExecution).where(
+                AutomationExecution.lead_id == lead_id,
+                AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
+                AutomationExecution.start_source == "system",
+            ).values(
+                status=AutomationExecutionStatus.CANCELLED,
+                error=UNREACHABLE_COUNTRY,
                 finished_at=now,
             ))
         return result.rowcount or 0
@@ -162,8 +222,6 @@ class SqlSchedulingStore:
         rule_stmt = select(
             AutomationRule.id,
             AutomationRule.trigger_config,
-            AutomationRule.delay_minutes,
-            AutomationRule.builder_mode,
             AutomationRule.flow_version,
         ).where(
             AutomationRule.is_active.is_(True),
@@ -193,16 +251,14 @@ class SqlSchedulingStore:
             changed = 0
             for rule in rules:
                 minutes = max(1, int((rule["trigger_config"] or {}).get("minutes", 1)))
-                scheduled_for = sent_at + timedelta(
-                    minutes=minutes + int(rule["delay_minutes"] or 0)
-                )
+                scheduled_for = sent_at + timedelta(minutes=minutes)
                 payload = {
                     "last_message_id": message_key,
                     "last_sender": "vendedor",
                     "last_message_at": iso_utc(sent_at),
                     "deadline_at": iso_utc(scheduled_for),
                 }
-                flow_state = initial_flow_state(rule["builder_mode"], rule["flow_version"])
+                flow_state = initial_flow_state(rule["flow_version"])
                 result = await session.execute(
                     pg_insert(AutomationExecution).values(
                         rule_id=rule["id"],
@@ -225,9 +281,16 @@ class SqlSchedulingStore:
                             "error": None,
                             "finished_at": None,
                         },
+                        # Solo el vencimiento que todavía no corrió. Una espera
+                        # del flujo deja la fila en SCHEDULED y sin
+                        # started_at, igual que una sin empezar: sin mirar
+                        # si ya dio algún paso, el mensaje que el propio
+                        # flujo acababa de enviar lo reiniciaba desde el
+                        # principio y lo mandaba otra vez, en bucle.
                         where=and_(
                             AutomationExecution.status == AutomationExecutionStatus.SCHEDULED,
                             AutomationExecution.started_at.is_(None),
+                            not_(_has_started(AutomationExecution)),
                         ),
                     )
                 )

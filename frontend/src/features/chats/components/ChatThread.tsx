@@ -1,13 +1,12 @@
-import { ArrowLeft, ChevronDown, Copy, Download, Forward, Loader2, MessageCircle, MessageCircleOff, PanelRight, X, Zap, ZapOff } from 'lucide-react'
+import { ChevronDown, Copy, Download, Forward, Loader2, X } from 'lucide-react'
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { can } from '../../../shared/permissions'
 import { toast } from 'sonner'
 import { useActivityHold } from '../../../shared/activity'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { triggerMediaDownload } from '../../../shared/utils/media'
 import { useMe } from '../../auth/public/queries'
 import { LeadAutomationPanel } from '../../automations/public/LeadAutomationPanel'
-import { FlowPicker } from '../../automations/public/FlowPicker'
-import { LeadAppointmentAction } from '../../appointments/public/LeadAppointmentAction'
 import { useChatTimeline } from '../hooks/useChatTimeline'
 import { useCustomerServiceWindow } from '../hooks/useCustomerServiceWindow'
 import {
@@ -20,18 +19,21 @@ import { useUpdateLead } from '../../leads/public/queries'
 import type { Chat } from '../../leads/types'
 import type { MessageTemplate } from '../../templates/types'
 import type { Message } from '../../whatsapp/types'
-import { avatarInitial, displayName } from '../../leads/public/chat'
+import { displayName } from '../../leads/public/chat'
 import { albumMemberIds, groupAlbumMessages } from '../utils/mediaGroups'
-import { formatDayLabel, formatMessageTime, parseContent } from '../../whatsapp/public/message'
+import { formatDayLabel, formatMessageTime, parseContent, recipientCountryBlocked } from '../../whatsapp/public/message'
 import { messageMediaFilename } from '../utils/messageMedia'
 import { AlbumBubble } from './AlbumBubble'
 import { ChatComposer } from './ChatComposer'
-import { ChatHeaderMoreMenu } from './ChatHeaderMoreMenu'
-import { CustomerServiceWindowBadge, CustomerServiceWindowNotice } from './CustomerServiceWindowStatus'
+import { ChatThreadHeader } from './ChatThreadHeader'
+import { CustomerServiceWindowNotice } from './CustomerServiceWindowStatus'
+import { DaySection } from './DaySection'
 import { InternalNoteCard } from './InternalNoteCard'
 import { InternalNoteComposer } from './InternalNoteComposer'
 import { MessageBubble, type OpenMedia } from './MessageBubble'
 import { PinnedMessagesBar } from './PinnedMessagesBar'
+import { UnreachableCountryNotice } from './UnreachableCountryNotice'
+import { CallCard } from '../../calls/public/CallCard'
 import { FlowEventCard } from './FlowEventCard'
 import { StageChangeCard } from './StageChangeCard'
 import { originGroupKey, originLabel } from '../domain/messageOrigin'
@@ -66,7 +68,7 @@ interface Props {
 function DaySeparator({ sentAt }: { sentAt: string }) {
   return (
     <div className="pointer-events-none sticky top-0 z-10 flex justify-center py-2">
-      <span className="rounded-bubble bg-white px-3 py-1 text-[11px] font-medium text-wa-muted shadow-sm dark:bg-wa-head-dark dark:text-wa-muted-dark">
+      <span className="rounded-bubble bg-surface px-3 py-1 text-xs font-medium text-fg-muted shadow-sm dark:bg-surface-raised ">
         {formatDayLabel(sentAt)}
       </span>
     </div>
@@ -206,6 +208,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
   // (álbum de WhatsApp): se pintan como una sola grilla en vez de burbujas
   // separadas. Ver utils/mediaGroups para el heurístico.
   const albumGroups = useMemo(() => groupAlbumMessages(messages), [messages])
+  const countryBlocked = useMemo(() => recipientCountryBlocked(messages), [messages])
   const albumMembers = useMemo(() => albumMemberIds(albumGroups), [albumGroups])
 
   // Fijado nativo del CRM: Meta no expone forma de fijar un mensaje del lado
@@ -306,21 +309,21 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
   }
 
   return (
-    <div className="relative flex flex-col h-full bg-wa-chat dark:bg-wa-chat-dark">
+    <div className="relative flex flex-col h-full bg-thread">
       {/* Barra de selección: reemplaza al header mientras hay mensajes
           tildados, igual que WhatsApp. */}
       {isSelecting ? (
-        <div className="flex h-16 shrink-0 items-center justify-between gap-1 border-b border-wa-border bg-wa-head px-1.5 py-2.5 sm:gap-2 sm:px-4 dark:border-wa-border-dark dark:bg-wa-head-dark">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-1 border-b border-line bg-surface px-1.5 py-2.5 sm:gap-2 sm:px-4 dark:bg-surface-raised">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={clearSelection}
               aria-label="Cancelar selección"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <X className="h-5 w-5" />
             </button>
-            <p className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">
+            <p className="truncate text-sm font-semibold text-fg">
               {selectedIds.size} seleccionado{selectedIds.size === 1 ? '' : 's'}
             </p>
           </div>
@@ -330,7 +333,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               onClick={() => void copySelection()}
               aria-label="Copiar mensajes seleccionados"
               title="Copiar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Copy className="h-5 w-5" />
             </button>
@@ -340,7 +343,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               disabled={!downloadableSelection.length}
               aria-label="Descargar multimedia seleccionada"
               title={downloadableSelection.length ? 'Descargar multimedia' : 'La selección no contiene multimedia'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Download className="h-5 w-5" />
             </button>
@@ -349,109 +352,24 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               onClick={() => setMessageIdsToForward(selectedMessages.map(message => message.id))}
               aria-label="Reenviar mensajes seleccionados"
               title="Reenviar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:text-wa-muted-dark dark:hover:bg-white/5"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-black/5 sm:h-11 sm:w-11 dark:hover:bg-white/5"
             >
               <Forward className="h-5 w-5" />
             </button>
           </div>
         </div>
       ) : (
-      /* Header — gris claro / #202C33, como el header de conversación de WhatsApp */
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-wa-border bg-wa-head px-2 py-2.5 sm:px-4 dark:border-wa-border-dark dark:bg-wa-head-dark">
-        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Volver a la lista de chats"
-              className="-ml-1 flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 dark:text-wa-muted-dark dark:hover:bg-white/5"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-          )}
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-wa-primary to-wa-primary-strong flex items-center justify-center text-white font-semibold text-xs shrink-0">
-            {avatarInitial(chat)}
-          </div>
-          {/* overflow-hidden: el aviso de las 24 h no puede dibujarse encima de
-              los botones cuando el nombre queda angosto en el celular. */}
-          <div className="min-w-0 overflow-hidden">
-            <p className="truncate text-sm font-semibold text-wa-text dark:text-wa-text-dark">{displayName(chat)}</p>
-            <CustomerServiceWindowBadge data={customerWindow} isLoading={isLoadingCustomerWindow} />
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={toggleConversation}
-            disabled={isUpdatingLead}
-            aria-label={chat.conversacion_abierta ? 'Cerrar conversación' : 'Abrir conversación'}
-            title={chat.conversacion_abierta ? 'Conversación abierta — toca para cerrarla' : 'Conversación cerrada — toca para abrirla'}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-50 max-sm:hidden ${
-              chat.conversacion_abierta
-                ? 'text-wa-primary-strong hover:bg-green-50 dark:text-wa-primary dark:hover:bg-green-950/30'
-                : 'text-red-500 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30'
-            }`}
-          >
-            {chat.conversacion_abierta ? <MessageCircle className="h-5 w-5" /> : <MessageCircleOff className="h-5 w-5" />}
-          </button>
-          {/* "Iniciar flujo" va junto al interruptor de automatizaciones y no
-              en la fila de composición: ver FlowPicker. */}
-          <FlowPicker chatId={chat.chat_id} />
-          <button
-            type="button"
-            onClick={toggleAutomation}
-            disabled={isUpdatingLead}
-            // Es un interruptor del cliente, no una pausa: solo impide que
-            // arranquen automatizaciones nuevas. Por eso no habla de "pausar"
-            // (ese verbo es de las tarjetas del panel) ni de "bot" (el icono
-            // de robot hacía pensar que apagaba las automatizaciones en
-            // curso). Apagado va en ámbar de alerta, igual que en la lista y
-            // en el panel: es un estado fuera de lo normal que hay que ver
-            // de un vistazo. amber-700 y no amber-500, que sobre wa-head
-            // daba 1,9:1 de contraste.
-            aria-label={chat.automatizacion_pausada
-              ? 'Volver a iniciar automatizaciones nuevas con este cliente'
-              : 'No iniciar automatizaciones nuevas con este cliente'}
-            title={chat.automatizacion_pausada
-              ? 'Sin automatizaciones nuevas para este cliente. Toca para reactivarlas'
-              : 'Automatizaciones nuevas activas. Toca para que no se inicien más'}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-50 max-sm:hidden ${
-              chat.automatizacion_pausada
-                ? 'bg-amber-100 text-amber-700 hover:bg-amber-200/70 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-950/60'
-                : 'text-wa-muted hover:bg-black/5 dark:text-wa-muted-dark dark:hover:bg-white/5'
-            }`}
-          >
-            {chat.automatizacion_pausada ? <ZapOff className="h-5 w-5" /> : <Zap className="h-5 w-5" />}
-          </button>
-          {/* Separar la cita es la venta: se llega en un toque desde la
-              conversación, sin pasar por la ficha. */}
-          <LeadAppointmentAction chat={chat} variant="header" />
-          <div className="sm:hidden">
-            <ChatHeaderMoreMenu
-              conversationOpen={chat.conversacion_abierta}
-              automationPaused={chat.automatizacion_pausada}
-              disabled={isUpdatingLead}
-              onToggleConversation={toggleConversation}
-              onToggleAutomation={toggleAutomation}
-            />
-          </div>
-          {onOpenSuggestions && (
-            <button
-              type="button"
-              onClick={onOpenSuggestions}
-              // Abre la ficha del lead, que además trae el copiloto. Antes era
-              // un ícono de estrellas: prometía IA y abría sobre todo la ficha,
-              // así que nadie lo buscaba para agendar. Las estrellas quedan
-              // para la IA, dentro del panel.
-              aria-label="Abrir ficha del lead"
-              title="Ficha del lead"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-wa-muted transition-colors hover:bg-black/5 dark:text-wa-muted-dark dark:hover:bg-white/5"
-            >
-              <PanelRight className="h-5 w-5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
+      <ChatThreadHeader
+        chat={chat}
+        isAdmin={can(me, 'leads.assign')}
+        customerWindow={customerWindow}
+        isLoadingCustomerWindow={isLoadingCustomerWindow}
+        isUpdatingLead={isUpdatingLead}
+        onToggleConversation={toggleConversation}
+        onToggleAutomation={toggleAutomation}
+        onBack={onBack}
+        onOpenSuggestions={onOpenSuggestions}
+      />
       )}
 
       {!isNoteMode && pinnedMessages.length > 0 && (
@@ -474,34 +392,34 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
         onLoadedMetadataCapture={handleMediaSettled}
         onWheelCapture={releaseAnchor}
         onTouchMoveCapture={releaseAnchor}
-        className="h-full overflow-y-auto px-3 py-4 sm:px-6"
+        // overflow-x-hidden: una burbuja propia deslizada para responder sale
+        // por la derecha y no tiene que abrir un scroll horizontal.
+        className="h-full overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6"
       >
       {/* El observer mide este div (no el scroller): su alto es el del
           contenido real, que es lo que cambia cuando la media asienta. */}
       <div ref={contentRef} className="flex flex-col">
         {isLoading && (
-          <p className="text-sm text-wa-muted dark:text-wa-muted-dark text-center py-8">Cargando mensajes...</p>
+          <p className="text-sm text-fg-muted text-center py-8">Cargando mensajes...</p>
         )}
         {error && (
-          <p className="text-sm text-red-500 dark:text-red-400 text-center py-8">Error al cargar mensajes.</p>
+          <p className="text-sm text-danger-fg text-center py-8">Error al cargar mensajes.</p>
         )}
         {!isLoading && !error && timeline.length === 0 && (
-          <p className="text-sm text-wa-muted dark:text-wa-muted-dark text-center py-8">Sin mensajes en este chat.</p>
+          <p className="text-sm text-fg-muted text-center py-8">Sin mensajes en este chat.</p>
         )}
         {!isLoading && !error && hasNextPage && (
           <button type="button"
             onClick={() => { if (!isFetchingNextPage) loadOlder(fetchNextPage) }}
             disabled={isFetchingNextPage}
-            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-wa-muted shadow-sm hover:bg-wa-hover disabled:cursor-wait dark:bg-wa-head-dark dark:text-wa-muted-dark dark:hover:bg-wa-active-dark"
+            className="mx-auto my-2 flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted shadow-sm hover:bg-subtle disabled:cursor-wait dark:bg-surface-raised dark:hover:bg-selected"
           >
             {isFetchingNextPage && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {isFetchingNextPage ? 'Cargando anteriores...' : 'Cargar mensajes anteriores'}
           </button>
         )}
         {daySections.map((section) => (
-          // La sección acota el sticky del chip: sin este contenedor todos los
-          // chips se apilarían pegados arriba en vez de reemplazarse.
-          <div key={section.key} className="flex flex-col">
+          <DaySection key={section.key}>
             {section.sentAt && <DaySeparator sentAt={section.sentAt} />}
             {section.items.map(({ item, globalIndex }, indexInSection) => {
               const isFirstOfSection = indexInSection === 0
@@ -525,11 +443,14 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
                       <InternalNoteCard
                         chatId={chat.chat_id}
                         note={item.note}
-                        canManage={me?.role === 'admin' || me?.id === item.note.author_user_id}
+                        canManage={can(me, 'team.supervise') || me?.id === item.note.author_user_id}
                       />
                     </div>
                   </Fragment>
                 )
+              }
+              if (item.kind === 'call') {
+                return <CallCard key={item.key} call={item.call} />
               }
               if (item.kind === 'flow') {
                 return (
@@ -601,7 +522,7 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
                 </Fragment>
               )
             })}
-          </div>
+          </DaySection>
         ))}
         <div ref={bottomRef} />
       </div>
@@ -614,15 +535,15 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
         title="Ir al último mensaje"
         aria-hidden={!showScrollToBottom}
         tabIndex={showScrollToBottom ? 0 : -1}
-        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-wa-border bg-white text-wa-muted shadow-md transition-all duration-200 ease-out hover:bg-wa-hover active:bg-wa-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:border-wa-border-dark dark:bg-wa-head-dark dark:text-wa-muted-dark dark:hover:bg-wa-active-dark ${
-          showScrollToBottom ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
-        }`}
+        className={`absolute bottom-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-fg-muted shadow-md transition-all duration-200 ease-out hover:bg-subtle active:bg-selected focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:bg-surface-raised dark:hover:bg-selected ${
+ showScrollToBottom ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
+ }`}
       >
         <ChevronDown aria-hidden="true" className="h-5 w-5" />
         {hasNewWhileAway && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-wa-primary ring-2 ring-white dark:ring-wa-head-dark"
+            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white dark:ring-surface-raised"
           />
         )}
       </button>
@@ -630,7 +551,9 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
 
       {/* Compose */}
       <LeadAutomationPanel chatId={chat.chat_id} botDisabled={chat.automatizacion_pausada} />
-      {!isNoteMode && <CustomerServiceWindowNotice data={customerWindow} />}
+      {!isNoteMode && (countryBlocked
+        ? <UnreachableCountryNotice botPaused={chat.automatizacion_pausada} />
+        : <CustomerServiceWindowNotice data={customerWindow} />)}
       {isNoteMode ? (
         <InternalNoteComposer
           chatId={chat.chat_id}

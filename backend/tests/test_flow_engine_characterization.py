@@ -2,7 +2,7 @@
 memoria: qué guarda en cada paso, dónde se suspende y cómo termina."""
 
 import dataclasses
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
 import pytest
@@ -59,7 +59,7 @@ FLOW = {
 @pytest.fixture
 def engine(executions):
     executions.rules[9] = stored_rule(
-        id=9, name="Hijo", builder_mode="visual", published_flow_definition={"nodes": []},
+        id=9, name="Hijo", published_flow_definition={"nodes": []},
     )
 
     def persisted_steps(started_at):
@@ -87,7 +87,7 @@ def engine(executions):
         executions.flow_versions[(1, 1)] = flow
         started_at = datetime.now(timezone.utc)
         execution = make_execution(flow_state={"flow_version": 1, **flow_state}, action_results=[])
-        rule = make_rule(builder_mode="visual", flow_version=1)
+        rule = make_rule(flow_version=1)
         await run_visual_execution(execution, rule, make_chat(conversacion_abierta=True), deps)
         return persisted_steps(started_at)
 
@@ -105,10 +105,28 @@ async def test_engine_runs_until_the_first_timed_wait(engine, deps):
     assert persisted[-1]["results"] == [
         {"node_id": "c", "type": "condition", "status": "completed", "branch": "g1", "detail": "Grupo 1 cumple: "},
         {"node_id": "a", "type": "add_tag", "status": "completed"},
-        {"node_id": "i", "type": "invoke_flow", "status": "completed", "detail": "Flujo hijo iniciado: Hijo"},
+        {"node_id": "i", "type": "invoke_flow", "status": "completed", "detail": "Automatización lanzada: Hijo"},
         {"node_id": "rr", "type": "round_robin", "status": "completed", "branch": "out_1", "detail": "Turno: Uno"},
         {"node_id": "w", "type": "wait", "status": "scheduled", "seconds": 30},
     ]
+
+
+async def test_engine_does_not_repeat_a_flow_the_team_just_launched(engine, deps, executions):
+    # La vendedora lanzó «Hijo» a mano segundos antes de que este flujo llegara
+    # a su bloque «Iniciar otro flujo»: no se repite y el flujo sigue su camino.
+    executions.executions[50] = make_execution(
+        id=50, rule_id=9, event_key="manual:abc", start_source="manual",
+        created_at=deps.now() - timedelta(seconds=10),
+    )
+
+    persisted = await engine({"current_node_id": None, "path": []}, deps)
+
+    assert persisted[-1]["path"] == ["t", "c", "a", "i", "rr", "w"]
+    assert executions.children == []
+    assert persisted[-1]["results"][2] == {
+        "node_id": "i", "type": "invoke_flow", "status": "skipped",
+        "detail": "No se repitió «Hijo»: tu equipo ya la lanzó desde el chat hace menos de 30 minutos",
+    }
 
 
 async def test_engine_pauses_on_wait_any_first_arrival(engine, deps):
@@ -188,9 +206,9 @@ async def test_engine_fails_when_an_edge_is_missing(engine, deps):
 @pytest.fixture
 def simulator(in_memory_automations, deps, monkeypatch):
     in_memory_automations.rules.rules[1] = {
-        "id": 1, "name": "Flujo", "builder_mode": "visual", "flow_definition": FLOW, "flow_version": 3,
+        "id": 1, "name": "Flujo", "flow_definition": FLOW, "flow_version": 3,
     }
-    deps.executions.rules[9] = stored_rule(id=9, name="Hijo", builder_mode="visual")
+    deps.executions.rules[9] = stored_rule(id=9, name="Hijo")
     monkeypatch.setattr(simulation, "validate_visual_flow", AsyncMock(return_value={"conditions": {}, "flow_definition": FLOW}))
 
     async def closed_window(chat_id):
@@ -200,7 +218,36 @@ def simulator(in_memory_automations, deps, monkeypatch):
         deps,
         fetch_chat=AsyncMock(return_value=make_chat(last_message="hola", last_message_sender="cliente")),
         get_customer_service_window=closed_window,
+        load_template=AsyncMock(return_value=INTERNAL_TEMPLATE),
     )
+
+
+INTERNAL_TEMPLATE = {
+    "id": 1, "content": "Hola {{nombre}}", "is_active": True,
+    "template_type": "internal", "interactive_type": "none", "attachments": [],
+}
+APPROVED_META_TEMPLATE = {
+    **INTERNAL_TEMPLATE, "template_type": "official", "content": "Hola {{1}}",
+    "official_status": "APPROVED", "official_parameter_values": ["{{nombre}}"],
+}
+
+
+@pytest.mark.parametrize(("stored", "status", "detail"), [
+    (APPROVED_META_TEMPLATE, "would_run", "Plantilla de Meta: se envía aunque la ventana de 24 horas esté cerrada"),
+    ({**APPROVED_META_TEMPLATE, "official_status": "PAUSED"}, "would_fail", "La plantilla de Meta no está aprobada"),
+    (None, "would_fail", "La plantilla ya no existe"),
+])
+async def test_simulator_sends_meta_templates_with_the_window_closed(simulator, monkeypatch, stored, status, detail):
+    action = {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 1}
+    monkeypatch.setattr(simulation, "validate_visual_flow", AsyncMock(
+        return_value={"conditions": {}, "flow_definition": _single_action_flow(action)},
+    ))
+
+    result = await simulation.simulate_visual_flow(
+        1, "lead-1", dataclasses.replace(simulator, load_template=AsyncMock(return_value=stored)),
+    )
+
+    assert (result["path"][1]["status"], result["path"][1]["detail"]) == (status, detail)
 
 
 async def test_simulator_walks_every_node_type(simulator):
@@ -217,7 +264,7 @@ async def test_simulator_walks_every_node_type(simulator):
         {"node_id": "t", "type": "trigger", "status": "matched"},
         {"node_id": "c", "type": "condition", "status": "evaluated", "branch": "g1", "detail": "Grupo 1 cumple: "},
         {"node_id": "a", "type": "add_tag", "status": "would_run"},
-        {"node_id": "i", "type": "invoke_flow", "status": "would_run", "detail": "Iniciaría el flujo hijo: Hijo"},
+        {"node_id": "i", "type": "invoke_flow", "status": "would_run", "detail": "Lanzaría la automatización: Hijo"},
         {"node_id": "rr", "type": "round_robin", "status": "evaluated", "branch": "out_1", "detail": "Le tocaría el turno a: Uno"},
         {"node_id": "w", "type": "wait", "status": "would_wait", "seconds": 30},
         {"node_id": "wa", "type": "wait_any", "status": "would_wait"},
@@ -243,11 +290,80 @@ async def test_simulator_marks_templates_that_would_fail_and_closing_ends(simula
     assert [(step["node_id"], step["type"], step["status"]) for step in result["path"]] == [
         ("t", "trigger", "matched"),
         ("a", "send_template", "would_fail"),
-        ("q", "question", "would_wait"),
+        # La pregunta también es un envío: con la ventana cerrada fallaría.
+        ("q", "question", "would_fail"),
         ("e", "set_conversation_state", "would_run"),
         ("e", "end", "completed"),
     ]
     assert result["path"][2]["buttons"] == [{"id": "btn_1", "label": "Sí"}]
+    assert result["path"][2]["detail"] == "La ventana de 24 horas está cerrada"
+
+
+def _single_action_flow(action):
+    return {
+        "conditions": {},
+        "nodes": [
+            _node("t", "trigger", trigger_type="manual"),
+            _node("a", "action", action=action),
+            _node("e", "end", label="Fin"),
+        ],
+        "edges": [_edge("t", "a"), _edge("a", "e")],
+    }
+
+
+SENDING_ACTIONS = [
+    {"type": AutomationActionType.SEND_TEMPLATE, "template_id": 1},
+    {"type": AutomationActionType.SEND_MESSAGE, "text": "Hola"},
+    {"type": AutomationActionType.SEND_AUDIO, "media_asset_id": 1},
+    {"type": AutomationActionType.SEND_ATTACHMENT, "media_asset_id": 1},
+    {"type": AutomationActionType.SEND_MEDIA, "media_asset_id": 1, "caption": ""},
+]
+
+
+@pytest.mark.parametrize("action", SENDING_ACTIONS, ids=lambda action: str(action["type"]))
+async def test_simulator_marks_every_send_that_needs_the_window(simulator, monkeypatch, action):
+    # Antes solo SEND_TEMPLATE se marcaba: el simulador daba por buenos los
+    # envíos de texto, audio o archivo que al ejecutarse fallaban.
+    monkeypatch.setattr(simulation, "validate_visual_flow", AsyncMock(
+        return_value={"conditions": {}, "flow_definition": _single_action_flow(action)},
+    ))
+
+    result = await simulation.simulate_visual_flow(1, "lead-1", simulator)
+
+    step = result["path"][1]
+    assert (step["type"], step["status"], step["detail"]) == (
+        action["type"], "would_fail", "La ventana de 24 horas está cerrada",
+    )
+
+
+@pytest.mark.parametrize("action", SENDING_ACTIONS, ids=lambda action: str(action["type"]))
+async def test_simulator_lets_sends_run_with_the_window_open(simulator, monkeypatch, action):
+    monkeypatch.setattr(simulation, "validate_visual_flow", AsyncMock(
+        return_value={"conditions": {}, "flow_definition": _single_action_flow(action)},
+    ))
+
+    async def open_window(chat_id):
+        return {"is_open": True}
+
+    result = await simulation.simulate_visual_flow(
+        1, "lead-1", dataclasses.replace(simulator, get_customer_service_window=open_window),
+    )
+
+    assert result["path"][1]["status"] == "would_run"
+    assert "detail" not in result["path"][1]
+
+
+def test_service_window_actions_match_the_handlers_that_require_it():
+    import inspect
+
+    from app.modules.automations.application.actions import ACTION_HANDLERS, SERVICE_WINDOW_ACTIONS
+
+    requiring = {
+        action_type for action_type, handler in ACTION_HANDLERS.items()
+        if "require_service_window(" in inspect.getsource(handler)
+    }
+    assert requiring == SERVICE_WINDOW_ACTIONS
+    assert {action["type"] for action in SENDING_ACTIONS} == SERVICE_WINDOW_ACTIONS
 
 
 def test_every_flow_node_type_has_a_handler():

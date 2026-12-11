@@ -7,7 +7,31 @@ type Message = ApiResponse<'/api/chats/{chat_id}/messages', 'post'>
 type Flow = ApiResponse<'/api/automations/manual', 'get'>[number]
 type Execution = ApiResponse<'/api/automations/{rule_id}/start', 'post'>
 
-export const ADMIN: User = { id: 1, email: 'admin@clinica.test', name: 'Admin', role: 'admin' }
+// Como lo arma /api/auth/me para un admin: el catálogo completo de
+// app/modules/auth/permissions.py.
+const ALL_PERMISSIONS = [
+  'dashboard.view', 'dashboard.view_member', 'dashboard.export', 'dashboard.export_personal_data',
+  'leads.view', 'leads.view_all', 'leads.edit', 'leads.assign', 'leads.merge', 'leads.delete',
+  'conversations.view', 'conversations.send', 'calls.handle', 'team.supervise',
+  'tasks.use',
+  'appointments.view', 'appointments.edit', 'appointments.manage', 'appointments.configure',
+  'contacts.view', 'contacts.edit', 'contacts.delete', 'contacts.import',
+  'automations.run', 'automations.manage',
+  'templates.use', 'templates.manage', 'catalogs.manage', 'media_library.manage', 'ai.configure', 'issue_reports.manage',
+  'settings.manage', 'users.manage',
+].sort()
+
+// Paquete Profesional: trae todo, para que las pruebas de pantalla vean cada
+// función (backend/app/modules/platform/plans.py).
+export const ALL_FEATURES = [
+  'catalogs.custom_fields', 'catalogs.erp_sync', 'dashboard.reports_export',
+  'appointments.notice_sender', 'leads.auto_assign', 'meta.conversions',
+].sort()
+
+export const ADMIN: User = {
+  id: 1, email: 'admin@clinica.test', name: 'Admin', role: 'admin', can_handle_calls: false, permissions: ALL_PERMISSIONS,
+  plan: 'profesional', features: ALL_FEATURES, max_seats: null, max_active_automations: null,
+}
 
 export const CHAT_ID = '51999000111'
 
@@ -106,6 +130,20 @@ export function sentMessage(content: string, overrides: Partial<Message> = {}): 
 
 /** Un flujo manual como los que lista "Iniciar flujo". Los nombres largos son
  *  a propósito: son los que se cortaban en el celular. */
+// Por JSON: el contrato tipa el flujo como JSON abierto, sin los literales.
+const MINIMAL_FLOW = JSON.parse(JSON.stringify({
+  conditions: {},
+  nodes: [
+    { id: 'trigger-1', type: 'trigger', position: { x: 70, y: 220 }, data: { trigger_type: 'manual' } },
+    { id: 'action-1', type: 'action', position: { x: 390, y: 220 }, data: { action: { type: 'send_message', text: 'Hola {{nombre}}' } } },
+    { id: 'end-1', type: 'end', position: { x: 710, y: 220 }, data: { label: 'Fin', close_conversation: false } },
+  ],
+  edges: [
+    { id: 'e1', source: 'trigger-1', target: 'action-1', source_handle: 'next' },
+    { id: 'e2', source: 'action-1', target: 'end-1', source_handle: 'next' },
+  ],
+}))
+
 export function flow(id: number, name: string): Flow {
   return {
     id,
@@ -113,15 +151,12 @@ export function flow(id: number, name: string): Flow {
     trigger_type: 'manual',
     trigger_config: {},
     conditions: {},
-    actions: [],
-    builder_mode: 'visual',
-    flow_definition: {},
-    published_flow_definition: {},
+    flow_definition: MINIMAL_FLOW,
+    // Publicado de verdad: el backend nunca manda una versión publicada vacía.
+    published_flow_definition: MINIMAL_FLOW,
     flow_version: 1,
-    delay_minutes: 0,
     max_executions_per_hour: null,
     is_active: true,
-    visible_to_sellers: true,
     created_by_user_id: ADMIN.id,
     created_by_name: ADMIN.name,
     execution_count: 0,
@@ -151,6 +186,7 @@ export function execution(rule: Flow, overrides: Partial<Execution> = {}): Execu
     parent_rule_name: null,
     lead_id: CHAT_ID,
     lead_name: 'Josefina Paredes',
+    lead_phone: '51987654321',
     trigger_type: 'manual',
     status: 'scheduled',
     scheduled_for: new Date(Date.now() + 10 * 60_000).toISOString(),
@@ -168,6 +204,8 @@ export function execution(rule: Flow, overrides: Partial<Execution> = {}): Execu
     started_by_name: ADMIN.name,
     window_override_at: null,
     window_override_by_name: null,
+    attention_dismissed_at: null,
+    delivery_state: null,
     ...overrides,
   }
 }
@@ -183,10 +221,15 @@ export function crmDefaults(api: MockApi) {
   const lead = chat()
   api
     .on('get', '/api/branding', { name: 'Clínica Demo', primary_color: '#00a884', logo_url: null, icon_url: null })
+    // Safari (WebKit) descarga el manifest del <link rel="manifest"> al abrir
+    // la página; Chromium no, y por eso faltaba: en Safari todas las pruebas
+    // caían por un pedido sin simular.
+    .on('get', '/api/branding/manifest.webmanifest', { name: 'Clínica Demo', short_name: 'Clínica Demo', start_url: '/', display: 'standalone', icons: [] })
     .on('get', '/api/auth/me', ADMIN)
     .on('get', '/api/auth/pin/status', { available: false, user_name: null, masked_email: null, device_name: null, locked_seconds: 0 })
     .on('get', '/api/chats', { items: [lead], has_more: false, total: null })
     .on('get', '/api/chats/unread-count', { count: 0 })
+    .on('get', '/api/chats/counts', { all: 1, unread: 0, mine: 0, unassigned: 1, open: 1, closed: 0, waiting: 0, stages: { nuevo: 1 } })
     .on('get', '/api/chats/{chat_id}', lead)
     .on('get', '/api/notifications', { items: [], unread_count: 0, has_more: false })
     .on('get', '/api/onboarding', { steps: [], completed: 0, total: 0, all_done: true, dismissed: true })
@@ -195,7 +238,7 @@ export function crmDefaults(api: MockApi) {
       { key: 'nuevo', name: 'Nuevo', color: '#3b82f6', position: 0, kind: 'open', is_active: true, description: null, is_system: true, on_appointment: false },
       { key: 'cita', name: 'Cita agendada', color: '#22c55e', position: 1, kind: 'open', is_active: true, description: null, is_system: true, on_appointment: true },
     ])
-    .on('get', '/api/whatsapp/status', { state: 'open', instance: 'demo' })
+    .on('get', '/api/whatsapp/status', { state: 'open', instance: 'demo', disconnected_at: null })
     .on('get', '/api/templates', [])
     .on('get', '/api/templates/capabilities', {
       integration: 'meta', official_sending_supported: true, reason: null, interactive_limits: INTERACTIVE_LIMITS,
@@ -204,6 +247,7 @@ export function crmDefaults(api: MockApi) {
     })
     .on('get', '/api/automations/manual', FLOWS)
     .on('get', '/api/automations/executions', [])
+    .on('get', '/api/automations/executions/count', { total: 0 })
     .on('get', '/api/chats/{chat_id}/messages', {
       items: [
         message(),
@@ -212,6 +256,7 @@ export function crmDefaults(api: MockApi) {
       has_more: false,
     })
     .on('get', '/api/chats/{chat_id}/notes', [])
+    .on('get', '/api/calls', [])
     .on('get', '/api/chats/{chat_id}/activity', [])
     .on('get', '/api/chats/{chat_id}/pinned-messages', { items: [] })
     .on('get', '/api/chats/{chat_id}/service-window', () => ({
@@ -236,6 +281,10 @@ export function crmDefaults(api: MockApi) {
     .on('get', '/api/ai/profile', {
       business_name: 'Clínica Demo', business_description: null, location: null, opening_hours: null,
       currency: 'PEN', tone: null, always_rules: null, never_rules: null, updated_at: null,
+    })
+    // El negocio tiene IA: el Copiloto y su columna se muestran.
+    .on('get', '/api/suggestions/usage', {
+      enabled: true, monthly_quota: null, used_this_month: 0, remaining: null, unavailable_reason: null,
     })
     .on('get', '/api/suggestions/{chat_id}', { suggestion: null, generated_at: null, stale: false, unavailable: null })
 }

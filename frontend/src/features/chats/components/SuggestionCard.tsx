@@ -43,12 +43,12 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
   }
 
   return (
-    <div className="bg-white dark:bg-wa-head-dark rounded-xl border border-wa-primary/30 dark:border-wa-primary/25 shadow-sm overflow-hidden">
+    <div className="bg-surface dark:bg-surface-raised rounded-xl border border-accent/30 dark:border-accent/25 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 bg-wa-primary/5 dark:bg-wa-primary/10 border-b border-wa-primary/15 dark:border-wa-primary/20">
+      <div className="flex items-center justify-between px-3 py-2 bg-accent/5 dark:bg-accent/10 border-b border-accent/15 dark:border-accent/20">
         <div className="flex items-center gap-2 min-w-0">
-          <CanalIcon className="w-4 h-4 text-wa-primary" />
-          <span className="text-xs font-semibold text-wa-muted dark:text-wa-muted-dark uppercase tracking-wide">
+          <CanalIcon className="w-4 h-4 text-accent" />
+          <span className="text-xs font-semibold text-fg-muted uppercase tracking-wide">
             Opción {index + 1}
           </span>
         </div>
@@ -57,7 +57,7 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
             <button type="button"
               onClick={() => setIsAudioDialogOpen(true)}
               title="Editar texto y enviar como nota de voz"
-              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium transition-colors bg-wa-field dark:bg-wa-field-dark text-wa-muted dark:text-wa-muted-dark hover:bg-wa-border dark:hover:bg-wa-active-dark hover:text-wa-text dark:hover:text-wa-text-dark"
+              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium transition-colors bg-subtle text-fg-muted hover:bg-line dark:hover:bg-selected hover:text-fg "
             >
               <Mic className="w-3.5 h-3.5" />
               Audio
@@ -66,10 +66,10 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
               onClick={handleUse}
               title="Llevar el texto al cuadro de escritura para revisarlo y enviarlo"
               className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                used
-                  ? 'bg-wa-primary/15 text-wa-primary-strong dark:bg-wa-primary/25 dark:text-wa-primary'
-                  : 'bg-wa-primary text-white hover:bg-wa-primary-strong'
-              }`}
+ used
+ ? 'bg-accent/15 text-accent-strong dark:bg-accent/25 dark:text-accent'
+ : 'bg-accent-fill text-on-accent hover:bg-accent-fill/90'
+ }`}
             >
               {used ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <PenLine className="w-3.5 h-3.5" aria-hidden="true" />}
               {used ? 'En el cuadro' : 'Usar'}
@@ -80,13 +80,13 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
 
       <div className="p-3 space-y-2">
         {/* Táctica */}
-        <p className="text-xs font-semibold text-wa-primary-strong dark:text-wa-primary uppercase tracking-wide">
+        <p className="text-xs font-semibold text-accent-strong dark:text-accent uppercase tracking-wide">
           {sugerencia.tactica}
         </p>
 
         {/* Texto sugerido — previsualizado como la burbuja saliente que sería */}
         {sugerencia.texto && (
-          <p className="text-sm text-wa-text dark:text-wa-text-dark leading-relaxed bg-wa-out dark:bg-wa-out-dark rounded-bubble rounded-tr-none p-3 shadow-sm whitespace-pre-wrap">
+          <p className="text-sm text-fg leading-relaxed bg-bubble-out rounded-bubble rounded-tr-none p-3 shadow-sm whitespace-pre-wrap">
             {sugerencia.texto}
           </p>
         )}
@@ -94,21 +94,21 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
         {/* Adjuntos */}
         {sugerencia.adjuntos.length > 0 && (
           <div className="space-y-1">
-            <p className="text-xs font-medium text-wa-muted dark:text-wa-muted-dark">Adjuntos:</p>
+            <p className="text-xs font-medium text-fg-muted ">Adjuntos:</p>
             {sugerencia.adjuntos.map((url, i) => (
               <a
                 key={i}
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="block text-xs text-wa-primary-strong dark:text-wa-accent hover:underline truncate"
+                className="block text-xs text-accent-strong dark:text-info-fg hover:underline truncate"
               >
                 {url}
               </a>
             ))}
             {/* El modelo explica por qué los eligió; antes se pedía y no se mostraba. */}
             {sugerencia.motivo_adjuntos && (
-              <p className="text-xs text-wa-muted dark:text-wa-muted-dark">{sugerencia.motivo_adjuntos}</p>
+              <p className="text-xs text-fg-muted ">{sugerencia.motivo_adjuntos}</p>
             )}
           </div>
         )}
@@ -116,13 +116,13 @@ export function SuggestionCard({ sugerencia, index, chatId, onUse }: Props) {
         {/* Por qué — expandible */}
         <button type="button"
           onClick={() => setShowMotivo(!showMotivo)}
-          className="text-xs text-wa-muted dark:text-wa-muted-dark hover:text-wa-text dark:hover:text-wa-text-dark flex items-center gap-1 transition-colors"
+          className="text-xs text-fg-muted hover:text-fg flex items-center gap-1 transition-colors"
         >
           {showMotivo ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           <span>¿Por qué esta táctica?</span>
         </button>
         {showMotivo && (
-          <p className="text-xs text-wa-muted dark:text-wa-muted-dark italic border-l-2 border-wa-border dark:border-wa-border-dark pl-3">
+          <p className="text-xs text-fg-muted italic border-l-2 border-line pl-3">
             {sugerencia.porque}
           </p>
         )}

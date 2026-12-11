@@ -1,6 +1,6 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
-import type { AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, ErpAppointmentsConfig, ErpAppointmentsConfigUpdate, ErpAppointmentsTestResult, NoticeAudience, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate } from './types';
+import type { AppointmentDetail, AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, NoticeAudience, NoticeRetryResult, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate, ReminderHistoryPage, ReminderRetryResult, ReminderSettings, ReminderStatusFilter, ReminderUpdate, ErpAppointmentsConfig, ErpAppointmentsConfigUpdate, ErpAppointmentsTestResult } from './types';
 
 export async function fetchAppointments(): Promise<AppointmentListItem[]> {
   return (await client.get<ApiResponse<'/api/appointments', 'get'>>('/api/appointments')).data
@@ -29,13 +29,36 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
       payment_method: input.paymentMethod ?? null,
       lead_id: input.leadId ?? null,
       lead_updates: input.leadUpdates ?? null,
+      client_request_id: input.clientRequestId ?? null,
     })).data
+}
+
+export async function fetchAppointment(appointmentId: number): Promise<AppointmentDetail> {
+  return (
+    await client.get<ApiResponse<'/api/appointments/{appointment_id}', 'get'>>(`/api/appointments/${appointmentId}`)
+  ).data
+}
+
+export async function confirmAppointmentCalendarChange(appointmentId: number, tratamiento: string): Promise<AppointmentDetail> {
+  return (
+    await client.post<ApiResponse<'/api/appointments/{appointment_id}/calendar-change/confirm', 'post'>>(
+      `/api/appointments/${appointmentId}/calendar-change/confirm`, { tratamiento },
+    )
+  ).data
 }
 
 export async function syncAppointmentCalendar(appointmentId: number): Promise<AppointmentListItem> {
   return (
       await client.post<ApiResponse<'/api/appointments/{appointment_id}/sync-calendar', 'post'>>(`/api/appointments/${appointmentId}/sync-calendar`)
     ).data
+}
+
+export async function retryAppointmentNotices(appointmentId: number): Promise<NoticeRetryResult> {
+  return (
+    await client.post<ApiResponse<'/api/appointments/{appointment_id}/notices/retry', 'post'>>(
+      `/api/appointments/${appointmentId}/notices/retry`,
+    )
+  ).data
 }
 
 export async function syncAppointmentErp(appointmentId: number): Promise<AppointmentListItem> {
@@ -133,5 +156,33 @@ export async function copyNoticeTemplates(): Promise<NoticeSender> {
     await client.post<ApiResponse<'/api/appointments/notice-sender/templates', 'post'>>(
       '/api/appointments/notice-sender/templates',
     )
+  ).data
+}
+
+export async function fetchReminders(): Promise<ReminderSettings> {
+  return (await client.get<ApiResponse<'/api/appointments/reminders', 'get'>>('/api/appointments/reminders')).data
+}
+
+export async function fetchReminderHistory(
+  page: number, pageSize: number, status: ReminderStatusFilter = null,
+): Promise<ReminderHistoryPage> {
+  return (
+    await client.get<ApiResponse<'/api/appointments/reminders/history', 'get'>>(
+      '/api/appointments/reminders/history', { params: { page, page_size: pageSize, ...(status ? { status } : {}) } },
+    )
+  ).data
+}
+
+export async function retryReminder(reminderId: number): Promise<ReminderRetryResult> {
+  return (
+    await client.post<ApiResponse<'/api/appointments/reminders/{reminder_id}/retry', 'post'>>(
+      `/api/appointments/reminders/${reminderId}/retry`,
+    )
+  ).data
+}
+
+export async function saveReminders(values: ReminderUpdate): Promise<ReminderSettings> {
+  return (
+    await client.put<ApiResponse<'/api/appointments/reminders', 'put'>>('/api/appointments/reminders', values)
   ).data
 }

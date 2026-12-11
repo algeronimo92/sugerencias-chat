@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AutomationFlowEdge, AutomationFlowNode } from '../../types'
 import { FlowHandle, FlowNodeType, QuestionHandle } from '../../domain/automationCatalog'
-import { BUTTON_COLORS, CONDITION_GROUP_COLOR, HANDLE_COLORS, handleColor, ROUND_ROBIN_OUTPUT_COLOR, toCanvasEdges } from './flowCanvasEdges'
+import { BUTTON_COLORS, buttonOutputRows, CONDITION_GROUP_COLOR, EDGE_LABELS, HANDLE_COLORS, handleColor, ROUND_ROBIN_OUTPUT_COLOR, toCanvasEdges } from './flowCanvasEdges'
 
 const FLOW_EDGES: AutomationFlowEdge[] = [
   { id: 'edge-a-b', source: 'a', target: 'b', source_handle: FlowHandle.Next },
@@ -67,10 +67,38 @@ describe('handleColor', () => {
     expect(handleColor(undefined, FlowHandle.No)).toBe(HANDLE_COLORS[FlowHandle.No])
   })
 
+  it('los botones de una plantilla que sigue según el botón usan los colores de la Pregunta', () => {
+    const template: AutomationFlowNode = {
+      id: 'p', type: FlowNodeType.Action, position: { x: 0, y: 0 },
+      data: { action: { type: 'send_template', template_id: 1 }, reply: { buttons: [{ id: 'btn_1', label: 'Sí' }, { id: 'btn_2', label: 'No' }], timeout_seconds: 86400 } },
+    }
+    expect(handleColor(template, 'btn_2')).toBe(BUTTON_COLORS[1])
+    expect(handleColor(template, QuestionHandle.Timeout)).toBe(HANDLE_COLORS[QuestionHandle.Timeout])
+    expect(handleColor({ ...template, data: { action: template.data.action } }, FlowHandle.Next)).toBe(HANDLE_COLORS[FlowHandle.Next])
+  })
+
   it('el color de la salida llega a la conexión y la etiqueta sigue el tema', () => {
     const edge: AutomationFlowEdge = { id: 'e', source: 'q', target: 'x', source_handle: 'btn_1' }
     const [built] = toCanvasEdges([edge], undefined, null, null, item => handleColor(question, item.source_handle))
     expect(built.style).toMatchObject({ stroke: BUTTON_COLORS[0] })
     expect(built.labelBgStyle).toMatchObject({ fill: 'var(--flow-edge-label-bg)' })
+  })
+})
+
+describe('buttonOutputRows', () => {
+  const buttons = [{ id: 'btn_1', label: 'Sí' }]
+
+  it('«Sin respuesta» dice su plazo, que antes solo se veía en el panel del paso', () => {
+    const rows = buttonOutputRows(buttons, 86400)
+    expect(rows.map(row => [row.handle, row.label, row.detail])).toEqual([
+      ['btn_1', 'Sí', undefined],
+      ['other', 'Otra respuesta', undefined],
+      ['timeout', 'Sin respuesta', 'tras 24h'],
+    ])
+  })
+
+  it('el nombre de la salida no cambia: es el que usan el Historial y la conexión', () => {
+    expect(buttonOutputRows(buttons, 1800).at(-1)).toMatchObject({ label: EDGE_LABELS[QuestionHandle.Timeout], detail: 'tras 30min' })
+    expect(buttonOutputRows(buttons).at(-1)?.detail).toBeUndefined()
   })
 })

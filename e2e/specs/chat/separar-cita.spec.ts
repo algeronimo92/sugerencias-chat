@@ -48,4 +48,3 @@ test('con el envío de citas al ERP, lo que se pide de más no saca de la pantal
   await expectFullyOnScreen(form.getByRole('button', { name: 'Separar cita' }))
   await expectFullyOnScreen(form.getByRole('button', { name: 'Cerrar' }))
 })
-

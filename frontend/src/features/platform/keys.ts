@@ -11,9 +11,16 @@ export const userKeys = {
   sellers: ['sellers'] as const,
 }
 
+export const roleKeys = {
+  all: ['roles'] as const,
+  // Bajo `roles`: guardar la matriz reaplica los GRANT y refresca esta vista.
+  dbPrivileges: ['roles', 'db-privileges'] as const,
+}
+
 export const settingsKeys = {
   all: ['settings'] as const,
   timezones: ['settings', 'timezones'] as const,
+  businessHours: ['settings', 'business-hours'] as const,
   metaPublicConfig: ['platform-meta-public-config'] as const,
   googleCalendarStatus: ['settings', 'google-calendar', 'status'] as const,
   googleCalendars: ['settings', 'google-calendar', 'calendars'] as const,
@@ -25,6 +32,8 @@ export const settingsKeys = {
 
 export const whatsappKeys = {
   status: ['whatsapp', 'status'] as const,
+  callingReadiness: ['whatsapp', 'calling-readiness'] as const,
+  calling: ['whatsapp', 'calling'] as const,
   costsAll: ['whatsapp', 'costs'] as const,
   costs: (month: string) => ['whatsapp', 'costs', month] as const,
   conversions: ['whatsapp', 'conversions'] as const,
@@ -39,8 +48,11 @@ export const platformKeys = {
   settings: ['platform', 'settings'] as const,
   email: ['platform', 'email'] as const,
   overview: (organizationId: string) => ['platform', 'organizations', organizationId, 'overview'] as const,
+  dbAccess: (organizationId: string) => ['platform', 'organizations', organizationId, 'db-access'] as const,
+  admins: (organizationId: string) => ['platform', 'organizations', organizationId, 'admins'] as const,
   branding: (organizationId: string) => ['platform', 'organizations', organizationId, 'branding'] as const,
   ai: (organizationId: string) => ['platform', 'organizations', organizationId, 'ai'] as const,
-  integrations: (organizationId: string) => ['platform', 'organizations', organizationId, 'integrations'] as const,
+  plan: (organizationId: string) => ['platform', 'organizations', organizationId, 'plan'] as const,
+  plans: ['platform', 'plans'] as const,
   knowledgeTemplates: ['platform', 'knowledge-templates'] as const,
 }

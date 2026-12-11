@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { completeMetaEmbeddedSignup, fetchMetaPublicConfig, fetchSettings, fetchBusinessTimezones, saveSettings } from '../api'
+import { completeMetaEmbeddedSignup, fetchBusinessHours, fetchMetaPublicConfig, fetchSettings, fetchBusinessTimezones, saveBusinessHours, saveSettings } from '../api'
 import { settingsKeys, whatsappKeys } from '../keys'
 
 export function useSettings(enabled: boolean) {
@@ -31,6 +31,18 @@ export function useBusinessTimezones(enabled = true) {
   })
 }
 
+export function useBusinessHours(enabled = true) {
+  return useQuery({ queryKey: settingsKeys.businessHours, queryFn: fetchBusinessHours, enabled })
+}
+
+export function useSaveBusinessHours() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveBusinessHours,
+    onSuccess: (data) => queryClient.setQueryData(settingsKeys.businessHours, data),
+  })
+}
+
 export type { MetaPublicConfig } from '../types'
 
 export function useMetaPublicConfig() {
@@ -56,6 +68,8 @@ export function useCompleteMetaEmbeddedSignup() {
     onSettled: (_data, error) => {
       if (error) queryClient.invalidateQueries({ queryKey: settingsKeys.all, exact: true })
       queryClient.invalidateQueries({ queryKey: whatsappKeys.status })
+      // El modo del número (celular o solo API) se lee de Meta con esta consulta.
+      queryClient.invalidateQueries({ queryKey: whatsappKeys.callingReadiness })
     },
   })
 }

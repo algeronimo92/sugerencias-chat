@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models.automations import AutomationExecution, AutomationFlowVersion, AutomationRule
@@ -13,7 +13,7 @@ from app.db.uow import session_scope
 from app.modules.automations.domain.types import AutomationExecutionStatus
 from app.modules.automations.queries import get_automation_rule
 
-_RULE_FIELDS_WITH_SERVICES = ("conditions", "actions", "flow_definition", "published_flow_definition")
+_RULE_FIELDS_WITH_SERVICES = ("conditions", "flow_definition", "published_flow_definition")
 
 
 class SqlRuleStore:
@@ -40,6 +40,16 @@ class SqlRuleStore:
                 ).values(**values)
             )
         return bool(result.rowcount)
+
+    async def count_active(self, *, exclude_rule_id: int | None = None) -> int:
+        stmt = select(func.count()).select_from(AutomationRule).where(
+            AutomationRule.is_active.is_(True),
+            AutomationRule.deleted_at.is_(None),
+        )
+        if exclude_rule_id is not None:
+            stmt = stmt.where(AutomationRule.id != exclude_rule_id)
+        async with session_scope() as session:
+            return int(await session.scalar(stmt) or 0)
 
     async def lock_active_statuses(self, rule_id: int) -> list[str] | None:
         async with session_scope() as session:
@@ -70,7 +80,7 @@ class SqlRuleStore:
                     AutomationExecutionStatus.PAUSED,
                 ]),
             ).values(
-                status=AutomationExecutionStatus.SKIPPED,
+                status=AutomationExecutionStatus.CANCELLED,
                 error="La automatización fue eliminada",
                 paused_at=None,
                 pause_scope=None,
@@ -108,7 +118,6 @@ class SqlRuleStore:
             rows = (await session.execute(select(
                 AutomationRule.id,
                 AutomationRule.name,
-                AutomationRule.builder_mode,
                 AutomationRule.published_flow_definition,
             ).where(AutomationRule.deleted_at.is_(None)))).mappings().all()
         return {row["id"]: dict(row) for row in rows}

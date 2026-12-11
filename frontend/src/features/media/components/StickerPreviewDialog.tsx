@@ -1,6 +1,7 @@
 import { Check, Loader2, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useMe } from '../../../shared/auth'
+import { can } from '../../../shared/permissions'
 import { DialogPrimitive as Dialog, dialogContentPositionClass, dialogOverlayClass } from '../../../shared/ui/Dialog'
 import { useSaveStickerToLibrary } from '../queries'
 
@@ -17,7 +18,7 @@ export function StickerPreviewDialog({
   onClose: () => void
 }) {
   const { data: me } = useMe()
-  const isAdmin = me?.role === 'admin'
+  const isAdmin = can(me, 'media_library.manage')
   const save = useSaveStickerToLibrary()
   const [saved, setSaved] = useState(false)
 
@@ -27,31 +28,31 @@ export function StickerPreviewDialog({
         <Dialog.Overlay className={dialogOverlayClass} />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-xs overflow-hidden rounded-2xl border border-wa-border bg-white shadow-xl dark:border-wa-border-dark dark:bg-wa-panel-dark`}
+          className={`${dialogContentPositionClass} w-[calc(100%-2rem)] max-w-xs overflow-hidden rounded-2xl border border-line bg-surface shadow-xl`}
         >
-          <div className="flex items-center justify-between border-b border-wa-border px-4 py-3 dark:border-wa-border-dark">
-            <Dialog.Title className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Sticker</Dialog.Title>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 ">
+            <Dialog.Title className="text-sm font-semibold text-fg">Sticker</Dialog.Title>
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="text-wa-muted transition-colors hover:text-gray-600 dark:hover:text-gray-300"
+              className="text-fg-muted transition-colors hover:text-fg-muted dark:hover:text-fg"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex items-center justify-center bg-wa-chat p-8 dark:bg-wa-chat-dark">
+          <div className="flex items-center justify-center bg-thread p-8">
             <img src={mediaSrc} alt="Sticker" className="max-h-56 max-w-full object-contain" />
           </div>
 
           {isAdmin && (
-            <div className="border-t border-wa-border dark:border-wa-border-dark">
+            <div className="border-t border-line ">
               <button
                 type="button"
                 onClick={() => save.mutate(mediaUrl, { onSuccess: () => setSaved(true) })}
                 disabled={save.isPending || saved}
-                className="flex w-full items-center justify-center gap-1.5 py-3 text-sm font-medium text-wa-primary transition-colors hover:bg-wa-hover disabled:opacity-70 dark:hover:bg-wa-head-dark"
+                className="flex w-full items-center justify-center gap-1.5 py-3 text-sm font-medium text-accent-strong transition-colors hover:bg-subtle disabled:opacity-70 dark:hover:bg-surface-raised"
               >
                 {save.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -63,7 +64,7 @@ export function StickerPreviewDialog({
                 {saved ? 'Agregado a tus stickers' : 'Agregar a mis stickers'}
               </button>
               {save.isError && (
-                <p className="px-4 pb-2 text-center text-xs text-red-500">No se pudo agregar. Prueba de nuevo.</p>
+                <p className="px-4 pb-2 text-center text-xs text-danger-fg">No se pudo agregar. Prueba de nuevo.</p>
               )}
             </div>
           )}

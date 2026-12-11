@@ -12,6 +12,10 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from zoneinfo import ZoneInfo
+
+from app.modules.leads.dashboard import queries as dashboard_queries
+from app.modules.leads.schemas import DashboardCalls
 from fastapi import HTTPException
 from sqlalchemy.dialects import postgresql
 
@@ -73,7 +77,32 @@ def compiled_sql(monkeypatch):
         monkeypatch.setattr(block, "execute_mapping", fake_execute_mapping)
     # La moneda sale del perfil IA, que abriría una sesión real.
     monkeypatch.setattr(currency, "_profile_currency", fake_currency)
+
+    # Las llamadas las mide conversations con su propia sesión (su SQL se
+    # prueba contra PostgreSQL en test_calls_postgres): acá solo se comprueba
+    # que el dashboard las pide con el período y el alcance correctos.
+    async def fake_call_metrics(**kwargs):
+        call_requests.append(kwargs)
+        return DashboardCalls().model_dump()
+
+    async def fake_timezone():
+        return ZoneInfo("America/Lima")
+
+    monkeypatch.setattr(dashboard_queries, "call_metrics", fake_call_metrics)
+    monkeypatch.setattr(dashboard_queries, "business_timezone", fake_timezone)
     return statements
+
+
+call_requests: list[dict] = []
+
+
+async def test_the_calls_block_is_asked_with_the_dashboard_scope(compiled_sql):
+    call_requests.clear()
+    mine = await dashboard_queries.get_dashboard_metrics(30, "mine", 7)
+    team = await dashboard_queries.get_dashboard_metrics(30, "team", 7)
+
+    assert [request["user_id"] for request in call_requests] == [7, None]
+    assert mine["calls"]["total"] == 0 and team["calls"]["failed_by_cause"] == []
 
 
 @pytest.fixture(autouse=True)
@@ -202,11 +231,19 @@ async def test_admin_and_analyst_open_the_team_and_a_seller_is_refused(monkeypat
     await dashboard_router.dashboard(days=30, scope=SCOPE_MINE, seller_id=None, user=SimpleNamespace(id=1, role="admin"))
     assert received == [(30, SCOPE_TEAM, 1), (30, SCOPE_TEAM, 2), (30, SCOPE_MINE, 1)]
 
-    seller = SimpleNamespace(id=3, role="vendedor")
-    for scope, seller_id in ((None, None), (SCOPE_MINE, None), (SCOPE_TEAM, None), (None, 3)):
-        with pytest.raises(HTTPException) as exc:
-            await dashboard_router.dashboard(days=30, scope=scope, seller_id=seller_id, user=seller)
-        assert exc.value.status_code == 403
+    # El vendedor no tiene ``dashboard.view``: lo frena el guard de la ruta,
+    # antes de mirar scope o seller_id.
+    import inspect
+    from app.core.errors import Forbidden
+    guard = inspect.signature(dashboard_router.dashboard).parameters["user"].default.dependency
+    with pytest.raises(Forbidden):
+        await guard(user=SimpleNamespace(id=3, role="vendedor"))
+    assert await guard(user=SimpleNamespace(id=2, role="analista"))
+
+    # Sin ``dashboard.view_member``, el analista no abre el de otra persona.
+    with pytest.raises(HTTPException) as exc:
+        await dashboard_router.dashboard(days=30, scope=None, seller_id=3, user=SimpleNamespace(id=2, role="analista"))
+    assert exc.value.status_code == 403
     assert len(received) == 3
 
 
@@ -368,13 +405,12 @@ async def test_hours_count_by_weekday_and_slot_with_what_the_average_needs(compi
     assert sum(hours["weekday_occurrences"]) == 30
     assert len(hours["weekday_occurrences"]) == 7
     assert hours["slot_hours"] == 2 and hours["engagement_window_hours"] == 24
-    # Una fila de muestra en lunes: el tope es su conteo entre los lunes del período.
-    mondays = hours["weekday_occurrences"][0]
-    assert hours["person_peaks"] == {"messages": 1 / mondays, "flows_manual": 1 / mondays}
+    # El tope va en la unidad de las celdas: el total del período, sin promediar.
+    assert hours["person_peaks"] == {"messages": 1.0, "flows_manual": 1.0}
     # Conversaciones, flujos y mensajes caen en la misma celda y se funden en una fila.
     assert hours["cells"] == [{
         "weekday": 0, "slot": 1, "conversations": 1, "settled": 1, "engaged": 1,
-        "flows_manual": 1, "flows_automatic": 1, "messages": 1, "phone_messages": 1,
+        "flows_manual": 1, "flows_automatic": 1, "messages": 1, "phone_messages": 1, "separations": 1,
     }]
     # El equipo persona por persona: lo escrito, los flujos a mano y el
     # celular de la misma persona se funden en su celda.
@@ -403,9 +439,11 @@ async def test_hours_follow_the_scope(compiled_sql):
     await dashboard_service.get_dashboard_metrics(30, SCOPE_MINE, user_id=7)
     by_hour = [statement for statement in compiled_sql if "isodow" in statement]
 
-    # Tres acotadas a la persona y dos del equipo entero, que dan la escala
+    # Cuatro acotadas a la persona y dos del equipo entero, que dan la escala
     # común. Lo de WhatsApp no se pide: no trae autora y no es de una persona.
-    assert len(by_hour) == 5
+    assert len(by_hour) == 6
+    # Las separaciones van por quien las registró, como el resto de la pestaña.
+    assert sum("appointments.created_by_user_id = " in statement for statement in by_hour) == 1
     # Las conversaciones van por dueña del chat.
     assert sum("leads.vendedor_id = " in statement for statement in by_hour) == 1
     assert not any("phone_messages" in statement for statement in by_hour)

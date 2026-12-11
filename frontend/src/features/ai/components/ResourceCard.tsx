@@ -43,9 +43,9 @@ function ResourceHeader({ asset, kind, dirty }: { asset: MediaAsset; kind: Media
     <div className="min-w-0 self-start">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant={status.variant} size="md"><StatusIcon className="h-3 w-3" aria-hidden="true" />{status.label}</Badge>
-        <span className="text-[11px] text-wa-muted dark:text-wa-muted-dark">{MEDIA_KIND_LABELS[kind]} · {formatMediaSize(asset.size_bytes)}</span>
+        <span className="text-xs text-fg-muted ">{MEDIA_KIND_LABELS[kind]} · {formatMediaSize(asset.size_bytes)}</span>
       </div>
-      <p className="mt-1 truncate text-sm font-medium text-wa-text dark:text-wa-text-dark" title={asset.filename}>{asset.filename}</p>
+      <p className="mt-1 truncate text-sm font-medium text-fg " title={asset.filename}>{asset.filename}</p>
     </div>
   )
 }
@@ -57,7 +57,7 @@ function ResourceAudio({ asset }: { asset: MediaAsset }) {
   const url = resolveMediaUrl(asset.media_url) ?? ''
   if (failed) {
     return (
-      <div role="alert" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-red-600 dark:text-red-300 sm:col-span-1">
+      <div role="alert" className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-danger-fg sm:col-span-1">
         <span className="flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />No se pudo cargar el audio. Revisa tu conexión o vuelve a subir el archivo.</span>
         <Button variant="ghost" size="sm" className="h-6 px-1.5" onClick={() => { setFailed(false); setAttempt(n => n + 1) }}>Reintentar</Button>
       </div>
@@ -77,10 +77,10 @@ function ResourceAudio({ asset }: { asset: MediaAsset }) {
 
 function SaveStatus({ state, error, onRetry }: { state: DraftState['saveState']; error: unknown; onRetry: () => void }) {
   if (state === 'saving') return <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Guardando…</>
-  if (state === 'saved') return <><Check className="h-3.5 w-3.5 text-wa-primary-strong dark:text-wa-primary" aria-hidden="true" />Guardado</>
+  if (state === 'saved') return <><Check className="h-3.5 w-3.5 text-accent-strong dark:text-accent" aria-hidden="true" />Guardado</>
   if (state === 'error') {
     return (
-      <span className="flex items-center gap-1.5 text-red-600 dark:text-red-300">
+      <span className="flex items-center gap-1.5 text-danger-fg">
         No se guardó{error ? `: ${extractErrorMessage(error)}` : '.'}
         <Button variant="ghost" size="sm" className="h-6 px-1.5" onClick={onRetry}>Reintentar</Button>
       </span>
@@ -109,7 +109,7 @@ function DescriptionField({ draft, setDraft, saveState, error, textareaRef, comm
         aria-describedby={`${fieldId}-status`}
         className="resize-y"
       />
-      <div id={`${fieldId}-status`} aria-live="polite" className="mt-1 flex min-h-5 items-center justify-between gap-2 text-xs text-wa-muted dark:text-wa-muted-dark">
+      <div id={`${fieldId}-status`} aria-live="polite" className="mt-1 flex min-h-5 items-center justify-between gap-2 text-xs text-fg-muted ">
         <span className="flex items-center gap-1.5"><SaveStatus state={saveState} error={error} onRetry={retry} /></span>
         {draft.length >= COUNTER_FROM && <span>{draft.length} / {DESCRIPTION_MAX}</span>}
       </div>

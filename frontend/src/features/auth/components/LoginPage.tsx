@@ -25,7 +25,10 @@ import { BrandLogo } from "../../../shared/ui/BrandLogo";
 import { Button } from "../../../shared/ui/Button";
 import { Checkbox } from "../../../shared/ui/Checkbox";
 import { Input } from "../../../shared/ui/Input";
+import { asApiError } from "../../../shared/http/errors";
 import { extractErrorMessage } from "../../../shared/utils/errors";
+import { authFieldClass, ErrorNotice } from "./authFormParts";
+import { LoginMfaStep } from "./LoginMfaStep";
 import {
 PIN_LENGTH,
 useLogin,
@@ -42,13 +45,9 @@ const loginSchema = z.object({
     .email("Ingresa un email válido."),
   password: z.string().min(1, "Ingresa tu contraseña."),
   remember_device: z.boolean(),
-  mfa_code: z.string().optional(),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
-
-const authFieldClass =
-  "h-12 rounded-xl border-wa-border bg-white pl-11 pr-4 text-[15px] shadow-sm placeholder:text-wa-muted/80 hover:border-gray-300 focus:border-wa-primary focus:bg-white focus:ring-4 focus:ring-wa-primary/10 dark:border-wa-border-dark dark:bg-wa-head-dark dark:hover:border-wa-muted/50 dark:focus:border-wa-primary dark:focus:bg-wa-head-dark";
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   const brand = useBrand();
@@ -59,30 +58,13 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
         iconClass={compact ? "h-4.5 w-4.5" : "h-5 w-5"}
       />
       <span>
-        <span className="block text-[15px] font-bold leading-tight tracking-[-0.02em] text-wa-text dark:text-white">
+        <span className="block text-[15px] font-bold leading-tight tracking-[-0.02em] text-fg dark:text-white">
           {brand.name}
         </span>
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-wa-muted dark:text-wa-muted-dark">
+        <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted ">
           CRM
         </span>
       </span>
-    </div>
-  );
-}
-
-function ErrorNotice({ message }: { message: string }) {
-  return (
-    <div
-      role="alert"
-      aria-live="polite"
-      className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700 dark:border-red-900/80 dark:bg-red-950/35 dark:text-red-300"
-    >
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/60">
-        <span className="text-xs font-bold" aria-hidden="true">
-          !
-        </span>
-      </span>
-      <span>{message}</span>
     </div>
   );
 }
@@ -118,11 +100,11 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
   if (requestReset.isSuccess) {
     return (
       <div className="py-8">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong dark:text-accent">
           <Mail className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h1 className="mt-7 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">Revisa tu correo</h1>
-        <p className="mt-3 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+        <h1 className="mt-7 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">Revisa tu correo</h1>
+        <p className="mt-3 text-sm leading-6 text-fg-muted ">
           Si existe una cuenta activa con ese correo, recibirás un enlace de un solo uso para restablecerla.
         </p>
         <Button type="button" variant="secondary" className="mt-7 h-12 w-full" onClick={onBack}>Volver al acceso</Button>
@@ -137,24 +119,24 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
         if (email.trim()) requestReset.mutate(email.trim());
       }}
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong dark:text-accent">
         <KeyRound className="h-6 w-6" aria-hidden="true" />
       </div>
-      <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-wa-primary-strong dark:text-wa-primary">Recuperar acceso</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">Olvidé mi contraseña</h1>
-      <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">Te enviaremos un enlace seguro si el correo pertenece a una cuenta activa.</p>
+      <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong dark:text-accent">Recuperar acceso</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">Olvidé mi contraseña</h1>
+      <p className="mt-2 text-sm leading-6 text-fg-muted ">Te enviaremos un enlace seguro si el correo pertenece a una cuenta activa.</p>
       <div className="mt-7 space-y-4">
         {requestReset.error && <ErrorNotice message={extractErrorMessage(requestReset.error)} />}
-        <label htmlFor="reset-email" className="block text-sm font-semibold text-wa-text dark:text-wa-text-dark">Correo electrónico</label>
+        <label htmlFor="reset-email" className="block text-sm font-semibold text-fg ">Correo electrónico</label>
         <div className="relative">
-          <Mail className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted" aria-hidden="true" />
+          <Mail className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
           <Input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" autoFocus required className={authFieldClass} />
         </div>
         <Button type="submit" disabled={!email.trim() || requestReset.isPending} className="h-12 w-full">
           {requestReset.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
           Enviar enlace
         </Button>
-        <button type="button" onClick={onBack} className="w-full rounded-md py-2 text-sm font-semibold text-wa-primary-strong focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary">Volver al acceso</button>
+        <button type="button" onClick={onBack} className="w-full rounded-md py-2 text-sm font-semibold text-accent-strong focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent">Volver al acceso</button>
       </div>
     </form>
   );
@@ -175,18 +157,42 @@ export function LoginPage() {
   const [usePassword, setUsePassword] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [pin, setPin] = useState("");
+  // El código de 2FA se pide después, y solo si el backend dice que esta
+  // cuenta lo tiene activo: con el campo siempre visible, quien no tenía 2FA
+  // no sabía si debía llenarlo.
+  const [mfaStep, setMfaStep] = useState(false);
   const {
     register,
     handleSubmit,
+    getValues,
     setValue,
     watch,
     formState: { errors },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "", remember_device: true, mfa_code: "" },
+    defaultValues: { email: "", password: "", remember_device: true },
   });
 
   const showPin = Boolean(pinStatus?.available) && !usePassword;
+  const errorCode = asApiError(error)?.code ?? null;
+  // "Falta el código" no es un error para mostrar: es la señal para pasar
+  // al segundo paso.
+  const loginErrorMessage =
+    error && errorCode !== "mfa_required" ? extractErrorMessage(error) : null;
+
+  function submitPassword(values: LoginValues) {
+    login(values, {
+      onError: (err) => {
+        if (asApiError(err)?.code === "mfa_required") setMfaStep(true);
+      },
+    });
+  }
+
+  function leaveMfaStep() {
+    resetLogin();
+    setMfaStep(false);
+    setValue("password", "");
+  }
 
   function switchToPassword() {
     resetPinLogin();
@@ -200,13 +206,13 @@ export function LoginPage() {
   }
 
   return (
-    <main className="relative h-full min-h-0 overflow-y-auto bg-[#f3f7f6] text-wa-text dark:bg-[#07110f] dark:text-wa-text-dark">
+    <main className="relative h-full min-h-0 overflow-y-auto bg-canvas text-fg ">
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden="true"
       >
-        <div className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-wa-primary/10 blur-3xl dark:bg-wa-primary/8" />
-        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-wa-primary/15 blur-3xl dark:bg-wa-primary/10" />
+        <div className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-accent/10 blur-3xl dark:bg-accent/8" />
+        <div className="absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full bg-accent/15 blur-3xl dark:bg-accent/10" />
         <div
           className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
           style={{
@@ -229,7 +235,7 @@ export function LoginPage() {
             title={
               theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"
             }
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-wa-border bg-white/80 text-wa-muted shadow-sm backdrop-blur transition-colors hover:border-wa-primary/30 hover:text-wa-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/60 dark:border-wa-border-dark dark:bg-wa-panel-dark/80 dark:text-wa-muted-dark dark:hover:text-wa-primary"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white/80 text-fg-muted shadow-sm backdrop-blur transition-colors hover:border-accent/30 hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 dark:bg-surface/80 dark:hover:text-accent"
           >
             {theme === "dark" ? (
               <Sun className="h-4.5 w-4.5" aria-hidden="true" />
@@ -240,14 +246,14 @@ export function LoginPage() {
         </header>
 
         <div className="flex flex-1 items-center py-4 sm:py-5 xl:py-8">
-          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:bg-wa-panel-dark dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
-            <div className="relative hidden min-h-[600px] overflow-hidden bg-wa-primary-deep p-12 lg:flex lg:flex-col xl:p-14">
+          <section className="mx-auto grid w-full max-w-[1080px] overflow-hidden rounded-[28px] border border-white/80 bg-surface shadow-[0_24px_80px_-28px_rgba(15,43,36,0.28)] lg:grid-cols-[1.03fr_0.97fr] dark:border-white/10 dark:shadow-[0_28px_90px_-32px_rgba(0,0,0,0.8)]">
+            <div className="relative hidden min-h-[600px] overflow-hidden bg-accent-deep p-12 lg:flex lg:flex-col xl:p-14">
               <div
                 className="pointer-events-none absolute inset-0"
                 aria-hidden="true"
               >
                 <div className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-[70px] border-white/[0.045]" />
-                <div className="absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-wa-primary/30 blur-2xl" />
+                <div className="absolute -bottom-32 -left-28 h-80 w-80 rounded-full bg-accent/30 blur-2xl" />
                 <svg
                   viewBox="0 0 500 180"
                   className="absolute bottom-0 left-0 w-full opacity-[0.07]"
@@ -267,7 +273,7 @@ export function LoginPage() {
               </div>
 
               <div className="relative">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                   <Sparkles
                     className="h-3.5 w-3.5 text-white/80"
                     aria-hidden="true"
@@ -315,11 +321,11 @@ export function LoginPage() {
                       <p className="text-xs font-semibold text-white">
                         Todo listo para continuar
                       </p>
-                      <p className="mt-0.5 text-[11px] text-white/55">
+                      <p className="mt-0.5 text-xs text-white/55">
                         Tus conversaciones y tareas te esperan.
                       </p>
                     </div>
-                    <span className="ml-auto h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_5px_rgba(110,231,183,0.1)]" />
+                    <span className="ml-auto h-2 w-2 rounded-full bg-success-soft shadow-[0_0_0_5px_rgba(110,231,183,0.1)]" />
                   </div>
                 </div>
               </div>
@@ -333,21 +339,30 @@ export function LoginPage() {
                     role="status"
                     aria-label="Comprobando acceso"
                   >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong dark:text-wa-primary">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong dark:text-accent">
                       <Loader2
                         className="h-5 w-5 animate-spin"
                         aria-hidden="true"
                       />
                     </span>
-                    <p className="mt-4 text-sm font-medium text-wa-text dark:text-wa-text-dark">
+                    <p className="mt-4 text-sm font-medium text-fg ">
                       Preparando tu acceso…
                     </p>
-                    <p className="mt-1 text-xs text-wa-muted dark:text-wa-muted-dark">
+                    <p className="mt-1 text-xs text-fg-muted ">
                       Esto solo tomará un momento.
                     </p>
                   </div>
                 ) : forgotMode ? (
                   <ForgotPasswordForm onBack={() => setForgotMode(false)} />
+                ) : mfaStep ? (
+                  <LoginMfaStep
+                    email={getValues("email")}
+                    isPending={isPending}
+                    errorMessage={loginErrorMessage}
+                    onSubmit={(code) => login({ ...getValues(), mfa_code: code })}
+                    onBack={leaveMfaStep}
+                    onEdit={resetLogin}
+                  />
                 ) : showPin ? (
                   <form
                     onSubmit={(event) => {
@@ -356,16 +371,16 @@ export function LoginPage() {
                     }}
                     noValidate
                   >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong ring-1 ring-wa-primary/10 dark:bg-wa-primary/15 dark:text-wa-primary">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong ring-1 ring-accent/10 dark:bg-accent/15 dark:text-accent">
                       <KeyRound className="h-6 w-6" aria-hidden="true" />
                     </div>
-                    <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-wa-primary-strong dark:text-wa-primary">
+                    <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong dark:text-accent">
                       Acceso rápido
                     </p>
-                    <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">
+                    <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">
                       Hola, {pinStatus?.user_name?.split(" ")[0] || "de nuevo"}
                     </h1>
-                    <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+                    <p className="mt-2 text-sm leading-6 text-fg-muted ">
                       Ingresa tu PIN de {PIN_LENGTH} dígitos para continuar.
                     </p>
 
@@ -376,13 +391,13 @@ export function LoginPage() {
                       <div>
                         <label
                           htmlFor="login-pin"
-                          className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+                          className="mb-2 block text-sm font-semibold text-fg "
                         >
                           PIN del dispositivo
                         </label>
                         <div className="relative">
                           <LockKeyhole
-                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
                             aria-hidden="true"
                           />
                           <Input
@@ -408,7 +423,7 @@ export function LoginPage() {
                         </div>
                         <p
                           id="login-pin-account"
-                          className="mt-2 flex items-center gap-1.5 text-xs text-wa-muted dark:text-wa-muted-dark"
+                          className="mt-2 flex items-center gap-1.5 text-xs text-fg-muted "
                         >
                           <ShieldCheck
                             className="h-3.5 w-3.5"
@@ -420,7 +435,7 @@ export function LoginPage() {
                       <Button
                         type="submit"
                         disabled={isPinPending || pin.length !== PIN_LENGTH}
-                        className="h-12 w-full rounded-xl text-sm shadow-[0_10px_24px_-10px_var(--color-wa-primary)]"
+                        className="h-12 w-full rounded-xl text-sm shadow-[0_10px_24px_-10px_var(--accent)]"
                       >
                         {isPinPending ? (
                           <Loader2
@@ -440,14 +455,14 @@ export function LoginPage() {
                       </Button>
                     </div>
 
-                    <div className="mt-7 border-t border-wa-border pt-5 text-center dark:border-wa-border-dark">
-                      <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                    <div className="mt-7 border-t border-line pt-5 text-center ">
+                      <p className="text-xs text-fg-muted ">
                         ¿No puedes usar tu PIN?
                       </p>
                       <button
                         type="button"
                         onClick={switchToPassword}
-                        className="mt-1 rounded-md px-2 py-1 text-sm font-semibold text-wa-primary-strong outline-none transition-colors hover:text-wa-primary-deep focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary"
+                        className="mt-1 rounded-md px-2 py-1 text-sm font-semibold text-accent-strong outline-none transition-colors hover:text-accent-deep focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent"
                       >
                         Acceder con correo y contraseña
                       </button>
@@ -455,36 +470,36 @@ export function LoginPage() {
                   </form>
                 ) : (
                   <form
-                    onSubmit={handleSubmit((values) => login(values))}
+                    onSubmit={handleSubmit(submitPassword)}
                     noValidate
                   >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-primary/10 text-wa-primary-strong ring-1 ring-wa-primary/10 dark:bg-wa-primary/15 dark:text-wa-primary">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-strong ring-1 ring-accent/10 dark:bg-accent/15 dark:text-accent">
                       <MessagesSquare className="h-6 w-6" aria-hidden="true" />
                     </div>
-                    <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-wa-primary-strong dark:text-wa-primary">
+                    <p className="mt-7 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong dark:text-accent">
                       Bienvenido
                     </p>
-                    <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-wa-text dark:text-white">
+                    <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-fg dark:text-white">
                       Ingresa a tu cuenta
                     </h1>
-                    <p className="mt-2 text-sm leading-6 text-wa-muted dark:text-wa-muted-dark">
+                    <p className="mt-2 text-sm leading-6 text-fg-muted ">
                       Continúa donde lo dejaste y mantén tu atención al día.
                     </p>
 
                     <div className="mt-7 space-y-4">
-                      {error && (
-                        <ErrorNotice message={extractErrorMessage(error)} />
+                      {loginErrorMessage && (
+                        <ErrorNotice message={loginErrorMessage} />
                       )}
                       <div>
                         <label
                           htmlFor="login-email"
-                          className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+                          className="mb-2 block text-sm font-semibold text-fg "
                         >
                           Correo electrónico
                         </label>
                         <div className="relative">
                           <Mail
-                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
                             aria-hidden="true"
                           />
                           <Input
@@ -504,7 +519,7 @@ export function LoginPage() {
                         {errors.email && (
                           <p
                             id="login-email-error"
-                            className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                            className="mt-1.5 text-xs font-medium text-danger-fg"
                           >
                             {errors.email.message}
                           </p>
@@ -513,13 +528,13 @@ export function LoginPage() {
                       <div>
                         <label
                           htmlFor="login-password"
-                          className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark"
+                          className="mb-2 block text-sm font-semibold text-fg "
                         >
                           Contraseña
                         </label>
                         <div className="relative">
                           <LockKeyhole
-                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-wa-muted dark:text-wa-muted-dark"
+                            className="pointer-events-none absolute left-4 top-1/2 z-10 h-4.5 w-4.5 -translate-y-1/2 text-fg-muted "
                             aria-hidden="true"
                           />
                           <Input
@@ -545,7 +560,7 @@ export function LoginPage() {
                                 : "Mostrar contraseña"
                             }
                             aria-pressed={showPassword}
-                            className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-lg text-wa-muted outline-none transition-colors hover:bg-wa-hover hover:text-wa-text focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-muted-dark dark:hover:bg-wa-active-dark dark:hover:text-wa-text-dark"
+                            className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-lg text-fg-muted outline-none transition-colors hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/50 dark:hover:bg-selected "
                           >
                             {showPassword ? (
                               <EyeOff
@@ -560,7 +575,7 @@ export function LoginPage() {
                         {errors.password && (
                           <p
                             id="login-password-error"
-                            className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                            className="mt-1.5 text-xs font-medium text-danger-fg"
                           >
                             {errors.password.message}
                           </p>
@@ -568,31 +583,15 @@ export function LoginPage() {
                         <button
                           type="button"
                           onClick={() => setForgotMode(true)}
-                          className="mt-2 rounded-md text-xs font-semibold text-wa-primary-strong outline-none focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary"
+                          className="mt-2 rounded-md text-xs font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent"
                         >
                           ¿Olvidaste tu contraseña?
                         </button>
                       </div>
 
-                      <div>
-                        <label htmlFor="login-mfa" className="mb-2 block text-sm font-semibold text-wa-text dark:text-wa-text-dark">
-                          Código de verificación o de recuperación (si activaste 2FA)
-                        </label>
-                        {/* El texto de ayuda largo se cortaba en el celular;
-                            lo del código de recuperación pasó a la etiqueta. */}
-                        <Input
-                          id="login-mfa"
-                          {...register("mfa_code")}
-                          autoComplete="one-time-code"
-                          inputMode="text"
-                          placeholder="Código de 6 dígitos"
-                          className={authFieldClass}
-                        />
-                      </div>
-
                       <label
                         htmlFor="remember-device"
-                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-wa-border bg-[#f8faf9] p-3.5 transition-colors hover:border-wa-primary/30 dark:border-wa-border-dark dark:bg-wa-head-dark/55 dark:hover:border-wa-primary/30"
+                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-subtle p-3.5 transition-colors hover:border-accent/30 dark:bg-surface-raised/55 "
                       >
                         <Checkbox
                           id="remember-device"
@@ -603,12 +602,13 @@ export function LoginPage() {
                           className="mt-0.5 h-4.5 w-4.5"
                         />
                         <span className="min-w-0">
-                          <strong className="block text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+                          <strong className="block text-xs font-semibold text-fg ">
                             Recordar este dispositivo
                           </strong>
-                          <span className="mt-0.5 block text-[11px] leading-4 text-wa-muted dark:text-wa-muted-dark">
-                            Mantén la sesión activa. El PIN solo está disponible
-                            si no activaste 2FA.
+                          <span className="mt-0.5 block text-xs leading-4 text-fg-muted ">
+                            Mantén la sesión activa y entra con un PIN la
+                            próxima vez. Las cuentas con verificación en dos
+                            pasos siempre piden el código.
                           </span>
                         </span>
                       </label>
@@ -616,7 +616,7 @@ export function LoginPage() {
                       <Button
                         type="submit"
                         disabled={isPending}
-                        className="h-12 w-full rounded-xl text-sm shadow-[0_10px_24px_-10px_var(--color-wa-primary)]"
+                        className="h-12 w-full rounded-xl text-sm shadow-[0_10px_24px_-10px_var(--accent)]"
                       >
                         {isPending && (
                           <Loader2
@@ -635,14 +635,14 @@ export function LoginPage() {
                     </div>
 
                     {pinStatus?.available && (
-                      <div className="mt-7 border-t border-wa-border pt-5 text-center dark:border-wa-border-dark">
-                        <p className="text-xs text-wa-muted dark:text-wa-muted-dark">
+                      <div className="mt-7 border-t border-line pt-5 text-center ">
+                        <p className="text-xs text-fg-muted ">
                           Este dispositivo tiene acceso rápido.
                         </p>
                         <button
                           type="button"
                           onClick={switchToPin}
-                          className="mt-1 rounded-md px-2 py-1 text-sm font-semibold text-wa-primary-strong outline-none transition-colors hover:text-wa-primary-deep focus-visible:ring-2 focus-visible:ring-wa-primary/50 dark:text-wa-primary"
+                          className="mt-1 rounded-md px-2 py-1 text-sm font-semibold text-accent-strong outline-none transition-colors hover:text-accent-deep focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-accent"
                         >
                           Volver a ingresar con PIN
                         </button>
@@ -655,7 +655,7 @@ export function LoginPage() {
           </section>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-center gap-1.5 pb-1 text-[11px] text-wa-muted/80 dark:text-wa-muted-dark/80">
+        <footer className="flex shrink-0 items-center justify-center gap-1.5 pb-1 text-xs text-fg-muted/80 ">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           Acceso privado y protegido
         </footer>

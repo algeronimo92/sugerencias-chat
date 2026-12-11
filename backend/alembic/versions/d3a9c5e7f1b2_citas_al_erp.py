@@ -1,7 +1,7 @@
 """Citas que se envían al ERP del negocio.
 
 Revision ID: d3a9c5e7f1b2
-Revises: b8e3f1a6c2d4
+Revises: c4e1a7d93b20
 
 La cita agendada en el CRM se manda al ERP para que aparezca en su agenda con
 paciente, paquete y adelanto. La cita guarda qué paquete del ERP se eligió,
@@ -19,14 +19,14 @@ from alembic import op
 
 
 revision: str = "d3a9c5e7f1b2"
-down_revision: Union[str, None] = "b8e3f1a6c2d4"
+down_revision: Union[str, None] = "c4e1a7d93b20"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 TABLE = "appointments"
 TEXT_COLUMNS = (
-    "erp_package_id", "package_name", "payment_method", "comprobante_url",
+    "erp_package_id", "package_name", "payment_method",
     "erp_appointment_id", "erp_link", "erp_sync_error",
 )
 

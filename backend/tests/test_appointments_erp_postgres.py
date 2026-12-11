@@ -82,6 +82,7 @@ async def test_the_seller_email_falls_back_to_who_registered_it(tenant) -> None:
         # La responsable ya no está en el equipo: va quien registró la cita.
         assert await staff.email_for("Antonella", grecia) == "grecia@example.test"
         assert await staff.email_for("Nadie", None) is None
+        assert await staff.email_for("Nombre anterior", former, seller_user_id=grecia) == "grecia@example.test"
 
 
 async def test_the_appointment_keeps_what_was_sent_and_how_it_went(tenant) -> None:

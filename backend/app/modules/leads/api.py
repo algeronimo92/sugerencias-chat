@@ -13,15 +13,16 @@ from app.core.phone_utils import PhoneValidationError, normalize_phone
 from app.modules.auth.public import User
 from app.modules.conversations.ports.chat_queries import CHATS_PAGE_SIZE
 from app.modules.leads.kanban_queries import KANBAN_PAGE_SIZE
-from app.modules.auth.public import get_current_user, list_active_sellers, require_admin
+from app.modules.auth.public import Permission, can, get_current_user, list_active_sellers, require_permission
 from app.modules.catalogs.ports.custom_fields import CustomFieldError, normalize_values
 from app.modules.conversations.ports.chat_queries import LeadFilters, fetch_chat, fetch_chats, search_chat_messages
-from app.modules.conversations.ports.inbox_queries import fetch_total_unread_chat_count
+from app.modules.conversations.ports.inbox_queries import fetch_inbox_counts, fetch_total_unread_chat_count
 from app.modules.leads.application import commands
 from app.modules.leads.domain.lead import Actor
 from app.modules.leads.kanban_queries import fetch_kanban_counts, fetch_kanban_snapshot, fetch_kanban_stage
 from app.modules.leads.queries import list_lead_activity
 from app.modules.leads.schemas import (
+    InboxCounts,
     PhoneConfig,
     UnreadCount,
     Chat,
@@ -40,10 +41,16 @@ from app.modules.leads.schemas import (
     ServiceInterestReassignResult,
 )
 from app.modules.leads.updates import lead_column_values
+from app.modules.leads.visibility import require_visible_lead, seller_scope
 from app.modules.platform.public import effective_country_code
 
 
-router = APIRouter(prefix="/api/chats", tags=["chats"])
+# Toda ruta que recibe un lead por id pasa por la visibilidad del vendedor
+# (ver leads/visibility.py); las listas la aplican en sus filtros.
+# La lectura (``leads.view``) la exige bootstrap para todo el router.
+require_leads_edit = require_permission(Permission.LEADS_EDIT)
+
+router = APIRouter(prefix="/api/chats", tags=["chats"], dependencies=[Depends(require_visible_lead)])
 logger = logging.getLogger(__name__)
 
 
@@ -61,7 +68,8 @@ async def _normalized_phone(raw: str) -> str:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-def _lead_filters(
+async def _lead_filters(
+    user: User = Depends(get_current_user),
     unread_only: bool = False,
     stages: str | None = None,
     tag_ids: str | None = None,
@@ -73,6 +81,8 @@ def _lead_filters(
     inactive_days: int | None = Query(default=None, ge=1, le=3650),
     waiting_time: str | None = Query(default=None, pattern="^(any|fresh|warning|urgent)$"),
     automation_paused: bool = False,
+    unassigned: bool = False,
+    conversation: str | None = Query(default=None, pattern="^(open|closed)$"),
 ) -> LeadFilters:
     """Los filtros de la bandeja, iguales para la lista de chats y para la
     búsqueda por mensaje."""
@@ -95,6 +105,9 @@ def _lead_filters(
         inactive_days=inactive_days,
         waiting_time=waiting_time,
         automation_paused=automation_paused,
+        unassigned=unassigned,
+        conversation=conversation,
+        owner_id=await seller_scope(user),
     )
 
 
@@ -109,6 +122,9 @@ async def get_chats(
     # "Contactos" del buscador). Por defecto, también los que matchean por
     # un mensaje, como lo piden las versiones anteriores de la app.
     search_in: str = Query(default="all", pattern="^(all|contacts)$"),
+    # "waiting": solo los que esperan respuesta, del que más espera al que
+    # menos. Con una búsqueda no aplica.
+    order: str = Query(default="recent", pattern="^(recent|waiting)$"),
     filters: LeadFilters = Depends(_lead_filters),
 ):
     try:
@@ -120,6 +136,7 @@ async def get_chats(
             filters,
             cursor_rank,
             search_in,
+            order,
         )
     except (ValueError, TypeError):
         raise HTTPException(status_code=400, detail="Filtros inválidos")
@@ -147,19 +164,29 @@ async def get_message_search(
 
 
 @router.get("/unread-count", response_model=UnreadCount)
-async def get_unread_count():
+async def get_unread_count(user: User = Depends(get_current_user)):
     """Cantidad de chats no leídos; solo baja al marcar uno como visto."""
-    return {"count": await fetch_total_unread_chat_count()}
+    return {"count": await fetch_total_unread_chat_count(await seller_scope(user))}
+
+
+@router.get("/counts", response_model=InboxCounts)
+async def get_inbox_counts(
+    filters: LeadFilters = Depends(_lead_filters),
+    user: User = Depends(get_current_user),
+):
+    """Chats en cada bandeja (todas, no leídos, mías, sin asignar, abiertas,
+    cerradas, esperando respuesta y por etapa), con los filtros de la lista."""
+    return await fetch_inbox_counts(filters, user.id)
 
 
 @router.get("/kanban/counts", response_model=dict[str, int])
-async def get_kanban_counts(search: str | None = None):
-    return await fetch_kanban_counts(search.strip() if search else None)
+async def get_kanban_counts(search: str | None = None, user: User = Depends(get_current_user)):
+    return await fetch_kanban_counts(search.strip() if search else None, await seller_scope(user))
 
 
 @router.get("/kanban/snapshot", response_model=KanbanSnapshot)
-async def get_kanban_snapshot(search: str | None = None):
-    return await fetch_kanban_snapshot(search.strip() if search else None)
+async def get_kanban_snapshot(search: str | None = None, user: User = Depends(get_current_user)):
+    return await fetch_kanban_snapshot(search.strip() if search else None, owner_id=await seller_scope(user))
 
 
 @router.get("/kanban/{stage}", response_model=KanbanPage)
@@ -168,13 +195,18 @@ async def get_kanban_stage(
     search: str | None = None,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=KANBAN_PAGE_SIZE, ge=1, le=100),
+    user: User = Depends(get_current_user),
 ):
-    return await fetch_kanban_stage(stage, search.strip() if search else None, offset, limit)
+    return await fetch_kanban_stage(
+        stage, search.strip() if search else None, offset, limit, owner_id=await seller_scope(user),
+    )
 
 
 # Antes de las rutas con `{chat_id}`: "service-interest" no es un lead.
 @router.post("/service-interest/reassign", response_model=ServiceInterestReassignResult)
-async def reassign_service_interest(body: ServiceInterestReassign, admin: User = Depends(require_admin)):
+async def reassign_service_interest(
+    body: ServiceInterestReassign, admin: User = Depends(require_permission(Permission.CATALOGS_MANAGE)),
+):
     """Pasa todos los leads con ``from_service`` como servicio de interés a
     ``to_service`` (otro servicio activo) o los deja sin servicio. Lo usa
     Catálogos para poder eliminar un servicio que usan muchos leads."""
@@ -186,20 +218,25 @@ async def reassign_service_interest(body: ServiceInterestReassign, admin: User =
 
 
 @router.patch("/{chat_id}/stage", response_model=Chat)
-async def move_chat_stage(chat_id: str, body: LeadStageUpdate, user: User = Depends(get_current_user)):
+async def move_chat_stage(chat_id: str, body: LeadStageUpdate, user: User = Depends(require_leads_edit)):
     await commands.change_stage(chat_id, body.stage, actor=Actor.user(user.id), lost_reason=body.razon_perdido)
     return await _chat_or_404(chat_id)
 
 
 @router.post("", response_model=Chat, status_code=201)
-async def create_chat(body: LeadCreate, user: User = Depends(get_current_user)):
+async def create_chat(body: LeadCreate, user: User = Depends(require_leads_edit)):
     name = body.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="El nombre es obligatorio")
     digits = await _normalized_phone(body.phone)
 
-    if user.role != "admin" and body.vendedor_id not in (None, user.id):
-        raise HTTPException(status_code=403, detail="Solo un administrador puede asignar otro vendedor")
+    if not can(user, Permission.LEADS_ASSIGN) and body.vendedor_id not in (None, user.id):
+        raise HTTPException(status_code=403, detail="Tu rol no puede asignar el lead a otra persona")
+    vendedor_id = body.vendedor_id
+    # Si solo ve sus leads, uno que crea sin asignar desaparecería de su lista
+    # en cuanto lo guarda.
+    if vendedor_id is None and await seller_scope(user) is not None:
+        vendedor_id = user.id
 
     try:
         custom_fields = await normalize_values("lead", body.custom_fields, require_required=True)
@@ -214,7 +251,7 @@ async def create_chat(body: LeadCreate, user: User = Depends(get_current_user)):
         name,
         actor=Actor.user(user.id),
         servicio_interes=body.servicio_interes,
-        vendedor_id=body.vendedor_id,
+        vendedor_id=vendedor_id,
         origen=body.origen,
         notas=body.notas,
         secondary_phone=body.secondary_phone,
@@ -224,9 +261,9 @@ async def create_chat(body: LeadCreate, user: User = Depends(get_current_user)):
 
 
 @router.patch("/{chat_id}", response_model=Chat)
-async def update_chat(chat_id: str, body: LeadUpdate, user: User = Depends(get_current_user)):
-    if "vendedor_id" in body.model_fields_set and user.role != "admin" and body.vendedor_id != user.id:
-        raise HTTPException(status_code=403, detail="Solo un administrador puede reasignar o quitar el vendedor")
+async def update_chat(chat_id: str, body: LeadUpdate, user: User = Depends(require_leads_edit)):
+    if "vendedor_id" in body.model_fields_set and not can(user, Permission.LEADS_ASSIGN) and body.vendedor_id != user.id:
+        raise HTTPException(status_code=403, detail="Tu rol no puede reasignar ni quitar el vendedor")
     values = lead_column_values(body.model_dump(exclude_unset=True))
 
     # El teléfono ya no es la identidad del lead. Al cambiarlo solo se actualiza
@@ -256,34 +293,35 @@ async def get_chat(chat_id: str):
 
 
 @router.post("/{chat_id}/no-show", response_model=Chat)
-async def register_no_show(chat_id: str, user: User = Depends(get_current_user)):
+async def register_no_show(chat_id: str, user: User = Depends(require_leads_edit)):
     """El vendedor confirma que el cliente no llegó a la cita agendada."""
     await commands.register_no_show(chat_id, actor=Actor.user(user.id))
     return await _chat_or_404(chat_id)
 
 
 @router.delete("/{chat_id}", status_code=204)
-async def delete_chat(chat_id: str, admin: User = Depends(require_admin)):
+async def delete_chat(chat_id: str, admin: User = Depends(require_permission(Permission.LEADS_DELETE))):
     """Borra el lead y todo su historial (mensajes, tareas, notas). No se
-    puede deshacer: sin soft-delete, es admin-only a propósito."""
+    puede deshacer: sin soft-delete, es un permiso aparte y solo del admin
+    salvo que el negocio lo dé."""
     await commands.delete_lead(chat_id, actor=Actor.user(admin.id))
 
 
 @router.post("/{chat_id}/merge", response_model=Chat)
-async def merge_chat(chat_id: str, body: LeadMergeRequest, admin: User = Depends(require_admin)):
+async def merge_chat(chat_id: str, body: LeadMergeRequest, admin: User = Depends(require_permission(Permission.LEADS_MERGE))):
     """Fusiona `other_id` (se borra) dentro de `chat_id` (se conserva)."""
     await commands.merge_leads(body.other_id, chat_id, actor=Actor.user(admin.id))
     return await _chat_or_404(chat_id)
 
 
 @router.post("/{chat_id}/tags/{tag_id}", response_model=Chat)
-async def add_chat_tag(chat_id: str, tag_id: int, user: User = Depends(get_current_user)):
+async def add_chat_tag(chat_id: str, tag_id: int, user: User = Depends(require_leads_edit)):
     await commands.assign_tag(chat_id, tag_id, actor=Actor.user(user.id))
     return await _chat_or_404(chat_id)
 
 
 @router.delete("/{chat_id}/tags/{tag_id}", response_model=Chat)
-async def delete_chat_tag(chat_id: str, tag_id: int, user: User = Depends(get_current_user)):
+async def delete_chat_tag(chat_id: str, tag_id: int, user: User = Depends(require_leads_edit)):
     await commands.remove_tag(chat_id, tag_id, actor=Actor.user(user.id))
     return await _chat_or_404(chat_id)
 

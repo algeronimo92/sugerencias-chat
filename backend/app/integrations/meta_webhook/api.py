@@ -5,8 +5,8 @@ suscripción se valida con el verify token y cada POST con la firma HMAC del
 cuerpo crudo (``X-Hub-Signature-256``), las dos contra la configuración de la
 plataforma. El negocio se resuelve después, por evento, desde el inbox.
 
-Si n8n queda delante, tiene que reenviar el cuerpo y la firma sin tocarlos:
-cualquier cambio en el cuerpo invalida la firma.
+La firma se calcula sobre los bytes crudos: un proxy que reescriba el cuerpo
+(lo que hacía el relay de n8n si perdía el Raw Body) la invalida.
 """
 
 import json
@@ -55,9 +55,10 @@ async def receive_webhook(request: Request) -> dict:
     if not isinstance(body, dict):
         raise HTTPException(status_code=400, detail="Cuerpo JSON inválido")
 
-    accepted, duplicates = await store_changes(split_changes(body))
+    changes = split_changes(body)
+    accepted, duplicates = await store_changes(changes)
     if duplicates:
         metrics.webhook_duplicate_changes.inc(duplicates)
     if accepted:
-        await notify_new_events()
+        await notify_new_events({change["field"] for change in changes})
     return {"received": len(accepted), "duplicates": duplicates}

@@ -2,7 +2,8 @@ import { useId, useState } from 'react'
 import type { DashboardHours } from '../types'
 import { formatNumber } from './format'
 import { HoursMiniGrid } from './HoursMiniGrid'
-import { LEVEL_CLASS, WHATSAPP_LEVEL_CLASS, formatAverage } from './hoursGrid'
+import { TONE_CLASS, type HeatTone } from './heat'
+import { formatAverage } from './hoursGrid'
 import { NoData } from './primitives'
 import { ReadingToggle } from './ReadingToggle'
 import { buildTeamHours, teamHeadline, type PersonReading } from './teamHours'
@@ -21,19 +22,15 @@ const READINGS: { key: PersonReading; label: string; hint: string; unit: [string
   },
   {
     key: 'flows_manual',
-    label: 'Flujos a mano',
-    hint: 'Flujos que cada persona inició desde un chat. Los que se inician solos no cuentan.',
-    unit: ['flujo', 'flujos'],
-    none: 'Ningún flujo iniciado',
+    label: 'Automatizaciones a mano',
+    hint: 'Automatizaciones que cada persona lanzó desde un chat. Las que empiezan solas no cuentan.',
+    unit: ['automatización', 'automatizaciones'],
+    none: 'Ninguna automatización lanzada',
   },
 ]
 
-function Ramp({ levels }: { levels: string[] }) {
-  return (
-    <span className="flex gap-0.5" aria-hidden="true">
-      {levels.slice(1).map(levelClass => <span key={levelClass} className={`h-3 w-3 rounded-[2px] ${levelClass}`} />)}
-    </span>
-  )
+function Ramp({ tone }: { tone: HeatTone }) {
+  return <span className={`heat-ramp h-3 w-14 shrink-0 rounded-[2px] ${TONE_CLASS[tone]}`} aria-hidden="true" />
 }
 
 /**
@@ -62,15 +59,15 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
 
   return (
     <div>
-      <p className="mb-3 text-sm font-semibold text-wa-text dark:text-wa-text-dark">{teamHeadline(team, reading.key)}</p>
+      <p className="mb-3 text-sm font-semibold text-fg ">{teamHeadline(team, reading.key)}</p>
       <ReadingToggle
         label="Qué comparar entre personas"
         options={READINGS}
         value={reading.key}
         onChange={(key) => { setReadingKey(key); setPicked(null) }}
       />
-      <p className="mb-4 text-[11px] text-wa-muted dark:text-wa-muted-dark">
-        {reading.hint} {team.dated ? 'Cada fila es un día.' : 'En promedio por día de la semana.'}
+      <p className="mb-4 text-xs text-fg-muted ">
+        {reading.hint} {team.dated ? 'Cada fila es un día.' : 'Cada fila suma todos los días de ese nombre en el período.'}
       </p>
 
       {team.people.length > 0 && (
@@ -78,8 +75,8 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
           {team.people.map(person => (
             <li key={person.userId} className="min-w-0">
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-semibold text-wa-text dark:text-wa-text-dark">{person.name}</span>
-                <span className="shrink-0 text-[11px] tabular-nums text-wa-muted dark:text-wa-muted-dark">
+                <span className="truncate text-xs font-semibold text-fg ">{person.name}</span>
+                <span className="shrink-0 text-xs tabular-nums text-fg-muted ">
                   {person.total > 0 ? `${formatNumber(person.total)} ${reading.unit[person.total === 1 ? 0 : 1]}` : reading.none}
                 </span>
               </div>
@@ -89,7 +86,6 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
                 label={`${person.name}: ${reading.label}`}
                 slots={team.slots}
                 rows={person.rows}
-                levelClass={LEVEL_CLASS}
                 onRead={description => setPicked(`${person.name} · ${description}`)}
               />
             </li>
@@ -101,17 +97,17 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
         <section
           aria-labelledby={whatsappId}
           aria-describedby={readoutId}
-          className="mt-6 grid gap-x-8 gap-y-3 border-t border-wa-border pt-5 sm:grid-cols-2 xl:grid-cols-3 dark:border-wa-border-dark"
+          className="mt-6 grid gap-x-8 gap-y-3 border-t border-line pt-5 sm:grid-cols-2 xl:grid-cols-3 "
         >
           <div className="min-w-0">
             <div className="mb-1.5 flex items-baseline justify-between gap-2">
-              <h3 id={whatsappId} className="flex min-w-0 items-baseline gap-2 text-xs font-semibold text-wa-text dark:text-wa-text-dark">
+              <h3 id={whatsappId} className="flex min-w-0 items-baseline gap-2 text-xs font-semibold text-fg ">
                 <span className="truncate">WhatsApp, fuera del CRM</span>
-                <span className="shrink-0 rounded-full border border-wa-border px-1.5 py-px text-[10px] font-medium text-wa-muted dark:border-wa-border-dark dark:text-wa-muted-dark">
+                <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-xs font-medium text-fg-muted ">
                   Sin autor
                 </span>
               </h3>
-              <span className="shrink-0 text-[11px] tabular-nums text-wa-muted dark:text-wa-muted-dark">
+              <span className="shrink-0 text-xs tabular-nums text-fg-muted ">
                 {formatNumber(whatsapp.total)} {whatsapp.total === 1 ? 'mensaje' : 'mensajes'}
               </span>
             </div>
@@ -119,29 +115,29 @@ export function TeamHoursPanel({ hours }: { hours: DashboardHours | undefined })
               label="WhatsApp, fuera del CRM: mensajes sin autor"
               slots={team.slots}
               rows={whatsapp.rows}
-              levelClass={WHATSAPP_LEVEL_CLASS}
+              tone="whatsapp"
               onRead={description => setPicked(`WhatsApp, fuera del CRM · ${description}`)}
             />
           </div>
         </section>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] text-wa-muted dark:text-wa-muted-dark">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-muted ">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {team.people.length > 0 && (
             <span className="flex items-center gap-1.5">
-              <Ramp levels={LEVEL_CLASS} />
-              Personas: hasta {formatAverage(team.max)} por franja, misma escala para todas
+              <Ramp tone="crm" />
+              Personas: hasta {formatAverage(team.max)} en una franja, misma escala para todas
             </span>
           )}
           {whatsapp && (
             <span className="flex items-center gap-1.5">
-              <Ramp levels={WHATSAPP_LEVEL_CLASS} />
-              WhatsApp: hasta {formatAverage(whatsapp.max)} por franja, escala propia
+              <Ramp tone="whatsapp" />
+              WhatsApp: hasta {formatAverage(whatsapp.max)} en una franja, escala propia
             </span>
           )}
         </div>
-        <p id={readoutId} aria-live="polite" className="font-medium text-wa-text dark:text-wa-text-dark">
+        <p id={readoutId} aria-live="polite" className="font-medium text-fg ">
           {picked ?? 'Toca una celda, pasa el cursor o recórrela con las flechas'}
         </p>
       </div>
