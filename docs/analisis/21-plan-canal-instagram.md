@@ -1,7 +1,7 @@
 # 21. Plan: canal de mensajes directos de Instagram
 
 Fecha: 2026-12-11. Estado: fase 1 implementada en la rama `claude/feat-canal-instagram-49ff1a`
-(sin publicar); fases 2 y 3 pendientes.
+(sin publicar); fase 2 pendiente; fase 3 fuera del alcance (a investigar).
 
 ## 1. Objetivo
 
@@ -33,8 +33,7 @@ y `business-messaging/instagram-messaging/{webhooks,features/send-message}`.
 
 Acceso: con acceso estándar solo funciona con personas con rol en la app (sirve para
 DermicaPro, cuyo dueño es el de la app). Producción para otros negocios pide revisión de la
-app con `instagram_basic`, `instagram_manage_messages` (y `instagram_manage_events` para la
-fase 3), acceso avanzado y la verificación del negocio de CliniVentas.
+app con `instagram_basic` e `instagram_manage_messages`, acceso avanzado y la verificación del negocio de CliniVentas.
 
 ## 3. Decisiones de modelo
 
@@ -184,17 +183,41 @@ Dos commits que pueden ir en dos PR, en este orden (DDL aparte de comportamiento
 6. "Vincular con el lead de WhatsApp" para unir los dos leads de una misma persona.
 7. Indicador de canal en la lista de chats y en el encabezado del chat.
 
-### Fase 3 (opcional): conversiones de Instagram
+### Fase 3: conversiones de Instagram (fuera del alcance actual, a investigar)
 
-Reutilizar `backend/app/modules/leads/attribution/` con el dataset de la cuenta
-(`POST /{ig-user-id}/dataset`, permiso `instagram_manage_events`) y el `ad_id` del `referral`
-de Click-to-Direct como atribución del lead.
+**No sale del token de Unified Login.** Al armar la configuración en Meta (2026-12-11) se vio
+que agregarle el producto *Conversions API for Business Messaging* la deja de marcar como
+*Instagram Login Compatible*. Por eso la configuración de Unified Login va sin él: solo el
+activo "Cuentas de Instagram" y los permisos `instagram_basic` e `instagram_manage_messages`.
+No pide píxel ni da un dataset, y el token no tiene `instagram_manage_events`. Mandar eventos
+de conversión de Instagram necesita una conexión o configuración aparte, a diseñar.
+
+Lo que dice la documentación de Meta (guía *Conversions API for Business Messaging*, sección
+"Ads That Click to Instagram Direct", leída el 2026-12-11), para cuando se retome:
+
+- El dataset se obtiene con `POST graph.facebook.com/v27.0/{ig-user-id}/dataset` (devuelve el
+  existente si ya hay uno). Pide `instagram_manage_events` con acceso avanzado y el nivel de
+  acceso de Marketing API. No se usa el id de un píxel elegido en el login: Facebook Login for
+  Business recomienda obtener el dataset con la Dataset API después del login. Para Instagram
+  no hay `GET` documentado, ni un endpoint para listar los píxeles compartidos con el system user.
+- Envío: `POST /{dataset_id}/events` con `action_source: "business_messaging"`,
+  `messaging_channel: "instagram"` y `user_data: {instagram_business_account_id, ig_sid}`.
+  El ejemplo y el texto de la guía no coinciden en ese primer campo (`instagram_user_id`).
+  Eventos: `LeadSubmitted`, `Purchase`, `QualifiedLead`, `InitiateCheckout`, etc.
+- No hay `ctwa_clid` ni otro identificador de clic: el evento se identifica con el `ig_sid` y
+  Meta atribuye por página o dataset. La optimización por compra no existe todavía para anuncios
+  de Instagram. Meta no deduplica: hay que hacerlo antes de mandar.
+
+Si se retoma, reutilizar `backend/app/modules/leads/attribution/`. El `ad_id` del `referral` de
+Click-to-Direct sirve igual para mostrar de qué anuncio vino el lead, sin enviarle nada a Meta.
 
 ## 5. Qué hace falta del lado de Meta
 
 1. En la app "CliniVentas", producto Instagram, **API setup with Unified Login**: crear una
    configuración de Facebook Login for Business marcada *Instagram Login Compatible*, con los
-   permisos `instagram_basic` e `instagram_manage_messages` y el token de *system user*. Su id
+   permisos `instagram_basic` e `instagram_manage_messages` y el token de *system user*. El
+   único activo es "Cuentas de Instagram". **Sin** el producto *Conversions API for Business
+   Messaging*: con él la configuración deja de ser compatible con Unified Login (fase 3). Su id
    va al panel de plataforma como "Configuration ID (Instagram)".
 2. Configurar el webhook de Instagram con la misma URL de WhatsApp
    (`https://<dominio-plataforma>/api/webhooks/meta/whatsapp`) y el mismo verify token, y
