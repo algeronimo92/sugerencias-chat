@@ -64,33 +64,9 @@ function WindowStatus({ icon, short, full, hint, tone }: {
   )
 }
 
-export function CustomerServiceWindowBadge({ data, isLoading }: { data?: CustomerServiceWindow; isLoading: boolean }) {
-  const remaining = useRemainingSeconds(data?.expires_at)
-  const freeEntryRemaining = useRemainingSeconds(data?.free_entry_point_expires_at)
-  if (isLoading && !data) {
+function InstagramClosedBadge({ data }: { data: CustomerServiceWindow }) {
+  if (data.human_agent_open && data.human_agent_expires_at) {
     return (
-      <span className="whitespace-nowrap text-xs text-fg-muted">
-        <span aria-hidden="true">Comprobando…</span>
-        <span className="sr-only">Comprobando plazo de respuesta…</span>
-      </span>
-    )
-  }
-  const isOpen = !!data?.is_open && remaining > 0
-  // Sin mensajes del cliente nunca hubo ventana de 24 h: no es un vencimiento.
-  const neverWrote = !!data && data.last_customer_message_at == null
-  if (neverWrote) {
-    return (
-      <WindowStatus
-        icon={<MessageCircle />}
-        short="Sin mensajes"
-        full="Todavía no te escribió"
-        hint="Este lead todavía no escribió por WhatsApp. La ventana de 24 h arranca con su primer mensaje."
-        tone="text-fg-muted"
-      />
-    )
-  }
-  if (isInstagramWindow(data) && !isOpen) {
-    return data?.human_agent_open && data.human_agent_expires_at ? (
       <WindowStatus
         icon={<UserRound />}
         short="Solo personas"
@@ -98,17 +74,21 @@ export function CustomerServiceWindowBadge({ data, isLoading }: { data?: Custome
         hint={`Pasaron más de 24 h desde su último mensaje por Instagram. Hasta el ${formatExpiry(data.human_agent_expires_at)} puede responder una persona del equipo; las automatizaciones ya no.`}
         tone="text-warning-fg"
       />
-    ) : (
-      <WindowStatus
-        icon={<LockKeyhole />}
-        short="Vencido"
-        full="Venció el plazo para responder"
-        hint="Pasaron más de 7 días desde su último mensaje por Instagram. Instagram no deja escribirle hasta que vuelva a escribir."
-        tone="font-semibold text-danger-fg"
-      />
     )
   }
-  if (!isOpen && freeEntryRemaining > 0) {
+  return (
+    <WindowStatus
+      icon={<LockKeyhole />}
+      short="Vencido"
+      full="Venció el plazo para responder"
+      hint="Pasaron más de 7 días desde su último mensaje por Instagram. Instagram no deja escribirle hasta que vuelva a escribir."
+      tone="font-semibold text-danger-fg"
+    />
+  )
+}
+
+function WhatsappClosedBadge({ data, freeEntryRemaining }: { data?: CustomerServiceWindow; freeEntryRemaining: number }) {
+  if (freeEntryRemaining > 0) {
     const time = formatRemaining(freeEntryRemaining)
     return (
       <WindowStatus
@@ -120,111 +100,166 @@ export function CustomerServiceWindowBadge({ data, isLoading }: { data?: Custome
       />
     )
   }
-  if (!isOpen) {
-    return (
-      <WindowStatus
-        icon={<LockKeyhole />}
-        short="Vencido"
-        full="Venció el plazo para responder"
-        hint="Pasaron más de 24 h desde el último mensaje del cliente. Para escribirle, usa una plantilla aprobada de WhatsApp."
-        tone="font-semibold text-danger-fg"
-      />
-    )
-  }
-  const urgent = remaining <= 2 * 3600
-  const warning = remaining <= 6 * 3600
-  const time = formatRemaining(remaining)
   return (
     <WindowStatus
-      icon={urgent ? <AlertTriangle /> : <Clock3 />}
-      short={time}
-      full={`Quedan ${time} para responder`}
-      hint={isInstagramWindow(data)
-        ? `Ventana de Instagram: puedes responder hasta el ${formatExpiry(data.expires_at as string)}. Después, durante unos días más, solo una persona del equipo.`
-        : `Ventana de 24 h de WhatsApp: puedes responder con mensajes libres hasta el ${formatExpiry(data.expires_at as string)}. Después, solo con plantillas aprobadas.${freeEntryRemaining > 0 ? ` Como llegó por un anuncio, Meta no cobra ningún mensaje a este cliente hasta el ${formatExpiry(data.free_entry_point_expires_at as string)}.` : ''}`}
-      tone={urgent ? 'font-semibold text-danger-fg' : warning ? 'text-warning-fg' : 'text-fg-muted'}
+      icon={<LockKeyhole />}
+      short="Vencido"
+      full="Venció el plazo para responder"
+      hint="Pasaron más de 24 h desde el último mensaje del cliente. Para escribirle, usa una plantilla aprobada de WhatsApp."
+      tone="font-semibold text-danger-fg"
     />
   )
 }
 
-export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWindow }) {
+function openWindowHint(data: CustomerServiceWindow | undefined, freeEntryRemaining: number) {
+  const until = formatExpiry(data?.expires_at as string)
+  if (isInstagramWindow(data)) {
+    return `Ventana de Instagram: puedes responder hasta el ${until}. Después, durante unos días más, solo una persona del equipo.`
+  }
+  const freeEntry = freeEntryRemaining > 0
+    ? ` Como llegó por un anuncio, Meta no cobra ningún mensaje a este cliente hasta el ${formatExpiry(data?.free_entry_point_expires_at as string)}.`
+    : ''
+  return `Ventana de 24 h de WhatsApp: puedes responder con mensajes libres hasta el ${until}. Después, solo con plantillas aprobadas.${freeEntry}`
+}
+
+function remainingTone(remaining: number) {
+  if (remaining <= 2 * 3600) return 'font-semibold text-danger-fg'
+  if (remaining <= 6 * 3600) return 'text-warning-fg'
+  return 'text-fg-muted'
+}
+
+function OpenWindowBadge({ data, remaining, freeEntryRemaining }: {
+  data?: CustomerServiceWindow
+  remaining: number
+  freeEntryRemaining: number
+}) {
+  const time = formatRemaining(remaining)
+  return (
+    <WindowStatus
+      icon={remaining <= 2 * 3600 ? <AlertTriangle /> : <Clock3 />}
+      short={time}
+      full={`Quedan ${time} para responder`}
+      hint={openWindowHint(data, freeEntryRemaining)}
+      tone={remainingTone(remaining)}
+    />
+  )
+}
+
+export function CustomerServiceWindowBadge({ data, isLoading }: { data?: CustomerServiceWindow; isLoading: boolean }) {
   const remaining = useRemainingSeconds(data?.expires_at)
-  const adReplyRemaining = useRemainingSeconds(data?.ad_reply_deadline)
   const freeEntryRemaining = useRemainingSeconds(data?.free_entry_point_expires_at)
-  const isOpen = !!data?.is_open && remaining > 0
-  // Va antes que el resto: responder a tiempo es lo que abre la ventana
-  // gratis, y pasado el plazo ya no se puede recuperar.
-  if (data && adReplyRemaining > 0) {
+  if (isLoading && !data) {
     return (
-      <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2 text-xs text-info-fg">
-        <Megaphone className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>
-          <span className="font-semibold">Llegó por un anuncio.</span> Si le respondes en los próximos{' '}
-          <span className="font-semibold tabular-nums">{formatRemaining(adReplyRemaining)}</span>, Meta no cobra ningún
-          mensaje a este cliente durante hasta 7 días (solo si tocó el anuncio desde el celular).
+      <span className="whitespace-nowrap text-xs text-fg-muted">
+        <span aria-hidden="true">Comprobando…</span>
+        <span className="sr-only">Comprobando plazo de respuesta…</span>
+      </span>
+    )
+  }
+  // Sin mensajes del cliente nunca hubo ventana de 24 h: no es un vencimiento.
+  if (data && data.last_customer_message_at == null) {
+    return (
+      <WindowStatus
+        icon={<MessageCircle />}
+        short="Sin mensajes"
+        full="Todavía no te escribió"
+        hint="Este lead todavía no escribió por WhatsApp. La ventana de 24 h arranca con su primer mensaje."
+        tone="text-fg-muted"
+      />
+    )
+  }
+  const isOpen = !!data?.is_open && remaining > 0
+  if (isOpen) return <OpenWindowBadge data={data} remaining={remaining} freeEntryRemaining={freeEntryRemaining} />
+  if (data && isInstagramWindow(data)) return <InstagramClosedBadge data={data} />
+  return <WhatsappClosedBadge data={data} freeEntryRemaining={freeEntryRemaining} />
+}
+
+function AdReplyNotice({ remaining }: { remaining: number }) {
+  return (
+    <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2 text-xs text-info-fg">
+      <Megaphone className="mt-0.5 h-4 w-4 shrink-0" />
+      <p>
+        <span className="font-semibold">Llegó por un anuncio.</span> Si le respondes en los próximos{' '}
+        <span className="font-semibold tabular-nums">{formatRemaining(remaining)}</span>, Meta no cobra ningún
+        mensaje a este cliente durante hasta 7 días (solo si tocó el anuncio desde el celular).
+      </p>
+    </div>
+  )
+}
+
+function FreeEntryNotice({ data }: { data: CustomerServiceWindow }) {
+  return (
+    <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2.5 text-xs text-info-fg">
+      <BadgePercent className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        <p className="font-semibold">Venció la ventana de 24 h, pero las plantillas son gratis</p>
+        <p className="mt-0.5 text-xs opacity-80">
+          WhatsApp solo acepta plantillas aprobadas hasta que el cliente vuelva a escribir. Como llegó por un anuncio,
+          Meta no cobra ningún mensaje hasta el {formatExpiry(data.free_entry_point_expires_at as string)}, ni siquiera
+          los de marketing.
         </p>
       </div>
-    )
-  }
-  if (data && !isOpen && freeEntryRemaining > 0) {
+    </div>
+  )
+}
+
+function InstagramClosedNotice({ data }: { data: CustomerServiceWindow }) {
+  if (data.human_agent_open && data.human_agent_expires_at) {
     return (
-      <div className="flex gap-2 border-t border-info/30 bg-info-soft px-3 py-2.5 text-xs text-info-fg">
-        <BadgePercent className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="flex gap-2 border-t border-warning/30 bg-warning-soft px-3 py-2.5 text-xs text-warning-fg">
+        <UserRound className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
-          <p className="font-semibold">Venció la ventana de 24 h, pero las plantillas son gratis</p>
+          <p className="font-semibold">Pasaron 24 h: solo puede responder una persona</p>
           <p className="mt-0.5 text-xs opacity-80">
-            WhatsApp solo acepta plantillas aprobadas hasta que el cliente vuelva a escribir. Como llegó por un anuncio,
-            Meta no cobra ningún mensaje hasta el {formatExpiry(data.free_entry_point_expires_at as string)}, ni siquiera
-            los de marketing.
+            {`Instagram deja que alguien del equipo conteste hasta el ${formatExpiry(data.human_agent_expires_at)}. Las automatizaciones ya no le escriben.`}
           </p>
         </div>
       </div>
     )
   }
-  if (data && isInstagramWindow(data) && !isOpen) {
-    const humanAgent = data.human_agent_open && data.human_agent_expires_at
-    return (
-      <div className={`flex gap-2 border-t px-3 py-2.5 text-xs ${humanAgent ? 'border-warning/30 bg-warning-soft text-warning-fg' : 'border-danger/30 bg-danger-soft text-danger-fg'}`}>
-        {humanAgent ? <UserRound className="mt-0.5 h-4 w-4 shrink-0" /> : <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />}
-        <div>
-          <p className="font-semibold">{humanAgent ? 'Pasaron 24 h: solo puede responder una persona' : 'Venció el plazo para responder por Instagram'}</p>
-          <p className="mt-0.5 text-xs opacity-80">
-            {humanAgent
-              ? `Instagram deja que alguien del equipo conteste hasta el ${formatExpiry(data.human_agent_expires_at as string)}. Las automatizaciones ya no le escriben.`
-              : 'Instagram no deja escribirle hasta que el cliente vuelva a escribir. No hay plantillas para reabrir la conversación.'}
-          </p>
-        </div>
+  return (
+    <div className="flex gap-2 border-t border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
+      <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        <p className="font-semibold">Venció el plazo para responder por Instagram</p>
+        <p className="mt-0.5 text-xs opacity-80">
+          Instagram no deja escribirle hasta que el cliente vuelva a escribir. No hay plantillas para reabrir la conversación.
+        </p>
       </div>
-    )
-  }
-  if (!data || (isOpen && remaining > 2 * 3600)) return null
-  if (data.last_customer_message_at == null) {
-    return (
-      <div className="flex gap-2 border-t border-line bg-subtle px-3 py-2.5 text-xs text-fg-muted ">
-        <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
-        <div>
-          <p className="font-semibold text-fg ">Todavía no te escribió</p>
-          <p className="mt-0.5 text-xs opacity-80">
-            Inicia tú la conversación. Si el mensaje no llega, usa una plantilla aprobada de WhatsApp.
-          </p>
-        </div>
+    </div>
+  )
+}
+
+function NeverWroteNotice() {
+  return (
+    <div className="flex gap-2 border-t border-line bg-subtle px-3 py-2.5 text-xs text-fg-muted ">
+      <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        <p className="font-semibold text-fg ">Todavía no te escribió</p>
+        <p className="mt-0.5 text-xs opacity-80">
+          Inicia tú la conversación. Si el mensaje no llega, usa una plantilla aprobada de WhatsApp.
+        </p>
       </div>
-    )
-  }
-  if (!isOpen) {
-    return (
-      <div className="flex gap-2 border-t border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
-        <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
-        <div>
-          <p className="font-semibold">Venció el plazo de 24 h para responder</p>
-          <p className="mt-0.5 text-xs opacity-80">
-            Pasó más de un día desde el último mensaje del cliente. Puedes intentar enviar igual, pero WhatsApp podría
-            limitarlo o rechazarlo. Para que llegue seguro, usa una plantilla oficial aprobada.
-          </p>
-        </div>
+    </div>
+  )
+}
+
+function ExpiredNotice() {
+  return (
+    <div className="flex gap-2 border-t border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-fg">
+      <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>
+        <p className="font-semibold">Venció el plazo de 24 h para responder</p>
+        <p className="mt-0.5 text-xs opacity-80">
+          Pasó más de un día desde el último mensaje del cliente. Puedes intentar enviar igual, pero WhatsApp podría
+          limitarlo o rechazarlo. Para que llegue seguro, usa una plantilla oficial aprobada.
+        </p>
       </div>
-    )
-  }
+    </div>
+  )
+}
+
+function ExpiringNotice({ remaining }: { remaining: number }) {
   return (
     <div className="flex gap-2 border-t border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-fg">
       <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -234,4 +269,21 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
       </p>
     </div>
   )
+}
+
+export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWindow }) {
+  const remaining = useRemainingSeconds(data?.expires_at)
+  const adReplyRemaining = useRemainingSeconds(data?.ad_reply_deadline)
+  const freeEntryRemaining = useRemainingSeconds(data?.free_entry_point_expires_at)
+  if (!data) return null
+  // Va antes que el resto: responder a tiempo es lo que abre la ventana
+  // gratis, y pasado el plazo ya no se puede recuperar.
+  if (adReplyRemaining > 0) return <AdReplyNotice remaining={adReplyRemaining} />
+  const isOpen = !!data.is_open && remaining > 0
+  if (!isOpen && freeEntryRemaining > 0) return <FreeEntryNotice data={data} />
+  if (!isOpen && isInstagramWindow(data)) return <InstagramClosedNotice data={data} />
+  if (isOpen && remaining > 2 * 3600) return null
+  if (data.last_customer_message_at == null) return <NeverWroteNotice />
+  if (!isOpen) return <ExpiredNotice />
+  return <ExpiringNotice remaining={remaining} />
 }
