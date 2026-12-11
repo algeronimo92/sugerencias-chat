@@ -8,6 +8,7 @@ from app.modules.conversations.domain.service_window import (
     SERVICE_WINDOW_CLOSED_ERROR,
     SERVICE_WINDOW_ERROR_CODE,
     window_is_open,
+    window_is_open_for_person,
 )
 
 __all__ = [
@@ -21,4 +22,6 @@ __all__ = [
 
 
 async def service_window_is_open(chat_id: str) -> bool:
-    return window_is_open(await get_customer_service_window(chat_id))
+    """La ventana para lo que manda una persona desde el chat: en Instagram
+    incluye los 7 días de Human Agent."""
+    return window_is_open_for_person(await get_customer_service_window(chat_id))

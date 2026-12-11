@@ -100,3 +100,43 @@ def free_entry_point_expiry(status: dict) -> datetime | None:
     if seconds <= 0:
         return None
     return datetime.fromtimestamp(seconds, tz=timezone.utc)
+
+
+# --- Instagram (plan 21 §4, fase 2) ---------------------------------------
+#
+# La misma regla de 24 h desde el último mensaje del cliente, con dos
+# extensiones a 7 días que Meta documenta para Instagram:
+# - Click-to-Direct: si la conversación empezó en un anuncio, cualquier
+#   respuesta (también la de una automatización) vale hasta 7 días desde el
+#   mensaje del anuncio. Ese mensaje trae ``referral`` dentro de ``message``.
+# - Human Agent: una persona (no un bot) puede responder hasta 7 días después
+#   del último mensaje del cliente, con la etiqueta ``HUMAN_AGENT``. Pide el
+#   permiso Human Agent aprobado en la revisión de la app; sin él Meta rechaza
+#   el envío y el mensaje queda fallido con el motivo.
+INSTAGRAM_AD_WINDOW = timedelta(days=7)
+HUMAN_AGENT_WINDOW = timedelta(days=7)
+
+
+def instagram_window(
+    last_customer_message_at: datetime | None,
+    last_ad_message_at: datetime | None,
+    now: datetime,
+) -> tuple[datetime | None, datetime | None]:
+    """``(vence_la_ventana, vence_human_agent)`` de un chat de Instagram."""
+    if last_customer_message_at is None:
+        return None, None
+    expires = last_customer_message_at + CUSTOMER_SERVICE_WINDOW
+    if last_ad_message_at is not None:
+        expires = max(expires, last_ad_message_at + INSTAGRAM_AD_WINDOW)
+    return expires, last_customer_message_at + HUMAN_AGENT_WINDOW
+
+
+def human_agent_applies(window: dict | None) -> bool:
+    """Una persona puede responder aunque la ventana normal esté cerrada:
+    solo en Instagram, y solo dentro de los 7 días de Human Agent."""
+    return bool(window and not window["is_open"] and window.get("human_agent_open"))
+
+
+def window_is_open_for_person(window: dict | None) -> bool:
+    """La ventana para un envío que hace una persona desde el chat."""
+    return window_is_open(window) or human_agent_applies(window)

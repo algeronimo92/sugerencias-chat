@@ -5,6 +5,7 @@ import { LeadAppointmentAction } from '../../appointments/public/LeadAppointment
 import { CallButton } from '../../calls/public/CallCard'
 import { displayName } from '../../leads/public/chat'
 import type { Chat } from '../../leads/types'
+import { isInstagramWindow } from '../domain/channel'
 import type { CustomerServiceWindow } from '../types'
 import { ChatHeaderMoreMenu } from './ChatHeaderMoreMenu'
 import { CustomerServiceWindowBadge } from './CustomerServiceWindowStatus'
@@ -60,7 +61,8 @@ export function ChatThreadHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
-        <CallButton chatId={chat.chat_id} name={displayName(chat)} />
+        {/* Las llamadas son de WhatsApp: un chat de Instagram no tiene a quién llamar. */}
+        {!isInstagramWindow(customerWindow) && <CallButton chatId={chat.chat_id} name={displayName(chat)} />}
         {/* Separar la cita es la venta: se llega en un toque, sin la ficha. */}
         <LeadAppointmentAction chat={chat} />
         <ChatHeaderMoreMenu

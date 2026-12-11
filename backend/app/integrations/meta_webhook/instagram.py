@@ -38,6 +38,7 @@ from app.modules.conversations.ports.inbound import (
     receive_provider_message,
     record_provider_reaction,
     record_provider_revoke,
+    record_provider_status,
 )
 from app.modules.conversations.ports.message_queries import chat_id_for_wa_message, chat_wa_message_ids
 from app.modules.media.ports.media_upload import save_decoded_media
@@ -190,6 +191,20 @@ async def _reaction(event: dict, chat_id: str, people: Participants, webhook_eve
     )
 
 
+async def _seen(event: dict, webhook_event_id: str) -> None:
+    """``messaging_seen``: la persona vio el mensaje ``read.mid``. Es el único
+    estado que Instagram informa (no hay "enviado" ni "entregado" por
+    webhook): se guarda como el ``read`` de WhatsApp."""
+    mid = _clean(event["read"].get("mid"))
+    if mid is None:
+        return
+    await record_provider_status(
+        {"id": mid, "status": "read", "timestamp": event.get("timestamp")},
+        occurred_at=_timestamp_ms(event.get("timestamp")),
+        webhook_event_id=webhook_event_id,
+    )
+
+
 async def instagram_messaging_change(change: dict, webhook_event_id: str) -> None:
     event = change.get("value") if isinstance(change.get("value"), dict) else {}
     account_id = _clean(str(change.get("entry_id") or ""))
@@ -198,8 +213,11 @@ async def instagram_messaging_change(change: dict, webhook_event_id: str) -> Non
         logger.warning("Evento de Instagram sin remitente o destinatario reconocible")
         return
     message = event.get("message") if isinstance(event.get("message"), dict) else None
+    if message is None and isinstance(event.get("read"), dict) and people.inbound:
+        await _seen(event, webhook_event_id)
+        return
     if message is None and not isinstance(event.get("reaction"), dict):
-        # ``read``, ``postback``, ``referral`` sin mensaje: fase 2 y 3 del plan.
+        # ``postback`` y ``referral`` sin mensaje: fuera de la fase 2.
         kind = next((key for key in ("read", "postback", "referral", "optin") if key in event), "other")
         metrics.webhook_ignored_fields.labels(field=f"instagram_{kind}").inc()
         return

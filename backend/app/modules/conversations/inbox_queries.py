@@ -26,6 +26,9 @@ async def fetch_unread_wa_message_ids(chat_id: str) -> list[str]:
         .where(
             WspMessage.chat_id == chat_id,
             WspMessage.sender == "cliente",
+            # El recibo de lectura es de WhatsApp: un id de Instagram en ese
+            # pedido haría fallar a todos los del lote.
+            WspMessage.channel == "whatsapp",
             WspMessage.wa_message_id.is_not(None),
             WspMessage.wa_message_id != "",
             or_(Lead.last_read_at.is_(None), WspMessage.sent_at > Lead.last_read_at),

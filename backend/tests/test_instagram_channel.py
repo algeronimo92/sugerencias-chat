@@ -13,6 +13,7 @@ from app.integrations.meta import client as meta_client
 from app.integrations.meta import instagram as instagram_service
 from app.integrations.meta_webhook import inbox, processor
 from app.integrations.meta_webhook import instagram as ig_webhook
+from app.integrations.whatsapp.channel import SendReceipt
 from app.integrations.whatsapp.identity import (
     IGSID,
     ContactIdentity,
@@ -281,12 +282,23 @@ async def test_a_reaction_goes_to_its_message(received):
 
 
 @pytest.mark.asyncio
-async def test_a_read_receipt_does_not_open_a_chat(received):
-    event = {"sender": {"id": PERSON}, "recipient": {"id": ACCOUNT}, "timestamp": 1, "read": {"mid": "m1"}}
+async def test_a_seen_receipt_marks_the_message_read_without_storing_a_message(received, monkeypatch):
+    """``messaging_seen`` es el único estado que da Instagram: queda como el
+    ``read`` de WhatsApp sobre el mensaje que la persona vio."""
+    statuses = []
+
+    async def record_status(status, *, occurred_at, webhook_event_id):
+        statuses.append((status, webhook_event_id))
+        return None
+
+    monkeypatch.setattr(ig_webhook, "record_provider_status", record_status)
+    event = {"sender": {"id": PERSON}, "recipient": {"id": ACCOUNT}, "timestamp": 1793641217000, "read": {"mid": "m1"}}
 
     await ig_webhook.instagram_messaging_change(_change(event), "evt-1")
 
-    assert received.identities == [] and received.messages == []
+    assert received.messages == []
+    [(status, event_id)] = statuses
+    assert (status["id"], status["status"], event_id) == ("m1", "read", "evt-1")
 
 
 # --- Identidad y envío ---------------------------------------------------------
@@ -400,3 +412,202 @@ async def test_disconnecting_forgets_the_token(meta):
 
     assert (await instagram_service.instagram_status())["connected"] is False
     assert meta.saved["instagram_access_token"] == ""
+
+
+# --- Fase 2: responder por Instagram -------------------------------------------
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+import httpx  # noqa: E402
+
+from app.modules.conversations.application import outbound  # noqa: E402
+from app.modules.conversations.domain import service_window as window_rules  # noqa: E402
+from app.modules.conversations.domain.errors import NotSendableOnChannel  # noqa: E402
+from app.modules.conversations.infrastructure import outbox_worker  # noqa: E402
+from tests.conversation_fakes import in_memory_conversations  # noqa: E402,F401
+
+NOW = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+
+
+def test_an_instagram_window_lasts_24_hours_from_the_last_message():
+    expires, human_agent = window_rules.instagram_window(NOW, None, NOW)
+
+    assert expires == NOW + timedelta(hours=24)
+    assert human_agent == NOW + timedelta(days=7)
+
+
+def test_a_conversation_from_a_click_to_direct_ad_stays_open_7_days():
+    ad_at = NOW - timedelta(days=3)
+
+    expires, _human_agent = window_rules.instagram_window(ad_at + timedelta(hours=1), ad_at, NOW)
+
+    assert expires == ad_at + timedelta(days=7)
+
+
+def test_human_agent_only_counts_for_a_person_once_the_normal_window_closed():
+    closed = {"is_open": False, "human_agent_open": True}
+
+    assert window_rules.human_agent_applies(closed)
+    assert window_rules.window_is_open_for_person(closed)
+    assert not window_rules.window_is_open(closed)
+    assert not window_rules.human_agent_applies({"is_open": True, "human_agent_open": True})
+    assert not window_rules.window_is_open_for_person({"is_open": False, "human_agent_open": False})
+
+
+@pytest.mark.asyncio
+async def test_a_reply_to_an_instagram_lead_is_queued_for_instagram(in_memory_conversations):  # noqa: F811
+    in_memory_conversations.channels["lead-ig"] = "instagram"
+
+    await outbound.queue_text("lead-ig", "hola", actor_user_id=7)
+    await outbound.queue_text("lead-wa", "hola", actor_user_id=7)
+
+    ig, wa = in_memory_conversations.outbox.queued
+    assert (ig["job"]["channel"], wa["job"]["channel"]) == ("instagram", "whatsapp")
+
+
+@pytest.mark.asyncio
+async def test_what_instagram_cannot_carry_is_refused_before_queueing(in_memory_conversations):  # noqa: F811
+    in_memory_conversations.channels["lead-ig"] = "instagram"
+    image = {"message": {"type": "image", "image": {"link": "x"}}, "content": None}
+
+    with pytest.raises(NotSendableOnChannel):
+        await outbound.queue_messages("lead-ig", [image], actor_user_id=7)
+
+    assert in_memory_conversations.outbox.queued == []
+
+
+@pytest.mark.asyncio
+async def test_reactions_are_not_sent_to_instagram(in_memory_conversations):  # noqa: F811
+    in_memory_conversations.channels["lead-ig"] = "instagram"
+
+    with pytest.raises(NotSendableOnChannel):
+        await outbound.send_reaction("lead-ig", "m1", "")
+
+    assert in_memory_conversations.sender.calls == []
+
+
+def test_only_text_is_translated_for_instagram():
+    assert instagram_service.instagram_message({"type": "text", "text": {"body": "hola"}}) == {"text": "hola"}
+    with pytest.raises(instagram_service.InstagramUnsupportedMessageError):
+        instagram_service.instagram_message({"type": "image", "image": {"id": "1"}})
+    with pytest.raises(instagram_service.InstagramUnsupportedMessageError) as long_text:
+        instagram_service.instagram_message({"type": "text", "text": {"body": "á" * 501}})
+    assert "1000" in long_text.value.user_message
+
+
+@pytest.fixture
+def graph_send(monkeypatch):
+    """El envío con la Graph API y la base reemplazadas."""
+    state = SimpleNamespace(requests=[], response=httpx.Response(200, json={"recipient_id": PERSON, "message_id": "mid-1"}))
+
+    class Client:
+        async def post(self, url, *, json, headers, timeout):
+            state.requests.append((url, json, headers))
+            return state.response
+
+    async def effective(keys):
+        return {"instagram_access_token": "token-1", "instagram_account_id": ACCOUNT}
+
+    async def destination(chat_id):
+        return Destination(wa_id=None, user_id=None, igsid=PERSON)
+
+    monkeypatch.setattr(instagram_service, "_client", lambda: Client())
+    monkeypatch.setattr(instagram_service, "get_effective_many", effective)
+    monkeypatch.setattr("app.integrations.whatsapp.identity.resolve_whatsapp_destination", destination)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_a_dm_goes_to_the_account_messages_edge_with_the_igsid(graph_send):
+    receipt = await instagram_service.instagram_sender.send("lead-1", {"type": "text", "text": {"body": "hola"}})
+
+    [(url, body, headers)] = graph_send.requests
+    assert url == f"https://graph.facebook.com/v27.0/{ACCOUNT}/messages"
+    assert body == {"recipient": {"id": PERSON}, "message": {"text": "hola"}}
+    assert headers["Authorization"] == "Bearer token-1"
+    assert receipt.provider_message_id == "mid-1"
+
+
+@pytest.mark.asyncio
+async def test_a_human_agent_reply_carries_the_tag(graph_send):
+    await instagram_service.instagram_sender.send("lead-1", {"type": "text", "text": {"body": "hola"}}, human_agent=True)
+
+    [(_url, body, _headers)] = graph_send.requests
+    assert (body["messaging_type"], body["tag"]) == ("MESSAGE_TAG", "HUMAN_AGENT")
+
+
+@pytest.mark.asyncio
+async def test_a_closed_window_rejection_is_explained_and_not_retried(graph_send):
+    graph_send.response = httpx.Response(400, json={"error": {"code": 10, "error_subcode": 2534022, "message": "x"}})
+
+    with pytest.raises(instagram_service.InstagramSendError) as rejected:
+        await instagram_service.instagram_sender.send("lead-1", {"type": "text", "text": {"body": "hola"}})
+
+    assert "ventana" in rejected.value.user_message
+    assert outbox_worker.classify_send_failure(rejected.value) == outbox_worker.SendOutcome.DEFINITIVE
+
+
+@pytest.mark.asyncio
+async def test_a_rate_limit_is_retried(graph_send):
+    graph_send.response = httpx.Response(400, json={"error": {"code": 613, "message": "Calls exceeded"}})
+
+    with pytest.raises(instagram_service.InstagramSendError) as rejected:
+        await instagram_service.instagram_sender.send("lead-1", {"type": "text", "text": {"body": "hola"}})
+
+    assert outbox_worker.classify_send_failure(rejected.value) == outbox_worker.SendOutcome.RETRYABLE
+
+
+@pytest.fixture
+def instagram_job(monkeypatch):
+    state = SimpleNamespace(window={"is_open": True, "human_agent_open": True}, sent=[], whatsapp=[])
+
+    async def window(chat_id):
+        return state.window
+
+    async def send(chat_id, message, *, human_agent=False):
+        state.sent.append((chat_id, message, human_agent))
+        return SendReceipt("mid-1", sent_body={"recipient": {"id": PERSON}})
+
+    async def whatsapp_send(chat_id, message):
+        state.whatsapp.append(chat_id)
+
+    monkeypatch.setattr(outbox_worker, "get_customer_service_window", window)
+    monkeypatch.setattr(outbox_worker.instagram_sender, "send", send)
+    channel = SimpleNamespace(sender=SimpleNamespace(send=whatsapp_send))
+    monkeypatch.setattr(outbox_worker, "current_channel", lambda: channel)
+    return state
+
+
+def _job(actor_user_id=7):
+    return {
+        "id": 1, "message_id": 1, "chat_id": "lead-1", "attempts": 0,
+        "payload": {"message": {"type": "text", "text": {"body": "hola"}}, "channel": "instagram",
+                    "actor_user_id": actor_user_id},
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_worker_sends_instagram_jobs_through_instagram(instagram_job):
+    await outbox_worker._send(_job())
+
+    assert instagram_job.sent == [("lead-1", {"type": "text", "text": {"body": "hola"}}, False)]
+    assert instagram_job.whatsapp == []
+
+
+@pytest.mark.asyncio
+async def test_a_person_replying_after_24_hours_uses_human_agent(instagram_job):
+    instagram_job.window = {"is_open": False, "human_agent_open": True}
+
+    await outbox_worker._send(_job(actor_user_id=7))
+
+    assert instagram_job.sent[0][2] is True
+
+
+@pytest.mark.asyncio
+async def test_an_automation_after_24_hours_is_rejected_without_calling_meta(instagram_job):
+    instagram_job.window = {"is_open": False, "human_agent_open": True}
+
+    with pytest.raises(outbox_worker.InstagramWindowClosed):
+        await outbox_worker._send(_job(actor_user_id=None))
+
+    assert instagram_job.sent == []

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from time import monotonic, perf_counter
 
+from app.integrations.meta.instagram import instagram_sender
 from app.integrations.meta.outbound import OutboundRejected, require_capabilities, validate_message
 from app.integrations.meta_webhook import metrics
 from app.integrations.storage.media_storage import (
@@ -38,6 +39,12 @@ from app.integrations.whatsapp.channel import (
 from app.integrations.whatsapp.channels import current_channel
 from app.integrations.whatsapp.identity import WA_ID, add_identity_alias
 from app.modules.conversations.application.outbound import record_failed, record_sent
+from app.modules.conversations.chat_queries import get_customer_service_window
+from app.modules.conversations.domain.service_window import (
+    SERVICE_WINDOW_CLOSED_DETAIL,
+    human_agent_applies,
+    window_is_open,
+)
 from app.modules.conversations.domain.delivery import SendOutcome
 from app.modules.conversations.infrastructure.sql_outbox import claim_batch, stale_jobs
 
@@ -193,15 +200,43 @@ async def _learn_recipient(job: dict, receipt: SendReceipt) -> None:
             await add_identity_alias(job["chat_id"], "", WA_ID, wa_id)
 
 
+INSTAGRAM = "instagram"
+
+
+class InstagramWindowClosed(OutboundRejected):
+    def __init__(self) -> None:
+        super().__init__(SERVICE_WINDOW_CLOSED_DETAIL, reason="service_window_closed")
+
+
+async def _send_instagram(job: dict) -> SendReceipt:
+    """Un DM de Instagram. La ventana se mira al enviar y no solo al encolar:
+    decide si va con la etiqueta Human Agent, y un trabajo que esperó (un
+    reintento) puede haberla perdido. Meta rechazaría el envío igual, pero
+    con un error que no dice por qué."""
+    payload = job["payload"]
+    message = payload.get("message")
+    if not isinstance(message, dict):
+        raise OutboundRejected("El trabajo del outbox no tiene un cuerpo Meta", reason="legacy_job")
+    window = await get_customer_service_window(job["chat_id"])
+    human_agent = payload.get("actor_user_id") is not None and human_agent_applies(window)
+    if not window_is_open(window) and not human_agent:
+        raise InstagramWindowClosed()
+    return await instagram_sender.send(job["chat_id"], message, human_agent=human_agent)
+
+
+async def _send(job: dict) -> SendReceipt:
+    payload = job["payload"]
+    if payload.get("channel") == INSTAGRAM:
+        return await _send_instagram(job)
+    message = await build_final_message(payload)
+    return await current_channel().sender.send(job["chat_id"], message)
+
+
 async def _process_job(job: dict) -> None:
     started_at = perf_counter()
     payload = job["payload"]
     try:
-        message = await build_final_message(payload)
-        receipt = await asyncio.wait_for(
-            current_channel().sender.send(job["chat_id"], message),
-            timeout=JOB_TIMEOUT_SECONDS,
-        )
+        receipt = await asyncio.wait_for(_send(job), timeout=JOB_TIMEOUT_SECONDS)
     except asyncio.CancelledError:
         await asyncio.shield(_mark_failed(job, DeliveryUnconfirmedError(), SendOutcome.UNCONFIRMED))
         raise
@@ -210,7 +245,8 @@ async def _process_job(job: dict) -> None:
         logger.warning("Falló el mensaje %s del outbox (%s): %s", job["message_id"], outcome, exc)
         await _mark_failed(job, exc, outcome)
         return
-    if not _payload_matches(payload["message"], receipt.sent_body):
+    # El cuerpo de Instagram es otro formato: no se compara con el guardado.
+    if payload.get("channel") != INSTAGRAM and not _payload_matches(payload["message"], receipt.sent_body):
         metrics.outbound_payload_mismatch.inc()
         logger.warning("El cuerpo enviado del mensaje %s difiere del registrado en el outbox", job["message_id"])
     logger.info(
@@ -218,7 +254,8 @@ async def _process_job(job: dict) -> None:
         job["message_id"], payload["message"].get("type"), (perf_counter() - started_at) * 1000,
     )
     await asyncio.shield(_persist_sent(job, receipt))
-    await _learn_recipient(job, receipt)
+    if payload.get("channel") != INSTAGRAM:
+        await _learn_recipient(job, receipt)
 
 
 async def _process_batch(jobs: list[dict]) -> None:

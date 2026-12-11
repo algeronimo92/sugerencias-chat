@@ -349,7 +349,9 @@ export function MessageBubble({
    * Solo se puede citar un mensaje que ya existe en WhatsApp: sin
    * wa_message_id (envío en curso, fallido, o histórico previo a la
    * integración) el botón no aparece en vez de fallar al enviar. */
-  const canReply = m.id > 0 && !!m.wa_message_id && !isDeleted;
+  // Instagram: el CRM no manda la cita ni la reacción (plan 21 §4), así que
+  // ni Responder ni Reaccionar se ofrecen en sus mensajes.
+  const canReply = m.id > 0 && !!m.wa_message_id && !isDeleted && m.channel !== "instagram";
   // Reenviar y seleccionar solo necesitan que el mensaje exista en la base con
   // su contenido: se manda una copia nueva, no se toca el original en WhatsApp.
   const canForward = m.id > 0 && !isDeleted;

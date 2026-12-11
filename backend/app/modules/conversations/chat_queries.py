@@ -11,7 +11,7 @@ from app.db.models.conversations import WhatsAppCall, WhatsAppEntryPointWindow, 
 from app.db.uow import session_scope
 from app.integrations.whatsapp.connection import connection_scope
 from app.modules.conversations.chat_rows import CHATS_PAGE_SIZE, _row_to_chat, _tags_by_lead
-from app.modules.conversations.domain.service_window import AD_REPLY_WINDOW, CUSTOMER_SERVICE_WINDOW
+from app.modules.conversations.domain.service_window import AD_REPLY_WINDOW, CUSTOMER_SERVICE_WINDOW, instagram_window
 from app.core.time_format import iso_utc_micros as _fmt_ts, parse_iso_utc_micros as _parse_ts
 
 
@@ -745,6 +745,9 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         .scalar_subquery()
     )
     async with session_scope() as session:
+        channel = await session.scalar(reply_channel_query(chat_id))
+        if channel == INSTAGRAM_CHANNEL:
+            return await _instagram_service_window(session, chat_id)
         row = (await session.execute(
             select(
                 Lead.id,
@@ -796,6 +799,58 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         "free_entry_point_open": entry_point_open,
         "free_entry_point_expires_at": _fmt_ts(entry_point_expires_at) if entry_point_open else None,
         "ad_reply_deadline": _fmt_ts(ad_reply_deadline) if offer_open else None,
+        "channel": WHATSAPP_CHANNEL,
+        "human_agent_open": False,
+        "human_agent_expires_at": None,
+    }
+
+
+WHATSAPP_CHANNEL = "whatsapp"
+INSTAGRAM_CHANNEL = "instagram"
+
+
+def reply_channel_query(chat_id: str):
+    """Por dónde se le responde a un lead: el canal de su último mensaje.
+    Un lead que nunca escribió (alta manual, importado) es de WhatsApp."""
+    return (
+        select(WspMessage.channel)
+        .where(WspMessage.chat_id == chat_id, WspMessage.sender == "cliente")
+        .order_by(WspMessage.sent_at.desc(), WspMessage.id.desc())
+        .limit(1)
+    )
+
+
+async def _instagram_service_window(session, chat_id: str) -> dict | None:
+    """La ventana de un chat de Instagram (``domain.service_window``). No
+    hay llamadas ni ventana gratis por anuncio: eso es de WhatsApp."""
+    customer = and_(
+        WspMessage.chat_id == chat_id, WspMessage.sender == "cliente", WspMessage.channel == INSTAGRAM_CHANNEL,
+    )
+    row = (await session.execute(
+        select(
+            select(func.max(WspMessage.sent_at)).where(customer).scalar_subquery().label("last_customer"),
+            # El primer DM desde un anuncio Click-to-Direct trae
+            # ``message.referral`` (el evento entero queda en provider_payload).
+            select(func.max(WspMessage.sent_at))
+            .where(customer, WspMessage.provider_payload["message"].has_key("referral"))
+            .scalar_subquery().label("last_ad"),
+        )
+    )).mappings().one()
+    now = datetime.now(timezone.utc)
+    expires_at, human_agent_expires_at = instagram_window(row["last_customer"], row["last_ad"], now)
+    seconds_remaining = max(0, int((expires_at - now).total_seconds())) if expires_at else 0
+    human_agent_open = bool(human_agent_expires_at and human_agent_expires_at > now)
+    return {
+        "is_open": seconds_remaining > 0,
+        "last_customer_message_at": _fmt_ts(row["last_customer"]),
+        "expires_at": _fmt_ts(expires_at),
+        "seconds_remaining": seconds_remaining,
+        "free_entry_point_open": False,
+        "free_entry_point_expires_at": None,
+        "ad_reply_deadline": None,
+        "channel": INSTAGRAM_CHANNEL,
+        "human_agent_open": human_agent_open,
+        "human_agent_expires_at": _fmt_ts(human_agent_expires_at) if human_agent_open else None,
     }
 
 

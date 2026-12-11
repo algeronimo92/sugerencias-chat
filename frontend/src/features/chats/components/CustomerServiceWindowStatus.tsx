@@ -1,4 +1,5 @@
-import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCircle } from 'lucide-react'
+import { AlertTriangle, BadgePercent, Clock3, LockKeyhole, Megaphone, MessageCircle, UserRound } from 'lucide-react'
+import { isInstagramWindow } from '../domain/channel'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import type { CustomerServiceWindow } from '../types'
@@ -88,6 +89,25 @@ export function CustomerServiceWindowBadge({ data, isLoading }: { data?: Custome
       />
     )
   }
+  if (isInstagramWindow(data) && !isOpen) {
+    return data?.human_agent_open && data.human_agent_expires_at ? (
+      <WindowStatus
+        icon={<UserRound />}
+        short="Solo personas"
+        full="Solo una persona del equipo puede responder"
+        hint={`Pasaron más de 24 h desde su último mensaje por Instagram. Hasta el ${formatExpiry(data.human_agent_expires_at)} puede responder una persona del equipo; las automatizaciones ya no.`}
+        tone="text-warning-fg"
+      />
+    ) : (
+      <WindowStatus
+        icon={<LockKeyhole />}
+        short="Vencido"
+        full="Venció el plazo para responder"
+        hint="Pasaron más de 7 días desde su último mensaje por Instagram. Instagram no deja escribirle hasta que vuelva a escribir."
+        tone="font-semibold text-danger-fg"
+      />
+    )
+  }
   if (!isOpen && freeEntryRemaining > 0) {
     const time = formatRemaining(freeEntryRemaining)
     return (
@@ -119,7 +139,9 @@ export function CustomerServiceWindowBadge({ data, isLoading }: { data?: Custome
       icon={urgent ? <AlertTriangle /> : <Clock3 />}
       short={time}
       full={`Quedan ${time} para responder`}
-      hint={`Ventana de 24 h de WhatsApp: puedes responder con mensajes libres hasta el ${formatExpiry(data.expires_at as string)}. Después, solo con plantillas aprobadas.${freeEntryRemaining > 0 ? ` Como llegó por un anuncio, Meta no cobra ningún mensaje a este cliente hasta el ${formatExpiry(data.free_entry_point_expires_at as string)}.` : ''}`}
+      hint={isInstagramWindow(data)
+        ? `Ventana de Instagram: puedes responder hasta el ${formatExpiry(data.expires_at as string)}. Después, durante unos días más, solo una persona del equipo.`
+        : `Ventana de 24 h de WhatsApp: puedes responder con mensajes libres hasta el ${formatExpiry(data.expires_at as string)}. Después, solo con plantillas aprobadas.${freeEntryRemaining > 0 ? ` Como llegó por un anuncio, Meta no cobra ningún mensaje a este cliente hasta el ${formatExpiry(data.free_entry_point_expires_at as string)}.` : ''}`}
       tone={urgent ? 'font-semibold text-danger-fg' : warning ? 'text-warning-fg' : 'text-fg-muted'}
     />
   )
@@ -154,6 +176,22 @@ export function CustomerServiceWindowNotice({ data }: { data?: CustomerServiceWi
             WhatsApp solo acepta plantillas aprobadas hasta que el cliente vuelva a escribir. Como llegó por un anuncio,
             Meta no cobra ningún mensaje hasta el {formatExpiry(data.free_entry_point_expires_at as string)}, ni siquiera
             los de marketing.
+          </p>
+        </div>
+      </div>
+    )
+  }
+  if (data && isInstagramWindow(data) && !isOpen) {
+    const humanAgent = data.human_agent_open && data.human_agent_expires_at
+    return (
+      <div className={`flex gap-2 border-t px-3 py-2.5 text-xs ${humanAgent ? 'border-warning/30 bg-warning-soft text-warning-fg' : 'border-danger/30 bg-danger-soft text-danger-fg'}`}>
+        {humanAgent ? <UserRound className="mt-0.5 h-4 w-4 shrink-0" /> : <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />}
+        <div>
+          <p className="font-semibold">{humanAgent ? 'Pasaron 24 h: solo puede responder una persona' : 'Venció el plazo para responder por Instagram'}</p>
+          <p className="mt-0.5 text-xs opacity-80">
+            {humanAgent
+              ? `Instagram deja que alguien del equipo conteste hasta el ${formatExpiry(data.human_agent_expires_at as string)}. Las automatizaciones ya no le escriben.`
+              : 'Instagram no deja escribirle hasta que el cliente vuelva a escribir. No hay plantillas para reabrir la conversación.'}
           </p>
         </div>
       </div>

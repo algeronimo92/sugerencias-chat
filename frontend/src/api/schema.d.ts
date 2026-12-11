@@ -6084,6 +6084,19 @@ export interface components {
             free_entry_point_expires_at?: string | null;
             /** Ad Reply Deadline */
             ad_reply_deadline?: string | null;
+            /**
+             * Channel
+             * @default whatsapp
+             * @enum {string}
+             */
+            channel: "whatsapp" | "instagram";
+            /**
+             * Human Agent Open
+             * @default false
+             */
+            human_agent_open: boolean;
+            /** Human Agent Expires At */
+            human_agent_expires_at?: string | null;
         };
         /** DashboardActivity */
         DashboardActivity: {

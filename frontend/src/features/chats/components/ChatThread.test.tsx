@@ -81,8 +81,10 @@ vi.mock('../hooks/useInternalNotes', async (importOriginal) => ({
 }))
 vi.mock('../../leads/public/useLeadMeta', () => ({ useLeadActivity: () => ({ data: [] }) }))
 vi.mock('../../auth/queries', () => ({ useMe: () => ({ data: { id: 7, role: 'vendedor', name: 'Gerson' } }) }))
+// La ventana de cada test: null es un chat de WhatsApp sin consultar todavía.
+const serviceWindow = vi.hoisted(() => ({ data: null as null | Record<string, unknown> }))
 vi.mock('../hooks/useCustomerServiceWindow', () => ({
-  useCustomerServiceWindow: () => ({ data: null, isLoading: false }),
+  useCustomerServiceWindow: () => ({ data: serviceWindow.data, isLoading: false }),
 }))
 vi.mock('../../templates/public/useTemplates', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../templates/public/useTemplates')>()),
@@ -204,5 +206,22 @@ describe('ChatThread', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Seleccionar' }))
 
     expect(screen.getByLabelText('Descargar multimedia seleccionada')).toBeEnabled()
+  })
+
+  it('en un chat de Instagram deja solo el texto: sin adjuntar ni grabar', () => {
+    serviceWindow.data = {
+      is_open: true, last_customer_message_at: null, expires_at: null, seconds_remaining: 3600,
+      free_entry_point_open: false, free_entry_point_expires_at: null, ad_reply_deadline: null,
+      channel: 'instagram', human_agent_open: false, human_agent_expires_at: null,
+    }
+    try {
+      renderThread()
+
+      expect(screen.getByText('Mensaje de Instagram')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Adjuntar archivo')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Enviar mensaje')).toBeInTheDocument()
+    } finally {
+      serviceWindow.data = null
+    }
   })
 })

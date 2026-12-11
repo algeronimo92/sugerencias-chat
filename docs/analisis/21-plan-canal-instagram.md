@@ -1,7 +1,8 @@
 # 21. Plan: canal de mensajes directos de Instagram
 
-Fecha: 2026-12-11. Estado: fase 1 implementada en la rama `claude/feat-canal-instagram-49ff1a`
-(sin publicar); fase 2 pendiente; fase 3 fuera del alcance (a investigar).
+Fecha: 2026-12-11. Estado: fases 1 y 2 implementadas en la rama `claude/feat-canal-instagram-49ff1a`
+(sin publicar); el envío está sin probar contra Meta (§4, "Riesgos a verificar"); fase 3
+fuera del alcance (a investigar).
 
 ## 1. Objetivo
 
@@ -113,7 +114,7 @@ ignorados. El worker, el carril, los reintentos y la purga son los mismos.
 | Plantillas (HSM) para escribir fuera de ventana | No existen. Fuera de la ventana no se puede escribir. |
 | Llamadas (Calling API) | No. |
 | Número de avisos de cita | No (es de WhatsApp). |
-| Estados `sent/delivered/read/failed` | Solo `read` (`messaging_seen`). Se deja para la fase 2. |
+| Estados `sent/delivered/read/failed` | Solo `read` (`messaging_seen`), guardado como el `read` de WhatsApp (fase 2). El "enviado" es la respuesta del envío; no hay "entregado". |
 | Editar mensaje | Instagram no avisa ediciones. Borrado sí (`is_deleted`). |
 | Coexistencia / historial del celular | No. Los ecos (`is_echo`) cubren lo que se responde desde la app de Instagram. |
 | Interactivos, catálogo, flows, ubicación, contactos | No en esta integración. |
@@ -165,23 +166,66 @@ Dos commits que pueden ir en dos PR, en este orden (DDL aparte de comportamiento
      (`FB.login` con el `config_id` de Instagram, sin `extras` de WhatsApp), estado
      `@usuario` y "Desconectar"; etiqueta "Instagram" en la burbuja de los mensajes de ese canal.
 
-### Fase 2: responder desde el CRM
+### Fase 2: responder desde el CRM (esta rama)
 
-0. Probar a mano con DermicaPro el envío `POST graph.facebook.com/v27.0/<IG_ID>/messages`
-   con el token de Unified Login, y el perfil del remitente. Ajustar el plan si no es así.
-1. Destino por canal: el outbox elige el canal del mensaje que se responde o, por defecto, el
-   del último mensaje entrante del lead. `message_outbox` gana el canal (DDL aparte).
-2. Ventana por canal en `domain/service_window.py`: 24 h desde el último entrante de
-   Instagram; 7 días si el lead vino de un anuncio Click-to-Direct (`referral.source = ADS`);
-   etiqueta Human Agent cuando Meta la apruebe para la app. Sin plantillas: fuera de ventana
-   el compositor se bloquea y lo dice.
-3. Envío de texto y de adjuntos (imagen `attachments[]`, audio/video/archivo `attachment`),
-   límite de 1000 bytes de texto; `mid` de la respuesta como `wa_message_id` para que el eco
-   no duplique.
-4. Visto (`messaging_seen`) como `meta_status = read` del último saliente.
-5. Automatizaciones y sugerencias por canal (las acciones "enviar plantilla" no aplican).
-6. "Vincular con el lead de WhatsApp" para unir los dos leads de una misma persona.
-7. Indicador de canal en la lista de chats y en el encabezado del chat.
+Dos commits, como en la fase 1. El DDL resultó vacío: no hizo falta migración (ver 1).
+
+1. **Canal del envío, sin DDL.** El plan pedía una columna de canal en `message_outbox`; no
+   hace falta. Al encolar, `queue_messages` toma el canal de la ventana (el del último
+   mensaje del cliente, `reply_channel_query`) y lo guarda en `wsp_messages.channel` (ya
+   existía desde la fase 1) y en el `payload` JSONB del trabajo, que el worker lee. Un trabajo
+   anterior sin `channel` es de WhatsApp.
+2. **Ventana por canal** (`domain/service_window.py`, `chat_queries.get_customer_service_window`):
+   en Instagram, 24 h desde el último DM; 7 días desde un DM con `message.referral`
+   (Click-to-Direct), para cualquier envío; y 7 días desde el último DM para lo que manda una
+   **persona** (Human Agent): el envío manual lo permite (`window_is_open_for_person`), las
+   automatizaciones y los programados no. La respuesta de `/service-window` suma `channel`,
+   `human_agent_open` y `human_agent_expires_at`.
+3. **Envío** (`meta/instagram.py`, `InstagramMessageSender`, aislado ahí): `POST
+   graph.facebook.com/v27.0/<IG_ID>/messages` con el token de Unified Login,
+   `{"recipient":{"id":IGSID},"message":{"text":...}}`, y `messaging_type: MESSAGE_TAG` +
+   `tag: HUMAN_AGENT` cuando corresponde. El `message_id` de la respuesta queda como
+   `wa_message_id`, así el eco del mismo `mid` no duplica. Errores traducidos para el vendedor
+   (ventana 10/2534022, usuario no disponible 551 y 200/1545041, 2534014, 2534037, token 190);
+   los límites de velocidad (4, 17, 32, 613) y los temporales (1, 2) se reintentan.
+4. **Solo texto**, hasta 1000 bytes. Adjuntos, plantillas, interactivos, ubicación, contactos,
+   stickers, audio y reacciones se rechazan antes de encolar (`NotSendableOnChannel`, 409).
+   Motivo de los adjuntos: Meta los baja de una URL pública y el bucket de MinIO es privado;
+   hace falta una URL firmada alcanzable desde afuera o la subida de adjuntos de Meta. Pendiente.
+5. **Visto**: `messaging_seen` (`read.mid`) se guarda con `record_provider_status` como `read`
+   del mensaje visto. Los recibos de lectura que el CRM manda a WhatsApp al abrir un chat
+   filtran los mensajes de Instagram (antes harían fallar el lote).
+6. **Pantalla** (chat de un lead de Instagram, decidido por `channel` de la ventana): el
+   compositor dice "Mensaje de Instagram" y muestra solo texto (sin adjuntar, stickers, grabar
+   audio, plantillas ni flujos); la cabecera oculta "Llamar"; los mensajes de Instagram no
+   ofrecen Responder ni Reaccionar; los avisos de ventana hablan de Instagram y de Human Agent,
+   no de plantillas. WhatsApp no cambia.
+
+Pendiente de la fase 2 original, sin hacer en esta rama:
+
+- Adjuntos salientes (punto 4), citar (`reply_to`) y reaccionar desde el CRM.
+- Marcar como visto en Instagram (`sender_action: mark_seen`) al abrir el chat.
+- Automatizaciones por canal: siguen sin correr con mensajes de Instagram.
+- "Vincular con el lead de WhatsApp" e indicador de canal en la lista de chats.
+
+**Riesgos a verificar en la primera prueba real** (con la cuenta de DermicaPro):
+
+1. **El endpoint de envío.** La documentación no muestra un envío con el token de Unified
+   Login. Se usa lo más probable (`graph.facebook.com/v27.0/<IG_ID>/messages`). Si Meta lo
+   rechaza, el cambio es solo `InstagramMessageSender.send`; las alternativas son
+   `graph.facebook.com/v27.0/me/messages` o el host `graph.instagram.com`.
+2. **Human Agent.** El formato (`messaging_type`/`tag`) es el de Messenger; para Instagram la
+   doc solo lo nombra, y pide el permiso Human Agent aprobado en la revisión de la app (nombre
+   exacto sin confirmar). Sin él, una respuesta entre las 24 h y los 7 días queda fallida con
+   el motivo de Meta.
+3. **`referral` del anuncio.** Se busca en `message.referral` del primer DM. Si Meta lo manda
+   solo como evento `messaging_referral` aparte (hoy ignorado), la ventana de 7 días por
+   anuncio no se activa y rige la de 24 h.
+4. **Eco antes de la respuesta.** Si el eco (`is_echo`) del mensaje enviado llega antes de que
+   el worker guarde el `message_id`, el hilo muestra el mensaje dos veces. Es improbable (el
+   eco se procesa por el inbox, después) pero no está descartado.
+5. **Perfil del remitente** (`fetch_instagram_profile`): sigue sin confirmar; si falla, el lead
+   nace sin nombre.
 
 ### Fase 3: conversiones de Instagram (fuera del alcance actual, a investigar)
 

@@ -25,7 +25,7 @@ from typing import Any
 import httpx
 
 from app.core.request_metrics import record_external_duration
-from app.integrations.whatsapp.channel import ChannelError
+from app.integrations.whatsapp.channel import ChannelError, SendReceipt
 from app.modules.platform.ports.platform_settings import platform_settings_many
 from app.modules.platform.ports.settings_service import get_effective_many, update_settings
 from app.tenancy.context import get_current_tenant
@@ -274,3 +274,141 @@ async def download_attachment(url: str) -> tuple[bytes, str]:
     finally:
         record_external_duration("meta_graph", (perf_counter() - started_at) * 1000)
     return b"".join(chunks), content_type or "application/octet-stream"
+
+
+# --- Envío (fase 2, plan 21 §4) -------------------------------------------
+#
+# RIESGO A VERIFICAR EN LA PRIMERA PRUEBA REAL. La documentación de Meta no
+# muestra un envío con el token de Unified Login (plan §2). Lo que sí está
+# documentado es ``POST /{IG_ID}/messages`` con ``recipient.id`` = IGSID, tanto
+# para el login de Facebook (con página) como para el de Instagram; con este
+# token se usa el mismo cuerpo en ``graph.facebook.com``. Si Meta lo rechaza,
+# el cambio queda acá: nadie más arma la petición.
+
+# Meta corta el texto de un DM en 1000 bytes UTF-8 (messaging-api, "Text").
+MAX_TEXT_BYTES = 1000
+
+# Etiqueta que extiende a 7 días la respuesta de una persona (no de un bot).
+# Para Instagram la documentación solo la nombra; el formato es el de Messenger.
+HUMAN_AGENT_TAG = "HUMAN_AGENT"
+
+# Códigos de la Graph API que valen como "reintentá más tarde": límites de
+# velocidad (4, 17, 32, 613) y errores temporales del servicio (1, 2). Meta
+# los responde con HTTP 400, que sin esto sería un rechazo definitivo.
+_RATE_LIMIT_CODES = frozenset({4, 17, 32, 613})
+_TEMPORARY_CODES = frozenset({1, 2})
+
+# (código, subcódigo) → lo que lee el vendedor en el mensaje no enviado.
+_SEND_ERROR_MESSAGES: dict[tuple[int, int | None], str] = {
+    (10, 2534022): (
+        "Instagram no dejó enviarlo: pasó la ventana para responder. Espera a que el cliente "
+        "vuelva a escribir."
+    ),
+    (551, None): "Esta persona no está disponible en Instagram en este momento.",
+    (200, 1545041): "Esta persona no está disponible en Instagram en este momento.",
+    (100, 2534014): "Instagram no encontró a esta persona: puede haber borrado su cuenta.",
+    (10, 2534037): "Otra app maneja esta conversación de Instagram y no deja responder desde el CRM.",
+    (190, None): "La conexión con Instagram venció. Vuelve a conectarla en Integraciones.",
+}
+
+
+class InstagramSendError(InstagramApiError):
+    """Rechazo de un envío, con el texto para el vendedor ya resuelto."""
+
+
+class InstagramNotConnectedError(InstagramApiError):
+    def __init__(self) -> None:
+        super().__init__("Instagram no está conectado en este negocio")
+        self.user_message = "Instagram no está conectado. Conéctalo en Integraciones para responder por ahí."
+
+
+class InstagramUnsupportedMessageError(InstagramApiError):
+    """Un cuerpo que este canal todavía no sabe mandar (adjuntos, plantillas…)."""
+
+    def __init__(self, message_type: str) -> None:
+        super().__init__(f"Instagram no admite enviar mensajes de tipo {message_type} desde el CRM")
+        self.user_message = (
+            "Por Instagram el CRM solo responde texto por ahora. Los adjuntos mándalos desde la app de Instagram."
+        )
+
+
+def _send_error(response: httpx.Response) -> InstagramSendError:
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    error = body.get("error") if isinstance(body, dict) else None
+    error = error if isinstance(error, dict) else {}
+    code = error.get("code") if isinstance(error.get("code"), int) else None
+    subcode = error.get("error_subcode") if isinstance(error.get("error_subcode"), int) else None
+    status = response.status_code
+    if code in _RATE_LIMIT_CODES:
+        status = 429
+    elif code in _TEMPORARY_CODES and status < 500:
+        status = 503
+    exc = InstagramSendError(
+        f"Meta respondió {response.status_code} al enviar por Instagram: "
+        f"{error.get('message') or response.text} (código {code}, subcódigo {subcode})",
+        error=error, status_code=status,
+    )
+    if code is not None:
+        exc.user_message = _SEND_ERROR_MESSAGES.get((code, subcode)) or _SEND_ERROR_MESSAGES.get((code, None))
+    return exc
+
+
+def instagram_message(message: dict) -> dict:
+    """El ``message`` de Instagram para un cuerpo del outbox (formato de
+    WhatsApp). Solo texto: un adjunto pide una URL pública que Meta pueda
+    bajar, y el almacenamiento propio es privado (plan §4, pendiente)."""
+    kind = message.get("type")
+    if kind != "text":
+        raise InstagramUnsupportedMessageError(str(kind))
+    body = (message.get("text") or {}).get("body")
+    if not isinstance(body, str) or not body.strip():
+        raise InstagramUnsupportedMessageError("text vacío")
+    if len(body.encode("utf-8")) > MAX_TEXT_BYTES:
+        exc = InstagramUnsupportedMessageError("text largo")
+        exc.user_message = "Instagram acepta hasta 1000 caracteres por mensaje: divídelo en dos."
+        raise exc
+    return {"text": body}
+
+
+class InstagramMessageSender:
+    """Manda un DM a un lead que escribió por Instagram. El destino es su
+    IGSID; el remitente, la cuenta conectada del negocio."""
+
+    async def send(self, chat_id: str, message: dict, *, human_agent: bool = False) -> SendReceipt:
+        # Import local: identity arrastra la base y este módulo se carga en la
+        # composición del webhook.
+        from app.integrations.whatsapp.identity import resolve_whatsapp_destination
+
+        values = await get_effective_many((TOKEN_KEY, ACCOUNT_KEY))
+        token, account_id = values[TOKEN_KEY], values[ACCOUNT_KEY].strip()
+        if not (token and account_id):
+            raise InstagramNotConnectedError()
+        destination = await resolve_whatsapp_destination(chat_id)
+        if not destination.igsid:
+            raise InstagramSendError("El lead no tiene un IGSID: nunca escribió por Instagram")
+        body: dict[str, Any] = {"recipient": {"id": destination.igsid}, "message": instagram_message(message)}
+        if human_agent:
+            body["messaging_type"] = "MESSAGE_TAG"
+            body["tag"] = HUMAN_AGENT_TAG
+        started_at = perf_counter()
+        try:
+            response = await _client().post(
+                _graph_url(f"{account_id}/messages"), json=body,
+                headers={"Authorization": f"Bearer {token}"}, timeout=20.0,
+            )
+        finally:
+            record_external_duration("meta_graph", (perf_counter() - started_at) * 1000)
+        if response.is_error:
+            raise _send_error(response)
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+        message_id = data.get("message_id") if isinstance(data, dict) else None
+        return SendReceipt(provider_message_id=message_id if isinstance(message_id, str) else None, sent_body=body)
+
+
+instagram_sender = InstagramMessageSender()

@@ -96,6 +96,7 @@ class SqlOutboxStore:
             # exacto que salió (con destinatario e ids de medios).
             provider_payload=message_body,
             payload=payload,
+            channel=item.get("channel") or "whatsapp",
         )
         session.add(message)
         await session.flush()
@@ -107,6 +108,9 @@ class SqlOutboxStore:
                 "media": item.get("media"),
                 "header_media": item.get("header_media"),
                 "actor_user_id": actor_user_id,
+                # El worker elige el canal con esto (los trabajos anteriores
+                # al canal de Instagram no lo traen: son de WhatsApp).
+                "channel": item.get("channel") or "whatsapp",
             },
             status=OutboxStatus.PENDING,
             next_attempt_at=sent_at,
