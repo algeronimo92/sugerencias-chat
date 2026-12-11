@@ -133,7 +133,7 @@ function PackageField({ state }: { state: AppointmentFormState }) {
   if (!erp.active || !form.servicio.trim()) return null
   if (erp.packages.length === 0) {
     return (
-      <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+      <p className="mt-2 text-xs text-warning-fg">
         Este tratamiento no está en el catálogo del ERP: la cita se guarda acá, pero no se enviará a su agenda.
       </p>
     )

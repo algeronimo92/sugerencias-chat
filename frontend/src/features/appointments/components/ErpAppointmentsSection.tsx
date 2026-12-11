@@ -4,8 +4,8 @@ import { Checkbox } from '../../../shared/ui/Checkbox'
 import { Input, labelClass } from '../../../shared/ui/Input'
 import { useErpAppointmentsForm, type ErpAppointmentsForm } from '../hooks/useErpAppointmentsForm'
 
-const mutedClass = 'text-xs text-wa-muted dark:text-wa-muted-dark'
-const errorClass = 'text-red-600 dark:text-red-400'
+const mutedClass = 'text-xs text-fg-muted'
+const errorClass = 'text-danger-fg'
 
 /**
  * Envío de las citas al ERP del negocio, dentro de la tarjeta del ERP: cada
@@ -18,14 +18,14 @@ export function ErpAppointmentsSection() {
   if (form === null) return null
 
   return (
-    <section aria-labelledby="erp-appointments-title" className="border-t border-wa-border pt-4 dark:border-wa-border-dark">
-      <h3 id="erp-appointments-title" className="text-sm font-semibold text-wa-text dark:text-wa-text-dark">Citas en la agenda del ERP</h3>
+    <section aria-labelledby="erp-appointments-title" className="border-t border-line pt-4">
+      <h3 id="erp-appointments-title" className="text-sm font-semibold text-fg">Citas en la agenda del ERP</h3>
       <p className={`mt-1 ${mutedClass}`}>
         Cada cita que se agenda acá aparece en la agenda del ERP con su paciente, su paquete y su adelanto.
         El formulario de cita pasa a pedir el DNI, el paquete y el método de pago del adelanto.
       </p>
 
-      <label className="mt-3 flex items-center gap-2 text-sm text-wa-text dark:text-wa-text-dark">
+      <label className="mt-3 flex items-center gap-2 text-sm text-fg">
         <Checkbox checked={form.draft.enabled} onCheckedChange={form.setEnabled} disabled={form.saving} />
         Enviar las citas al ERP
       </label>
@@ -83,7 +83,7 @@ function TestOutcome({ form }: { form: ErpAppointmentsForm }) {
   return (
     <div className="mt-2 min-h-5 text-xs" aria-live="polite">
       {form.testResult?.ok && (
-        <p className="flex items-center gap-1 text-wa-primary-strong dark:text-wa-primary">
+        <p className="flex items-center gap-1 text-success-fg">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> El ERP respondió: la dirección y el token son correctos.
         </p>
       )}
