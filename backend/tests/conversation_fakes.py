@@ -112,7 +112,7 @@ class FakeInbox:
         self.touches.append(("unread", chat_id))
         return True
 
-    async def set_thread_control(self, chat_id, *, other_app, at, role=None):
+    async def set_thread_control(self, chat_id, *, other_app, at, explicit_handover=False, role=None):
         # Aparte de ``touches``: es estado del chat, no una marca de lectura.
         changed = (chat_id in self.other_app_chats) != other_app
         (self.other_app_chats.add if other_app else self.other_app_chats.discard)(chat_id)

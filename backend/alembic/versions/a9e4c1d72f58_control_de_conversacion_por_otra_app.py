@@ -8,8 +8,8 @@ conversaciones entre ellos (Conversation Routing): solo quien tiene el control
 de una conversación puede mandar texto libre, y a los demás les rechaza el
 envío con el código 131070. No hay consulta para saber quién lo tiene: Meta lo
 avisa por los webhooks ``standby`` y ``messaging_handovers``.
-``whatsapp_thread_control`` guarda una fila por cada chat que hoy controla
-otra aplicación, para que el CRM lo diga antes de dejar escribir.
+``whatsapp_thread_control`` guarda el último estado conocido de cada chat,
+incluso cuando el control vuelve al CRM, para descartar avisos atrasados.
 
 Plano tenant: corre en cada schema. ``migrate.py`` también recorre public,
 donde puede no existir ``leads`` (ver c7d4a1e9b263): ahí no se crea nada.
@@ -44,9 +44,10 @@ def upgrade() -> None:
     op.create_table(
         TABLE,
         sa.Column("chat_id", postgresql.UUID(as_uuid=False), nullable=False),
-        sa.Column("taken_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("other_app", sa.Boolean(), nullable=False),
+        sa.Column("event_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("explicit_handover", sa.Boolean(), nullable=False),
         sa.Column("owner_role", sa.Text(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["chat_id"], ["leads.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("chat_id"),
     )

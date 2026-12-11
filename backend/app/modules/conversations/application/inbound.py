@@ -101,11 +101,11 @@ async def receive_provider_message(
                     await ports.inbox.touch_automated_reply(chat_id, now)
                 else:
                     await ports.inbox.touch_human_reply(chat_id, now)
-            if sender == "cliente":
+            if sender == "cliente" and sent_at is not None:
                 # Con el número compartido, Meta entrega cada mensaje del
                 # cliente solo a quien controla la conversación; a los demás
                 # les llega una copia. Por dónde llegó dice de quién es.
-                await ports.inbox.set_thread_control(chat_id, other_app=standby, at=now)
+                await ports.inbox.set_thread_control(chat_id, other_app=standby, at=sent_at)
             await ports.inbox.touch_last_message(chat_id, now)
             collect(ProviderMessageStored(
                 chat_id=chat_id, message_id=stored["id"], wa_message_id=wa_message_id,
@@ -126,10 +126,12 @@ async def record_thread_handover(
 ) -> bool:
     """Meta avisó que el control de la conversación cambió de manos
     (``messaging_handovers``): lo tomó otra aplicación conectada al número, o
-    se lo pasaron al CRM. True si cambió lo que el CRM tenía anotado."""
+    se lo pasaron al CRM. True si se aplicó el evento."""
+    if occurred_at is None:
+        return False
     async with unit_of_work():
         changed = await conversation_ports().inbox.set_thread_control(
-            chat_id, other_app=other_app, at=occurred_at or _now(), role=role,
+            chat_id, other_app=other_app, at=occurred_at, explicit_handover=True, role=role,
         )
         if changed:
             collect(ThreadControlChanged(chat_id=chat_id, other_app=other_app))

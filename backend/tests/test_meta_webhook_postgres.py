@@ -417,7 +417,9 @@ def _standby_webhook(**standby) -> dict:
     return webhook_body(value, field="standby")
 
 
-def _handover_webhook(kind: str, phone_number_id: str, *, phone: str = "51987654321") -> dict:
+def _handover_webhook(
+    kind: str, phone_number_id: str, *, phone: str = "51987654321", timestamp: int | None = None,
+) -> dict:
     return {
         "object": "whatsapp_business_account",
         "entry": [{"id": "200000000000001", "changes": [{"field": "messaging_handovers", "value": {
@@ -425,16 +427,16 @@ def _handover_webhook(kind: str, phone_number_id: str, *, phone: str = "51987654
             "sender": {"phone_number": phone},
             "recipient": {"display_phone_number": "51999000111", "phone_number_id": phone_number_id},
             "type": kind,
-            "timestamp": str(int(time.time())),
+            "timestamp": str(int(time.time()) if timestamp is None else timestamp),
             kind: {"previous_owner_role": "customer_service", "new_owner_role": "escalation"},
         }}]}],
     }
 
 
-def _fresh(message: dict, wa_message_id: str) -> dict:
+def _fresh(message: dict, wa_message_id: str, timestamp: int | None = None) -> dict:
     """El mismo mensaje con hora de ahora: la ventana de 24 h tiene que estar
     corriendo para ver que quien la cierra es el control y no el plazo."""
-    return {**message, "id": wa_message_id, "timestamp": str(int(time.time()))}
+    return {**message, "id": wa_message_id, "timestamp": str(int(time.time()) if timestamp is None else timestamp)}
 
 
 async def _window(context) -> dict:
@@ -452,7 +454,8 @@ async def test_standby_copies_keep_the_thread_and_close_free_text(tenant) -> Non
     conversación: el CRM sigue viendo todo, pero deja de ofrecer texto libre
     hasta que el cliente vuelva a entrar por el CRM."""
     context, _phone, _ids = tenant
-    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS1")])))
+    start = int(time.time()) - 10
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS1", start)])))
     window = await _window(context)
     assert window["is_open"] is True
     assert window["other_app_in_control"] is False
@@ -460,7 +463,7 @@ async def test_standby_copies_keep_the_thread_and_close_free_text(tenant) -> Non
     # El cliente vuelve a escribir, pero ahora la conversación es de la otra.
     await _deliver(tenant, _standby_webhook(
         contacts=[{"profile": {"name": "Ana Cliente"}, "wa_id": "51987654321"}],
-        messages=[_fresh(inbound_message("text"), "wamid.STANDBY_IN")],
+        messages=[_fresh(inbound_message("text"), "wamid.STANDBY_IN", start + 1)],
     ))
     window = await _window(context)
     assert window["other_app_in_control"] is True
@@ -512,7 +515,7 @@ async def test_standby_copies_keep_the_thread_and_close_free_text(tenant) -> Non
     assert template_echo.content == "Hola Ana, hay promo."
 
     # El cliente entra de nuevo por el CRM: el control volvió.
-    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS2")])))
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS2", start + 2)])))
     window = await _window(context)
     assert window["other_app_in_control"] is False
     assert window["is_open"] is True
@@ -546,9 +549,10 @@ async def test_a_handover_moves_the_control_of_the_conversation(tenant) -> None:
     """``control_taken``: otra aplicación le quitó la conversación al CRM.
     ``control_passed``: se la devolvieron."""
     context, phone_number_id, _ids = tenant
-    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS3")])))
+    await _deliver(tenant, webhook_body(messages_value([_fresh(inbound_message("text"), "wamid.OURS3", int(time.time()) - 20)])))
 
-    await _deliver(tenant, _handover_webhook("control_taken", phone_number_id))
+    start = int(time.time()) - 10
+    await _deliver(tenant, _handover_webhook("control_taken", phone_number_id, timestamp=start))
     window = await _window(context)
     assert (window["other_app_in_control"], window["is_open"]) == (True, False)
     with tenant_context(context):
@@ -556,7 +560,7 @@ async def test_a_handover_moves_the_control_of_the_conversation(tenant) -> None:
             control = (await session.execute(select(WhatsAppThreadControl))).scalar_one()
     assert control.owner_role == "escalation"
 
-    await _deliver(tenant, _handover_webhook("control_passed", phone_number_id))
+    await _deliver(tenant, _handover_webhook("control_passed", phone_number_id, timestamp=start + 1))
     window = await _window(context)
     assert (window["other_app_in_control"], window["is_open"]) == (False, True)
 
@@ -564,4 +568,32 @@ async def test_a_handover_moves_the_control_of_the_conversation(tenant) -> None:
     await _deliver(tenant, _handover_webhook("control_taken", phone_number_id, phone="51900000009"))
     with tenant_context(context):
         async with get_sessionmaker()() as session:
-            assert (await session.execute(select(WhatsAppThreadControl))).first() is None
+            controls = (await session.scalars(select(WhatsAppThreadControl))).all()
+    assert len(controls) == 1
+    assert controls[0].other_app is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("other_app", [False, True])
+async def test_late_messages_cannot_overwrite_an_explicit_handover(tenant, other_app: bool) -> None:
+    context, phone_number_id, _ids = tenant
+    start = int(time.time()) - 10
+    initial = _fresh(inbound_message("text"), "wamid.ORDER_INITIAL", start)
+    await _deliver(tenant, webhook_body(messages_value([initial])))
+
+    kind = "control_taken" if other_app else "control_passed"
+    await _deliver(tenant, _handover_webhook(kind, phone_number_id, timestamp=start + 2))
+    for suffix, timestamp in (("older", start + 1), ("same_second", start + 2)):
+        message = _fresh(inbound_message("text"), f"wamid.ORDER_{suffix}", timestamp)
+        # La fuente del mensaje contradice el traspaso. El mensaje debe
+        # quedar en el hilo, pero no puede cambiar el control.
+        body = webhook_body(messages_value([message])) if other_app else _standby_webhook(messages=[message])
+        await _deliver(tenant, body)
+        assert (await _window(context))["other_app_in_control"] is other_app
+        with tenant_context(context):
+            assert await _message(message["id"]) is not None
+
+    newer = _fresh(inbound_message("text"), "wamid.ORDER_NEWER", start + 3)
+    body = webhook_body(messages_value([newer])) if other_app else _standby_webhook(messages=[newer])
+    await _deliver(tenant, body)
+    assert (await _window(context))["other_app_in_control"] is not other_app

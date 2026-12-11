@@ -749,7 +749,9 @@ async def get_customer_service_window(chat_id: str) -> dict | None:
         .scalar_subquery()
     )
     other_app_in_control = (
-        exists().where(WhatsAppThreadControl.chat_id == Lead.id).correlate(Lead)
+        exists().where(
+            WhatsAppThreadControl.chat_id == Lead.id, WhatsAppThreadControl.other_app.is_(True),
+        ).correlate(Lead)
     )
     async with session_scope() as session:
         row = (await session.execute(

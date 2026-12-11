@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import Any
-from sqlalchemy import BigInteger, CheckConstraint, Computed, DateTime, ForeignKey, Identity, Index, Integer, Text, func, text
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Computed, DateTime, ForeignKey, Identity, Index, Integer, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
@@ -220,14 +220,13 @@ class WhatsAppEntryPointWindow(Base):
     )
 
 class WhatsAppThreadControl(Base):
-    """Chats que en este momento atiende otra aplicación conectada al número.
+    """Último estado de enrutamiento conocido de cada chat.
 
     Cuando el negocio conecta el mismo número a un segundo proveedor, Meta
     reparte las conversaciones (Conversation Routing) y solo quien tiene el
     control puede mandar texto libre: a los demás les rechaza el envío
-    (131070). Meta no deja consultar quién lo tiene; lo avisa por webhook. Que
-    exista la fila significa "lo tiene otra aplicación"; se borra cuando el
-    control vuelve al CRM.
+    (131070). Se conserva también el estado del CRM para que un webhook
+    anterior no vuelva a cambiar el control.
     """
 
     __tablename__ = "whatsapp_thread_control"
@@ -235,13 +234,12 @@ class WhatsAppThreadControl(Base):
     chat_id: Mapped[str] = mapped_column(
         PG_UUID(as_uuid=False), ForeignKey("leads.id", ondelete="CASCADE"), primary_key=True
     )
-    taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    other_app: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    explicit_handover: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # Rol de enrutamiento de quien lo tomó (``escalation``, ``marketing``…),
     # cuando Meta lo dice. Solo para diagnóstico.
     owner_role: Mapped[str | None] = mapped_column(Text)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
 
 
 class MessageOutbox(Base):
