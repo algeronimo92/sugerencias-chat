@@ -1,6 +1,6 @@
 import client from "../../shared/http/client";
 import type { ApiResponse } from '../../shared/http/contract'
-import type { AppointmentDetail, AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, NoticeAudience, NoticeRetryResult, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate, ReminderHistoryPage, ReminderRetryResult, ReminderSettings, ReminderStatusFilter, ReminderUpdate } from './types';
+import type { AppointmentDetail, AppointmentListItem, AppointmentResult, CalendarEventTemplate, CreateAppointmentInput, NoticeAudience, NoticeRetryResult, NoticeSender, NoticeSenderSignup, NoticeSettings, NoticeUpdate, ReminderHistoryPage, ReminderRetryResult, ReminderSettings, ReminderStatusFilter, ReminderUpdate, ErpAppointmentsConfig, ErpAppointmentsConfigUpdate, ErpAppointmentsTestResult } from './types';
 
 export async function fetchAppointments(): Promise<AppointmentListItem[]> {
   return (await client.get<ApiResponse<'/api/appointments', 'get'>>('/api/appointments')).data
@@ -25,6 +25,8 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
         filename: input.comprobante.filename,
       },
       test_mode: input.testMode,
+      package_id: input.packageId ?? null,
+      payment_method: input.paymentMethod ?? null,
       lead_id: input.leadId ?? null,
       lead_updates: input.leadUpdates ?? null,
       client_request_id: input.clientRequestId ?? null,
@@ -56,6 +58,29 @@ export async function retryAppointmentNotices(appointmentId: number): Promise<No
     await client.post<ApiResponse<'/api/appointments/{appointment_id}/notices/retry', 'post'>>(
       `/api/appointments/${appointmentId}/notices/retry`,
     )
+  ).data
+}
+
+export async function syncAppointmentErp(appointmentId: number): Promise<AppointmentListItem> {
+  return (
+    await client.post<ApiResponse<'/api/appointments/{appointment_id}/sync-erp', 'post'>>(`/api/appointments/${appointmentId}/sync-erp`)
+  ).data
+}
+
+export async function fetchErpAppointmentsConfig(): Promise<ErpAppointmentsConfig> {
+  return (await client.get<ApiResponse<'/api/appointments/erp-sync', 'get'>>('/api/appointments/erp-sync')).data
+}
+
+export async function saveErpAppointmentsConfig(values: ErpAppointmentsConfigUpdate): Promise<ErpAppointmentsConfig> {
+  return (await client.put<ApiResponse<'/api/appointments/erp-sync', 'put'>>('/api/appointments/erp-sync', values)).data
+}
+
+export async function testErpAppointments(values: { url: string; token: string }): Promise<ErpAppointmentsTestResult> {
+  return (
+    await client.post<ApiResponse<'/api/appointments/erp-sync/test', 'post'>>('/api/appointments/erp-sync/test', {
+      url: values.url || null,
+      token: values.token || null,
+    })
   ).data
 }
 

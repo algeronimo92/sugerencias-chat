@@ -11,8 +11,9 @@ import { useListPagination } from '../../../shared/hooks/useListPagination'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { useGoogleCalendarStatus } from '../../platform/public/useGoogleCalendar'
 import { APPOINTMENT_STATUS_COLORS, APPOINTMENT_STATUS_LABELS, type AppointmentStatus } from '../constants'
-import { useAppointments, useRetryAppointmentNotices, useSyncAppointmentCalendar, type AppointmentListItem } from '../queries'
+import { useAppointments, useRetryAppointmentNotices, useSyncAppointmentCalendar, type AppointmentListItem, useErpAppointmentsConfig } from '../queries'
 import { AppointmentDismissAction } from './AppointmentDismissAction'
+import { AppointmentErpStatus } from './AppointmentErpStatus'
 import { AppointmentNotices } from './AppointmentNotices'
 import { APP_LOCALE, CLOCK } from '../../../shared/utils/datetime'
 
@@ -89,6 +90,7 @@ export function AppointmentHistoryList() {
   const { data: calendar } = useGoogleCalendarStatus()
   const { data: me } = useMe()
   const calendarConnected = calendar?.connected !== false
+  const erpActive = useErpAppointmentsConfig().data?.active ?? false
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -233,6 +235,8 @@ export function AppointmentHistoryList() {
                   {extractErrorMessage(syncCalendar.error)}
                 </p>
               )}
+
+              <AppointmentErpStatus item={item} erpActive={erpActive} />
 
               <AppointmentNotices
                 notices={item.notices ?? []}

@@ -20,6 +20,9 @@ import { IntegrationsIndex, type IntegrationGroup } from './IntegrationsIndex'
 const CalendarEventTemplateEditor = lazy(() =>
   import('../features/appointments/public/CalendarEventTemplateEditor').then(module => ({ default: module.CalendarEventTemplateEditor })),
 )
+const ErpAppointmentsSection = lazy(() =>
+  import('../features/appointments/public/ErpAppointmentsSection').then(module => ({ default: module.ErpAppointmentsSection })),
+)
 
 /**
  * Grupos en orden fijo, por para qué sirve cada conexión: Mensajería primero
@@ -176,7 +179,7 @@ export function IntegrationsPage() {
                   <NoticesLink />
                 </Group>
                 <Group group={catalog}>
-                  <ErpIntegrationCard />
+                  <ErpIntegrationCard appointments={<Suspense fallback={null}><ErpAppointmentsSection /></Suspense>} />
                 </Group>
                 <Group group={intelligence}>
                   <AiIntegrationCard />

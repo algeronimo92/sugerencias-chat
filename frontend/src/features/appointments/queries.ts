@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { queryClient } from '../../shared/queryClient'
-import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, retryReminder, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar } from './api'
+import { confirmAppointmentCalendarChange, copyNoticeTemplates, fetchAppointment, dismissAppointment, fetchAppointments, createAppointment, restoreAppointment, retryAppointmentNotices, fetchCalendarEventTemplate, fetchNotice, fetchNoticeSender, fetchReminderHistory, fetchReminders, linkNoticeSender, retryReminder, saveCalendarEventTemplate, saveNotice, saveNoticeSender, saveReminders, syncAppointmentCalendar, fetchErpAppointmentsConfig, saveErpAppointmentsConfig, syncAppointmentErp, testErpAppointments } from './api'
 import { appointmentKeys } from './keys'
 import type { NoticeAudience, NoticeUpdate, ReminderStatusFilter, ReminderUpdate } from './types'
 import { leadKeys } from '../leads/public/keys'
@@ -68,6 +68,34 @@ export function useRetryAppointmentNotices() {
     mutationFn: retryAppointmentNotices,
     onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
   })
+}
+
+export function useSyncAppointmentErp() {
+  return useMutation({
+    mutationFn: syncAppointmentErp,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: appointmentKeys.all }),
+  })
+}
+
+/** Si las citas se envían al ERP. Cambia casi nunca y el formulario lo
+ *  consulta cada vez que se abre: se da por bueno unos minutos. */
+export function useErpAppointmentsConfig() {
+  return useQuery({
+    queryKey: appointmentKeys.erpConfig,
+    queryFn: fetchErpAppointmentsConfig,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSaveErpAppointmentsConfig() {
+  return useMutation({
+    mutationFn: saveErpAppointmentsConfig,
+    onSuccess: (config) => queryClient.setQueryData(appointmentKeys.erpConfig, config),
+  })
+}
+
+export function useTestErpAppointments() {
+  return useMutation({ mutationFn: testErpAppointments })
 }
 
 export function useDismissAppointment() {
