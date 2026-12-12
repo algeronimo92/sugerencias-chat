@@ -104,8 +104,17 @@ ruta pública nueva (`PUBLIC_ROUTES` solo se achica).
 `split_changes` reconoce `object == "instagram"` y guarda **un registro del inbox por cada
 `messaging[]`** con `event_type = "instagram_messaging"` y `connection_key` = la cuenta. Los
 `changes[]` de un objeto `instagram` se guardan como `instagram_<field>` para no chocar con los
-handlers de WhatsApp (`messages`): hoy quedan sin handler y suman a la métrica de campos
+handlers de WhatsApp (`messages`): quedan sin handler y suman a la métrica de campos
 ignorados. El worker, el carril, los reintentos y la purga son los mismos.
+
+**Corrección del 2026-12-12.** La página `webhooks/examples` dice que una app con Unified Login
+recibe los objetos de *Facebook Login for Business*, que vienen en `changes[]`, y no muestra
+un mensaje con ese login. Por eso un `change` cuyo campo es uno de los suscritos
+(`messages`, `messaging_seen`, `messaging_postbacks`, `messaging_referral`,
+`message_reactions`) se guarda también como `instagram_messaging`, con su `value` como el
+evento: antes caía en `instagram_messages`, sin handler, y el DM se perdía sin error. La fecha
+se acepta en segundos o en milisegundos. Cuál de las dos formas manda Meta de verdad sigue sin
+confirmar con un evento real de DermicaPro.
 
 ### 3.6 Qué no aplica en Instagram
 

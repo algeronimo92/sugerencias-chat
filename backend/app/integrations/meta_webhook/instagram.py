@@ -61,9 +61,19 @@ def _clean(value: Any) -> str | None:
     return value.strip() or None if isinstance(value, str) else None
 
 
+# Por debajo de esto un número no puede ser una fecha en milisegundos (sería
+# de 1973): viene en segundos.
+_SECONDS_BELOW = 10**11
+
+
 def _timestamp_ms(value: Any) -> datetime | None:
+    """``messaging[]`` trae milisegundos; el mismo evento dentro de un
+    ``change`` puede venir en segundos (así lo manda el botón de prueba del
+    App Dashboard). Leído como milisegundos, el mensaje quedaría en 1970 y al
+    fondo del hilo."""
     try:
-        return datetime.fromtimestamp(int(value) / 1000, tz=timezone.utc)
+        number = int(value)
+        return datetime.fromtimestamp(number if number < _SECONDS_BELOW else number / 1000, tz=timezone.utc)
     except (TypeError, ValueError, OverflowError, OSError):
         return None
 
