@@ -36,6 +36,7 @@ import { PinnedMessagesBar } from './PinnedMessagesBar'
 import { UnreachableCountryNotice } from './UnreachableCountryNotice'
 import { CallCard } from '../../calls/public/CallCard'
 import { FlowEventCard } from './FlowEventCard'
+import { MetaConversionCard } from './MetaConversionCard'
 import { StageChangeCard } from './StageChangeCard'
 import { originGroupKey, originLabel } from '../domain/messageOrigin'
 
@@ -433,7 +434,9 @@ export function ChatThread({ chat, highlightMessageId = null, onBack, onOpenSugg
               if (item.kind === 'activity') {
                 return (
                   <Fragment key={item.key}>
-                    <StageChangeCard activity={item.activity} />
+                    {item.activity.event_type === 'stage_changed'
+                      ? <StageChangeCard activity={item.activity} />
+                      : <MetaConversionCard activity={item.activity} />}
                   </Fragment>
                 )
               }

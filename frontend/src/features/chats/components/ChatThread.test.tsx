@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Chat } from '../../leads/types'
+import type { Chat, LeadActivity } from '../../leads/types'
 import type { Message } from '../../whatsapp/types'
 import { ChatThread } from './ChatThread'
 
@@ -82,7 +82,9 @@ vi.mock('../hooks/useInternalNotes', async (importOriginal) => ({
   useInternalNotes: () => ({ data: [] }),
   useCreateInternalNote: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }))
-vi.mock('../../leads/public/useLeadMeta', () => ({ useLeadActivity: () => ({ data: [] }) }))
+// El historial del lead de cada test: vacío salvo que el test ponga algo.
+const leadActivity = vi.hoisted(() => ({ data: [] as LeadActivity[] }))
+vi.mock('../../leads/public/useLeadMeta', () => ({ useLeadActivity: () => ({ data: leadActivity.data }) }))
 vi.mock('../../auth/queries', () => ({ useMe: () => ({ data: { id: 7, role: 'vendedor', name: 'Gerson' } }) }))
 // La ventana de cada test: null es un chat de WhatsApp sin consultar todavía.
 const serviceWindow = vi.hoisted(() => ({ data: null as null | Record<string, unknown> }))
@@ -119,6 +121,27 @@ describe('ChatThread', () => {
     expect(screen.getAllByText('Hola, quiero información del tratamiento')).toHaveLength(2)
     expect(screen.getByText('Claro, te cuento todo')).toBeInTheDocument()
     expect(screen.getByText('Te dejo el precio')).toBeInTheDocument()
+  })
+
+  it('intercala en el hilo el evento informado a Meta, pero no el resto del historial', () => {
+    leadActivity.data = [
+      {
+        id: 1, event_type: 'tag_added', actor_type: 'system', actor_name: null, old_value: null,
+        new_value: { tag: { id: 22, name: 'Envió foto', color: '#16a34a' } }, metadata: null, created_at: '2026-12-12T15:24:33Z',
+      },
+      {
+        id: 2, event_type: 'meta_conversion_sent', actor_type: 'system', actor_name: null, old_value: null,
+        new_value: { evento: 'Lead calificado (primera imagen o video, o primera cita)' }, metadata: null, created_at: '2026-12-12T15:24:31Z',
+      },
+    ]
+    try {
+      renderThread()
+      expect(screen.getByText('Informado a Meta')).toBeInTheDocument()
+      expect(screen.getByText(/Lead calificado/)).toBeInTheDocument()
+      expect(screen.queryByText(/Envió foto/)).not.toBeInTheDocument()
+    } finally {
+      leadActivity.data = []
+    }
   })
 
   it('muestra la cita de un mensaje que responde a otro', () => {
