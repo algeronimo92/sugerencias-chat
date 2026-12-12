@@ -33,5 +33,5 @@ export function LeadAppointmentLauncher({ leadId, name, phone, onClose }: Props)
 
   // Si la ficha no carga, se agenda igual con lo que trajo la agenda.
   const ready = !chat.isLoading && !values.isLoading
-  return <LeadAppointmentPanel lead={lead} leadReady={ready} onClose={onClose} />
+  return <LeadAppointmentPanel chat={chat.data ?? null} lead={lead} leadReady={ready} onClose={onClose} />
 }

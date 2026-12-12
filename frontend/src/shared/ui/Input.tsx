@@ -101,6 +101,12 @@ export function Select({
   const encodedValue = normalizedValue === '' ? EMPTY_VALUE : normalizedValue
 
   function handleValueChange(nextEncodedValue: string) {
+    // Un '' crudo nunca es una elección: el vacío elegible viaja como
+    // EMPTY_VALUE. Llega del <select> nativo oculto de Radix cuando el valor
+    // controlado cambia antes de que sus <option> se registren (el DOM lo
+    // coerciona a '' y Radix lo devuelve como cambio). Pasó al prellenar la
+    // cita desde el panel en dos pasos: "Responsable" quedaba vacío.
+    if (nextEncodedValue === '') return
     const nextValue = nextEncodedValue === EMPTY_VALUE ? '' : nextEncodedValue
     onValueChange?.(nextValue)
     if (onChange) {

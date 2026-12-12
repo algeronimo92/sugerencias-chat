@@ -1,7 +1,14 @@
 /** Reglas del botón "Registrar" del chat, sin React: qué parte del nombre
  *  de WhatsApp va a cada campo y qué acepta cada uno. */
 
-import type { LeadRegisterInput } from '../types'
+import type { Chat, LeadRegisterInput } from '../types'
+
+/** Un lead está registrado cuando tiene apellidos: es el único dato que el
+ *  registro exige y que WhatsApp nunca trae. Decide qué botón ve el vendedor
+ *  en la cabecera y en qué paso arranca el panel. */
+export function isRegistered(chat: Pick<Chat, 'apellidos'>): boolean {
+  return Boolean(chat.apellidos?.trim())
+}
 
 export type RegistrationErrors = Partial<Record<keyof LeadRegisterInput, string>>
 

@@ -40,7 +40,9 @@ export function chat(overrides: Partial<Chat> = {}): Chat {
     chat_id: CHAT_ID,
     phone: CHAT_ID,
     secondary_phone: null,
-    apellidos: null,
+    // Con apellidos el lead cuenta como registrado: la cabecera muestra
+    // "Separar cita" y el panel abre en la cita, que es lo que prueban los specs.
+    apellidos: 'Paredes',
     dni: null,
     email: null,
     channels: ['whatsapp'],
