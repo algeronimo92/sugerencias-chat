@@ -172,3 +172,110 @@ async def test_seller_cannot_bulk_complete_other_users(monkeypatch):
         )
 
     assert error.value.status_code == 403
+
+
+async def test_only_tasks_older_than_the_cutoff_are_completed(monkeypatch):
+    """Un flujo puede crear su propio seguimiento: su mensaje no lo cumple."""
+    from datetime import datetime, timezone
+
+    statements, _session = _capture_statements(monkeypatch, rowcount=1)
+    started_at = datetime(2026, 12, 12, 15, 0, tzinfo=timezone.utc)
+
+    await task_service.complete_reply_tasks("lead-1", 7, created_before=started_at)
+
+    assert "lead_tasks.created_at <" in str(statements[0].whereclause)
+    assert started_at in statements[0].compile().params.values()
+
+
+class TestFlowStartedFromTheChat:
+    """Lanzar una automatización desde el chat es responderle al cliente:
+    cierra los seguimientos igual que escribir a mano. Los mensajes del flujo
+    salen sin autor, así que manda quién lanzó la ejecución."""
+
+    STARTED_AT = "2026-12-12T15:00:00+00:00"
+
+    def _world(self, in_memory_automations, monkeypatch, *, started_by, completed=1):
+        from datetime import datetime
+
+        from app.modules.automations import subscribers
+        from tests.automation_fakes import execution
+
+        in_memory_automations.executions.add(execution(
+            id=5, started_by_user_id=started_by, start_source="manual" if started_by else "system",
+            created_at=datetime.fromisoformat(self.STARTED_AT),
+        ))
+        in_memory_automations.executions.messages[40] = (5, "pending")
+        complete = AsyncMock(return_value=completed)
+        broadcast = AsyncMock()
+        monkeypatch.setattr(subscribers, "complete_reply_tasks", complete)
+        monkeypatch.setattr(subscribers.manager, "broadcast", broadcast)
+        return subscribers, complete, broadcast
+
+    async def test_a_flow_the_seller_started_completes_the_follow_ups(self, in_memory_automations, monkeypatch):
+        from datetime import datetime
+
+        subscribers, complete, broadcast = self._world(in_memory_automations, monkeypatch, started_by=7)
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=40, actor_user_id=None),
+        )
+
+        complete.assert_awaited_once_with("lead-1", 7, created_before=datetime.fromisoformat(self.STARTED_AT))
+        broadcast.assert_awaited_once_with({"type": "tasks_updated"})
+
+    async def test_a_child_flow_keeps_the_seller_who_started_the_parent(self, in_memory_automations, monkeypatch):
+        """Los flujos hijos heredan ``started_by_user_id`` del padre."""
+        subscribers, complete, _broadcast = self._world(in_memory_automations, monkeypatch, started_by=None)
+        from datetime import datetime
+
+        from tests.automation_fakes import execution
+
+        in_memory_automations.executions.add(execution(
+            id=6, started_by_user_id=7, start_source="flow", created_at=datetime.fromisoformat(self.STARTED_AT),
+        ))
+        in_memory_automations.executions.messages[41] = (6, "pending")
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=41, actor_user_id=None),
+        )
+
+        assert complete.await_args.args == ("lead-1", 7)
+
+    async def test_a_flow_the_system_started_does_not_complete_anything(self, in_memory_automations, monkeypatch):
+        subscribers, complete, broadcast = self._world(in_memory_automations, monkeypatch, started_by=None)
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=40, actor_user_id=None),
+        )
+
+        complete.assert_not_awaited()
+        broadcast.assert_not_awaited()
+
+    async def test_a_message_outside_any_flow_does_not_complete_anything(self, in_memory_automations, monkeypatch):
+        """Un programado tampoco tiene autor y no es de ninguna ejecución."""
+        subscribers, complete, _broadcast = self._world(in_memory_automations, monkeypatch, started_by=7)
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=99, actor_user_id=None, scheduled=True),
+        )
+
+        complete.assert_not_awaited()
+
+    async def test_a_message_with_an_author_is_left_to_the_tasks_module(self, in_memory_automations, monkeypatch):
+        subscribers, complete, _broadcast = self._world(in_memory_automations, monkeypatch, started_by=7)
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=40, actor_user_id=7),
+        )
+
+        complete.assert_not_awaited()
+
+    async def test_nothing_is_announced_when_there_was_nothing_to_complete(self, in_memory_automations, monkeypatch):
+        subscribers, complete, broadcast = self._world(in_memory_automations, monkeypatch, started_by=7, completed=0)
+
+        await subscribers.complete_follow_ups_of_a_flow_the_seller_started(
+            MessageSent(chat_id="lead-1", message_id=40, actor_user_id=None),
+        )
+
+        complete.assert_awaited_once()
+        broadcast.assert_not_awaited()

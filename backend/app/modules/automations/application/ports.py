@@ -90,6 +90,11 @@ class ExecutionStore(Protocol):
         ``resent``: la cola volvió a mandar un mensaje que había fallado y
         WhatsApp lo aceptó. Es el único caso en que «fallido» deja de serlo."""
 
+    async def manual_start_of_message(self, message_id: int) -> tuple[int, datetime] | None:
+        """Quién lanzó a mano la ejecución que encoló ese mensaje y cuándo la
+        lanzó. None si el mensaje no es de ninguna ejecución o si la disparó
+        el sistema. Un flujo hijo hereda al vendedor de su padre."""
+
     async def queued_message_ids(self, after_id: int, limit: int) -> list[tuple[int, list[int]]]:
         """Para reconciliar: las siguientes ``limit`` ejecuciones después de
         ``after_id`` con los ids de mensaje que sus pasos dejaron anotados."""

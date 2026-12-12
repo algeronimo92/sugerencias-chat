@@ -41,7 +41,9 @@ async def update_task(task_id: int, values: dict, user_id: int):
     return await get_task(task_id) if result.rowcount else None
 
 
-async def complete_reply_tasks(lead_id: str, replied_by_user_id: int | None) -> int:
+async def complete_reply_tasks(
+    lead_id: str, replied_by_user_id: int | None, *, created_before: datetime | None = None,
+) -> int:
     """Completa los seguimientos del lead que una respuesta humana satisface.
 
     Cuenta la respuesta de cualquiera del equipo, no solo la del responsable:
@@ -53,15 +55,22 @@ async def complete_reply_tasks(lead_id: str, replied_by_user_id: int | None) -> 
     ``None`` cuando el mensaje salió del teléfono y Meta no dice quién escribió.
     No toca llamadas, citas ni cotizaciones. Se llama recién después del ACK de
     WhatsApp o del eco: un envío fallido no hace desaparecer trabajo pendiente.
+
+    ``created_before`` deja afuera las tareas más nuevas: un flujo que el
+    vendedor lanzó puede crear su propio seguimiento, y su mensaje no lo
+    cumple.
     """
     now = datetime.now(timezone.utc)
+    conditions = [
+        LeadTask.lead_id == lead_id,
+        LeadTask.status == TaskStatus.PENDING,
+        LeadTask.task_type.in_([TaskType.FOLLOW_UP, TaskType.WHATSAPP]),
+    ]
+    if created_before is not None:
+        conditions.append(LeadTask.created_at < created_before)
     stmt = (
         update(LeadTask)
-        .where(
-            LeadTask.lead_id == lead_id,
-            LeadTask.status == TaskStatus.PENDING,
-            LeadTask.task_type.in_([TaskType.FOLLOW_UP, TaskType.WHATSAPP]),
-        )
+        .where(*conditions)
         .values(
             status=TaskStatus.COMPLETED,
             completed_at=now,
