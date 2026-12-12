@@ -285,9 +285,10 @@ async def register_chat(chat_id: str, body: LeadRegister, user: User = Depends(r
     un anuncio, encola su LeadSubmitted. A Meta no viajan los datos, solo el
     clic. El evento se encola después de guardar y lo que pasó se devuelve
     para que el chat lo diga en vez de prometer un envío."""
+    extra = {"secondary_phone": body.secondary_phone} if "secondary_phone" in body.model_fields_set else {}
     await commands.register_lead(
         chat_id, nombres=body.nombres, apellidos=body.apellidos, dni=body.dni, email=body.email,
-        actor=Actor.user(user.id),
+        actor=Actor.user(user.id), **extra,
     )
     meta_event = await queue_registration_conversion(chat_id)
     return {"chat": await _chat_or_404(chat_id), "meta_event": meta_event}

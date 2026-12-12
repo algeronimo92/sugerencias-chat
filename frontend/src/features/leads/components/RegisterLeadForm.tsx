@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '../../../shared/ui/Button'
@@ -7,6 +7,7 @@ import { Input } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { splitName, validateRegistration, type RegistrationErrors } from '../domain/registration'
 import { useRegisterLead } from '../queries'
+import { loadRegistrationDraft, useRegistrationDraft } from '../useRegistrationDraft'
 import type { Chat, LeadRegisterInput, LeadRegistration, LeadRegistrationOutcome } from '../types'
 
 // Lo que el vendedor lee al guardar: los datos siempre quedan; lo que cambia
@@ -32,9 +33,19 @@ interface Props {
   footerClassName?: string
 }
 
+function prefill(chat: Chat): LeadRegisterInput {
+  const initial = splitName(chat.name, chat.apellidos)
+  return {
+    nombres: initial.nombres, apellidos: initial.apellidos, dni: chat.dni ?? '', email: chat.email ?? '',
+    secondary_phone: chat.secondary_phone ?? '',
+  }
+}
+
 /**
- * Los datos de la persona como paciente (nombres, apellidos, DNI, correo),
- * prellenados con lo que trajo WhatsApp y lo ya registrado. Es el paso 1 del
+ * Los datos de la persona como paciente (nombres, apellidos, DNI, correo,
+ * teléfono), prellenados con lo que trajo WhatsApp y lo ya registrado. Lo que
+ * el vendedor escribe queda en un borrador por lead hasta guardar: cerrar el
+ * panel por error no lo pierde. Es el paso 1 del
  * panel "Registrar / Separar cita" (features/appointments): el formulario es
  * de leads porque escribe la ficha del lead; dónde y con qué pie se muestra
  * lo decide quien lo contiene.
@@ -42,10 +53,12 @@ interface Props {
 export function RegisterLeadForm({
   chat, submitLabel, onSaved, onBusyChange, footerStart, className, bodyClassName, footerClassName,
 }: Props) {
-  const initial = splitName(chat.name, chat.apellidos)
-  const [values, setValues] = useState<LeadRegisterInput>({
-    nombres: initial.nombres, apellidos: initial.apellidos, dni: chat.dni ?? '', email: chat.email ?? '',
-  })
+  // Los datos del lead al abrir: el borrador se guarda junto a ellos para
+  // saber, al volver, si la ficha cambió mientras tanto.
+  const [base] = useState(() => prefill(chat))
+  const [restored] = useState(() => loadRegistrationDraft(chat.chat_id, base))
+  const [values, setValues] = useState<LeadRegisterInput>(() => restored ?? base)
+  const draft = useRegistrationDraft(chat.chat_id, values, base, restored !== null)
   const [errors, setErrors] = useState<RegistrationErrors>({})
   const [error, setError] = useState<string | null>(null)
   const register = useRegisterLead(chat.chat_id)
@@ -55,6 +68,7 @@ export function RegisterLeadForm({
 
   function set(key: keyof LeadRegisterInput, value: string) {
     setValues(current => ({ ...current, [key]: value }))
+    draft.markChanged()
     // Corregir el campo borra su error al instante.
     setErrors(current => {
       if (!(key in current)) return current
@@ -78,12 +92,20 @@ export function RegisterLeadForm({
         apellidos: values.apellidos.trim(),
         dni: (values.dni ?? '').trim() || null,
         email: (values.email ?? '').trim() || null,
+        secondary_phone: (values.secondary_phone ?? '').trim() || null,
       })
+      draft.clear()
       toast.success(OUTCOME_MESSAGES[result.meta_event])
       onSaved(result)
     } catch (err) {
       setError(extractErrorMessage(err))
     }
+  }
+
+  function discardDraft() {
+    draft.clear()
+    setValues(base)
+    setErrors({})
   }
 
   return (
@@ -104,6 +126,14 @@ export function RegisterLeadForm({
         <Field label="Apellidos" error={errors.apellidos}>
           <Input value={values.apellidos} onChange={event => set('apellidos', event.target.value)} autoComplete="off" disabled={busy} />
         </Field>
+        {chat.phone && (
+          <Field label="Teléfono de WhatsApp" hint="Es el número con el que escribe; se cambia desde la ficha del lead.">
+            <Input value={chat.phone} readOnly inputMode="tel" />
+          </Field>
+        )}
+        <Field label={chat.phone ? 'Otro teléfono' : 'Teléfono'} hint="Opcional" error={errors.secondary_phone}>
+          <Input value={values.secondary_phone ?? ''} onChange={event => set('secondary_phone', event.target.value)} type="tel" inputMode="tel" autoComplete="off" disabled={busy} />
+        </Field>
         <Field label="DNI" hint="Opcional" error={errors.dni}>
           <Input value={values.dni ?? ''} onChange={event => set('dni', event.target.value)} inputMode="numeric" autoComplete="off" disabled={busy} />
         </Field>
@@ -113,6 +143,13 @@ export function RegisterLeadForm({
       </div>
       <div className={footerClassName}>
         {footerStart}
+        {draft.hasDraft && (
+          <p className="mr-auto flex items-center gap-1.5 self-center text-xs text-fg-muted">
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            Borrador guardado
+            <button type="button" className="font-semibold underline" onClick={discardDraft} disabled={busy}>Descartar</button>
+          </p>
+        )}
         <Button type="submit" disabled={busy}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {busy ? 'Guardando…' : submitLabel}

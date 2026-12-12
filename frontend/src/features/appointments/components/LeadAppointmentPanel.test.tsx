@@ -70,7 +70,7 @@ describe('LeadAppointmentPanel', () => {
     await user.type(screen.getByLabelText('Apellidos'), 'Pérez')
     await user.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
 
-    expect(mocks.register).toHaveBeenCalledWith({ nombres: 'Ana', apellidos: 'Pérez', dni: null, email: null })
+    expect(mocks.register).toHaveBeenCalledWith({ nombres: 'Ana', apellidos: 'Pérez', dni: null, email: null, secondary_phone: null })
     expect(await screen.findByRole('heading', { name: 'Separar cita' })).toBeInTheDocument()
     // La cita toma lo recién registrado, y no pide confirmar lo que el mismo vendedor acaba de escribir.
     expect(screen.getByLabelText(/^Nombre completo/)).toHaveValue('Ana Pérez')
