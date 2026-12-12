@@ -132,9 +132,9 @@ export interface Chat {
   username: string | null
   name: string | null
   /** Datos de registro del paciente; los completa el vendedor desde el chat. */
-  apellidos?: string | null
-  dni?: string | null
-  email?: string | null
+  apellidos: string | null
+  dni: string | null
+  email: string | null
   servicio_interes: string | null
   vendedor_id: number | null
   vendedor: string | null
