@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useChatSocketConnected } from '../../realtime/useRealtime'
-import { createLead, deleteLead, fetchChat, fetchChatsPage, fetchInboxCounts, fetchLeadByPhone, fetchMessageSearchPage, fetchPhoneConfig, fetchUnreadCount, markNoShow, mergeLead, updateLead } from './api'
-import type { ChatFilters, ChatOrder, LeadUpdateInput, MessagePageParam, PageParam } from './types'
+import { createLead, deleteLead, fetchChat, fetchChatsPage, fetchInboxCounts, fetchLeadByPhone, fetchMessageSearchPage, fetchPhoneConfig, fetchUnreadCount, markNoShow, mergeLead, registerLead, updateLead } from './api'
+import type { ChatFilters, ChatOrder, LeadRegisterInput, LeadUpdateInput, MessagePageParam, PageParam } from './types'
 import { kanbanKeys, leadKeys } from './keys'
 
 
@@ -126,6 +126,20 @@ export function useUpdateLead(chatId: string) {
     mutationFn: (payload: LeadUpdateInput) => updateLead(chatId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: leadKeys.all })
+      queryClient.invalidateQueries({ queryKey: leadKeys.activity(chatId) })
+    },
+  })
+}
+
+/** "Registrar" desde el chat. Refresca la ficha y el historial: ahí aparece
+ *  después "Informado a Meta" (o el rechazo) cuando el worker lo envía. */
+export function useRegisterLead(chatId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: LeadRegisterInput) => registerLead(chatId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: leadKeys.all })
+      queryClient.invalidateQueries({ queryKey: leadKeys.detail(chatId) })
       queryClient.invalidateQueries({ queryKey: leadKeys.activity(chatId) })
     },
   })

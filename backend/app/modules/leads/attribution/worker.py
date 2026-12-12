@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 POLL_SECONDS = 60.0
 
 EVENT_LABELS = {
-    conversions.LEAD_SUBMITTED: "Lead desde un anuncio",
+    conversions.LEAD_SUBMITTED: "Lead registrado (desde un anuncio)",
     conversions.QUALIFIED_LEAD: "Lead calificado (primera imagen o video, o primera cita)",
     conversions.PURCHASE: "Compra (adelanto de la cita)",
 }

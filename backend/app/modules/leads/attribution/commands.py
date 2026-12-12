@@ -88,8 +88,9 @@ async def record_ad_click(
     lead_id: str, referral: object, *, phone: str | None, occurred_at: datetime | None,
 ) -> bool:
     """El clic del anuncio que trajo el mensaje (``messages[].referral``). Una
-    fila por ``ctwa_clid``; si es nueva y el lead todavía no tiene su
-    ``LeadSubmitted``, lo encola. Devuelve True si el clic era nuevo."""
+    fila por ``ctwa_clid``. Solo la atribución: el ``LeadSubmitted`` sale al
+    registrar los datos del lead (``queue_registration_conversion``).
+    Devuelve True si el clic era nuevo."""
     if not isinstance(referral, dict):
         return False
     clid = _text(referral.get("ctwa_clid"))
@@ -107,14 +108,25 @@ async def record_ad_click(
         "plataforma": "meta",
         "fecha_interaccion": occurred_at,
     })
+    return click_id is not None
+
+
+async def queue_registration_conversion(lead_id: str, *, now: datetime | None = None) -> str:
+    """La clínica registró los datos del lead: su ``LeadSubmitted`` si vino de
+    un anuncio. Devuelve qué pasó, para que el chat lo diga en vez de
+    prometer un envío que no va a existir: ``queued``, ``duplicate`` (ya
+    había salido), ``no_click`` (no vino de un anuncio) o ``disabled``."""
+    now = now or _now()
+    if not await conversions_enabled():
+        return "disabled"
+    click_id = await repository.last_click_before(lead_id, now)
     if click_id is None:
-        return False
-    if await conversions_enabled():
-        await _queue(
-            lead_id, click_id, event_name=conversions.LEAD_SUBMITTED,
-            event_key=conversions.lead_submitted_key(lead_id), event_time=occurred_at,
-        )
-    return True
+        return "no_click"
+    queued = await _queue(
+        lead_id, click_id, event_name=conversions.LEAD_SUBMITTED,
+        event_key=conversions.lead_submitted_key(lead_id), event_time=now, now=now,
+    )
+    return "queued" if queued else "duplicate"
 
 
 async def queue_appointment_conversions(

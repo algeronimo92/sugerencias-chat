@@ -295,6 +295,54 @@ async def test_media_queues_nothing_when_off_or_without_an_ad_click(monkeypatch,
     assert ledger == []
 
 
+async def test_registering_the_lead_queues_lead_submitted_with_its_last_click(monkeypatch, ledger):
+    _enabled(monkeypatch, True)
+    _click(monkeypatch, 5)
+
+    assert await commands.queue_registration_conversion("L", now=NOW) == "queued"
+
+    (event,) = ledger
+    assert (event["event_key"], event["wsp_ad_id"], event["event_time"], event["status"]) == (
+        "L:LeadSubmitted", 5, NOW, "pending",
+    )
+
+
+@pytest.mark.parametrize(("enabled", "click_id", "outcome"), [(False, 5, "disabled"), (True, None, "no_click")])
+async def test_registering_says_why_nothing_goes_to_meta(monkeypatch, ledger, enabled, click_id, outcome):
+    _enabled(monkeypatch, enabled)
+    _click(monkeypatch, click_id)
+
+    assert await commands.queue_registration_conversion("L", now=NOW) == outcome
+    assert ledger == []
+
+
+async def test_registering_twice_reports_the_duplicate(monkeypatch):
+    _enabled(monkeypatch, True)
+    _click(monkeypatch, 5)
+
+    async def add_event(_values):
+        return False  # la clave única ya existía
+
+    monkeypatch.setattr(commands.repository, "add_event", add_event)
+    monkeypatch.setattr(commands, "wake", lambda: None)
+
+    assert await commands.queue_registration_conversion("L", now=NOW) == "duplicate"
+
+
+async def test_an_ad_click_alone_no_longer_queues_lead_submitted(monkeypatch, ledger):
+    """Desde 12-2026 el primer mensaje solo deja el clic: el lead se informa
+    al registrarlo."""
+    _enabled(monkeypatch, True)
+
+    async def insert_click(_values):
+        return 9
+
+    monkeypatch.setattr(commands.repository, "insert_click", insert_click)
+
+    assert await commands.record_ad_click("L", {"ctwa_clid": "C"}, phone="51", occurred_at=NOW) is True
+    assert ledger == []
+
+
 async def test_a_failure_to_queue_never_breaks_the_appointment(monkeypatch):
     async def broken(*_args, **_kwargs):
         raise RuntimeError("base caída")

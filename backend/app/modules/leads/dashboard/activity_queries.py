@@ -26,6 +26,7 @@ EVENT_LABELS = {
     "lead_created": "Leads creados",
     "stage_changed": "Cambios de etapa",
     "lead_updated": "Datos actualizados",
+    "lead_registered": "Lead registrado",
     "tag_added": "Etiquetas puestas",
     "tag_removed": "Etiquetas quitadas",
     "internal_note_created": "Notas internas",

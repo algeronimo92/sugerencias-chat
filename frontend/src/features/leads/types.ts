@@ -220,6 +220,23 @@ export interface LeadUpdateInput {
   custom_fields?: Record<string, unknown>
 }
 
+/** Lo que pide el botón "Registrar" del chat. */
+export interface LeadRegisterInput {
+  nombres: string
+  apellidos: string
+  dni?: string | null
+  email?: string | null
+}
+
+/** Qué pasó con el evento LeadSubmitted para Meta al registrar: en cola, ya
+ *  enviado antes, el lead no vino de un anuncio, o la función está apagada. */
+export type LeadRegistrationOutcome = 'queued' | 'duplicate' | 'no_click' | 'disabled'
+
+export interface LeadRegistration {
+  chat: Chat
+  meta_event: LeadRegistrationOutcome
+}
+
 export interface ChatsPage {
   items: Chat[]
   has_more: boolean

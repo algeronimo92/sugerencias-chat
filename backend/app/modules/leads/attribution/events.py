@@ -4,8 +4,11 @@ CRM. Funciones puras: sin SQL ni HTTP.
 Son tres y la política de datos pública los enumera (agregar un cuarto
 obliga a cambiarla antes):
 
-- ``LeadSubmitted``: el primer mensaje de un cliente que llega desde un
-  anuncio. Una vez por lead, con el clic que lo originó.
+- ``LeadSubmitted``: la clínica registra los datos de la persona (botón
+  "Registrar" del chat), si vino de un anuncio. Una vez por lead. Hasta el
+  12-2026 salía con el primer mensaje: Meta ya mide por su cuenta las
+  conversaciones iniciadas, y un lead "enviado" es uno que dejó sus datos.
+  Los datos no viajan a Meta: solo el clic.
 - ``QualifiedLead``: la primera imagen o video que el cliente manda en la
   conversación o, si nunca manda ninguno, su primera cita. Una vez por lead.
   Medido en DermicaPro (leads con clic del 14-nov al 4-dic de 2026, 1016):
@@ -18,7 +21,7 @@ obliga a cambiarla antes):
   En CliniVentas la venta es la separación de la cita (el registro de
   compras aparte se quitó). Una por cita.
 
-Los dos últimos llevan el último clic anterior al hecho (último toque).
+Los tres llevan el último clic anterior al hecho (último toque).
 """
 
 from __future__ import annotations

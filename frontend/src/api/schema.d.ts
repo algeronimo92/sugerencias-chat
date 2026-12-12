@@ -1192,6 +1192,29 @@ export interface paths {
         patch: operations["update_chat_api_chats__chat_id__patch"];
         trace?: never;
     };
+    "/api/chats/{chat_id}/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Chat
+         * @description "Registrar" desde el chat: guarda los datos de la persona y, si vino de
+         *     un anuncio, encola su LeadSubmitted. A Meta no viajan los datos, solo el
+         *     clic. El evento se encola después de guardar y lo que pasó se devuelve
+         *     para que el chat lo diga en vez de prometer un envío.
+         */
+        post: operations["register_chat_api_chats__chat_id__register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/sellers": {
         parameters: {
             query?: never;
@@ -7960,6 +7983,30 @@ export interface components {
             /** Other Id */
             other_id: string;
         };
+        /**
+         * LeadRegister
+         * @description Lo que pide el botón "Registrar" del chat. Las mismas reglas de forma
+         *     que LeadUpdate para el DNI y el correo.
+         */
+        LeadRegister: {
+            /** Nombres */
+            nombres: string;
+            /** Apellidos */
+            apellidos: string;
+            /** Dni */
+            dni?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /** LeadRegistration */
+        LeadRegistration: {
+            chat: components["schemas"]["Chat"];
+            /**
+             * Meta Event
+             * @enum {string}
+             */
+            meta_event: "queued" | "duplicate" | "no_click" | "disabled";
+        };
         /** LeadServiceCreate */
         LeadServiceCreate: {
             /** Name */
@@ -12786,6 +12833,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Chat"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_chat_api_chats__chat_id__register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadRegistration"];
                 };
             };
             /** @description Validation Error */

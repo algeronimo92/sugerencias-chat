@@ -18,6 +18,7 @@ from app.modules.catalogs.ports.custom_fields import CustomFieldError, normalize
 from app.modules.conversations.ports.chat_queries import LeadFilters, fetch_chat, fetch_chats, search_chat_messages
 from app.modules.conversations.ports.inbox_queries import fetch_inbox_counts, fetch_total_unread_chat_count
 from app.modules.leads.application import commands
+from app.modules.leads.attribution.commands import queue_registration_conversion
 from app.modules.leads.domain.lead import Actor
 from app.modules.leads.kanban_queries import fetch_kanban_counts, fetch_kanban_snapshot, fetch_kanban_stage
 from app.modules.leads.queries import list_lead_activity
@@ -32,6 +33,8 @@ from app.modules.leads.schemas import (
     LeadActivityItem,
     LeadCreate,
     LeadMergeRequest,
+    LeadRegister,
+    LeadRegistration,
     LeadStageKey,
     LeadStageUpdate,
     LeadUpdate,
@@ -274,6 +277,20 @@ async def update_chat(chat_id: str, body: LeadUpdate, user: User = Depends(requi
     digits = await _normalized_phone(new_phone) if new_phone else None
     await commands.edit_lead(chat_id, values, actor=Actor.user(user.id), phone=digits)
     return await _chat_or_404(chat_id)
+
+
+@router.post("/{chat_id}/register", response_model=LeadRegistration)
+async def register_chat(chat_id: str, body: LeadRegister, user: User = Depends(require_leads_edit)):
+    """"Registrar" desde el chat: guarda los datos de la persona y, si vino de
+    un anuncio, encola su LeadSubmitted. A Meta no viajan los datos, solo el
+    clic. El evento se encola después de guardar y lo que pasó se devuelve
+    para que el chat lo diga en vez de prometer un envío."""
+    await commands.register_lead(
+        chat_id, nombres=body.nombres, apellidos=body.apellidos, dni=body.dni, email=body.email,
+        actor=Actor.user(user.id),
+    )
+    meta_event = await queue_registration_conversion(chat_id)
+    return {"chat": await _chat_or_404(chat_id), "meta_event": meta_event}
 
 
 @router.get("/sellers", response_model=list[SellerItem])

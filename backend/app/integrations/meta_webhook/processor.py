@@ -178,9 +178,9 @@ async def _rehost_referral(stored: dict, message: dict) -> None:
 
 
 async def _record_ad_click(message: dict, chat_id: str) -> None:
-    """El ``ctwa_clid`` del anuncio: la atribución del lead y, si el negocio
-    lo activó, su ``LeadSubmitted`` para Meta. Es un extra: si falla, el
-    mensaje ya quedó guardado."""
+    """El ``ctwa_clid`` del anuncio: la atribución del lead (sus eventos para
+    Meta salen después: al registrarlo, con la foto o con la cita). Es un
+    extra: si falla, el mensaje ya quedó guardado."""
     phone = message.get("from") if isinstance(message.get("from"), str) else None
     try:
         await record_ad_click(

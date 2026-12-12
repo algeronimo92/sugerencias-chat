@@ -27,6 +27,7 @@ export function LeadAppointmentLauncher({ leadId, name, phone, onClose }: Props)
     phone: chat.data?.phone ?? phone,
     servicio_interes: chat.data?.servicio_interes ?? null,
     vendedor: chat.data?.vendedor ?? null,
+    dni: chat.data?.dni ?? null,
     customFields: values.data ?? {},
   }), [leadId, name, phone, chat.data, values.data])
 
