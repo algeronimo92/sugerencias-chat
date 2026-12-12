@@ -14,9 +14,11 @@ import { useInternalNotes } from './useInternalNotes'
 import { useMessages } from './useMessages'
 
 /** Lo que del historial del lead se muestra como evento del hilo: los cambios
- *  de etapa. Las compras registradas salían acá también hasta que se quitó
- *  "Registrar compra": la venta del negocio es la separación de cita. */
-const TIMELINE_ACTIVITY_TYPES: ReadonlySet<string> = new Set(['stage_changed'])
+ *  de etapa y los eventos de conversión informados a Meta (o que Meta rechazó
+ *  para siempre), para ver desde el chat que el anuncio recibió su señal. Las
+ *  compras registradas salían acá también hasta que se quitó "Registrar
+ *  compra": la venta del negocio es la separación de cita. */
+const TIMELINE_ACTIVITY_TYPES: ReadonlySet<string> = new Set(['stage_changed', 'meta_conversion_sent', 'meta_conversion_failed'])
 
 /** Qué ejecuciones de flujo se ven como evento del hilo: las que alguien
  *  lanzó a propósito sobre este lead (a mano o desde otro flujo). Las de
@@ -93,9 +95,9 @@ export function useChatTimeline(chatId: string, highlightMessageId: number | nul
       sentAt: note.created_at,
       note,
     })),
-    // Cambios de estado del lead como eventos del hilo, en la posición
-    // cronológica en que ocurrieron: los mensajes de arriba son el contexto
-    // de por qué se movió.
+    // Cambios de estado y eventos a Meta del lead como eventos del hilo, en la
+    // posición cronológica en que ocurrieron: los mensajes de arriba son el
+    // contexto de por qué se movió o qué foto lo calificó.
     ...leadActivity
       .filter(item => TIMELINE_ACTIVITY_TYPES.has(item.event_type))
       .map(item => ({
