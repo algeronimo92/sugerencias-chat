@@ -22,6 +22,9 @@ const CHAT: Chat = {
   chat_id: '7b08f4d9-855f-4718-b95f-9c021da52f77',
   phone: '51958334533',
   name: 'Ana Torres',
+  // Con apellidos el lead cuenta como registrado y la cabecera ofrece
+  // "Separar cita"; sin ellos ofrecería "Registrar".
+  apellidos: 'Torres',
   stage: 'nuevo',
   unread_count: 0,
 } as Chat
