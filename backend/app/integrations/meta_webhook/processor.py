@@ -21,7 +21,12 @@ from typing import Any
 
 from app.core.config import settings
 from app.integrations.meta import client as meta_service
-from app.modules.leads.ports.ad_referral_service import record_ad_click, rehost_referral_image
+from app.modules.leads.ports.ad_referral_service import (
+    QUALIFYING_MEDIA_TYPES,
+    queue_media_qualified_lead,
+    record_ad_click,
+    rehost_referral_image,
+)
 from app.modules.appointments.ports.notice_delivery import notice_account_template_changed, record_notice_delivery
 from app.modules.conversations.ports.inbound import (
     attach_media,
@@ -185,6 +190,16 @@ async def _record_ad_click(message: dict, chat_id: str) -> None:
         logger.exception("No se pudo registrar el clic de anuncio del mensaje %s", message.get("id"))
 
 
+async def _record_qualifying_media(message: dict, chat_id: str) -> None:
+    """La primera imagen o video del cliente es su ``QualifiedLead`` para Meta
+    (leads/attribution/events.py). Un extra, como el clic: si falla, el
+    mensaje ya quedó guardado."""
+    try:
+        await queue_media_qualified_lead(chat_id, occurred_at=_timestamp(message.get("timestamp")))
+    except Exception:
+        logger.exception("No se pudo encolar el lead calificado del mensaje %s", message.get("id"))
+
+
 async def _store_message(
     message: dict,
     chat_id: str,
@@ -341,6 +356,10 @@ async def _conversation_message(
             await _rehost_referral(stored, message)
             if inbound:
                 await _record_ad_click(message, resolved.chat_id)
+        # Después del clic: si la foto llega con el referral, primero existe
+        # el clic al que atribuir el QualifiedLead.
+        if inbound and message.get("type") in QUALIFYING_MEDIA_TYPES:
+            await _record_qualifying_media(message, resolved.chat_id)
     # Fuera del ``if created``: en un reintento el mensaje ya existe pero el
     # adjunto puede seguir pendiente.
     try:

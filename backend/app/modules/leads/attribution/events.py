@@ -6,7 +6,14 @@ obliga a cambiarla antes):
 
 - ``LeadSubmitted``: el primer mensaje de un cliente que llega desde un
   anuncio. Una vez por lead, con el clic que lo originó.
-- ``QualifiedLead``: la primera cita real del lead.
+- ``QualifiedLead``: la primera imagen o video que el cliente manda en la
+  conversación o, si nunca manda ninguno, su primera cita. Una vez por lead.
+  Medido en DermicaPro (leads con clic del 14-nov al 4-dic de 2026, 1016):
+  separó el 13,6 % de los que mandaron foto o video y el 0,3 % del resto;
+  36 de los 38 que separaron habían mandado una. El audio solo no predijo
+  nada (0 de 20) y queda fuera. El criterio es el **tipo** de mensaje, nunca
+  su contenido: los Términos de herramientas para empresas de Meta (1.h)
+  prohíben eventos basados en información de salud.
 - ``Purchase``: una cita con adelanto, con ese monto y la moneda del negocio.
   En CliniVentas la venta es la separación de la cita (el registro de
   compras aparte se quitó). Una por cita.
@@ -24,6 +31,10 @@ LEAD_SUBMITTED = "LeadSubmitted"
 QUALIFIED_LEAD = "QualifiedLead"
 PURCHASE = "Purchase"
 EVENT_NAMES = (LEAD_SUBMITTED, QUALIFIED_LEAD, PURCHASE)
+
+# Los tipos de mensaje del cliente que valen como QualifiedLead. Solo el tipo:
+# nadie mira la imagen. Sin audio ni stickers: ver arriba.
+QUALIFYING_MEDIA_TYPES = frozenset({"image", "video"})
 
 # Meta rechaza eventos con event_time de más de 7 días atrás.
 MAX_EVENT_AGE = timedelta(days=7)

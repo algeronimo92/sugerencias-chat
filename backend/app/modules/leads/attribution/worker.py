@@ -37,7 +37,7 @@ POLL_SECONDS = 60.0
 
 EVENT_LABELS = {
     conversions.LEAD_SUBMITTED: "Lead desde un anuncio",
-    conversions.QUALIFIED_LEAD: "Lead calificado (primera cita)",
+    conversions.QUALIFIED_LEAD: "Lead calificado (primera imagen o video, o primera cita)",
     conversions.PURCHASE: "Compra (adelanto de la cita)",
 }
 
@@ -78,6 +78,12 @@ async def _sent(row: dict, trace_id: str | None, now: datetime) -> None:
 async def _failed(row: dict, error: str, code: object, now: datetime) -> None:
     await repository.mark(row["id"], status="failed", attempts=row["attempts"] + 1, last_error=error[:1000])
     metrics.meta_conversions_failed.labels(code=str(code)).inc()
+    # El fallo definitivo también va al historial del lead: si no, la dueña ve
+    # el "Informado a Meta" de unos y el silencio de otros sin saber por qué.
+    await record_conversion_activity(
+        row["lead_id"], event=EVENT_LABELS.get(row["event_name"], row["event_name"]),
+        amount=_amount(row["custom_data"]), error=error[:300],
+    )
 
 
 async def _retry(row: dict, error: str, now: datetime) -> None:
