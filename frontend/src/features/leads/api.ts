@@ -1,6 +1,6 @@
 import client from '../../shared/http/client'
 import type { ApiResponse } from '../../shared/http/contract'
-import type { ChatOrder, BulkActionResult, BulkAssignSellerInput, BulkAssignTagInput, InboxCounts, BulkMoveStageInput, Chat, ChatFilters, ChatsPage, KanbanPage, KanbanSnapshot, LeadActivity, LeadInput, LeadStage, LeadStageAdminDefinition, LeadStageDefinition, LeadStageInput, LeadUpdateInput, MessagePageParam, MessageSearchPage, MoveLeadStageInput, PageParam } from './types'
+import type { BulkActionResult, BulkAssignSellerInput, BulkAssignTagInput, BulkMoveStageInput, Chat, ChatFilters, ChatOrder, ChatsPage, InboxCounts, KanbanPage, KanbanSnapshot, LeadActivity, LeadInput, LeadRegisterInput, LeadRegistration, LeadStage, LeadStageAdminDefinition, LeadStageDefinition, LeadStageInput, LeadUpdateInput, MessagePageParam, MessageSearchPage, MoveLeadStageInput, PageParam } from './types'
 
 const KANBAN_PAGE_SIZE = 40
 const LEAD_SEARCH_LIMIT = 12
@@ -175,6 +175,13 @@ export async function createLead(payload: LeadInput): Promise<Chat> {
 
 export async function updateLead(chatId: string, payload: LeadUpdateInput): Promise<Chat> {
   const { data } = await client.patch<ApiResponse<'/api/chats/{chat_id}', 'patch'>>(`/api/chats/${encodeURIComponent(chatId)}`, payload)
+  return data
+}
+
+/** "Registrar" desde el chat: datos de la persona y, si vino de un anuncio,
+ *  su evento para Meta. La respuesta dice qué pasó con ese evento. */
+export async function registerLead(chatId: string, payload: LeadRegisterInput): Promise<LeadRegistration> {
+  const { data } = await client.post<ApiResponse<'/api/chats/{chat_id}/register', 'post'>>(`/api/chats/${encodeURIComponent(chatId)}/register`, payload)
   return data
 }
 

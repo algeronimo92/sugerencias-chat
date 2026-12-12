@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.db.models.leads import Lead
-from app.modules.leads.schemas import Chat, LeadStageUpdate, LeadUpdate
+from app.modules.leads.schemas import Chat, LeadRegister, LeadStageUpdate, LeadUpdate
 from app.modules.leads import api as chats
 from app.modules.leads.domain.lead import audit_safe as _activity_safe
 from app.modules.leads.updates import LEAD_FIELD_TO_COLUMN
@@ -75,6 +75,24 @@ async def test_move_without_reason_is_allowed(leads_api):
 
     assert leads_api.column(CHAT_ID, "estado") == "perdido"
     assert leads_api.column(CHAT_ID, "razon_perdido") is None
+
+
+@pytest.mark.asyncio
+async def test_register_saves_the_patient_data_and_says_what_went_to_meta(leads_api, monkeypatch):
+    async def queue(_lead_id):
+        return "no_click"
+
+    monkeypatch.setattr(chats, "queue_registration_conversion", queue)
+    body = LeadRegister(nombres="Ana María", apellidos="Pérez", dni="40404040", email="ana@clinica.pe")
+
+    result = await chats.register_chat(CHAT_ID, body, ADMIN)
+
+    assert result["meta_event"] == "no_click"
+    assert leads_api.column(CHAT_ID, "nombre") == "Ana María Pérez"
+    assert leads_api.column(CHAT_ID, "apellidos") == "Pérez"
+    assert leads_api.column(CHAT_ID, "dni") == "40404040"
+    assert leads_api.column(CHAT_ID, "email") == "ana@clinica.pe"
+    assert [record.event_type for record in leads_api.audit(CHAT_ID)] == ["lead_updated", "lead_registered"]
 
 
 def test_activity_safe_serializes_dates_for_jsonb():

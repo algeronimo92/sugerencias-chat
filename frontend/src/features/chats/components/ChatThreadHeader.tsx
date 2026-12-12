@@ -3,6 +3,7 @@ import { Avatar } from '../../../shared/ui/Avatar'
 import { Tooltip } from '../../../shared/ui/Tooltip'
 import { LeadAppointmentAction } from '../../appointments/public/LeadAppointmentAction'
 import { CallButton } from '../../calls/public/CallCard'
+import { RegisterLeadAction } from '../../leads/public/RegisterLeadAction'
 import { displayName } from '../../leads/public/chat'
 import type { Chat } from '../../leads/types'
 import { isInstagramWindow } from '../domain/channel'
@@ -63,6 +64,9 @@ export function ChatThreadHeader({
       <div className="flex shrink-0 items-center gap-0.5">
         {/* Las llamadas son de WhatsApp: un chat de Instagram no tiene a quién llamar. */}
         {!isInstagramWindow(customerWindow) && <CallButton chatId={chat.chat_id} name={displayName(chat)} />}
+        {/* Registrar al paciente va antes de la cita: sus datos prellenan el
+            formulario de la cita, y es lo que se informa a Meta como lead. */}
+        <RegisterLeadAction chat={chat} />
         {/* Separar la cita es la venta: se llega en un toque, sin la ficha. */}
         <LeadAppointmentAction chat={chat} />
         <ChatHeaderMoreMenu

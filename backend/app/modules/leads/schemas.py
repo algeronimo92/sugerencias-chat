@@ -236,6 +236,23 @@ class LeadUpdate(BaseModel):
     proxima_cita: datetime | None = None
 
 
+class LeadRegister(BaseModel):
+    """Lo que pide el botón "Registrar" del chat. Las mismas reglas de forma
+    que LeadUpdate para el DNI y el correo."""
+    nombres: str = Field(min_length=1, max_length=200)
+    apellidos: str = Field(min_length=1, max_length=200)
+    dni: str | None = Field(default=None, pattern=r"^\d{0,12}$")
+    email: str | None = Field(default=None, max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class LeadRegistration(BaseModel):
+    chat: Chat
+    # Qué pasó con el LeadSubmitted para Meta, para que el chat lo diga: en
+    # cola, ya enviado antes, el lead no vino de un anuncio, o la función
+    # está apagada.
+    meta_event: Literal["queued", "duplicate", "no_click", "disabled"]
+
+
 class SellerItem(BaseModel):
     id: int
     name: str

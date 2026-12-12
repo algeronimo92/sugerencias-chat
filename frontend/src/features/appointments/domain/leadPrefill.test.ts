@@ -17,9 +17,16 @@ describe('prellenado desde el lead', () => {
   it('toma los datos del lead y marca los que vinieron de él', () => {
     const prefill = prefillFromLead(LEAD, [field('dni'), field('alergias'), field('sede')], SELLERS, 'Marta')
 
-    expect(prefill.form).toEqual({ nombreCompleto: 'Ana', telefono: '51987654321', servicio: 'Limpieza', vendedor: 'Luis' })
+    expect(prefill.form).toEqual({ nombreCompleto: 'Ana', telefono: '51987654321', servicio: 'Limpieza', vendedor: 'Luis', dni: '40404040' })
     expect(prefill.customFields).toEqual({ dni: '40404040' })
-    expect([...prefill.prefilled].sort()).toEqual(['custom:dni', 'nombreCompleto', 'servicio', 'telefono', 'vendedor'])
+    expect([...prefill.prefilled].sort()).toEqual(['custom:dni', 'dni', 'nombreCompleto', 'servicio', 'telefono', 'vendedor'])
+  })
+
+  it('el DNI registrado desde el chat manda sobre el campo propio y llena los dos', () => {
+    const prefill = prefillFromLead({ ...LEAD, dni: '70707070', customFields: {} }, [field('dni')], SELLERS, null)
+
+    expect(prefill.form.dni).toBe('70707070')
+    expect(prefill.customFields).toEqual({ dni: '70707070' })
   })
 
   it('sin vendedor activo en el lead, el responsable es quien agenda', () => {

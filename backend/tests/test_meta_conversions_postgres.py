@@ -69,15 +69,19 @@ def sender(monkeypatch):
     return fake
 
 
-async def test_a_repeated_click_is_stored_once_and_lead_submitted_queued_once(tenant):
+async def test_a_repeated_click_is_stored_once_and_registering_queues_lead_submitted_once(tenant):
     with tenant_context(tenant):
         await _enable()
         lead_id = await _lead()
         assert await commands.record_ad_click(lead_id, _referral("clid-1"), phone="51999000111", occurred_at=NOW)
         # El reintento del webhook trae el mismo clic.
         assert not await commands.record_ad_click(lead_id, _referral("clid-1"), phone="51999000111", occurred_at=NOW)
-        # Otro anuncio del mismo cliente: clic nuevo, pero el lead entró una sola vez.
+        # Otro anuncio del mismo cliente: clic nuevo. Ningún clic manda nada
+        # por sí solo: el lead se informa al registrarlo, una sola vez.
         assert await commands.record_ad_click(lead_id, _referral("clid-2"), phone="51999000111", occurred_at=NOW)
+        assert await _events() == []
+        assert await commands.queue_registration_conversion(lead_id, now=NOW + timedelta(minutes=5)) == "queued"
+        assert await commands.queue_registration_conversion(lead_id, now=NOW + timedelta(minutes=6)) == "duplicate"
         async with session_scope() as session:
             clicks = (await session.scalars(select(WhatsappAdConversion.ctwaclid).order_by(WhatsappAdConversion.id))).all()
         [event] = await _events()
@@ -139,6 +143,7 @@ async def test_the_worker_sends_records_the_trace_and_leaves_it_in_the_history(t
         await update_settings({"meta_capi_test_event_code": "TEST123"})
         lead_id = await _lead()
         await commands.record_ad_click(lead_id, _referral("clid-envio"), phone=None, occurred_at=NOW)
+        assert await commands.queue_registration_conversion(lead_id, now=NOW) == "queued"
 
         await worker.conversions_tick()
         await worker.conversions_tick()  # sin pendientes: no vuelve a pedir el dataset ni a mandar
@@ -156,7 +161,7 @@ async def test_the_worker_sends_records_the_trace_and_leaves_it_in_the_history(t
     assert (dataset_id, test_code, sender.datasets, dataset) == ("DATASET", "TEST123", 1, "DATASET")
     assert payload["user_data"] == {"whatsapp_business_account_id": "WABA", "ctwa_clid": "clid-envio"}
     assert (event.status, event.meta_trace_id, event.attempts) == ("sent", "TRACE", 1)
-    assert history == [{"evento": "Lead desde un anuncio"}]
+    assert history == [{"evento": "Lead registrado (desde un anuncio)"}]
 
 
 async def test_deleting_the_lead_takes_its_events_with_it(tenant):
@@ -164,6 +169,7 @@ async def test_deleting_the_lead_takes_its_events_with_it(tenant):
         await _enable()
         lead_id = await _lead()
         await commands.record_ad_click(lead_id, _referral("clid-borrado"), phone=None, occurred_at=NOW)
+        assert await commands.queue_registration_conversion(lead_id, now=NOW) == "queued"
         assert len(await _events()) == 1
 
         await delete_lead(lead_id, actor=SYSTEM)
@@ -176,6 +182,7 @@ async def test_two_concurrent_passes_never_claim_the_same_event(tenant):
         await _enable()
         lead_id = await _lead()
         await commands.record_ad_click(lead_id, _referral("clid-concurrente"), phone=None, occurred_at=NOW)
+        assert await commands.queue_registration_conversion(lead_id, now=NOW) == "queued"
 
         first_claimed = asyncio.Event()
         release = asyncio.Event()
@@ -208,6 +215,7 @@ async def test_the_event_history_comes_in_pages_newest_first(tenant):
             await commands.record_ad_click(
                 lead_id, _referral(f"clid-pagina-{index}"), phone=None, occurred_at=NOW + timedelta(minutes=index),
             )
+            assert await commands.queue_registration_conversion(lead_id, now=NOW + timedelta(minutes=index)) == "queued"
 
         first = await conversion_events(page=1, page_size=2)
         second = await conversion_events(page=2, page_size=2)

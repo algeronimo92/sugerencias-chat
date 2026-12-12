@@ -21,8 +21,9 @@ export function LeadAppointmentAction({ chat }: { chat: Chat }) {
     phone: chat.phone,
     servicio_interes: chat.servicio_interes,
     vendedor: chat.vendedor,
+    dni: chat.dni ?? null,
     customFields: values.data ?? {},
-  }), [chat.chat_id, chat.name, chat.phone, chat.servicio_interes, chat.vendedor, values.data])
+  }), [chat.chat_id, chat.name, chat.phone, chat.servicio_interes, chat.vendedor, chat.dni, values.data])
 
   return (
     <>

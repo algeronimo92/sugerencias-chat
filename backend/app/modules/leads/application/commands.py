@@ -149,6 +149,28 @@ async def update_lead(
     return changes
 
 
+async def register_lead(
+    lead_id: str, *, nombres: str, apellidos: str, dni: str | None, email: str | None, actor: Actor,
+) -> None:
+    """"Registrar" desde el chat: los datos de la persona como paciente. El
+    nombre completo reemplaza al que trajo WhatsApp (es el que muestra toda
+    la app); apellidos, DNI y correo van a sus columnas. Queda además una
+    actividad propia: en el historial se lee "se registró", no solo "cambió
+    el nombre". El evento para Meta lo encola la API después de guardar."""
+    values = {
+        "nombre": f"{nombres.strip()} {apellidos.strip()}".strip(),
+        "apellidos": apellidos.strip(),
+        "dni": (dni or "").strip() or None,
+        "email": (email or "").strip() or None,
+    }
+    async with unit_of_work():
+        await update_lead(lead_id, values, actor=actor, metadata={"source": "register"})
+        await lead_repository().record_activity(lead_id, ActivityRecord(
+            "lead_registered", actor,
+            new_value={"nombres": nombres.strip(), **{k: values[k] for k in ("apellidos", "dni", "email")}},
+        ))
+
+
 async def edit_lead(
     lead_id: str,
     values: dict[str, Any],

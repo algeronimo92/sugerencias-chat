@@ -19,6 +19,7 @@ const EVENT_LABELS: Record<string, string> = {
   internal_note_updated: 'Nota interna modificada',
   internal_note_deleted: 'Nota interna eliminada',
   appointment_scheduled: 'Cita agendada',
+  lead_registered: 'Lead registrado',
   meta_conversion_sent: 'Informado a Meta',
   meta_conversion_failed: 'Meta rechazó el evento',
 }
@@ -47,6 +48,11 @@ const FIELD_LABELS: Record<string, string> = {
   hora: 'Hora',
   servicio: 'Servicio',
   responsable: 'Responsable',
+  // Datos del registro del paciente (lead_registered).
+  nombres: 'Nombres',
+  apellidos: 'Apellidos',
+  dni: 'DNI',
+  email: 'Correo',
   // Evento informado a la API de Conversiones (meta_conversion_sent / _failed).
   evento: 'Evento',
   monto: 'Monto',

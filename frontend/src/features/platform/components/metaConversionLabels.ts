@@ -3,7 +3,7 @@ import type { MetaConversionItem } from '../types'
 
 // Los tres eventos que la política de datos enumera.
 export const EVENT_LABELS: Record<string, string> = {
-  LeadSubmitted: 'Lead desde un anuncio',
+  LeadSubmitted: 'Lead registrado (desde un anuncio)',
   QualifiedLead: 'Lead calificado (primera imagen o video, o primera cita)',
   Purchase: 'Compra (adelanto de la cita)',
 }

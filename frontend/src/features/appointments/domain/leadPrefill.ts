@@ -15,6 +15,9 @@ export interface LeadSnapshot {
   servicio_interes: string | null
   /** Nombre del vendedor asignado al lead. */
   vendedor: string | null
+  /** El DNI registrado desde el chat (columna del lead). Falta en los
+   *  llamadores que no traen la ficha. */
+  dni?: string | null
   customFields: Record<string, unknown>
 }
 
@@ -23,6 +26,7 @@ export interface PrefillValues {
   telefono: string
   servicio: string
   vendedor: string
+  dni: string
 }
 
 export interface LeadPrefill {
@@ -52,16 +56,20 @@ export function prefillFromLead(
   sellers: readonly { name: string }[],
   me: string | null,
 ): LeadPrefill {
+  // El DNI puede venir del registro del chat (columna) o, en negocios que
+  // lo definieron como campo propio, de ese campo: el registro manda.
+  const leadDni = lead.dni?.trim() || (typeof lead.customFields.dni === 'string' ? lead.customFields.dni.trim() : '')
   const form: PrefillValues = {
     nombreCompleto: lead.name?.trim() ?? '',
     telefono: lead.phone ?? '',
     servicio: lead.servicio_interes?.trim() ?? '',
     vendedor: defaultSeller(lead, sellers, me),
+    dni: leadDni,
   }
   const prefilled = new Set<string>((Object.keys(form) as (keyof PrefillValues)[]).filter(key => form[key]))
   const customFields: Record<string, unknown> = {}
   for (const field of appointmentFields) {
-    const value = lead.customFields[field.key]
+    const value = field.key === 'dni' && leadDni ? leadDni : lead.customFields[field.key]
     if (!filled(value)) continue
     customFields[field.key] = value
     prefilled.add(customKey(field.key))

@@ -66,7 +66,7 @@ describe('MetaConversionsPanel', () => {
     expect(screen.getByText('Activo')).toBeInTheDocument()
     expect(screen.queryByText(/123456/)).not.toBeInTheDocument()
     expect(screen.getByText(/Condiciones aceptadas por Gerson/)).toBeInTheDocument()
-    expect(screen.getByRole('row', { name: /Lead desde un anuncio 4 0 0 0/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Lead registrado \(desde un anuncio\) 4 0 0 0/ })).toBeInTheDocument()
     expect(screen.getByText(/4 de 10 leads del período/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Apagar' }))
