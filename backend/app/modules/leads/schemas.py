@@ -29,6 +29,10 @@ class Chat(BaseModel):
     # no es editable desde el CRM.
     username: str | None = None
     name: str | None = None
+    # Datos de registro del paciente; los completa el vendedor desde el chat.
+    apellidos: str | None = None
+    dni: str | None = None
+    email: str | None = None
     servicio_interes: str | None = None
     vendedor_id: int | None = None
     vendedor: str | None = None
@@ -215,6 +219,11 @@ class LeadUpdate(BaseModel):
     phone: str | None = None
     secondary_phone: str | None = None
     name: str | None = None
+    apellidos: str | None = Field(default=None, max_length=200)
+    # Solo dígitos: el DNI peruano tiene 8, pero un carné de extranjería
+    # tiene 9 y no se quiere rechazar. Vacío o null lo borra.
+    dni: str | None = Field(default=None, pattern=r"^\d{0,12}$")
+    email: str | None = Field(default=None, max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
     servicio_interes: str | None = None
     vendedor_id: int | None = None
     origen: str | None = None

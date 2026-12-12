@@ -29,6 +29,12 @@ class Lead(Base):
     # WhatsApp para enrutar mensajes: texto libre, sin efecto sobre el envío.
     telefono_secundario: Mapped[str | None] = mapped_column(Text)
     nombre: Mapped[str | None] = mapped_column(Text)
+    # Datos de registro del paciente (botón "Registrar" del chat). ``nombre``
+    # sigue siendo el nombre completo que se muestra; estos tres los
+    # completa el vendedor y van al historial por pasar por Lead.update.
+    apellidos: Mapped[str | None] = mapped_column(Text)
+    dni: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
     nombre_usuario: Mapped[str | None] = mapped_column(Text)
     servicio_interes: Mapped[str | None] = mapped_column(Text)
     vendedor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

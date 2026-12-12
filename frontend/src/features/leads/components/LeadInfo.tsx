@@ -57,6 +57,9 @@ function leadInfoFields(chat: Chat): LeadInfoField[] {
     { label: 'Username', value: displayUsername(chat) },
     { label: 'Teléfono', value: displayPhone(chat) },
     { label: 'Teléfono secundario', value: chat.secondary_phone },
+    { label: 'Apellidos', value: chat.apellidos },
+    { label: 'DNI', value: chat.dni },
+    { label: 'Correo', value: chat.email },
     {
       label: 'Conversación',
       value: `${chat.conversacion_abierta ? 'Abierta' : 'Cerrada'}${openedOrClosedAt ? ` desde ${openedOrClosedAt}` : ''}`,
