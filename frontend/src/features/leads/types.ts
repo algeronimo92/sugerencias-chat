@@ -226,6 +226,8 @@ export interface LeadRegisterInput {
   apellidos: string
   dni?: string | null
   email?: string | null
+  /** Número para llamar; en un lead de Instagram, el único que hay. */
+  secondary_phone?: string | null
 }
 
 /** Qué pasó con el evento LeadSubmitted para Meta al registrar: en cola, ya

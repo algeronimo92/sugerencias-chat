@@ -149,8 +149,12 @@ async def update_lead(
     return changes
 
 
+_KEEP = object()
+
+
 async def register_lead(
     lead_id: str, *, nombres: str, apellidos: str, dni: str | None, email: str | None, actor: Actor,
+    secondary_phone: str | None | object = _KEEP,
 ) -> None:
     """"Registrar" desde el chat: los datos de la persona como paciente. El
     nombre completo reemplaza al que trajo WhatsApp (es el que muestra toda
@@ -163,6 +167,8 @@ async def register_lead(
         "dni": (dni or "").strip() or None,
         "email": (email or "").strip() or None,
     }
+    if secondary_phone is not _KEEP:
+        values["telefono_secundario"] = (str(secondary_phone or "")).strip() or None
     async with unit_of_work():
         await update_lead(lead_id, values, actor=actor, metadata={"source": "register"})
         await lead_repository().record_activity(lead_id, ActivityRecord(

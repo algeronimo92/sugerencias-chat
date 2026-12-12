@@ -7997,6 +7997,8 @@ export interface components {
             dni?: string | null;
             /** Email */
             email?: string | null;
+            /** Secondary Phone */
+            secondary_phone?: string | null;
         };
         /** LeadRegistration */
         LeadRegistration: {

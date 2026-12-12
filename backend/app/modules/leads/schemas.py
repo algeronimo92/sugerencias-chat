@@ -243,6 +243,10 @@ class LeadRegister(BaseModel):
     apellidos: str = Field(min_length=1, max_length=200)
     dni: str | None = Field(default=None, pattern=r"^\d{0,12}$")
     email: str | None = Field(default=None, max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    # El número para llamar o, en un lead de Instagram, el único que hay. El de
+    # WhatsApp es la identidad del lead y se cambia solo desde la ficha. Si no
+    # viene (un cliente anterior a este campo) no se toca lo guardado.
+    secondary_phone: str | None = None
 
 
 class LeadRegistration(BaseModel):

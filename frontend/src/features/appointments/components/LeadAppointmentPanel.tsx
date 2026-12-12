@@ -41,7 +41,9 @@ export function LeadAppointmentPanel({ chat, lead, leadReady, onClose }: Props) 
   const current = fresh ?? chat
   const registered = current ? isRegistered(current) : false
   const leadForAppointment = useMemo<LeadSnapshot>(
-    () => (fresh ? { ...lead, name: fresh.name, dni: fresh.dni } : lead),
+    // Un lead sin WhatsApp (Instagram) no trae número: el que se acaba de
+    // escribir en el paso 1 es el que la cita necesita.
+    () => (fresh ? { ...lead, name: fresh.name, dni: fresh.dni, phone: lead.phone || fresh.secondary_phone } : lead),
     [fresh, lead],
   )
 

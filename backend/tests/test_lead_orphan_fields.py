@@ -95,6 +95,21 @@ async def test_register_saves_the_patient_data_and_says_what_went_to_meta(leads_
     assert [record.event_type for record in leads_api.audit(CHAT_ID)] == ["lead_updated", "lead_registered"]
 
 
+@pytest.mark.asyncio
+async def test_register_saves_the_contact_phone_only_when_sent(leads_api, monkeypatch):
+    async def queue(_lead_id):
+        return "no_click"
+
+    monkeypatch.setattr(chats, "queue_registration_conversion", queue)
+    with_phone = LeadRegister(nombres="Ana", apellidos="Pérez", secondary_phone=" 987 654 321 ")
+    await chats.register_chat(CHAT_ID, with_phone, ADMIN)
+    assert leads_api.column(CHAT_ID, "telefono_secundario") == "987 654 321"
+
+    # Un cliente anterior al campo no lo manda: no borra el que había.
+    await chats.register_chat(CHAT_ID, LeadRegister(nombres="Ana", apellidos="Pérez"), ADMIN)
+    assert leads_api.column(CHAT_ID, "telefono_secundario") == "987 654 321"
+
+
 def test_activity_safe_serializes_dates_for_jsonb():
     """old_value/new_value son JSONB: un date crudo revienta el json.dumps."""
     result = _activity_safe(
