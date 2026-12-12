@@ -1,7 +1,9 @@
-import { Loader2, Workflow } from 'lucide-react'
+import { Loader2, Search, Workflow } from 'lucide-react'
 import { useState } from 'react'
 import { useDismissiblePopover } from '../../../shared/hooks/useDismissiblePopover'
+import { useLayout } from '../../../shared/hooks/useBreakpoint'
 import { Tooltip } from '../../../shared/ui/Tooltip'
+import { sortAndFilterFlows } from '../domain/manualFlowList'
 import { useAutomationExecutions, useManualFlows } from '../queries'
 import type { AutomationExecution } from '../types'
 import { recentSends } from '../utils/automationExecutions'
@@ -87,10 +89,28 @@ function FlowList({ chatId, onChoose }: {
   // La lista vive unos segundos abierta: la hora de montaje alcanza.
   const [openedAt] = useState(() => Date.now())
   const sentNotes = recentSends(executions, openedAt)
+  // Vive acá y no en FlowPicker: al cerrar el menú la lista se desmonta y la
+  // próxima vez abre sin el texto de la búsqueda anterior.
+  const [search, setSearch] = useState('')
+  const visibleFlows = sortAndFilterFlows(flows, search)
+  // En el celular enfocar abre el teclado y tapa la lista que se vino a ver.
+  const isMobile = useLayout() === 'mobile'
 
   return (
     <div className="absolute inset-x-0 bottom-full z-30 mb-2 rounded-xl border border-line bg-surface-raised p-2 shadow-popover sm:left-auto sm:w-72 sm:max-w-full">
       <p className="px-2 pb-1.5 pt-1 text-xs font-semibold text-fg-muted">Iniciar automatización</p>
+      <div className="mb-1 flex items-center gap-2 rounded-lg bg-subtle px-2 dark:bg-surface">
+        <Search className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
+        <input
+          type="search"
+          autoFocus={!isMobile}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Buscar automatización"
+          aria-label="Buscar automatización"
+          className="w-full bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-muted"
+        />
+      </div>
       <div className="max-h-72 overflow-y-auto">
         {isLoading && (
           <div className="flex justify-center py-4">
@@ -100,7 +120,10 @@ function FlowList({ chatId, onChoose }: {
         {!isLoading && flows.length === 0 && (
           <p className="px-2 py-3 text-center text-sm text-fg-muted">Todavía no hay automatizaciones que tu equipo pueda lanzar.</p>
         )}
-        {flows.map((flow) => {
+        {!isLoading && flows.length > 0 && visibleFlows.length === 0 && (
+          <p role="status" className="px-2 py-3 text-center text-sm text-fg-muted">Ninguna automatización coincide con «{search.trim()}».</p>
+        )}
+        {visibleFlows.map((flow) => {
           const alreadyRunning = activeRuleIds.has(flow.id)
           const sentNote = alreadyRunning ? undefined : sentNotes.get(flow.id)
           return (

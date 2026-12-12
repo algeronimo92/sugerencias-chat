@@ -76,6 +76,28 @@ describe('FlowPicker', () => {
     expect(screen.queryByText('Bienvenida guiada')).not.toBeInTheDocument()
   })
 
+  it('ordena los flujos alfabéticamente y los filtra al buscar, sin tildes ni mayúsculas', async () => {
+    vi.mocked(useManualFlows).mockReturnValue({
+      data: [flow({ id: 1, name: 'Promoción láser' }), flow({ id: 2, name: 'bienvenida' }), flow({ id: 3, name: 'Ácido hialurónico' })],
+      isLoading: false,
+    } as never)
+    vi.mocked(useAutomationExecutions).mockReturnValue({ data: [] } as never)
+    const user = userEvent.setup()
+    render(<FlowPicker chatId={CHAT_ID} onChoose={onChoose} />, { wrapper })
+
+    await user.click(screen.getByRole('button', { name: 'Iniciar una automatización para este lead' }))
+    const options = () => screen.getAllByRole('button').slice(1).map(button => button.textContent)
+    expect(options()).toEqual(['Ácido hialurónico', 'bienvenida', 'Promoción láser'])
+
+    const search = screen.getByRole('searchbox', { name: 'Buscar automatización' })
+    await user.type(search, 'PROMOCION LASER')
+    expect(options()).toEqual(['Promoción láser'])
+
+    await user.clear(search)
+    await user.type(search, 'botox')
+    expect(screen.getByText('Ninguna automatización coincide con «botox».')).toBeInTheDocument()
+  })
+
   it('deshabilita un flujo que ya tiene una ejecución manual activa', async () => {
     vi.mocked(useManualFlows).mockReturnValue({
       data: [flow({ id: 9, name: 'Bienvenida guiada' })],
