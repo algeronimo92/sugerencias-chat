@@ -7,7 +7,7 @@ import { Field } from '../../../shared/ui/Field'
 import { Input } from '../../../shared/ui/Input'
 import { extractErrorMessage } from '../../../shared/utils/errors'
 import { useRegisterLead } from '../queries'
-import { splitName, validateRegistration } from '../domain/registration'
+import { splitName, validateRegistration, type RegistrationErrors } from '../domain/registration'
 import type { Chat, LeadRegisterInput, LeadRegistrationOutcome } from '../types'
 
 // Lo que el vendedor lee al guardar: los datos siempre quedan; lo que cambia
@@ -29,7 +29,7 @@ export function RegisterLeadDialog({ chat, onClose }: Props) {
   const [values, setValues] = useState<LeadRegisterInput>({
     nombres: initial.nombres, apellidos: initial.apellidos, dni: chat.dni ?? '', email: chat.email ?? '',
   })
-  const [errors, setErrors] = useState<Errors>({})
+  const [errors, setErrors] = useState<RegistrationErrors>({})
   const [error, setError] = useState<string | null>(null)
   const register = useRegisterLead(chat.chat_id)
   const busy = register.isPending

@@ -25,6 +25,7 @@ EXPECTED_ROUTES = [
     ("PATCH", "/api/chats/{chat_id}/stage", "move_chat_stage"),
     ("POST", "/api/chats", "create_chat"),
     ("PATCH", "/api/chats/{chat_id}", "update_chat"),
+    ("POST", "/api/chats/{chat_id}/register", "register_chat"),
     ("GET", "/api/chats/sellers", "get_sellers"),
     ("GET", "/api/chats/phone-config", "get_phone_config"),
     ("GET", "/api/chats/{chat_id}", "get_chat"),
