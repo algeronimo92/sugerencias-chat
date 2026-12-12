@@ -68,7 +68,7 @@ const PREGUNTAS = [
   ],
   [
     "¿Qué recibe Meta con los eventos de conversión?",
-    "Nada, salvo que la clínica haya encendido esa función, que viene apagada. Si la enciende, Meta recibe que una conversación que empezó en uno de sus anuncios terminó en un contacto nuevo, una primera cita o una compra, con la fecha, el importe si hubo venta y el identificador del clic que Meta mismo generó. Nunca recibe el contenido de los mensajes, el nombre o el teléfono del paciente, ni el tratamiento consultado o comprado.",
+    "Nada, salvo que la clínica haya encendido esa función, que viene apagada. Si la enciende, Meta recibe que una conversación que empezó en uno de sus anuncios terminó en un contacto nuevo, un contacto que envió una imagen o un video (o agendó su primera cita), o una compra, con la fecha, el importe si hubo venta y el identificador del clic que Meta mismo generó. Nunca recibe el contenido de los mensajes, el nombre o el teléfono del paciente, ni el tratamiento consultado o comprado.",
   ],
   [
     "¿La clínica puede seguir usando WhatsApp en su celular?",
@@ -385,7 +385,8 @@ export default function TratamientoDeDatos() {
           Muchas clínicas captan pacientes con anuncios de Facebook e Instagram
           que abren una conversación de WhatsApp. Con esta función, CliniVentas
           avisa a Meta de que una de esas conversaciones terminó en algo
-          concreto (un contacto nuevo, una primera cita, una venta) para que
+          concreto (un contacto nuevo, un contacto que envió una imagen o un
+          video o agendó su primera cita, una venta) para que
           Meta muestre esos anuncios a personas más parecidas a las que sí
           agendan. Es la <strong>API de conversiones para mensajes de
           negocio</strong> de Meta.
@@ -412,7 +413,7 @@ export default function TratamientoDeDatos() {
           cabeceras={["Evento", "Cuándo se envía"]}
           filas={[
             ["LeadSubmitted (contacto nuevo)", "Cuando llega el primer mensaje de una persona que tocó un anuncio de la clínica"],
-            ["QualifiedLead (contacto calificado)", "Cuando la clínica registra la primera cita de esa persona"],
+            ["QualifiedLead (contacto calificado)", "Cuando esa persona envía su primera imagen o video en la conversación o, si no envía ninguno, cuando la clínica registra su primera cita. Meta no recibe el archivo ni nada sobre su contenido: solo que hubo un mensaje de ese tipo"],
             ["Purchase (compra)", "Cuando la clínica registra una venta a esa persona"],
           ]}
         />

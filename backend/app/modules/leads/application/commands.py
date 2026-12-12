@@ -416,14 +416,20 @@ async def merge_leads(source_id: str, target_id: str, *, actor: Actor) -> None:
         collect(LeadsMerged(lead_id=target_id, actor=actor, source_id=source_id))
 
 
-async def record_conversion_activity(lead_id: str, *, event: str, amount: str | None) -> None:
-    """Meta confirmó un evento de conversión del lead: queda en su historial
-    para que la dueña vea que llegó sin entrar al Administrador de eventos.
-    ``event`` y ``amount`` ya vienen como se muestran."""
+async def record_conversion_activity(
+    lead_id: str, *, event: str, amount: str | None, error: str | None = None,
+) -> None:
+    """Un evento de conversión del lead llegó a Meta, o Meta lo rechazó para
+    siempre (``error``): queda en su historial para que la dueña lo vea desde
+    el chat sin entrar al Administrador de eventos. Los reintentos no se
+    anotan: solo el desenlace. ``event`` y ``amount`` ya vienen como se
+    muestran; ``error`` es el texto de Meta, recortado."""
     new_value: dict = {"evento": event}
     if amount:
         new_value["monto"] = amount
+    if error:
+        new_value["error"] = error
     async with unit_of_work():
         await lead_repository().record_activity(lead_id, ActivityRecord(
-            "meta_conversion_sent", Actor.system(), new_value=new_value,
+            "meta_conversion_failed" if error else "meta_conversion_sent", Actor.system(), new_value=new_value,
         ))

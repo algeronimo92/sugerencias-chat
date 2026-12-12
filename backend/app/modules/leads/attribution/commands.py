@@ -147,6 +147,26 @@ async def queue_appointment_conversions(
     return queued
 
 
+async def queue_media_qualified_lead(
+    lead_id: str, *, occurred_at: datetime | None, now: datetime | None = None,
+) -> bool:
+    """La primera imagen o video del cliente (``events.QUALIFYING_MEDIA_TYPES``):
+    su ``QualifiedLead`` si el lead vino de un anuncio. Lleva la misma clave
+    que el de la cita, así que el segundo hecho no lo repite: el que llegue
+    primero manda. Devuelve True si se encoló."""
+    now = now or _now()
+    occurred_at = occurred_at or now
+    if not await conversions_enabled():
+        return False
+    click_id = await repository.last_click_before(lead_id, occurred_at)
+    if click_id is None:
+        return False
+    return await _queue(
+        lead_id, click_id, event_name=conversions.QUALIFIED_LEAD,
+        event_key=conversions.qualified_lead_key(lead_id), event_time=occurred_at, now=now,
+    )
+
+
 async def withdraw_appointment_conversion(lead_id: str, appointment_id: int) -> bool:
     """La cita se desestimó: su ``Purchase`` no sale si todavía está en cola.
     Uno ya enviado no se puede retirar (la API de Conversiones no tiene cómo

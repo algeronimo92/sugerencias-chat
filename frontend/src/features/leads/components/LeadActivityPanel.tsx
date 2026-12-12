@@ -20,6 +20,7 @@ const EVENT_LABELS: Record<string, string> = {
   internal_note_deleted: 'Nota interna eliminada',
   appointment_scheduled: 'Cita agendada',
   meta_conversion_sent: 'Informado a Meta',
+  meta_conversion_failed: 'Meta rechazó el evento',
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -46,9 +47,10 @@ const FIELD_LABELS: Record<string, string> = {
   hora: 'Hora',
   servicio: 'Servicio',
   responsable: 'Responsable',
-  // Evento informado a la API de Conversiones (meta_conversion_sent).
+  // Evento informado a la API de Conversiones (meta_conversion_sent / _failed).
   evento: 'Evento',
   monto: 'Monto',
+  error: 'Motivo',
 }
 
 const HIDDEN_FIELDS = new Set(['vendedor_id'])

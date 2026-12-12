@@ -96,8 +96,8 @@ def recorded(monkeypatch):
     async def mark(event_id, **values):
         calls["mark"].setdefault(event_id, {}).update(values)
 
-    async def activity(lead_id, *, event, amount):
-        calls["activity"].append((lead_id, event, amount))
+    async def activity(lead_id, *, event, amount, error=None):
+        calls["activity"].append((lead_id, event, amount) if error is None else (lead_id, event, amount, error))
 
     async def alert(**values):
         calls["alerts"].append(values["event_key"])
@@ -147,6 +147,8 @@ async def test_an_invalid_event_is_isolated_and_the_rest_still_go(recorded):
 
     assert recorded["mark"][1]["status"] == "sent"
     assert recorded["mark"][2]["status"] == "failed"
+    # El rechazo definitivo queda en el historial del lead, con el motivo.
+    assert ("lead-2", "Lead calificado (primera imagen o video, o primera cita)", None, "evento inválido") in recorded["activity"]
 
 
 async def test_a_rejected_token_fails_the_batch_and_alerts_the_operator(recorded):
@@ -168,6 +170,7 @@ async def test_meta_down_is_retried_until_the_seven_days_run_out(recorded):
         "attempts": 3, "next_attempt_at": NOW + timedelta(minutes=30), "last_error": "caído",
     }
     assert recorded["mark"][2]["status"] == "failed"
+    assert recorded["activity"] == [("lead-2", "Lead calificado (primera imagen o video, o primera cita)", None, "caído · se agotaron los 7 días que Meta acepta")]
 
 
 # --- Cuándo se encola -------------------------------------------------------
@@ -252,6 +255,44 @@ async def test_an_appointment_without_deposit_is_only_qualified_lead(monkeypatch
     _click(monkeypatch, 5)
 
     assert await commands.queue_appointment_conversions("L", appointment_id=41, adelanto=0, now=NOW) == ["QualifiedLead"]
+
+
+def test_only_images_and_videos_qualify_audio_and_stickers_do_not():
+    assert conversions.QUALIFYING_MEDIA_TYPES == {"image", "video"}
+
+
+async def test_the_first_image_or_video_from_the_customer_is_qualified_lead(monkeypatch, ledger):
+    _enabled(monkeypatch, True)
+    _click(monkeypatch, 5)
+    sent_at = NOW - timedelta(minutes=3)
+
+    assert await commands.queue_media_qualified_lead("L", occurred_at=sent_at, now=NOW) is True
+
+    (qualified,) = ledger
+    assert (qualified["event_key"], qualified["wsp_ad_id"], qualified["event_time"], qualified["status"]) == (
+        "L:QualifiedLead", 5, sent_at, "pending",
+    )
+    assert qualified["custom_data"] is None
+
+
+async def test_the_media_and_the_appointment_share_the_qualified_lead_key(monkeypatch, ledger):
+    _enabled(monkeypatch, True)
+    _click(monkeypatch, 5)
+
+    await commands.queue_media_qualified_lead("L", occurred_at=NOW, now=NOW)
+    await commands.queue_appointment_conversions("L", appointment_id=41, adelanto=0, now=NOW)
+
+    # El ledger real tiene la clave única: el segundo insert no hace nada.
+    assert [row["event_key"] for row in ledger] == ["L:QualifiedLead", "L:QualifiedLead"]
+
+
+@pytest.mark.parametrize(("enabled", "click_id"), [(False, 5), (True, None)])
+async def test_media_queues_nothing_when_off_or_without_an_ad_click(monkeypatch, ledger, enabled, click_id):
+    _enabled(monkeypatch, enabled)
+    _click(monkeypatch, click_id)
+
+    assert await commands.queue_media_qualified_lead("L", occurred_at=NOW, now=NOW) is False
+    assert ledger == []
 
 
 async def test_a_failure_to_queue_never_breaks_the_appointment(monkeypatch):
