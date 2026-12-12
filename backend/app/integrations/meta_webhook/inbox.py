@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db.models.control import WebhookInbox
 from app.db.session import control_session
+from app.integrations.meta.instagram import SUBSCRIBED_FIELDS as INSTAGRAM_SUBSCRIBED_FIELDS
 
 PROVIDER = "meta"
 MAX_ATTEMPTS = 10
@@ -79,13 +80,19 @@ def _event_key(change: dict[str, Any]) -> str:
 
 
 # El webhook de Instagram llega a la misma URL (misma app, misma firma) con
-# ``object = "instagram"``. Sus mensajes vienen en ``entry[].messaging[]`` y no
-# en ``changes[]``; cada uno se guarda como un evento de este tipo. Los
+# ``object = "instagram"``. Cada mensaje se guarda como un evento de este tipo,
+# venga en ``entry[].messaging[]`` o en ``entry[].changes[]``. Los demás
 # ``changes[]`` de Instagram (comentarios, menciones) llevan el prefijo para no
 # caer en los handlers de WhatsApp, que también se llaman ``messages``.
 INSTAGRAM_OBJECT = "instagram"
 INSTAGRAM_MESSAGING = "instagram_messaging"
 INSTAGRAM_FIELD_PREFIX = "instagram_"
+# Con el inicio de sesión unificado Meta manda los objetos de Facebook Login
+# for Business (webhooks/examples): el mensaje llega como un ``change`` con el
+# nombre del campo suscrito y el mismo contenido que un ``messaging[]`` en
+# ``value``. Sin esto se guardaban como ``instagram_messages``, sin handler, y
+# el DM se perdía sin error: solo sumaba a la métrica de campos ignorados.
+INSTAGRAM_MESSAGING_FIELDS = frozenset(INSTAGRAM_SUBSCRIBED_FIELDS)
 
 
 def split_changes(body: dict[str, Any]) -> list[dict[str, Any]]:
@@ -104,11 +111,14 @@ def split_changes(body: dict[str, Any]) -> list[dict[str, Any]]:
         for change in entry.get("changes") or []:
             if not isinstance(change, dict) or not isinstance(change.get("field"), str):
                 continue
+            field = change["field"]
+            if instagram:
+                field = INSTAGRAM_MESSAGING if field in INSTAGRAM_MESSAGING_FIELDS else INSTAGRAM_FIELD_PREFIX + field
             changes.append({
                 "object": body.get("object"),
                 "entry_id": entry.get("id"),
                 "entry_time": entry.get("time"),
-                "field": INSTAGRAM_FIELD_PREFIX + change["field"] if instagram else change["field"],
+                "field": field,
                 "value": change.get("value"),
             })
         if not instagram:

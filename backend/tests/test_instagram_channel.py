@@ -65,12 +65,43 @@ def test_each_instagram_messaging_item_is_its_own_inbox_event():
     assert {change["entry_id"] for change in changes} == {ACCOUNT}
 
 
-def test_instagram_changes_do_not_reach_the_whatsapp_handlers():
-    """Instagram también llama ``messages`` a un campo: sin el prefijo caería
-    en el handler de WhatsApp, que busca un ``phone_number_id``."""
-    body = {"object": "instagram", "entry": [{"id": ACCOUNT, "changes": [{"field": "messages", "value": {}}]}]}
+def test_a_dm_delivered_as_a_change_is_the_same_inbox_event():
+    """Con el inicio de sesión unificado Meta manda los objetos de Facebook
+    Login for Business: el DM llega en ``changes[]`` con el campo suscrito."""
+    event = _message_event({"mid": "m1", "text": "hola"})
+    seen = {"sender": {"id": PERSON}, "recipient": {"id": ACCOUNT}, "timestamp": 1793641219, "read": {"mid": "m0"}}
+    body = {
+        "object": "instagram",
+        "entry": [{
+            "id": ACCOUNT, "time": 1793641218,
+            "changes": [{"field": "messages", "value": event}, {"field": "messaging_seen", "value": seen}],
+        }],
+    }
 
-    assert [change["field"] for change in inbox.split_changes(body)] == ["instagram_messages"]
+    changes = inbox.split_changes(body)
+
+    assert [change["field"] for change in changes] == ["instagram_messaging", "instagram_messaging"]
+    assert [change["value"] for change in changes] == [event, seen]
+    assert {change["entry_id"] for change in changes} == {ACCOUNT}
+
+
+def test_every_subscribed_messaging_field_has_a_handler():
+    """Lo que se le pide a Meta al conectar tiene que tener quién lo procese."""
+    for field in instagram_service.SUBSCRIBED_FIELDS:
+        body = {"object": "instagram", "entry": [{"id": ACCOUNT, "changes": [{"field": field, "value": {}}]}]}
+        (change,) = inbox.split_changes(body)
+        assert change["field"] in processor.FIELD_HANDLERS, field
+
+
+def test_other_instagram_changes_do_not_reach_the_whatsapp_handlers():
+    """Un comentario no es un mensaje, y sin el prefijo un campo con nombre de
+    WhatsApp caería en su handler, que busca un ``phone_number_id``."""
+    body = {"object": "instagram", "entry": [{"id": ACCOUNT, "changes": [{"field": "comments", "value": {}}]}]}
+
+    (change,) = inbox.split_changes(body)
+
+    assert change["field"] == "instagram_comments"
+    assert change["field"] not in processor.FIELD_HANDLERS
 
 
 def test_whatsapp_bodies_are_split_as_before():
@@ -209,6 +240,16 @@ async def test_a_first_dm_creates_the_lead_with_its_instagram_profile(received):
         "cliente", "m1", "text", "hola",
     )
     assert message["sent_at"].isoformat() == "2026-11-02T17:40:17+00:00"
+
+
+@pytest.mark.asyncio
+async def test_a_dm_dated_in_seconds_keeps_its_date(received):
+    event = {**_message_event({"mid": "m1", "text": "hola"}), "timestamp": "1793641217"}
+
+    await ig_webhook.instagram_messaging_change(_change(event), "evt-1")
+
+    assert received.messages[0]["sent_at"] == ig_webhook._timestamp_ms(1793641217000)
+    assert received.messages[0]["sent_at"].year == 2026
 
 
 @pytest.mark.asyncio
