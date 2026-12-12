@@ -3,7 +3,7 @@ import type { Chat, MessageSearchHit } from '../leads/types'
 import { contactMatchReason, formatHitDate, hitName } from './searchMatch'
 
 const chat = (overrides: Partial<Chat>): Chat => ({
-  chat_id: 'dc1c430c-7a8f', name: 'Rocío Mendoza', username: null, phone: '+51983049189', secondary_phone: null,
+  chat_id: 'dc1c430c-7a8f', name: 'Rocío Mendoza', username: null, phone: '+51983049189', secondary_phone: null, apellidos: null, dni: null, email: null,
   servicio_interes: null, vendedor: null, origen: null, ...overrides,
 } as Chat)
 

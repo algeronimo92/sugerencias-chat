@@ -5804,6 +5804,12 @@ export interface components {
             username?: string | null;
             /** Name */
             name?: string | null;
+            /** Apellidos */
+            apellidos?: string | null;
+            /** Dni */
+            dni?: string | null;
+            /** Email */
+            email?: string | null;
             /** Servicio Interes */
             servicio_interes?: string | null;
             /** Vendedor Id */
@@ -8106,6 +8112,12 @@ export interface components {
             secondary_phone?: string | null;
             /** Name */
             name?: string | null;
+            /** Apellidos */
+            apellidos?: string | null;
+            /** Dni */
+            dni?: string | null;
+            /** Email */
+            email?: string | null;
             /** Servicio Interes */
             servicio_interes?: string | null;
             /** Vendedor Id */

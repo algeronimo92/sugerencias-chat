@@ -106,8 +106,30 @@ def test_chat_schema_exposes_the_orphan_fields():
         "contador_noshow",
         "toques_seguimiento",
         "fecha_ultimo_toque",
+        # Datos de registro del paciente (botón "Registrar" del chat).
+        "apellidos",
+        "dni",
+        "email",
     ):
         assert field in Chat.model_fields
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("dni", "12345678"), ("dni", "123456789"), ("dni", ""),
+    ("email", "ana@clinica.pe"), ("email", ""),
+    ("apellidos", "Pérez Quispe"),
+])
+def test_registration_fields_accept_what_a_clinic_writes(field, value):
+    assert getattr(LeadUpdate(**{field: value}), field) == value
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("dni", "1234567A"), ("dni", "12.345.678"), ("dni", "1234567890123"),
+    ("email", "ana@clinica"), ("email", "ana clinica.pe"),
+])
+def test_registration_fields_reject_what_is_not_a_document_or_an_email(field, value):
+    with pytest.raises(ValueError):
+        LeadUpdate(**{field: value})
 
 
 def test_editable_fields_map_to_real_columns():

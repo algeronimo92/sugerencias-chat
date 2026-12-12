@@ -131,6 +131,10 @@ export interface Chat {
   /** Username público informado por Meta. Puede ser nulo. */
   username: string | null
   name: string | null
+  /** Datos de registro del paciente; los completa el vendedor desde el chat. */
+  apellidos: string | null
+  dni: string | null
+  email: string | null
   servicio_interes: string | null
   vendedor_id: number | null
   vendedor: string | null
@@ -200,6 +204,9 @@ export interface LeadUpdateInput {
   phone?: string | null
   secondary_phone?: string | null
   name?: string | null
+  apellidos?: string | null
+  dni?: string | null
+  email?: string | null
   servicio_interes?: string | null
   vendedor_id?: number | null
   origen?: string | null
