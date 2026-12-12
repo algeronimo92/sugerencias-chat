@@ -411,6 +411,18 @@ class SqlExecutionStore:
                 await _refresh_delivery(session, execution_id)
         return execution_id
 
+    async def manual_start_of_message(self, message_id: int) -> tuple[int, datetime] | None:
+        async with session_scope() as session:
+            row = (await session.execute(
+                select(AutomationExecution.started_by_user_id, AutomationExecution.created_at)
+                .join(AutomationExecutionMessage, AutomationExecutionMessage.execution_id == AutomationExecution.id)
+                .where(
+                    AutomationExecutionMessage.message_id == message_id,
+                    AutomationExecution.started_by_user_id.is_not(None),
+                )
+            )).first()
+        return (row.started_by_user_id, row.created_at) if row is not None else None
+
     async def queued_message_ids(self, after_id: int, limit: int) -> list[tuple[int, list[int]]]:
         async with session_scope() as session:
             rows = (await session.execute(

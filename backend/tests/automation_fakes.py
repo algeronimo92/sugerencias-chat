@@ -182,6 +182,13 @@ class InMemoryExecutionStore:
         self.messages[message_id] = (execution_id, new_state)
         return execution_id
 
+    async def manual_start_of_message(self, message_id):
+        if message_id not in self.messages:
+            return None
+        execution = self.executions.get(self.messages[message_id][0])
+        user_id = getattr(execution, "started_by_user_id", None)
+        return None if user_id is None else (user_id, getattr(execution, "created_at", None))
+
     async def queued_message_ids(self, after_id, limit):
         from app.modules.automations.domain.delivery import message_ids_in
 

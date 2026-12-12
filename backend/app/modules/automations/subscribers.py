@@ -52,6 +52,7 @@ from app.realtime.ws_manager import manager
 from app.modules.automations.domain.delivery import MessageDeliveryState, is_delivery_state
 from app.modules.automations.domain.types import AutomationTrigger, ExecutionErrorCode
 from app.modules.notifications.ports.types import NotificationType
+from app.modules.tasks.ports.repository import complete_reply_tasks
 
 logger = logging.getLogger(__name__)
 
@@ -252,6 +253,29 @@ async def note_message_status(event: MessageStatusChanged) -> None:
     # que ya figuraba como enviado.
     if is_delivery_state(event.meta_status):
         await _note_delivery(event.message_id, event.meta_status)
+
+
+@subscribe(MessageSent, phase=Phase.AFTER_COMMIT)
+async def complete_follow_ups_of_a_flow_the_seller_started(event: MessageSent) -> None:
+    """Un vendedor que lanza un flujo desde el chat le está respondiendo al
+    cliente igual que si escribiera: sus seguimientos quedan cumplidos. El
+    mensaje sale sin autor, así que cuenta quién lanzó la ejecución; las que
+    disparó el sistema no cierran nada. Se espera al «enviado» y no al
+    lanzamiento: un flujo que no llegó a mandar nada no hace desaparecer
+    trabajo pendiente."""
+    if event.actor_user_id is not None:
+        return  # Lo escribió una persona: lo resuelve el módulo de tareas.
+    try:
+        started = await automation_ports().executions.manual_start_of_message(event.message_id)
+        if started is None:
+            return
+        user_id, started_at = started
+        completed = await complete_reply_tasks(event.chat_id, user_id, created_before=started_at)
+    except SQLAlchemyError:
+        logger.exception("No se pudieron completar los seguimientos del chat %s", event.chat_id)
+        return
+    if completed:
+        await manager.broadcast({"type": "tasks_updated"})
 
 
 @subscribe(MessageStatusChanged, phase=Phase.AFTER_COMMIT)
