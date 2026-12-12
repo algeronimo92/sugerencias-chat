@@ -3,7 +3,7 @@
 
 import type { LeadRegisterInput } from '../types'
 
-type Errors = Partial<Record<keyof LeadRegisterInput, string>>
+export type RegistrationErrors = Partial<Record<keyof LeadRegisterInput, string>>
 
 const DNI_RE = /^\d{0,12}$/
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -22,8 +22,8 @@ export function splitName(name: string | null, apellidos: string | null): { nomb
 
 /** Las mismas reglas que el backend (LeadRegister): acá para decirlas al
  *  lado del campo, no en un error genérico al guardar. */
-export function validateRegistration(values: LeadRegisterInput): Errors {
-  const errors: Errors = {}
+export function validateRegistration(values: LeadRegisterInput): RegistrationErrors {
+  const errors: RegistrationErrors = {}
   if (!values.nombres.trim()) errors.nombres = 'Escribe los nombres.'
   if (!values.apellidos.trim()) errors.apellidos = 'Escribe los apellidos.'
   const dni = (values.dni ?? '').trim()
