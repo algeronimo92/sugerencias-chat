@@ -13,7 +13,14 @@ const leadDraftKey = (leadId: string) => `nueva-cita-lead-draft:${leadId}`
  * (o con el borrador de ese lead), exige confirmar lo tomado del lead y, si
  * el vendedor corrigió algo, pasa por el paso de elegir qué llevar al lead.
  */
-export function useLeadAppointment(lead: LeadSnapshot, leadReady: boolean, onSaved: () => void) {
+interface Options {
+  /** Lo prellenado lo acaba de escribir el mismo vendedor (paso "Datos del
+   *  paciente" de este panel): pedirle que confirme sus propios datos sería
+   *  un paso vacío. */
+  trustPrefill?: boolean
+}
+
+export function useLeadAppointment(lead: LeadSnapshot, leadReady: boolean, onSaved: () => void, { trustPrefill = false }: Options = {}) {
   const draftKey = leadDraftKey(lead.id)
   const state = useAppointmentForm(draftKey)
   const { load } = state
@@ -42,7 +49,7 @@ export function useLeadAppointment(lead: LeadSnapshot, leadReady: boolean, onSav
     else load(prefill.form, prefill.customFields)
   }, [prefill, draftKey, load])
 
-  const needsConfirmation = prefilled.size > 0
+  const needsConfirmation = !trustPrefill && prefilled.size > 0
   const canSave = ready && (!needsConfirmation || confirmed) && !state.busy && !state.customFieldsError
 
   function handleSubmit(event: FormEvent) {

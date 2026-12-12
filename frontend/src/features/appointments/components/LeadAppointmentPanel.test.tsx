@@ -2,9 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { Chat } from '../../leads/types'
 import { LeadAppointmentPanel } from './LeadAppointmentPanel'
 
-const mocks = vi.hoisted(() => ({ mutate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ mutate: vi.fn(), register: vi.fn() }))
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('../../leads/queries', () => ({ useRegisterLead: () => ({ mutateAsync: mocks.register, isPending: false }) }))
 
 // El formulario muestra el símbolo de la moneda junto al adelanto.
 vi.mock('../hooks/useBusinessCurrency', () => ({ useBusinessCurrency: () => 'PEN' }))
@@ -30,6 +34,9 @@ const LEAD = {
   id: '6f1c2e3a-0b4d-4c5e-8f9a-1b2c3d4e5f60', name: 'Ana', phone: '51987654321',
   servicio_interes: 'Limpieza', vendedor: 'Luis', customFields: { dni: '40404040' },
 }
+// Registrado (tiene apellidos): el panel abre directo en la cita.
+const CHAT = { chat_id: LEAD.id, name: 'Ana', phone: LEAD.phone, apellidos: 'Pérez', dni: null, email: null } as unknown as Chat
+const UNREGISTERED = { ...CHAT, apellidos: null } as Chat
 
 async function fillSchedule(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.change(screen.getByLabelText(/^Fecha/), { target: { value: '2026-11-12' } })
@@ -44,11 +51,48 @@ describe('LeadAppointmentPanel', () => {
     cleanup()
     localStorage.clear()
     mocks.mutate.mockReset()
+    mocks.register.mockReset()
+  })
+
+  it('un lead sin registrar empieza por sus datos y sigue a la cita sin volver a confirmarlos', async () => {
+    const user = userEvent.setup()
+    mocks.register.mockResolvedValue({
+      meta_event: 'no_click', chat: { ...CHAT, name: 'Ana Pérez', apellidos: 'Pérez', dni: '70707070' },
+    })
+    render(<LeadAppointmentPanel chat={UNREGISTERED} lead={LEAD} leadReady onClose={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: 'Registrar paciente' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Fecha/)).not.toBeInTheDocument()
+    // El paso 2 se ve pero no se puede abrir hasta registrar.
+    expect(screen.getByText('Separar cita')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Separar cita' })).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Apellidos'), 'Pérez')
+    await user.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
+
+    expect(mocks.register).toHaveBeenCalledWith({ nombres: 'Ana', apellidos: 'Pérez', dni: null, email: null })
+    expect(await screen.findByRole('heading', { name: 'Separar cita' })).toBeInTheDocument()
+    // La cita toma lo recién registrado, y no pide confirmar lo que el mismo vendedor acaba de escribir.
+    expect(screen.getByLabelText(/^Nombre completo/)).toHaveValue('Ana Pérez')
+    expect(screen.getByLabelText(/^DNI/)).toHaveValue('70707070')
+    expect(screen.queryByRole('checkbox', { name: /Confirmo que los datos/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Datos del paciente/ })).toBeEnabled()
+  })
+
+  it('un lead registrado abre en la cita y puede volver a corregir sus datos', async () => {
+    const user = userEvent.setup()
+    render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: 'Separar cita' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Datos del paciente/ }))
+
+    expect(screen.getByRole('heading', { name: 'Datos del paciente' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Apellidos')).toHaveValue('Pérez')
   })
 
   it('prellena desde el lead y pide confirmar antes de guardar', async () => {
     const user = userEvent.setup()
-    render(<LeadAppointmentPanel lead={LEAD} leadReady onClose={vi.fn()} />)
+    render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
 
     expect(screen.getByLabelText(/^Nombre completo/)).toHaveValue('Ana')
     expect(screen.getByLabelText(/^Teléfono/)).toHaveAttribute('readonly')
@@ -74,7 +118,7 @@ describe('LeadAppointmentPanel', () => {
   it('guarda el borrador solo y permite volver a los datos del lead', async () => {
     const user = userEvent.setup()
     const draftKey = `nueva-cita-lead-draft:${LEAD.id}`
-    const { unmount } = render(<LeadAppointmentPanel lead={LEAD} leadReady onClose={vi.fn()} />)
+    const { unmount } = render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
 
     // Abrir el panel con lo del lead no deja borrador: nadie escribió nada.
     expect(screen.queryByText('Borrador guardado')).not.toBeInTheDocument()
@@ -86,7 +130,7 @@ describe('LeadAppointmentPanel', () => {
 
     // Al volver a abrirlo, sigue donde lo dejó.
     unmount()
-    render(<LeadAppointmentPanel lead={LEAD} leadReady onClose={vi.fn()} />)
+    render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
     expect(screen.getByLabelText(/^Notas/)).toHaveValue('Viene con su hija')
 
     await user.click(screen.getByRole('button', { name: 'Descartar' }))
@@ -97,7 +141,7 @@ describe('LeadAppointmentPanel', () => {
 
   it('no pierde lo escrito si se cierra antes de que se guarde', () => {
     const draftKey = `nueva-cita-lead-draft:${LEAD.id}`
-    const { unmount } = render(<LeadAppointmentPanel lead={LEAD} leadReady onClose={vi.fn()} />)
+    const { unmount } = render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText(/^Notas/), { target: { value: 'Llamar antes' } })
     unmount()
@@ -107,7 +151,7 @@ describe('LeadAppointmentPanel', () => {
 
   it('ofrece llevar al lead lo que el vendedor corrigió', async () => {
     const user = userEvent.setup()
-    render(<LeadAppointmentPanel lead={LEAD} leadReady onClose={vi.fn()} />)
+    render(<LeadAppointmentPanel chat={CHAT} lead={LEAD} leadReady onClose={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText(/^Nombre completo/), { target: { value: 'Ana Pérez' } })
     fireEvent.change(screen.getByLabelText(/^DNI/), { target: { value: '12345678' } })
